@@ -55,12 +55,8 @@ pub(super) fn libraries(
         metadata_core::SHOW => OF_SHOWS,
         _ => OF_ITEMS,
     };
-    let found = conn.query_in(
-        ids,
-        |placeholders| format!("{of} ({placeholders})"),
-        |row| Ok((row.get(0)?, row.get(1)?)),
-    )?;
-    Ok(found)
+    let sql = |placeholders: &str| format!("{of} ({placeholders})");
+    Ok(conn.query_in(ids, sql, |row| Ok((row.get(0)?, row.get(1)?)))?)
 }
 
 #[cfg(test)]

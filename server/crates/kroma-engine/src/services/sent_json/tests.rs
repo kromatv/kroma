@@ -81,3 +81,26 @@ fn each_form_is_named_as_content_encoding_names_it() {
 
     assert_eq!(named, [None, Some("gzip"), Some("br")]);
 }
+
+#[test]
+fn a_body_sent_once_unpacks_to_the_same_json_in_every_form() {
+    let sent = |encoding| compressed_once(Bytes::from(body()), encoding);
+
+    assert_eq!(&sent(Encoding::Identity)[..], &body()[..]);
+    assert_eq!(gunzipped(&sent(Encoding::Gzip)), body());
+    assert_eq!(unbrotlied(&sent(Encoding::Brotli)), body());
+}
+
+#[test]
+fn a_window_holds_the_whole_body_and_never_more_than_brotli_allows() {
+    let windows = [0, 1_000, 1_009, 200_000, 50_000_000].map(window_over);
+
+    assert_eq!(windows, [10, 10, 11, 18, 22]);
+}
+
+#[test]
+fn a_value_is_held_as_its_json() {
+    let sent = SentJson::of(&["Heat", "Alien"]).unwrap();
+
+    assert_eq!(&sent.in_encoding(Encoding::Identity)[..], br#"["Heat","Alien"]"#);
+}

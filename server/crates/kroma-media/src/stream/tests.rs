@@ -4,6 +4,8 @@ use super::testing::Delivered;
 use super::*;
 use crate::Unmetered;
 
+mod made;
+
 async fn served(range: Option<&'static str>) -> (StatusCode, HeaderMap, Vec<u8>) {
     let mut headers = HeaderMap::new();
     if let Some(range) = range {

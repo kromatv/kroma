@@ -67,8 +67,9 @@ pub struct WindowQuery {
 
 /// `GET /api/admin/stats/overview` → top-line counts for the users page.
 pub async fn overview(State(state): State<SharedState>, _: AnyAdmin) -> Result<Response, Response> {
+    let engine = state.clone();
     let (libraries, items, shows, users, invites) = query(&state.db, move |pool| {
-        let (libraries, items, shows) = db::counts(&pool)?;
+        let (libraries, items, shows) = engine.listings.totals.counts(&pool)?;
         let users = db::admin_users(&pool)?;
         let invites = db::list_invites(&pool)?.len();
         Ok((libraries, items, shows, users, invites))

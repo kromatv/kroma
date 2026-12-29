@@ -144,6 +144,17 @@ fn get_title_and_counts() {
 }
 
 #[test]
+fn an_id_is_looked_up_before_a_title_that_reads_the_same() {
+    let pool = seeded_pool();
+    let namesake = TitleEdit { title: Some("m3".into()), ..TitleEdit::default() };
+    edited(&pool, ITEM, "m1", namesake);
+
+    let found = get_title(&pool, "m3").unwrap().unwrap();
+
+    assert_eq!(found.id, "m3");
+}
+
+#[test]
 fn a_blank_lookup_finds_nothing_and_an_unknown_kind_reads_as_movie() {
     let pool = seeded_pool();
     assert!(get_title(&pool, "   ").unwrap().is_none());

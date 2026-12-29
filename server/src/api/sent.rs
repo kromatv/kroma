@@ -1,16 +1,25 @@
-//! JSON bodies held between requests, sent in the encoding a caller accepts
-//! without being compressed again for each one.
+//! JSON bodies sent in the encoding a caller accepts: one held between requests
+//! is compressed once for them all, and any other in a single pass, which costs
+//! half of a stream's.
 
 use std::sync::Arc;
 
-use axum::body::Body;
+use axum::body::{Body, Bytes, HttpBody};
 use axum::extract::Request;
-use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 
-use crate::api::util::blocking;
-use crate::services::sent_json::{Encoding, SentJson};
+use crate::api::etag::{is_json, whole};
+use crate::api::util::{Answer, blocking};
+use crate::services::sent_json::{Encoding, SentJson, compressed_once};
+use crate::state::SharedState;
+
+/// The size from which a body is compressed: a smaller one travels in one packet
+/// as it is.
+pub const WORTH_COMPRESSING: u64 = 1024;
+
+const LARGE: usize = 64 * 1024;
 
 /// A held JSON body as an answer: the JSON itself, which [`encode`] swaps
 /// for the compressed form the caller asked for.
@@ -25,26 +34,62 @@ impl IntoResponse for Sent {
     }
 }
 
-/// Send a [`Sent`] answer in the form the request's `Accept-Encoding`
-/// prefers, made once and kept for the callers after it. Any other answer
-/// passes untouched, and is compressed on the way out as before.
+/// The body `find` holds, or makes now, as an answer.
+pub async fn held(
+    state: SharedState,
+    find: impl FnOnce(&SharedState) -> anyhow::Result<Arc<SentJson>> + Send + 'static,
+) -> Answer {
+    let body = blocking(move || find(&state)).await?;
+    Ok(Sent(body).into_response())
+}
+
+/// Send a JSON answer in the form the request's `Accept-Encoding` prefers, and
+/// say that it varies with it. The form of a [`Sent`] one is made once and kept
+/// for the callers after it. An answer that is no JSON, a small one and one
+/// whose length is not known pass untouched.
 pub async fn encode(req: Request, next: Next) -> Result<Response, Response> {
     let encoding = accepted(req.headers());
-    let res = next.run(req).await;
-    let Some(held) = res.extensions().get::<Arc<SentJson>>().cloned() else {
+    let mut res = next.run(req).await;
+    if !is_worth_compressing(&res) {
         return Ok(res);
-    };
+    }
+    let varies = HeaderValue::from_static("accept-encoding");
+    res.headers_mut().append(header::VARY, varies);
+    match encoding.header() {
+        Some(name) => encoded(res, encoding, name).await,
+        None => Ok(res),
+    }
+}
+
+async fn encoded(
+    res: Response,
+    encoding: Encoding,
+    name: &'static str,
+) -> Result<Response, Response> {
+    let held = res.extensions().get::<Arc<SentJson>>().cloned();
     let (mut parts, body) = res.into_parts();
-    let vary = HeaderValue::from_static("accept-encoding");
-    parts.headers.append(header::VARY, vary);
-    let Some(name) = encoding.header().filter(|_| parts.status == StatusCode::OK) else {
-        return Ok(Response::from_parts(parts, body));
+    let body = match held {
+        Some(held) => blocking(move || Ok(held.in_encoding(encoding))).await?,
+        None => in_one_pass(whole(body).await?, encoding).await?,
     };
-    let encoded = blocking(move || Ok(held.in_encoding(encoding))).await?;
     parts.headers.remove(header::CONTENT_LENGTH);
     let named = HeaderValue::from_static(name);
     parts.headers.insert(header::CONTENT_ENCODING, named);
-    Ok(Response::from_parts(parts, Body::from(encoded)))
+    Ok(Response::from_parts(parts, Body::from(body)))
+}
+
+fn is_worth_compressing(res: &Response) -> bool {
+    let length = res.body().size_hint().exact();
+    is_json(res.headers())
+        && !res.headers().contains_key(header::CONTENT_ENCODING)
+        && length.is_some_and(|length| length >= WORTH_COMPRESSING)
+}
+
+async fn in_one_pass(json: Bytes, encoding: Encoding) -> Result<Bytes, Response> {
+    if json.len() < LARGE {
+        return Ok(compressed_once(json, encoding));
+    }
+    blocking(move || Ok(compressed_once(json, encoding))).await
 }
 
 fn accepted(headers: &HeaderMap) -> Encoding {

@@ -8,9 +8,10 @@ use std::time::Duration;
 
 use anyhow::Context;
 use axum::Router;
+use axum::serve::{ListenerExt, TapIo};
 use kroma_engine::state::SharedState;
 use kroma_module_supervisor::Supervisor;
-use tokio::net::TcpListener;
+use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Notify;
 use tracing::{info, warn};
 
@@ -51,13 +52,21 @@ pub async fn serve_until(
     let stopping = Arc::new(Notify::new());
     let asked = stopping.clone();
     let service = app.into_make_service_with_connect_info::<SocketAddr>();
-    let server = axum::serve(listener, service).with_graceful_shutdown(async move {
+    let server = axum::serve(answering_at_once(listener), service).with_graceful_shutdown(async move {
         stop.await;
         asked.notify_one();
     });
     until_drained(server, &stopping)
         .await
         .context("server error")
+}
+
+fn answering_at_once(
+    listener: TcpListener,
+) -> TapIo<TcpListener, impl FnMut(&mut TcpStream) + Send + 'static> {
+    listener.tap_io(|stream| {
+        let _ = stream.set_nodelay(true);
+    })
 }
 
 async fn until_drained(

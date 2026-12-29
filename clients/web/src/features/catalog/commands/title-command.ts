@@ -1,4 +1,4 @@
-import type { MediaItem, SearchHit, Show, SubjectId } from '@kromatv/client/media';
+import type { MediaCard, SearchHit, Show, SubjectId } from '@kromatv/client/media';
 import { episodeTag, titleRuntime } from '@kromatv/core';
 import type { useT } from '@kromatv/ui';
 import type { useTitleActions } from '#web/features/catalog/commands/use-title-actions.hook';
@@ -25,7 +25,7 @@ function yearOf({ year, metadata }: Pick<Show, 'year' | 'metadata'>): string | u
 const seen = (id: SubjectId, { t, isWatched }: TitleCommandContext) =>
   isWatched(id) ? t('content.watched') : undefined;
 
-const playOf = ({ id }: MediaItem, { t }: TitleCommandContext): CommandActionDef => ({
+const playOf = ({ id }: MediaCard, { t }: TitleCommandContext): CommandActionDef => ({
   label: t('content.play'),
   icon: 'player-play',
   to: '/watch/$id',
@@ -48,7 +48,7 @@ function showCommand(show: Show, context: TitleCommandContext): CommandDef {
   };
 }
 
-function movieCommand(item: MediaItem, context: TitleCommandContext): CommandDef {
+function movieCommand(item: MediaCard, context: TitleCommandContext): CommandDef {
   const { t, artwork, actions } = context;
   const kind = item.kind === 'movie' ? t('content.film') : null;
   return {
@@ -69,7 +69,7 @@ function movieCommand(item: MediaItem, context: TitleCommandContext): CommandDef
   };
 }
 
-function episodeTarget({ id, showId, season }: MediaItem, { t }: TitleCommandContext) {
+function episodeTarget({ id, showId, season }: MediaCard, { t }: TitleCommandContext) {
   if (!showId) {
     return { to: '/movies/$id', params: { id } } as const;
   }
@@ -77,12 +77,12 @@ function episodeTarget({ id, showId, season }: MediaItem, { t }: TitleCommandCon
     primaryLabel: t('commands.actionOpenShow'),
     to: '/shows/$id',
     params: { id: showId },
-    search: season === null ? undefined : { season },
+    search: season == null ? undefined : { season },
     hash: EPISODES_ANCHOR,
   } as const;
 }
 
-function episodeCommand(item: MediaItem, context: TitleCommandContext): CommandDef {
+function episodeCommand(item: MediaCard, context: TitleCommandContext): CommandDef {
   const { artwork, actions } = context;
   return {
     id: `title:${item.id}`,

@@ -1,4 +1,4 @@
-import { SUB_COLORS, type SubtitleAppearance } from '@kromatv/ui';
+import { SUB_COLOR_NAME, SUB_COLORS, type SubtitleAppearance } from '@kromatv/ui';
 
 import { Box, Chip, radius as cornerRadius, styles } from '@kromatv/ui/kit';
 import { Pressable } from 'react-native';
@@ -40,6 +40,9 @@ export function SubAppearanceView({
         {SUB_COLORS.map((color) => (
           <Pressable
             key={color}
+            accessibilityRole="button"
+            accessibilityLabel={t(SUB_COLOR_NAME[color])}
+            aria-selected={appearance.color === color}
             onPress={() => onAppearance({ color })}
             style={[s.swatch, { backgroundColor: color }, appearance.color === color && s.swatchOn]}
           />

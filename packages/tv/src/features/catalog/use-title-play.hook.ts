@@ -31,7 +31,13 @@ export function useTitlePlay(title: HeldTitle): TitleAction {
       run: () => (upNext ? start(upNext) : ask()),
     };
   }
-  const { item, kind } = title;
-  const label = playLabel(t, { item, resume: kind === 'resume' });
-  return { ...row, label, run: () => play(item) };
+  if (title.kind === 'episode') {
+    const label = playLabel(t, { item: title.item, resume: false });
+    return { ...row, label, run: () => playTitle(title.item) };
+  }
+  return {
+    ...row,
+    label: playLabel(t, { item: title.item, resume: true }),
+    run: () => play(title.item),
+  };
 }

@@ -1,5 +1,7 @@
 //! One catalogue row into one tantivy document and one [`Entry`] beside it.
 
+use std::sync::Arc;
+
 use tantivy::tokenizer::TextAnalyzer;
 use tantivy::IndexWriter;
 use tantivy::TantivyDocument;
@@ -173,10 +175,10 @@ impl<'a> Indexer<'a> {
 
     fn credits(&mut self, meta: Option<&Metadata>, library: &str, title: &str) {
         let Some(meta) = meta else { return };
-        let on = Credit {
+        let on = Arc::new(Credit {
             library: library.to_string(),
             title: title.to_string(),
-        };
+        });
         for member in &meta.cast {
             self.roster.credit(
                 &mut self.analyzer,

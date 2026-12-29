@@ -6,6 +6,7 @@ use crate::model::{
     Ceiling, DiscoverEntry, Lead, LibraryScope, MaturityLevel, Permission, Section, SectionItem,
     Show,
 };
+use crate::services::sections::Served;
 
 fn viewer(libraries: LibraryScope) -> Viewer {
     Viewer {
@@ -24,6 +25,10 @@ fn account(libraries: LibraryScope) -> User {
         libraries,
         ..test_support::account("alice", &[Permission::Playback])
     }
+}
+
+fn page(sections: Vec<Section>) -> Arc<Served> {
+    Arc::new(sections.into())
 }
 
 fn movie() -> MediaItem {
@@ -95,7 +100,7 @@ async fn an_unrestricted_account_keeps_every_row_untouched() {
 #[test]
 fn a_rail_emptied_by_the_grant_is_dropped_rather_than_shown_bare() {
     let alice = only_films();
-    let sections = Arc::new(vec![
+    let sections = page(vec![
         Section::rail("mixed", "Mixed".into(), None, vec![film(), show()]),
         Section::rail("hidden", "Hidden".into(), None, vec![show()]),
     ]);
@@ -110,7 +115,7 @@ fn a_rail_emptied_by_the_grant_is_dropped_rather_than_shown_bare() {
 #[test]
 fn an_unrestricted_account_is_handed_the_shared_rails_themselves() {
     let owner = viewer(LibraryScope::All);
-    let shared = Arc::new(vec![Section::rail(
+    let shared = page(vec![Section::rail(
         "for-you",
         "For you".into(),
         None,
@@ -146,7 +151,7 @@ fn a_hero_pick_outside_the_grant_becomes_no_pick_at_all() {
 #[test]
 fn a_note_about_a_hidden_entry_leaves_with_the_entry() {
     let alice = only_films();
-    let sections = Arc::new(vec![Section {
+    let sections = page(vec![Section {
         notes: [
             (movie().id, "Nouveau".to_string()),
             (series().id, "S2 E4".to_string()),
@@ -171,7 +176,7 @@ fn a_rail_that_follows_a_hidden_title_does_not_name_it() {
         ..Section::rail("because", "Because you watched it".into(), None, vec![film()])
     };
 
-    let sections = keep_sections(&alice, Arc::new(vec![follows(film()), follows(show())]));
+    let sections = keep_sections(&alice, page(vec![follows(film()), follows(show())]));
 
     assert_eq!(sections.len(), 1);
     assert!(matches!(&sections[0].lead, Some(Lead::Title { entry }) if entry.id() == movie().id));

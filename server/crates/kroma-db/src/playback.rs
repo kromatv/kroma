@@ -90,6 +90,9 @@ pub fn get_progress(
     )
 }
 
+/// Every table [`list_progress`] reads.
+pub const POSITIONS_FROM: &[&str] = &["progress", "items", "markers"];
+
 /// Every saved progress row for a user (newest first), judged against `thresholds`.
 pub fn list_progress(
     pool: &Pool,

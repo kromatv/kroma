@@ -47,8 +47,21 @@ impl Engagement {
     }
 }
 
+/// Every table [`titles_played`] reads.
+pub const TITLES_PLAYED_FROM: &[&str] = &["progress", "watched", "items", "markers", "play_history"];
+
 /// Every title `user_id` has touched, keyed by movie or show id.
 pub fn engagements(
+    pool: &Pool,
+    user_id: &str,
+    played_percent: i64,
+) -> Result<HashMap<String, Engagement>> {
+    with_choices(pool, user_id, titles_played(pool, user_id, played_percent)?)
+}
+
+/// What `user_id` played, keyed by movie or show id: their [`engagements`]
+/// before what they saved and what they said of it.
+pub fn titles_played(
     pool: &Pool,
     user_id: &str,
     played_percent: i64,
@@ -56,8 +69,18 @@ pub fn engagements(
     let conn = pool.get()?;
     let mut seen = touched(&conn, user_id, played_percent)?;
     fold_plays(&conn, user_id, &mut seen)?;
-    fold_choices(&conn, user_id, &mut seen)?;
     Ok(seen)
+}
+
+/// `played` with what `user_id` saved and what they said of each title.
+pub fn with_choices(
+    pool: &Pool,
+    user_id: &str,
+    mut played: HashMap<String, Engagement>,
+) -> Result<HashMap<String, Engagement>> {
+    let conn = pool.get()?;
+    fold_choices(&conn, user_id, &mut played)?;
+    Ok(played)
 }
 
 fn touched(

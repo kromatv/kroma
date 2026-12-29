@@ -73,6 +73,7 @@ axum = { version = "0.8", features = ["macros", "ws"] }
 # 304 KB, for TLS, proxy and redirect machinery a call to 127.0.0.1 never uses.
 hyper = { version = "1", features = ["client", "http1"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
+http-body = "1"
 http-body-util = "0.1"
 bytes = "1"
 # The supervisor's own client: it fetches a `.kmod` over https, so it carries the
@@ -214,6 +215,7 @@ kroma-avatars = { workspace = true }
 kroma-media = { workspace = true }
 
 axum = { workspace = true }
+http-body = { workspace = true }
 http-body-util = { workspace = true }
 tokio = { workspace = true }
 tokio-util = { workspace = true }

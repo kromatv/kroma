@@ -37,6 +37,7 @@ mod markers;
 mod media;
 mod cast_devices;
 mod passkeys;
+mod planner;
 mod playback;
 mod rows;
 // Kept namespaced (`db::pipeline::…`) rather than glob-exported: its `counts`

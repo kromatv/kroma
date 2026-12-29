@@ -4,7 +4,7 @@ import { creditsOutsideLibrary, personInvolvement, personName, roleLabels } from
 import { useT } from '@kromatv/ui';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import type { CatalogEntry } from '#web/features/catalog/catalog-grid.component';
-import { toMovieView, toShowView } from '#web/shared/lib/connection/api';
+import { toMovieCardView, toShowView } from '#web/shared/lib/connection/api';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const NOTHING_KNOWN: Pick<PersonDetailResponse, 'person' | 'credits'> = { credits: [] };
@@ -15,7 +15,7 @@ const metadataOf = (hit: SearchHit) =>
 const entryOf = (client: KromaClient, hit: SearchHit): CatalogEntry =>
   hit.type === 'show'
     ? { kind: 'show', show: toShowView(client, hit.show) }
-    : { kind: 'movie', movie: toMovieView(client, hit.item) };
+    : { kind: 'movie', movie: toMovieCardView(client, hit.item) };
 
 /** Who `person` is and what they did, from the credits the library holds and
  *  what the provider knows of them, which may never come. */

@@ -1,6 +1,7 @@
 //! The layouts a client draws, and the page as a client that draws fewer can
 //! show it.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use crate::model::{Layout, Section};
@@ -36,16 +37,16 @@ impl Accepts {
 /// `sections` as a client that draws `accepts` can show them: a layout it does
 /// not draw becomes the plainer one it does when the row still reads as one,
 /// and is left out when it does not (a hero is not a row of five posters).
-pub fn adapt(sections: &[Section], accepts: &Accepts) -> Vec<Section> {
+pub fn adapt<'a>(sections: &'a [Section], accepts: &Accepts) -> Vec<Cow<'a, Section>> {
     sections
         .iter()
         .filter_map(|section| {
             if accepts.draws(section.layout) {
-                return Some(section.clone());
+                return Some(Cow::Borrowed(section));
             }
             let plainer = accepts.instead_of(section.layout);
             let reads = plainer == Layout::Wide || section.items.len() >= fewest(section.layout);
-            (section.layout.is_a_row() && reads).then(|| drawn_as(plainer, section))
+            (section.layout.is_a_row() && reads).then(|| Cow::Owned(drawn_as(plainer, section)))
         })
         .collect()
 }
@@ -110,7 +111,9 @@ mod tests {
 
     #[test]
     fn a_shelf_of_two_titles_is_still_a_rail_to_an_older_client() {
-        let served = adapt(&[drawn(Layout::Shelf, 2)], &Accepts::default());
+        let sections = [drawn(Layout::Shelf, 2)];
+
+        let served = adapt(&sections, &Accepts::default());
 
         assert_eq!((served[0].layout, served[0].items.len()), (Layout::Rail, 2));
     }

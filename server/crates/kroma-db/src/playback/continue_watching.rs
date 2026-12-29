@@ -11,6 +11,18 @@ use crate::hydrate::items_by_ids_ordered;
 use crate::{Pool, Statements};
 use kroma_domain::{ContinueItem, MediaItem, WatchThresholds};
 
+/// The tables [`continue_watching`] reads, besides the overlay's
+/// [`crate::localize::LOCALIZED_FROM`].
+pub const CONTINUED_FROM: &[&str] = &[
+    "progress",
+    "watched",
+    "items",
+    "files",
+    "markers",
+    "audio_analysis",
+    "shows",
+];
+
 const LIMIT: usize = 30;
 
 struct LeftOn {

@@ -22,7 +22,6 @@ export type RematchOutcome = 'applied' | 'dismissed' | 'edit';
 export function RematchPanel({ call, kind, id, title }: DialogProps<RematchProps, RematchOutcome>) {
   const scope = useStyleScope();
   useThemeVersion();
-  const t = useT();
   const subject = { kind, subjectId: kind === 'show' ? ShowId.parse(id) : ItemId.parse(id) };
   const search = useCandidates(subject);
   const match = useMatch(subject, () => call.end('applied'));
@@ -32,7 +31,7 @@ export function RematchPanel({ call, kind, id, title }: DialogProps<RematchProps
     <>
       <button
         type="button"
-        aria-label={t('common.close')}
+        aria-hidden
         tabIndex={-1}
         onClick={dismiss}
         className={classes(MODAL_SCRIM)}
