@@ -26,8 +26,8 @@ function similarTo(show: Show, shows: readonly Show[]): Show[] {
 }
 
 // A viewer without `requests.create` gets a 403.
-const overlayOf = async (client: KromaClient, tmdbId: number | null) =>
-  tmdbId === null ? null : client.discovery.detail('tv', tmdbId).catch(() => null);
+const overlayOf = (client: KromaClient, tmdbId: number | null): Promise<DiscoverDetail | null> =>
+  tmdbId === null ? Promise.resolve(null) : client.discovery.detail('tv', tmdbId).catch(() => null);
 
 export interface AskedShow {
   id: ShowId;
