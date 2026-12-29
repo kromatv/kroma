@@ -5,8 +5,7 @@ use kroma_testing::alone;
 use serde_json::Value;
 
 use crate::api::test_support::{
-    demo_item_id, demo_library_ids, grant_libraries, opened, seed_playable_item, test_app,
-    TestApp,
+    demo_item_id, demo_library_ids, grant_libraries, opened, seed_playable_item, test_app, TestApp,
 };
 
 const SRT: &[u8] = b"1\n00:00:00,200 --> 00:00:01,500\nBonjour\n";

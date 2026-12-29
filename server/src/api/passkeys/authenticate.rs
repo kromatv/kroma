@@ -102,15 +102,13 @@ async fn record_use(
     proof: &AuthenticationResult,
 ) {
     let used = hex::encode(proof.cred_id());
-    let known = passkeys.into_iter().find(|(id, _)| *id == used);
-    let Some((id, mut passkey)) = known else {
-        return;
-    };
-    passkey.update_credential(proof);
-    let _ = query(&state.db, move |pool| {
-        db::touch_passkey(&pool, &id, &serde_json::to_string(&passkey)?)
-    })
-    .await;
+    for (id, mut passkey) in passkeys.into_iter().filter(|(id, _)| *id == used) {
+        passkey.update_credential(proof);
+        let _ = query(&state.db, move |pool| {
+            db::touch_passkey(&pool, &id, &serde_json::to_string(&passkey)?)
+        })
+        .await;
+    }
 }
 
 #[cfg(test)]

@@ -64,7 +64,9 @@ impl CastEnds {
     }
 
     pub(super) fn close(self, (state, who): (&SharedState, &Viewer)) {
-        let gone = self.receiver.filter(|id| state.cast.remove_owned(id, who.id()));
+        let gone = self
+            .receiver
+            .filter(|id| state.cast.remove_owned(id, who.id()));
         if let Some(receiver_id) = gone {
             let gone = ServerEvent::CastReceiverGone { receiver_id };
             state.events.publish_to(who.id(), gone);
