@@ -26,22 +26,45 @@ function createInflightExchange() {
   return { start, end, current: () => current };
 }
 
+// Never stored, so a stolen copy of localStorage is no live session.
+function createBearer() {
+  let token: string | undefined;
+  let heldSince = 0;
+
+  function hold(next: string | undefined): void {
+    if (next !== token) {
+      heldSince = Date.now();
+    }
+    token = next;
+  }
+
+  function age(): number {
+    return token === undefined ? 0 : Date.now() - heldSince;
+  }
+
+  return { hold, age, current: () => token };
+}
+
 /** One client/server owner keeps credentials and coalesces only its own exchanges. */
 export function createSessionScope() {
-  // Never stored, so a stolen copy of localStorage is no live session.
-  let memorySessionToken: string | undefined;
+  const bearer = createBearer();
   let settledExchange: TokenExchange | undefined;
 
   function sessionToken(): string | undefined {
-    return memorySessionToken;
+    return bearer.current();
   }
 
   /** `KromaClient.setAuthToken` calls this, so one call serves both. */
   function setSessionToken(token: string | undefined): void {
-    memorySessionToken = token;
+    bearer.hold(token);
     if (settledExchange?.token !== token) {
       settledExchange = undefined;
     }
+  }
+
+  /** How long the bearer in use has been held, in milliseconds. */
+  function bearerAge(): number {
+    return bearer.age();
   }
 
   let memoryMediaTicket: string | undefined;
@@ -85,7 +108,7 @@ export function createSessionScope() {
 
   /** Reused while its bearer is the one in use. A refresh after a 401 always asks again. */
   function currentExchange<U>(): TokenExchange<U> | undefined {
-    if (settledExchange === undefined || settledExchange.token !== memorySessionToken) {
+    if (settledExchange === undefined || settledExchange.token !== bearer.current()) {
       return undefined;
     }
     return settledExchange as TokenExchange<U>;
@@ -94,6 +117,7 @@ export function createSessionScope() {
   return {
     sessionToken,
     setSessionToken,
+    bearerAge,
     sessionMediaTicket,
     setSessionMediaTicket,
     sharedTokenExchange,

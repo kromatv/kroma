@@ -22,9 +22,17 @@ export const phone = {
   params: {},
   router: { push: vi.fn(), back: vi.fn(), replace: vi.fn(), canGoBack: () => true },
   play: vi.fn(),
+  chosen: vi.fn(),
   session: signedIn,
   cast: playing,
 };
+
+/** An answer the server gives only once `give` is called. */
+export function answerLater(path: string, answer: unknown) {
+  const held: (() => void)[] = [];
+  answers[path] = new Promise((resolve) => held.push(() => resolve(answer)));
+  return { give: () => held.pop()?.() };
+}
 
 /** Puts the phone back as it was before a test touched it. */
 export function resetPhone(): void {
@@ -38,9 +46,10 @@ export function resetPhone(): void {
   phone.cast.device = null;
 }
 
-/** Draws `page` over a fresh query cache. */
-export function openPage(page: ReactNode) {
+/** Draws `page` over a query cache that holds what `hold` puts in it. */
+export function openPage(page: ReactNode, hold: (queries: QueryClient) => void = () => undefined) {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  hold(queries);
   return render(page, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={queries}>{children}</QueryClientProvider>
@@ -85,6 +94,7 @@ export const downloadsStub = {
     entries: [],
     stateFor: (id: string) => ({ status: phone.held.has(id) ? 'done' : 'none', progress: 0 }),
     canDownload: () => true,
+    choose: phone.chosen,
     start: vi.fn(),
   }),
 };

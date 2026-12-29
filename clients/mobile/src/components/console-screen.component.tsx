@@ -1,23 +1,12 @@
 import { activeTheme, color, styles, useStyleScope } from '@kromatv/ui/kit';
 import { useQueryClient } from '@tanstack/react-query';
-import { type ComponentType, type ReactNode, useState } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { RefreshControl } from 'react-native';
 import { ConsoleFailure } from '#mobile/components/console-failure.component';
 import { TitledPage, type TitledPageProps } from '#mobile/components/titled-page.component';
 import { useConsoleLayout } from '#mobile/lib/console-layout';
+import { usePull } from '#mobile/lib/pull.hook';
 import { spacing } from '#mobile/lib/theme';
-
-function useConsolePull() {
-  const queries = useQueryClient();
-  const [busy, setBusy] = useState(false);
-  const reload = () => {
-    setBusy(true);
-    void queries
-      .refetchQueries({ queryKey: ['admin'], type: 'active' })
-      .finally(() => setBusy(false));
-  };
-  return { busy, reload };
-}
 
 interface ConsoleScreenProps extends Partial<Pick<TitledPageProps, 'title'>> {
   children: ReactNode;
@@ -29,18 +18,15 @@ interface ConsoleScreenProps extends Partial<Pick<TitledPageProps, 'title'>> {
  *  under another says where, since its bar holds the way back on both. */
 export function ConsoleScreen({ children, title }: Readonly<ConsoleScreenProps>) {
   const scope = useStyleScope();
-  const pull = useConsolePull();
+  const queries = useQueryClient();
+  const pull = usePull(() => queries.refetchQueries({ queryKey: ['admin'], type: 'active' }));
   const split = useConsoleLayout() === 'split';
   return (
     <TitledPage
       title={title ?? (split ? 'page' : 'bar')}
       contentContainerStyle={[s.body, split ? s.beside : null]}
       refreshControl={
-        <RefreshControl
-          refreshing={pull.busy}
-          onRefresh={pull.reload}
-          tintColor={color('textMuted', activeTheme(scope.theme))}
-        />
+        <RefreshControl {...pull} tintColor={color('textMuted', activeTheme(scope.theme))} />
       }
     >
       <ConsoleFailure>{children}</ConsoleFailure>

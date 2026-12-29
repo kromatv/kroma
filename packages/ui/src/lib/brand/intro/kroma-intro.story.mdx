@@ -6,17 +6,26 @@ export const story = defineStory({
   width: { min: 320, max: 620 },
   args: {
     appIsReady: true,
+    isWhole: true,
   },
-  render: ({ appIsReady }) => <Stage appIsReady={Boolean(appIsReady)} />,
+  render: ({ appIsReady, isWhole }) => (
+    <Stage appIsReady={Boolean(appIsReady)} isWhole={Boolean(isWhole)} />
+  ),
 });
 
 The brand film the televisions, the desktop and the phone open with: threads of light come out of the black, wind up into the wheel, and each of the four letters is written on its own note. Then the wheel opens, and the app is what is behind it.
+
+It plays once a day. The other openings of that day begin where the logo stands: it opens onto the app a second and a half later, in silence. The device keeps the day of the last whole film by itself.
 
 It is drawn by the graphics chip as it plays, from shaders, so it is as sharp as the screen and takes its shape. `@kromatv/gl-film` plays it on each platform. A device that cannot draw it goes to the app at once.
 
 ```tsx
 {showIntro && <KromaIntro isAppReady={isReady} onDone={() => setShowIntro(false)} />}
 ```
+
+<Scene name="The other openings of the day" args={{ isWhole: false }}>
+  The logo, which opens onto the app as soon as that is ready.
+</Scene>
 
 <Scene name="An app that is not ready" args={{ appIsReady: false }}>
   The logo breathes until the app is ready, for twelve seconds at most.
@@ -30,4 +39,5 @@ It is drawn by the graphics chip as it plays, from shaders, so it is as sharp as
 <Dont>
 - Add a button to skip it. OK, Play, Back and a touch do.
 - Play it again in the same launch.
+- Pass `isWhole` in an app. It is there to look at one of the two openings.
 </Dont>

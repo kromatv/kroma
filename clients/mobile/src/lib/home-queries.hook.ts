@@ -2,8 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useHomeFeed } from './home-feed.hook';
 import { servesHero } from './home-sections';
 import { useRecheckServer } from './offline/offline';
+import { usePull } from './pull.hook';
 import { useResumeList } from './resume-list.hook';
 import { useClient } from './session';
+
+const askAgain = (read: { refetch(): Promise<unknown> }) => read.refetch();
 
 /** What the home is drawn from: its sections, the titles left to finish, the
  *  one featured title of a server that lays no hero, and the pull that asks for
@@ -20,19 +23,15 @@ export function useHomeQueries() {
   });
   const resumable = useResumeList();
 
-  const refresh = () => {
+  const pull = usePull(() => {
     recheck();
-    void home.refetch();
-    void resumable.refetch();
-    if (olderServer) {
-      void featured.refetch();
-    }
-  };
+    return Promise.all([home, resumable, ...(olderServer ? [featured] : [])].map(askAgain));
+  });
 
   return {
     home,
     featured: olderServer ? featured.data : null,
     resumable: resumable.data ?? [],
-    refresh,
+    pull,
   };
 }

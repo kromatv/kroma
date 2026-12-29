@@ -1,3 +1,4 @@
+import { i18n } from '@kromatv/core';
 import { type ComponentType, createElement, lazy, useState } from 'react';
 
 interface PageCode<Props> {
@@ -17,10 +18,11 @@ function useDrawn<Props>(code: PageCode<Props>): ComponentType<Props> {
 export function lazyInModule<Props extends object>(
   load: () => Promise<{ default: ComponentType<Props> }>,
 ): ComponentType<Props> {
-  const code: PageCode<Props> = { waiting: lazy(load) };
+  const fetchCode = i18n.withWords(load);
+  const code: PageCode<Props> = { waiting: lazy(fetchCode) };
   const Page = (props: Props) => createElement(useDrawn(code), props);
   fetches.set(Page, async () => {
-    code.fetched = (await load()).default;
+    code.fetched = (await fetchCode()).default;
   });
   return Page;
 }

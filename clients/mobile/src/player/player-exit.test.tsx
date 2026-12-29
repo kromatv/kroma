@@ -64,6 +64,9 @@ vi.mock('#mobile/lib/session', () => ({
 }));
 vi.mock('#mobile/lib/progress', () => ({ useOpeningPosition: () => state.progress }));
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => state.item }));
+vi.mock('#mobile/player/ahead/ready-meanwhile.component', () => ({
+  ReadyMeanwhile: () => <span>Got ready meanwhile</span>,
+}));
 vi.mock('#mobile/player/player-body.component', () => ({
   PlayerBody: () => {
     useEffect(() => state.stopped, []);
@@ -122,6 +125,18 @@ describe('leaving a player that cannot start', () => {
     expect(state.stopped).toHaveBeenCalledOnce();
     becomes({ focused: true });
     expect(screen.getByText('Active player')).toBeTruthy();
+  });
+});
+
+describe('opening a title that the phone holds already', () => {
+  it('has it got ready while the server is asked where it was left', () => {
+    state.item.isError = false;
+    Object.assign(state.item, { data: { id: 'film', durationMs: 7200000 } });
+
+    render(<PlayerRoute />);
+
+    expect(screen.getByText('Got ready meanwhile')).toBeTruthy();
+    expect(screen.queryByText('Active player')).toBeNull();
   });
 });
 

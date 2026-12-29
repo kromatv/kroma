@@ -64,6 +64,14 @@ describe('warmReads', () => {
     expect(asked).not.toContain('/items/m2');
   });
 
+  it('reads the title being watched, for its player to open at once', async () => {
+    const { source, asked } = warmed();
+
+    await warmReads(source);
+
+    expect(asked).toContain('/items/s2-s1e3');
+  });
+
   it('leaves a read answered moments ago alone', async () => {
     const { source, asked } = warmed();
     await warmReads(source);

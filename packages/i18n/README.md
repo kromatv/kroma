@@ -125,6 +125,12 @@ React's `use()`, until what is in flight for its locale has landed, so a
 Suspense boundary shows and no key is painted. Switching locale warms the new
 one the same way.
 
+An app that fetches code before anybody asks for it says when a page opens
+(`i18n.opening()`) and when it is on the screen (`i18n.drawn()`). A view then waits
+only for what was on its way before the page was drawn, so a catalog fetched ahead
+never hides it. Wrap the import of a dialog, or of anything else fetched while a
+page is on the screen, in `i18n.withWords(...)`: its code comes with its catalogs.
+
 A language that has not translated a whole file is fetched together with its
 fallback, which the plugin works out per file at build time, and the lookup
 walks the chain: the language itself, the language a regional tag belongs to,
