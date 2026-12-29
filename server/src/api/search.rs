@@ -118,6 +118,7 @@ struct Asked {
 }
 
 fn answer(engine: &SharedState, pool: &db::Pool, asked: Asked) -> anyhow::Result<SearchResponse> {
+    engine.search.ready(pool)?;
     let Asked {
         ask,
         viewer,
@@ -137,10 +138,7 @@ fn answer(engine: &SharedState, pool: &db::Pool, asked: Asked) -> anyhow::Result
         near.retain(|entry| visible(library_of(entry)) && viewer.sees_entry(entry));
         results.extend(near.into_iter().map(SearchHit::from));
     }
-    relabel(&viewer, &mut results);
-    if ask.card {
-        results = results.into_iter().map(SearchHit::into_card).collect();
-    }
+    let results = shown(results, (&viewer, &ask));
     Ok(SearchResponse {
         query: ask.q,
         results,
@@ -148,10 +146,14 @@ fn answer(engine: &SharedState, pool: &db::Pool, asked: Asked) -> anyhow::Result
     })
 }
 
-fn relabel(viewer: &Viewer, results: &mut [SearchHit]) {
-    for hit in results {
+fn shown(mut results: Vec<SearchHit>, (viewer, ask): (&Viewer, &Ask)) -> Vec<SearchHit> {
+    for hit in &mut results {
         viewer.relabel(hit.metadata_mut());
     }
+    if !ask.card {
+        return results;
+    }
+    results.into_iter().map(SearchHit::into_card).collect()
 }
 
 fn library_of(entry: &SectionItem) -> &str {

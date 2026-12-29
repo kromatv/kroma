@@ -103,6 +103,7 @@ impl Catalog {
     }
 
     /// The catalogue with each kind of feature weighed by `traits`.
+    #[tracing::instrument(level = "trace", skip_all, name = "Catalog::build_with")]
     pub fn build_with(facts: Vec<TitleFacts>, traits: &Traits) -> Self {
         let raw: Vec<RawTitle> = facts.iter().map(|title| traits.of(title)).collect();
         let rarity = rarity(&raw, facts.len());

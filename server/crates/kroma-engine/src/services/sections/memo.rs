@@ -40,6 +40,7 @@ use inputs::{Activity, Inputs};
 use miss::Miss;
 use moves::Moves;
 use phrases::Phrases;
+pub use phrases::SAID_KEY;
 
 pub(super) use candidates::hero_candidates;
 

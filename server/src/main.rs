@@ -41,18 +41,19 @@ static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    boot::startup::outbound();
-    #[cfg(target_os = "linux")]
-    boot::allocator::spawn_collector();
     let config = Config::from_env();
     if std::env::args().nth(1).as_deref() == Some("go-back") {
         return boot::startup::go_back(&config);
     }
+    let read = boot::warm::spawn(config.db_path());
+    boot::startup::outbound();
+    #[cfg(target_os = "linux")]
+    boot::allocator::spawn_collector();
     // Held for the whole process so buffered log lines flush to disk.
     let log_guard = boot::tracing::init_tracing(&config.logs_dir());
     boot::startup::name_this_build();
     let trial = services::updates::OnTrial::of(&config);
-    let ended = boot::trial::watched(trial.clone(), serve(config.clone(), trial)).await?;
+    let ended = boot::trial::watched(trial.clone(), serve(config.clone(), trial, read)).await?;
     if ended == boot::trial::Ended::GoesBack || services::updates::restart_requested() {
         services::updates::step_aside(&config);
         drop(log_guard);
@@ -61,7 +62,11 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-async fn serve(config: Config, trial: Option<services::updates::OnTrial>) -> anyhow::Result<()> {
+async fn serve(
+    config: Config,
+    trial: Option<services::updates::OnTrial>,
+    read: boot::warm::FirstPass,
+) -> anyhow::Result<()> {
     let addr = config.socket_addr();
     #[cfg(not(feature = "hotpatch"))]
     let listener = boot::serve::listen(addr).await?;
@@ -77,8 +82,12 @@ async fn serve(config: Config, trial: Option<services::updates::OnTrial>) -> any
     services::updates::recover(&state)?;
     plan.applied(&state);
 
-    boot::background::spawn(&state);
-    plan.deferred(&state);
+    boot::background::spawn(&state, &supervisor);
+    tokio::spawn(boot::background::read_the_disk_after(
+        read.clone(),
+        state.clone(),
+        plan,
+    ));
     if let Some(trial) = trial {
         tokio::spawn(trial.passes_by_serving());
     }
@@ -86,5 +95,5 @@ async fn serve(config: Config, trial: Option<services::updates::OnTrial>) -> any
     #[cfg(feature = "hotpatch")]
     return boot::hot::run(state, supervisor, addr).await;
     #[cfg(not(feature = "hotpatch"))]
-    boot::serve::run(state, supervisor, listener).await
+    boot::serve::run(state, supervisor, (listener, read)).await
 }

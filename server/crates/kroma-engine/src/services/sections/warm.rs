@@ -5,11 +5,14 @@
 //! for all of it.
 //! The phrases a home ranks titles against are embedded ahead of it too.
 
+use kroma_module_host::service;
 use kroma_primitives::now_secs;
 use tokio::task::JoinHandle;
 
 use crate::db;
 use crate::i18n;
+use crate::infra::or_warn::OrWarn as _;
+use crate::services::home_rows::HomeRows;
 use crate::state::SharedState;
 
 use super::{generate, themes, BandAsk, Browse, BrowseSort};
@@ -20,18 +23,38 @@ const RECENT_FOR_SECS: i64 = 2 * 86_400;
 /// seen last however long ago, in each language their devices ask in, with
 /// the films offered to them and the sections of their films and series pages
 /// in the order a page opens in, in the background, so what every home reads is
-/// warm by the time someone opens one. Call it once the installed modules are
-/// up: the embedder loads its model on the first call it answers. Returns the
-/// build it started.
+/// warm by the time someone opens one. The home of the viewer seen last comes
+/// before the search index, which a theme reads the words of titles in, and is
+/// built again with it. Call it once the sockets of the modules
+/// are open and before they are up: a home asks none of them for what it was
+/// told before the last start. Returns the build it started.
 pub fn warm_up(state: SharedState) -> JoinHandle<()> {
     tokio::task::spawn_blocking(move || kroma_perf::job("sections.warm_up", || warm(&state)))
+}
+
+/// Builds the same again once the installed modules are up, when one of them
+/// adds rows to a home or the embedder says something else of its vectors than
+/// those homes were built with.
+pub fn warm_up_again(state: SharedState) -> JoinHandle<()> {
+    tokio::task::spawn_blocking(move || {
+        let told = state.home.phrases.ask_again(&state);
+        let added = service::<HomeRows>(state.as_ref()).is_some_and(|rows| rows.are_added());
+        if told || added {
+            kroma_perf::job("sections.warm_up", || warm(&state));
+        }
+    })
 }
 
 fn warm(state: &SharedState) {
     state.home.build_all_again_behind();
     let viewers = recent_viewers(state);
-    if viewers.is_empty() {
+    let Some((seen_last, locale)) = viewers.first() else {
         return;
+    };
+    if !state.search.is_ready() {
+        super::home(state, &state.db, locale, seen_last);
+        read_the_search_index(state);
+        state.home.build_all_again_behind();
     }
     embed_phrases(state);
     for (user_id, locale) in viewers {
@@ -39,6 +62,11 @@ fn warm(state: &SharedState) {
         super::for_you(state, &state.db, &user_id);
         warm_bands(state, &user_id, locale);
     }
+}
+
+fn read_the_search_index(state: &SharedState) {
+    let read = state.search.ready(&state.db);
+    read.or_warn("the homes carry no row told by the words of a title");
 }
 
 fn warm_bands(state: &SharedState, user_id: &str, locale: &str) {

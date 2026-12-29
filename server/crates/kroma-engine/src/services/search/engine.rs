@@ -1,5 +1,5 @@
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
 use anyhow::Result;
 use tantivy::collector::TopDocs;
@@ -29,6 +29,7 @@ pub struct SearchEngine {
     fields: Fields,
     active: RwLock<Arc<Active>>,
     rebuilding: Mutex<Option<u64>>,
+    ready: OnceLock<()>,
     catalog: Option<Generation>,
 }
 
@@ -54,7 +55,8 @@ const MIN_WORDS_TO_RELAX: usize = 2;
 const RELAXED_SHARE: f32 = 0.5;
 
 impl SearchEngine {
-    /// Searches return nothing until the first rebuild.
+    /// Searches return nothing until the first rebuild, which [`Self::ready`]
+    /// waits for.
     pub fn new() -> Result<Self> {
         let (schema, fields) = schema::build();
         let active = build_active(schema.clone(), &fields, &empty_catalog())?;
@@ -63,6 +65,7 @@ impl SearchEngine {
             fields,
             active: RwLock::new(Arc::new(active)),
             rebuilding: Mutex::new(None),
+            ready: OnceLock::new(),
             catalog: None,
         })
     }
@@ -107,6 +110,31 @@ impl SearchEngine {
         // callers would otherwise race to publish, and the one that read the
         // older catalog could land last.
         let mut built = self.rebuilding.lock().unwrap_or_else(PoisonError::into_inner);
+        self.refresh(&mut built, pool)
+    }
+
+    /// Whether the first rebuild is over.
+    pub fn is_ready(&self) -> bool {
+        self.ready.get().is_some()
+    }
+
+    /// Waits for the first rebuild, or does it when nobody has begun it, so that
+    /// a search made as the server starts does not answer that nothing is found.
+    pub fn ready(&self, pool: &Pool) -> Result<()> {
+        if self.is_ready() {
+            return Ok(());
+        }
+        let mut built = self
+            .rebuilding
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if self.is_ready() {
+            return Ok(());
+        }
+        self.refresh(&mut built, pool)
+    }
+
+    fn refresh(&self, built: &mut Option<u64>, pool: &Pool) -> Result<()> {
         let read_at = self.catalog.as_ref().map(Generation::current);
         if read_at.is_some() && *built == read_at {
             return Ok(());
@@ -114,6 +142,7 @@ impl SearchEngine {
         let active = self.build_from_db(pool)?;
         *self.active.write().unwrap() = Arc::new(active);
         *built = read_at;
+        self.ready.get_or_init(|| ());
         Ok(())
     }
 

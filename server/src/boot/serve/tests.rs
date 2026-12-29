@@ -27,7 +27,7 @@ fn quiet_app() -> TestApp {
 }
 
 fn serving(t: &TestApp) -> Serving {
-    Serving::ready(t.state.clone(), t.supervisor.clone())
+    Serving::ready(t.state.clone(), t.supervisor.clone(), FirstPass::read())
 }
 
 async fn status_of(url: String) -> anyhow::Result<u16> {
@@ -199,7 +199,7 @@ async fn a_server_that_starts_learns_its_public_address_before_anyone_asks() {
         house.holds("203.0.113.7")
     };
 
-    start_modules(&t.state, &t.supervisor);
+    start_after(FirstPass::read(), t.state.clone(), t.supervisor.clone()).await;
     let learned = tokio::time::timeout(Duration::from_secs(10), async {
         while !at_home() {
             tokio::time::sleep(Duration::from_millis(10)).await;
