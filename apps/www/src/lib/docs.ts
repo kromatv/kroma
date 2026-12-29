@@ -10,7 +10,16 @@ export const DOC_SECTIONS = [
   { id: 'server', slugs: ['docker', 'synology', 'other-nas', 'media-folders', 'first-run'] },
   {
     id: 'apps',
-    slugs: ['tv', 'samsung-tv', 'lg-tv', 'android-tv', 'apple-tv', 'mobile', 'desktop'],
+    slugs: [
+      'tv',
+      'samsung-tv',
+      'lg-tv',
+      'android-tv',
+      'apple-tv',
+      'steam-deck',
+      'mobile',
+      'desktop',
+    ],
   },
   {
     id: 'operate',

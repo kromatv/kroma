@@ -14,6 +14,7 @@ se connecte à votre compte une fois l'application installée.
 | Android TV, Google TV, NVIDIA Shield, Philips, Sony, TCL | [Android TV](android-tv.md) | un compte Google, le fichier `.apk` ou un ordinateur |
 | Amazon Fire TV avec Fire OS | [Android TV : Fire TV](android-tv.md#amazon-fire-tv) | l'application Downloader |
 | Apple TV | [Apple TV](apple-tv.md) | un iPhone ou un iPad, et TestFlight |
+| Steam Deck, sur son écran ou relié à un téléviseur | [Steam Deck](steam-deck.md) | rien d'autre, environ 5 minutes |
 
 Certains téléviseurs ne peuvent pas faire fonctionner KROMA : les LG de 2016 et
 2017 (webOS 3), les Philips sous Saphi ou Titan OS, et les Fire TV Stick les
