@@ -11,10 +11,9 @@ use crate::machine::cores;
 /// How much the software pipeline may spend per frame.
 ///
 /// `Quality` is what a box with headroom uses. `Realtime` buys throughput with a
-/// softer downscale and a slightly larger stream, which is the right trade on the
-/// path it lives on: a re-encode only exists for a device that cannot play the
-/// source at all, so a picture that arrives is worth more than a picture that is
-/// 10% better and late.
+/// slightly softer picture, which is the right trade on the path it lives on: a
+/// re-encode only exists for a device that cannot play the source at all, so a
+/// picture that arrives is worth more than a picture that is 10% better and late.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Effort {
     Quality,
@@ -50,23 +49,27 @@ impl Effort {
 
     /// The decoder flags this tier asks for, which precede `-i`.
     ///
-    /// `noref` is the conservative rung of `-skip_loop_filter`: deblocking is
-    /// dropped only on frames nothing else is predicted from, so the artefact it
-    /// leaves cannot propagate, and a 2:1 downscale washes out most of what the
-    /// filter would have smoothed. It is the only lever the decode side has, and
-    /// on a 4K source the decode is the half that does not fit.
+    /// `bidir` drops deblocking on the B frames alone. Nothing past the next P
+    /// frame is predicted from them, so the artefact it leaves lasts a few frames
+    /// at most, and a 2:1 downscale washes out most of what the filter would have
+    /// smoothed. It is the only lever the decode side has, and on a 4K source the
+    /// decode is the half that does not fit.
     pub const fn decoder_args(self) -> &'static [&'static str] {
         match self {
-            Self::Realtime => &["-skip_loop_filter", "noref"],
+            Self::Realtime => &["-skip_loop_filter", "bidir"],
             Self::Quality => &[],
         }
     }
 
     /// The swscale kernel for the downscale, or None to leave ffmpeg its default
     /// (bicubic). Only the paths that scale in system memory read this.
+    ///
+    /// `area` averages every source pixel under the new one. `fast_bilinear`,
+    /// about as cheap, skips most of them on a 4K source: the picture keeps jagged
+    /// edges, and the encoder spends bits on them.
     pub const fn sws_flags(self) -> Option<&'static str> {
         match self {
-            Self::Realtime => Some("fast_bilinear"),
+            Self::Realtime => Some("area"),
             Self::Quality => None,
         }
     }
@@ -80,7 +83,7 @@ impl Effort {
     pub const fn x264_args(self) -> &'static [&'static str] {
         match self {
             Self::Quality => &["-preset", "veryfast", "-crf", "21"],
-            Self::Realtime => &["-preset", "superfast", "-crf", "23"],
+            Self::Realtime => &["-preset", "superfast", "-crf", "24"],
         }
     }
 
@@ -154,9 +157,9 @@ mod tests {
 
     #[test]
     fn the_realtime_tier_is_cheaper_at_every_stage() {
-        assert!(!Effort::Realtime.decoder_args().is_empty());
+        assert_eq!(Effort::Realtime.decoder_args(), ["-skip_loop_filter", "bidir"]);
         assert!(Effort::Quality.decoder_args().is_empty());
-        assert_eq!(Effort::Realtime.sws_flags(), Some("fast_bilinear"));
+        assert_eq!(Effort::Realtime.sws_flags(), Some("area"));
         assert_eq!(Effort::Quality.sws_flags(), None);
         assert!(Effort::Realtime.x264_args().contains(&"superfast"));
         assert!(Effort::Quality.x264_args().contains(&"veryfast"));
