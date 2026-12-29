@@ -74,7 +74,7 @@ async fn a_segment_pruned_before_it_is_asked_for_is_refused_at_once() {
     let asked = Instant::now();
     session.window.prune(4);
 
-    let bytes = session.joined(3..=3, None).await;
+    let bytes = session.segment(3, None).await;
 
     assert_eq!(bytes, None);
     assert!(asked.elapsed() < FILE_WAIT);

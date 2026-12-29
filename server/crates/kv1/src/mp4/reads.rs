@@ -1,9 +1,8 @@
 use std::fs::File;
 use std::io;
 use std::ops::Range;
-use std::os::unix::fs::FileExt;
 
-use crate::bytes::LARGEST_READ;
+use crate::bytes::{LARGEST_READ, read_into};
 use crate::track::Sample;
 
 const GAP: u64 = 256 << 10;
@@ -30,10 +29,7 @@ pub(super) fn gather(file: &File, wanted: &[Wanted], buf: &mut Vec<u8>) -> io::R
                 "samples outside of the file",
             ));
         }
-        if buf.len() < have + len {
-            buf.resize(have + len, 0);
-        }
-        file.read_exact_at(&mut buf[have..have + len], place)?;
+        read_into(buf, file, (place, have..have + len))?;
         for index in &order[run] {
             samples[*index].at = have + (wanted[*index].place - place) as usize;
         }

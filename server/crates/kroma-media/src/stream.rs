@@ -17,9 +17,11 @@ use crate::json_error::json_error;
 
 use crate::ByteMeter;
 
+mod held;
 mod range;
 mod validators;
 
+pub(crate) use held::held_body;
 use range::{parse_range, RangeOutcome};
 use validators::{honoured, Validators};
 
@@ -250,6 +252,9 @@ fn content_type_for(path: &Path) -> &'static str {
         .find(|(known, _)| extension.eq_ignore_ascii_case(known))
         .map_or("application/octet-stream", |(_, content_type)| content_type)
 }
+
+#[cfg(test)]
+mod testing;
 
 #[cfg(test)]
 mod tests;

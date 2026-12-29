@@ -14,9 +14,8 @@ mod written;
 use std::fs::File;
 use std::io;
 use std::ops::Range;
-use std::os::unix::fs::FileExt;
 
-use crate::bytes::{LARGEST_READ, believed};
+use crate::bytes::{LARGEST_READ, believed, read_into};
 use crate::source::{Chosen, Opening, Span};
 use crate::track::{Key, Kind, Sample, Track};
 
@@ -127,9 +126,7 @@ impl Matroska {
     fn read_some(&self, from: u64, want: usize, buf: &mut Vec<u8>) -> io::Result<usize> {
         let left = usize::try_from(self.len.saturating_sub(from)).unwrap_or(usize::MAX);
         let len = want.min(left);
-        grow(buf, len);
-        self.file
-            .read_exact_at(buf.get_mut(..len).unwrap_or_default(), from)?;
+        read_into(buf, &self.file, (from, 0..len))?;
         Ok(len)
     }
 
@@ -168,22 +165,13 @@ impl Matroska {
         if more.end as u64 > LARGEST_READ {
             return Err(io::Error::other("a piece too large to be one"));
         }
-        grow(buf, more.end);
-        let at = from + more.start as u64;
-        self.file
-            .read_exact_at(buf.get_mut(more).unwrap_or_default(), at)
+        read_into(buf, &self.file, (from + more.start as u64, more))
     }
 }
 
 // How many ticks of which a second has `scale` so many nanoseconds are.
 fn ticks(nanoseconds: u64, scale: u32) -> i64 {
     believed(i128::from(nanoseconds) * i128::from(scale) / 1_000_000_000)
-}
-
-fn grow(buf: &mut Vec<u8>, len: usize) {
-    if buf.len() < len {
-        buf.resize(len, 0);
-    }
 }
 
 // `None` while the picture that ends the span is not among what was read.

@@ -2968,6 +2968,7 @@ dependencies = [
  "kroma-testing",
  "kv1-sound",
  "kv1-subtitles",
+ "rustix",
 ]
 
 [[package]]
