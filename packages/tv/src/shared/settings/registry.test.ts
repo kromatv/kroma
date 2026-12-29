@@ -2,7 +2,7 @@
 
 import { LANG_NO_PREF, LANG_OFF, LOCALES } from '@kromatv/core';
 import type { Locale, Translate } from '@kromatv/i18n';
-import { I18nProvider } from '@kromatv/ui';
+import { CLIP_MODES, I18nProvider, PreviewClipsProvider } from '@kromatv/ui';
 import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,6 +32,7 @@ const {
   keyboardLayoutSetting,
   localeSetting,
   perfHudSetting,
+  previewClipsSetting,
   subtitleLanguageSetting,
   timeFormatSetting,
 } = await import('./registry');
@@ -142,6 +143,15 @@ describe('playback engine setting', () => {
   });
 });
 
+describe('preview clips setting', () => {
+  it('labels every way a clip may play', () => {
+    const labels = optionsOf(previewClipsSetting).map((mode) => labelOf(previewClipsSetting, mode));
+
+    expect(labels).toHaveLength(CLIP_MODES.length);
+    expect(new Set(labels).size).toBe(CLIP_MODES.length);
+  });
+});
+
 describe('artwork quality setting', () => {
   it('offers exactly the scales the store knows how to apply', () => {
     expect(optionsOf(artworkSetting)).toEqual(Object.keys(ARTWORK_SCALE));
@@ -165,6 +175,9 @@ const wrapper = ({ children }: { children: ReactNode }) =>
     { value: preferences },
     createElement(I18nProvider, { locale: 'fr' as Locale, onLocaleChange: H.setLocale, children }),
   );
+
+const withClips = ({ children }: { children: ReactNode }) =>
+  createElement(PreviewClipsProvider, { user: null, av1: false, first: 'silent', children });
 
 beforeEach(() => {
   H.user = {};
@@ -214,6 +227,14 @@ describe('what each row is bound to', () => {
     const artwork = renderHook(() => choiceBinding(artworkSetting), { wrapper });
     act(() => artwork.result.current[1]('medium'));
     expect(artwork.result.current[0]).toBe('medium');
+  });
+
+  it('the preview clips play as they were last chosen here', () => {
+    const { result } = renderHook(() => choiceBinding(previewClipsSetting), { wrapper: withClips });
+
+    act(() => result.current[1]('off'));
+
+    expect(result.current[0]).toBe('off');
   });
 
   it('the on/off rows store a word and present a boolean', () => {
