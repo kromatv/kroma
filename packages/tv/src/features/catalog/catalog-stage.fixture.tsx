@@ -4,6 +4,7 @@ import { createInputTestHost, layout, onScreen } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { vi } from 'vitest';
+import { mediaItem } from '#tv/shared/media.fixtures';
 import { type Connection, ConnectionProvider } from '#tv/shared/providers/connection';
 import { connectionWith } from '#tv/shared/providers/connection.fixture';
 import {
@@ -35,7 +36,7 @@ const answered = () => act(() => Promise.resolve());
 export function catalogClient(api: FakeApi = {}): KromaClient {
   return fakeClient({
     ...api,
-    media: { artwork: ARTWORK, ...api.media },
+    media: { artwork: ARTWORK, item: async (id) => mediaItem({ id }), ...api.media },
     playback: {
       progress: () => Promise.resolve([]),
       upNext: () => Promise.resolve(null),
