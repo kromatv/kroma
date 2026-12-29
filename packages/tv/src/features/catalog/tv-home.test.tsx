@@ -123,7 +123,7 @@ describe('TvHome', () => {
     home.sections = [hero(DUNE), section('a', { items: [{ type: 'movie', item: DUNE }] })];
     mount();
 
-    expect(screen.getByRole('button', { name: 'Dune' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Dune, Movie' })).toBeTruthy();
   });
 
   it('keeps continue watching right under the hero, ahead of the server rows', () => {
@@ -143,7 +143,7 @@ describe('TvHome', () => {
     home.resuming = [{ item: resumed, positionMs: 30, durationMs: null, updatedAt: '' }];
     const { nav } = mount();
 
-    press('Pilot');
+    press('Pilot, Movie');
 
     expect(nav().route).toEqual({ name: 'player', params: { item: resumed } });
   });

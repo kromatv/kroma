@@ -1,6 +1,7 @@
 import { Box, Icon, Modal, styles, Text, useWindowZoom, WindowZoom } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, useWindowDimensions, type View } from 'react-native';
+import { useT } from '#mobile/lib/i18n';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
 export interface PopoverAnchor {
@@ -39,6 +40,7 @@ export function PopoverMenu({
   items: PopoverItem[];
   onClose(): void;
 }>) {
+  const t = useT();
   const { width: screenW, height: screenH } = useWindowDimensions();
   const zoom = useWindowZoom();
   const [scale] = useState(() => new Animated.Value(0.85));
@@ -74,7 +76,12 @@ export function PopoverMenu({
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <WindowZoom>
-        <Pressable style={s.backdrop} onPress={onClose} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
+          style={s.backdrop}
+          onPress={onClose}
+        />
         <Animated.View
           style={[
             s.menu,
@@ -91,6 +98,8 @@ export function PopoverMenu({
             {items.map((item) => (
               <Pressable
                 key={item.key}
+                accessibilityRole="menuitem"
+                accessibilityState={{ selected: item.active }}
                 onPress={() => {
                   item.onPress();
                   onClose();

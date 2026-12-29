@@ -9,8 +9,9 @@ import { PosterRail, page } from '#web/shared/ui';
 const TITLE_GAP = 4;
 
 function PendingRing() {
+  const t = useT();
   const progress = useEstimatedProgress();
-  return <ProgressRing value={progress} />;
+  return <ProgressRing label={t('content.aiSuggestionsLoading')} value={progress} />;
 }
 
 function SuggestionsPending() {

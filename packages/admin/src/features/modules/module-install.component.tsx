@@ -54,7 +54,13 @@ function RunningRow({ name, op }: Readonly<{ name: string; op: OpModule | undefi
           {phaseWords(op, t)}
         </Text>
       </Row>
-      <Progress value={value / 100} color={done ? 'success' : 'accent'} thickness={5} rounded />
+      <Progress
+        label={name}
+        value={value / 100}
+        color={done ? 'success' : 'accent'}
+        thickness={5}
+        rounded
+      />
     </Box>
   );
 }
