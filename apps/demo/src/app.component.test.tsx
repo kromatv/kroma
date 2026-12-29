@@ -163,8 +163,9 @@ describe('the end of a visit', () => {
     open('/web');
     await frame('Web');
 
-    dispatchEvent(new Event('pagehide'));
-
-    expect(beacon).toHaveBeenCalledExactlyOnceWith('/_demo/closed');
+    await waitFor(() => {
+      dispatchEvent(new Event('pagehide'));
+      expect(beacon).toHaveBeenCalledExactlyOnceWith('/_demo/closed');
+    });
   });
 });
