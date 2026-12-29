@@ -1,5 +1,7 @@
 #![cfg(unix)]
 
+use std::io::Read;
+use std::os::unix::net::UnixStream;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use kroma_module_host::NetworkAction;
@@ -56,17 +58,30 @@ fn a_call_made_before_a_compiled_module_is_up_waits_for_it_and_is_answered() {
 }
 
 #[test]
-fn a_module_to_compile_first_reads_as_not_running_until_it_is_up() {
+fn a_module_to_compile_first_lets_its_callers_go_before_it_is_compiled() {
     let server = Server::new("component-boot-compiles", NetworkAction::Direct);
     let installed = server.installed(LIFECYCLE, STORES, FIRST_PARTY);
     place_component(&installed, lifecycle_component(), FIRST_PARTY);
+    server.supervisor.expect_enabled(&|_| true);
+    let expected = server.supervisor.endpoint_of(LIFECYCLE).unwrap();
+    let waiting = UnixStream::connect(&expected.socket).unwrap();
+
+    server.supervisor.spawn_enabled(&|_| true);
+    let answered = (&waiting).read(&mut [0; 1]).unwrap_or_default();
+
+    assert_eq!(answered, 0);
+    assert!(server.supervisor.is_running(LIFECYCLE));
+}
+
+#[test]
+fn a_folder_that_holds_no_module_is_not_expected_for_long() {
+    let server = Server::new("component-boot-no-module", NetworkAction::Direct);
+    std::fs::create_dir_all(server.installed_dir("tv.example.empty")).unwrap();
 
     server.supervisor.expect_enabled(&|_| true);
-    let before = server.supervisor.is_running(LIFECYCLE);
     server.supervisor.spawn_enabled(&|_| true);
 
-    assert!(!before);
-    assert!(server.supervisor.is_running(LIFECYCLE));
+    assert!(server.supervisor.endpoint_of("tv.example.empty").is_none());
 }
 
 #[test]

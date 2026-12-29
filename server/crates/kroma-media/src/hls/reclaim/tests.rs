@@ -265,6 +265,50 @@ async fn discarding_a_directory_frees_its_name_before_it_returns() {
     assert!(!dir.exists());
 }
 
+fn cut_in(dir: &Path) {
+    std::fs::create_dir_all(dir.join("session")).expect("a folder of segments");
+    std::fs::write(dir.join("session/seg_00001.m4s"), b"x").expect("segment");
+}
+
+fn names_in(dir: &Path) -> Vec<String> {
+    let entries = std::fs::read_dir(dir).expect("a folder").flatten();
+    entries.map(|entry| entry.file_name().into_string().expect("a name")).collect()
+}
+
+fn left_alone(dir: &Path, name: &str) -> bool {
+    (0..200).any(|_| {
+        std::thread::sleep(Duration::from_millis(10));
+        names_in(dir) == [name]
+    })
+}
+
+#[test]
+fn a_start_empties_the_cache_and_deletes_what_earlier_runs_left_behind_it() {
+    let data = kroma_testing::temp_dir("hls-test-empty");
+    let root = data.path().join("hls");
+    cut_in(&root);
+    cut_in(&data.path().join(format!("hls{GONE}1")));
+
+    empty(&root);
+    let held = names_in(&root);
+
+    assert!(held.is_empty(), "{held:?}");
+    assert!(left_alone(data.path(), "hls"));
+}
+
+#[test]
+fn a_start_makes_the_cache_where_there_was_none_and_leaves_its_neighbours() {
+    let data = kroma_testing::temp_dir("hls-test-first");
+    cut_in(&data.path().join("offline"));
+    let root = data.path().join("hls");
+
+    empty(&root);
+    std::thread::sleep(Duration::from_millis(50));
+
+    assert!(names_in(&root).is_empty());
+    assert!(data.path().join("offline/session/seg_00001.m4s").is_file());
+}
+
 #[tokio::test]
 async fn a_directory_on_its_way_out_no_longer_counts_in_the_cache() {
     let (s, _dir) = registry_with_budget("gone", 8, 500, &[("itA:copy:0:a0", QUIET)]).await;

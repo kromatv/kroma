@@ -4,7 +4,8 @@
 
 use std::collections::HashMap;
 use std::ffi::OsStr;
-use std::path::Path;
+use std::fs::DirEntry;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -209,16 +210,42 @@ async fn quietest(map: &HashMap<String, Arc<Session>>) -> Option<String> {
 // A rename is one operation, so the name is free at once; the recursive delete goes to a blocking
 // thread.
 pub(super) fn discard_dir(dir: &Path) {
-    let Some(name) = dir.file_name().and_then(OsStr::to_str) else {
+    let Some(doomed) = set_aside(dir) else {
         return;
     };
-    let doomed = dir.with_file_name(format!("{name}{GONE}{}", kroma_primitives::random_token()));
-    if std::fs::rename(dir, &doomed).is_err() {
-        return;
-    }
     tokio::task::spawn_blocking(move || {
         let _ = std::fs::remove_dir_all(&doomed);
     });
+}
+
+fn set_aside(dir: &Path) -> Option<PathBuf> {
+    let name = dir.file_name().and_then(OsStr::to_str)?;
+    let doomed = dir.with_file_name(format!("{name}{GONE}{}", kroma_primitives::random_token()));
+    std::fs::rename(dir, &doomed).ok()?;
+    Some(doomed)
+}
+
+// What an earlier run left there can be gigabytes, so the start does not wait for the delete. A
+// folder that is a mount point has no other name to take.
+pub(super) fn empty(root: &Path) {
+    if set_aside(root).is_none() {
+        let _ = std::fs::remove_dir_all(root);
+    }
+    let _ = std::fs::create_dir_all(root);
+    let doomed = all_set_aside(root);
+    std::thread::spawn(move || {
+        for dir in doomed {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    });
+}
+
+fn all_set_aside(root: &Path) -> Vec<PathBuf> {
+    let name = root.file_name().unwrap_or_default().to_string_lossy();
+    let doomed = format!("{name}{GONE}");
+    let beside = root.parent().into_iter().flat_map(std::fs::read_dir);
+    let named = |entry: &DirEntry| entry.file_name().to_string_lossy().starts_with(&doomed);
+    beside.flatten().flatten().filter(named).map(|entry| entry.path()).collect()
 }
 
 // The playlist keeps listing pruned entries; a request for one 404s rather than

@@ -62,13 +62,15 @@ async fn main() -> anyhow::Result<()> {
 }
 
 async fn serve(config: Config, trial: Option<services::updates::OnTrial>) -> anyhow::Result<()> {
+    let addr = config.socket_addr();
+    #[cfg(not(feature = "hotpatch"))]
+    let listener = boot::serve::listen(addr).await?;
     let parts = boot::state::Parts::open(config)?;
 
     // The startup walk stats every file in every library, which on a network
     // mount is seconds to minutes and all of it latency. A server that already
     // has an index serves it and rescans behind the open port.
     let plan = boot::scan::plan(&parts.db, &parts.config, &parts.settings)?;
-    let addr = parts.config.socket_addr();
 
     let (state, supervisor) = boot::state::build(parts);
     boot::profiling::start(&state, &supervisor);
@@ -84,5 +86,5 @@ async fn serve(config: Config, trial: Option<services::updates::OnTrial>) -> any
     #[cfg(feature = "hotpatch")]
     return boot::hot::run(state, supervisor, addr).await;
     #[cfg(not(feature = "hotpatch"))]
-    boot::serve::run(state, supervisor, addr).await
+    boot::serve::run(state, supervisor, listener).await
 }
