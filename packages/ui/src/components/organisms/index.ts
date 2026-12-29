@@ -241,7 +241,7 @@ export type {
   SidebarTriggerProps,
   SidebarView,
 } from './sidebar';
-export { Sidebar, useSidebar } from './sidebar';
+export { Sidebar, useSidebar, useSidebarWidth } from './sidebar';
 export type {
   SlideshowDriftProps,
   SlideshowPicturesProps,

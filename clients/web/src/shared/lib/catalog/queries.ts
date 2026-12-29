@@ -6,13 +6,13 @@ import type {
   MediaItem,
   Show,
   ShowDetail,
+  SectionLayoutRequest,
   ShowId,
   UpNext,
 } from '@kromatv/client/media';
 import type { QueryClient } from '@kromatv/client/query';
 import { genreSlugs, type HomeEntry, tmdbIdOf } from '@kromatv/core';
 import { queryOptions } from '@tanstack/react-query';
-import { HOME_LAYOUTS } from '#web/shared/lib/catalog/home-layouts';
 import {
   type MovieCardView,
   type ShowCardView,
@@ -118,7 +118,9 @@ export function createQueries(client: QueryClient) {
 
   // Only mount once `ready && user`.
   const userQueries = {
-    home: () => client.query.media.homeCards({ layouts: HOME_LAYOUTS }),
+    home: (layouts: readonly SectionLayoutRequest[]) => client.query.media.homeCards({ layouts }),
+
+    homeOf: () => client.query.media.homeCards().queryKey,
 
     bands: (browse: BandPage, ask: BandAsk) => client.query.media.bandCards(browse, ask),
 

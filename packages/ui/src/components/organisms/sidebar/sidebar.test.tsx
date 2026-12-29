@@ -8,7 +8,7 @@ import type { ControlSize } from '#ui/lib/field/field-shell';
 import { OverlayHost } from '#ui/lib/overlay/overlay-host.component';
 import { I18nProvider } from '#ui/services/i18n';
 import { layout, onScreen, press } from '#ui/testing';
-import { Sidebar, type SidebarRootProps, useSidebar } from './sidebar.component';
+import { Sidebar, type SidebarRootProps, useSidebar, useSidebarWidth } from './sidebar.component';
 import { ASIDE_WIDTH, iconsWidth } from './sidebar-variants';
 
 const { render } = createInputTestHost();
@@ -387,6 +387,33 @@ describe('useSidebar() beside the column', () => {
     inRoom(onScreen(<Beside />), 360);
 
     expect(screen.getByText('narrow true, folded false, width 0')).toBeDefined();
+  });
+});
+
+function Room() {
+  return <Text>{`beside ${useSidebarWidth()}`}</Text>;
+}
+
+describe('useSidebarWidth()', () => {
+  it('reads the room the column takes', () => {
+    inRoom(
+      onScreen(
+        <Sidebar.Root size="md">
+          <Sidebar.Aside>
+            <Sidebar.Item icon="home">Home</Sidebar.Item>
+          </Sidebar.Aside>
+          <Room />
+        </Sidebar.Root>,
+      ),
+    );
+
+    expect(screen.getByText(`beside ${ASIDE_WIDTH.md + 1}`)).toBeDefined();
+  });
+
+  it('reads no room on a page with no sidebar around it', () => {
+    render(onScreen(<Room />));
+
+    expect(screen.getByText('beside 0')).toBeDefined();
   });
 });
 
