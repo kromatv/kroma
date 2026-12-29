@@ -1,27 +1,21 @@
-const speaking = new Set<symbol>();
-const listening = new Set<() => void>();
+import { createListeners } from '#ui/core/listeners';
 
-function change(turn: () => void): void {
-  turn();
-  for (const told of listening) {
-    told();
-  }
-}
+const speaking = new Set<symbol>();
+const { subscribe, notify } = createListeners();
 
 /** Says that a clip is heard, or is about to be, until the returned call. */
 export function speak(): () => void {
   const voice = Symbol('clip');
-  change(() => speaking.add(voice));
-  return () => change(() => speaking.delete(voice));
+  speaking.add(voice);
+  notify();
+  return () => {
+    speaking.delete(voice);
+    notify();
+  };
 }
 
 /** Whether a clip is heard on this device, or is about to be. */
 export const isClipHeard = (): boolean => speaking.size > 0;
 
 /** Calls `told` when a clip starts to be heard and when it no longer is. */
-export function onClipVoice(told: () => void): () => void {
-  listening.add(told);
-  return () => {
-    listening.delete(told);
-  };
-}
+export const onClipVoice = subscribe;
