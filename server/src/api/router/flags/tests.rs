@@ -12,9 +12,15 @@ use crate::services::flags;
 const ROOMS: &str = "/api/together/rooms";
 const ROOMS_FLAG: &str = "/api/admin/flags/watchTogether";
 
+fn rooms_in(listed: &Value) -> &Value {
+    let flags = listed["flags"].as_array().unwrap();
+    let rooms = Flag::WatchTogether.key();
+    flags.iter().find(|flag| flag["key"] == rooms).unwrap()
+}
+
 async fn audience_listed(t: &TestApp) -> Value {
     let (_, listed) = t.owner().get("/api/admin/flags").await;
-    listed["flags"][0]["audience"].clone()
+    rooms_in(&listed)["audience"].clone()
 }
 
 #[tokio::test]
@@ -25,8 +31,9 @@ async fn the_owner_reads_every_flag_in_their_language_with_who_has_it() {
     let (status, listed) = t.owner().get("/api/admin/flags").await;
 
     assert_eq!(status, StatusCode::OK);
+    assert_eq!(listed["flags"].as_array().unwrap().len(), Flag::ALL.len());
     assert_eq!(
-        listed["flags"][0],
+        *rooms_in(&listed),
         json!({
             "key": "watchTogether",
             "stage": "released",

@@ -5,6 +5,8 @@ use kroma_testing::temp_dir;
 use serde_json::json;
 
 use super::*;
+use crate::model::flags::Audience;
+use crate::services::flags::choose;
 use crate::test_support::{seed_movie, seed_show_episode, test_state};
 
 const TWO_HOURS_MS: i64 = 7_200_000;
@@ -16,10 +18,8 @@ fn state_with_clips() -> SharedState {
 }
 
 fn turn(state: &SharedState, on: bool) {
-    state
-        .settings
-        .set_internal(&state.db, "previewClips", json!(on))
-        .unwrap();
+    let audience = if on { Audience::Admins } else { Audience::Nobody };
+    choose(state, Flag::PreviewClips, &audience);
 }
 
 fn lasts(state: &SharedState, item_id: &str, ms: i64) {
