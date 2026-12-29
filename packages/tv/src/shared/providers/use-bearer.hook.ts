@@ -1,8 +1,9 @@
 import { apiErrorBody, type KromaClient } from '@kromatv/client';
 import type { SessionResult, StoredSession } from '@kromatv/client/accounts';
-import { exchangeOnce, isTokenRefused, isTokenRevoked } from '@kromatv/core';
+import { adoptBearer, isTokenRefused, isTokenRevoked } from '@kromatv/core';
 import type { DeviceSession } from '@kromatv/ui';
 import { useEffect, useState } from 'react';
+import { NO_SESSION_AHEAD, type SessionAhead } from '#tv/shared/providers/session-ahead';
 import { withUser } from '#tv/shared/providers/signed-in-user';
 
 interface BearerOptions {
@@ -10,6 +11,7 @@ interface BearerOptions {
   session: StoredSession | null;
   device: DeviceSession;
   drop: () => void;
+  sessionAhead?: SessionAhead;
 }
 
 interface Bearer {
@@ -21,6 +23,7 @@ interface Renewal extends Pick<BearerOptions, 'device' | 'drop'>, Pick<Bearer, '
   client: KromaClient;
   session: StoredSession;
   opened: boolean;
+  sessionAhead: SessionAhead;
 }
 
 /** Leaves `client` with no bearer, and no way to get another. */
@@ -29,11 +32,9 @@ export function signOutClient(client: KromaClient | null): void {
   client?.setRefreshHandler();
 }
 
-function adopted(
-  { client, session, device, heldFor }: Renewal,
-  { token, user }: SessionResult,
-): string {
-  client.setAuthToken(token);
+function adopted({ client, session, device, heldFor }: Renewal, opened: SessionResult): string {
+  const { token, user } = opened;
+  adoptBearer(client, opened);
   device.setSession((current) => withUser(current, user));
   device.storage.saveSession({ ...session, user });
   heldFor(session.accessToken);
@@ -53,10 +54,10 @@ function refused({ session, opened, device, drop }: Renewal, error: unknown): un
 }
 
 function keepRenewed(renewal: Renewal) {
-  const { client, session } = renewal;
+  const { client, session, sessionAhead } = renewal;
   let open = true;
   const renew = () =>
-    exchangeOnce(client, session.accessToken).then(
+    sessionAhead.open(client, session.accessToken).then(
       (opened) => (open ? adopted(renewal, opened) : undefined),
       (error: unknown) => (open ? refused(renewal, error) : undefined),
     );
@@ -77,7 +78,8 @@ function keepRenewed(renewal: Renewal) {
  * render because a child's effects run before the provider's: a flag raised in an
  * effect would let a round of requests out without the bearer. `heldFor` names an
  * access token whose bearer the client already holds, which is not asked for again. */
-export function useBearer({ client, session, device, drop }: BearerOptions): Bearer {
+export function useBearer(options: BearerOptions): Bearer {
+  const { client, session, device, drop, sessionAhead = NO_SESSION_AHEAD } = options;
   const [resumed, setResumed] = useState<string | null>(null);
   if (!session && resumed !== null) {
     setResumed(null);
@@ -96,12 +98,13 @@ export function useBearer({ client, session, device, drop }: BearerOptions): Bea
       device,
       drop,
       heldFor: setResumed,
+      sessionAhead,
     });
     if (!ready) {
       void renew();
     }
     return stop;
-  }, [client, session, ready, device, drop]);
+  }, [client, session, ready, device, drop, sessionAhead]);
 
   return { ready, heldFor: setResumed };
 }

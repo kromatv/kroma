@@ -51,7 +51,8 @@ function bundled(): Bundled {
     const namespaces = files[at.locale] ?? {};
     const keys = namespaces[at.namespace] ?? [];
     keys.push(key);
-    files[at.locale] = { ...namespaces, [at.namespace]: keys };
+    namespaces[at.namespace] = keys;
+    files[at.locale] = namespaces;
   }
   const read = (keys: string[]) => () => Object.assign({}, ...keys.map((key) => context(key)));
   const deferred = mapValues(files, (namespaces) => mapValues(namespaces, read));

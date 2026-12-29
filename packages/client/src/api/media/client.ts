@@ -187,12 +187,14 @@ export default function mediaApi(ctx: RequestContext) {
         hold: true,
       }),
 
-    /** A fraction of `home()`: only what a poster draws. */
-    homeCards: (opts?: HomeOptions) =>
+    /** A fraction of `home()`: only what a poster draws. `first` is given its top section while
+     * the rest is still being read, the first time. */
+    homeCards: (opts?: HomeOptions & { first?: (section: CardSection) => void }) =>
       ctx.get('/home', CardSection.array(), {
         query: homeCardsQuery(opts),
         concurrency: 'share',
         hold: true,
+        first: opts?.first,
       }),
 
     /** `ask.day` is the caller's day since the epoch, so the picks turn at their midnight. */

@@ -13,7 +13,6 @@ const H = vi.hoisted(() => {
     norm,
     movieCards: vi.fn(),
     showCards: vi.fn(),
-    status: vi.fn(),
     refreshSession: vi.fn(),
     health: vi.fn(),
     itemProgress: vi.fn(),
@@ -69,7 +68,6 @@ vi.mock('@kromatv/client', async (importOriginal) => ({
       baseUrl: opts.baseUrl,
       hasAuth: false,
       refreshSession: H.refreshSession,
-      admin: { status: H.status },
       media: { movieCards: H.movieCards, showCards: H.showCards, health: H.health },
       playback: { itemProgress: H.itemProgress },
     };
@@ -109,10 +107,14 @@ vi.mock('#tv/shared/preview', () => ({
 
 const { useCatalogue } = await import('#tv/app/use-catalogue.hook');
 
-async function settle() {
-  await act(async () => {
+const turn = () =>
+  act(async () => {
     await new Promise<void>((r) => setTimeout(r, 0));
   });
+
+async function settle() {
+  await turn();
+  await turn();
 }
 
 async function tick(ms = 0) {
@@ -149,7 +151,6 @@ beforeEach(() => {
   H.initialServers.mockReturnValue([]);
   H.movieCards.mockResolvedValue([]);
   H.showCards.mockResolvedValue([]);
-  H.status.mockResolvedValue(null);
   H.health.mockResolvedValue(undefined);
   H.itemProgress.mockResolvedValue(null);
   H.discoverServer.mockResolvedValue(null);
@@ -434,49 +435,16 @@ describe('useCatalogue deep links', () => {
 describe('useCatalogue live event stream', () => {
   beforeEach(() => vi.useFakeTimers());
 
-  it('tracks the scan and enrich phases as one running activity', async () => {
-    const { result } = signedIn();
+  it('asks for nothing at an event that changes no title', async () => {
+    signedIn();
     await tick();
-    const { opts } = stream();
-    expect(stream().url).toBe('http://tv.local');
+    const before = H.movieCards.mock.calls.length;
 
-    act(() => opts.onEvent({ type: 'scan.started' }));
-    expect(result.current.connection.activity).toMatchObject({
-      phase: 'scanning',
-      scanning: true,
-      items: 0,
-    });
-
-    act(() => opts.onEvent({ type: 'enrich.progress', done: 3, total: 10 }));
-    expect(result.current.connection.activity).toMatchObject({
-      phase: 'enriching',
-      scanning: true,
-      enrichDone: 3,
-      enrichTotal: 10,
-    });
-
-    act(() => opts.onEvent({ type: 'enrich.completed', resolved: 9, total: 10 }));
-    expect(result.current.connection.activity).toMatchObject({
-      phase: 'ready',
-      enrichDone: 9,
-      enrichTotal: 10,
-    });
-
-    act(() => opts.onEvent({ type: 'scan.completed', libraries: 2, shows: 5, items: 40 }));
-    expect(result.current.connection.activity).toMatchObject({
-      phase: 'ready',
-      scanning: false,
-      libraries: 2,
-      shows: 5,
-      items: 40,
-    });
-  });
-
-  it('ignores an event it has no opinion about', async () => {
-    const { result } = signedIn();
-    await tick();
     act(() => stream().opts.onEvent({ type: 'device.paired' }));
-    expect(result.current.connection.activity).toBeNull();
+    await tick(2500);
+
+    expect(stream().url).toBe('http://tv.local');
+    expect(H.movieCards).toHaveBeenCalledTimes(before);
   });
 
   it('refetches at once, then coalesces a burst into one trailing refetch', async () => {
@@ -508,32 +476,6 @@ describe('useCatalogue live event stream', () => {
     await tick();
 
     expect(result.current.connection.movies).toEqual([{ id: 'm1' }]);
-  });
-
-  it('reads the server activity when the stream opens, and survives it failing', async () => {
-    H.status.mockResolvedValue({
-      phase: 'ready',
-      scanning: false,
-      libraries: 3,
-      shows: 0,
-      items: 0,
-      enrichDone: 0,
-      enrichTotal: 0,
-      probeDone: 0,
-      probeTotal: 0,
-      lastScanAt: null,
-    });
-    const { result } = signedIn();
-    await tick();
-
-    act(() => stream().opts.onOpen());
-    await tick();
-    expect(result.current.connection.activity).toMatchObject({ libraries: 3 });
-
-    H.status.mockRejectedValue(new Error('nope'));
-    act(() => stream().opts.onOpen());
-    await tick();
-    expect(result.current.connection.activity).toMatchObject({ libraries: 3 });
   });
 
   it('renews the session of the television for a stream the server turned away', async () => {

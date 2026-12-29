@@ -4,6 +4,8 @@ import {
   createDeepLinks,
   createSearchRequests,
   type DeviceNameSource,
+  openKeptSession,
+  type SessionAhead,
   TvApp,
   type WakeHintSource,
 } from '@kromatv/tv';
@@ -54,6 +56,18 @@ const PLATFORM_LABELS: Record<string, string> = {
   webos: 'webOS',
 };
 
+const PLATFORM = PLATFORM_LABELS[Platform.OS] ?? 'AndroidTV';
+
+interface Kept {
+  deviceStore: DeviceStore;
+  sessionAhead: SessionAhead;
+}
+
+async function readKept(): Promise<Kept> {
+  const deviceStore = await hydrateSessionStorage();
+  return { deviceStore, sessionAhead: openKeptSession(PLATFORM, deviceStore) };
+}
+
 export function App() {
   const [frameLimits] = useState(decoderFrameLimits);
   const [deepLinks] = useState(createDeepLinks);
@@ -62,15 +76,15 @@ export function App() {
   // Nobody touches a television during a film, so nothing else keeps it awake.
   useKeepAwake();
   // The session seeds the first render: one that arrives later shows a profile picker first.
-  const [deviceStore, setDeviceStore] = useState<DeviceStore | null>(null);
-  useEffect(() => whenAnswered(hydrateSessionStorage(), setDeviceStore), []);
+  const [kept, setKept] = useState<Kept | null>(null);
+  useEffect(() => whenAnswered(readKept(), setKept), []);
   // No app may open the Siri Remote's microphone, so Siri is the voice input.
   useEffect(() => startSiriSearch(searchRequests.requestSearch), [searchRequests]);
   useEffect(() => startLauncherLinks(deepLinks.requestDeepLink), [deepLinks]);
   // Drawn on a failure too: a missing font is cosmetic, and a television that draws nothing looks
   // frozen.
   const [fontsLoaded, fontError] = useFonts(KIT_FONTS);
-  if (!deviceStore) {
+  if (!kept) {
     return null;
   }
   if (!fontsLoaded && !fontError) {
@@ -78,7 +92,7 @@ export function App() {
   }
   // No <StatusBar>: tvOS ships no native module behind it, and hiding one throws.
   return (
-    <KitProvider config={{ ...NATIVE_KIT, deviceStore }}>
+    <KitProvider config={{ ...NATIVE_KIT, deviceStore: kept.deviceStore }}>
       <TvStage>
         <TvApp
           decoderFrameLimits={frameLimits ?? undefined}
@@ -89,7 +103,8 @@ export function App() {
           searchShell={nativeSearchShell}
           launcher={nativeLauncher}
           serverBrowse={browseForServers}
-          platform={PLATFORM_LABELS[Platform.OS] ?? 'AndroidTV'}
+          platform={PLATFORM}
+          sessionAhead={kept.sessionAhead}
           lan={lanBeacon ?? undefined}
           deviceName={DEVICE_NAME}
           wake={WAKE_HINT}

@@ -31,6 +31,11 @@ const section = (id: string, layout: CardSection['layout']): CardSection => ({
   items: [SILO],
 });
 
+const FILMS: CardSection = {
+  ...section('recent', 'hero'),
+  items: [{ type: 'movie', item: mediaCard({ id: 'm1', title: 'Dune', addedAt: '2026-01-01' }) }],
+};
+
 const noop = () => undefined;
 
 let seen: ReturnType<typeof useRecommend>;
@@ -43,11 +48,18 @@ function Capture() {
   return null;
 }
 
+interface Asked {
+  first?: (top: CardSection) => void;
+}
+
+type Answer = (asked?: Asked) => Promise<CardSection[]>;
+
 async function boot(
-  home: CardSection[],
+  home: CardSection[] | Answer,
   pick: () => Promise<SectionItem | null> = async () => null,
 ) {
-  const asked = { homeCards: vi.fn(async () => home), featured: vi.fn(pick) };
+  const answer: Answer = Array.isArray(home) ? async () => home : home;
+  const asked = { homeCards: vi.fn(answer), featured: vi.fn(pick) };
   session.client = fakeClient({ media: { ...asked, artwork: { backdropFor: () => null } } });
   const launcher = {
     setContinueWatching: vi.fn(),
@@ -66,6 +78,21 @@ async function boot(
   return { ...asked, launcher };
 }
 
+async function bootReading([top]: CardSection[]) {
+  let answer: (home: CardSection[] | Promise<never>) => void = noop;
+  const whole = new Promise<CardSection[]>((resolve) => {
+    answer = resolve;
+  });
+  const booted = await boot(async (asked) => {
+    if (top) {
+      asked?.first?.(top);
+    }
+    return whole;
+  });
+  const read = (home: CardSection[] | Promise<never>) => act(async () => answer(home));
+  return { ...booted, read };
+}
+
 describe('RecommendProvider', () => {
   it('asks for the home as cards, naming every layout the television draws', async () => {
     const home = [section('hero', 'hero'), section('trending', 'ranked')];
@@ -74,8 +101,57 @@ describe('RecommendProvider', () => {
 
     expect(homeCards).toHaveBeenCalledWith({
       layouts: ['hero', 'spotlight', 'collection', 'ranked', 'wide'],
+      first: expect.any(Function),
     });
     expect(seen.sections).toEqual(home);
+  });
+
+  it('shows the hero while the rows under it are still being read', async () => {
+    const home = [FILMS, section('for-you', 'rail')];
+
+    const { launcher, read } = await bootReading(home);
+    const early = { ...seen, pushes: launcher.setHomeChannel.mock.calls.length };
+    await read(home);
+
+    expect(early).toMatchObject({ sections: [FILMS], isAnswered: true, pushes: 0 });
+    expect(seen.sections).toEqual(home);
+    expect(launcher.setHomeChannel).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for the whole home when it opens on no hero', async () => {
+    const home = [section('recent', 'rail'), section('for-you', 'rail')];
+
+    const { read } = await bootReading(home);
+    const early = seen;
+    await read(home);
+
+    expect(early.sections).toEqual([]);
+    expect(early.isAnswered).toBe(false);
+    expect(seen.sections).toEqual(home);
+  });
+
+  it('keeps the hero when the rest of the home cannot be read', async () => {
+    const home = [FILMS];
+
+    const { launcher, read } = await bootReading(home);
+    await read(Promise.reject(new Error('unreadable')));
+
+    expect(seen.sections).toEqual(home);
+    expect(launcher.setHomeChannel).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps every row on screen while a newer home is being read', async () => {
+    const before = [section('hero', 'hero'), section('for-you', 'rail')];
+    const { homeCards } = await boot(before);
+    homeCards.mockImplementationOnce(async (asked) => {
+      asked?.first?.(section('later', 'hero'));
+      return new Promise<CardSection[]>(noop);
+    });
+
+    await act(async () => seen.refresh());
+
+    expect(homeCards).toHaveBeenCalledTimes(2);
+    expect(seen.sections).toEqual(before);
   });
 
   it('spends no request on a featured title when the home opens on a hero', async () => {

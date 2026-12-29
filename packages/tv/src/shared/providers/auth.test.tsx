@@ -6,6 +6,7 @@ import {
   type StoredSession,
   UserId,
 } from '@kromatv/client/accounts';
+import { ItemId } from '@kromatv/client/media';
 import { recordingClient } from '@kromatv/client/test';
 import { act, renderHook } from '@testing-library/react';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -135,6 +136,33 @@ describe('the boot of a television', () => {
     expect(auth.current.ready).toBe(true);
     expect(client.sessionToken).toBe('session-1');
     expect(signedIn).toHaveBeenLastCalledWith(true);
+  });
+
+  it('asks for a film with the ticket of the session it was given ahead', async () => {
+    saveSession(ALEX);
+    const { client, asked } = serverAt(HOME, offline);
+    const ahead = {
+      open: async () => ({ token: 'ahead', mediaTicket: 'seat-12', user: ALEX.user }),
+    };
+
+    const { result } = renderHook(() => useAuth(), {
+      wrapper: ({ children }: Readonly<{ children: ReactNode }>) => (
+        <AuthProvider
+          client={client}
+          activeServerUrl={HOME}
+          setActiveServer={vi.fn()}
+          onSignedInChange={vi.fn()}
+          sessionAhead={ahead}
+        >
+          {children}
+        </AuthProvider>
+      ),
+    });
+    await settle();
+
+    expect(result.current.ready).toBe(true);
+    expect(client.media.streamUrl(ItemId.parse('dune'))).toContain('t=seat-12');
+    expect(asked('/auth/token')).toEqual([]);
   });
 
   it('keeps the profile it knows when the server says the same of it', async () => {

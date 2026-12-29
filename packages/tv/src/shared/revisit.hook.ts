@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-const FRESH_MS = 2000;
+const FRESH_MS = 5000;
 
 interface Revisit {
   /** Asks the server now. */
   refresh: () => void;
   /** Asks the server for a screen that opens. Does nothing while the last answer was asked for
-   *  less than two seconds ago, as when the app starts on that screen. */
+   *  less than five seconds ago, as when the app starts on that screen. */
   revisit: () => void;
 }
 

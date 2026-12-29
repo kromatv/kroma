@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { startCastBeat } from '#tv/features/cast/cast-beat';
 
+const FIRST_MS = 1500;
 const BEAT_MS = 10_000;
 
 beforeEach(() => {
@@ -8,24 +9,37 @@ beforeEach(() => {
 });
 
 describe('the beat of a receiver', () => {
-  it('announces at once, then ten seconds after each answer', async () => {
+  it('announces after a moment, then ten seconds after each answer', async () => {
     const announce = vi.fn(async () => undefined);
+    const toldAfter = async (ms: number) => {
+      await vi.advanceTimersByTimeAsync(ms);
+      return announce.mock.calls.length;
+    };
 
     startCastBeat({ needed: () => true, announce });
-    const atOnce = announce.mock.calls.length;
-    await vi.advanceTimersByTimeAsync(BEAT_MS - 1);
-    const early = announce.mock.calls.length;
-    await vi.advanceTimersByTimeAsync(1);
 
-    expect([atOnce, early]).toEqual([1, 1]);
-    expect(announce).toHaveBeenCalledTimes(2);
+    expect(await toldAfter(FIRST_MS - 1)).toBe(0);
+    expect(await toldAfter(1)).toBe(1);
+    expect(await toldAfter(BEAT_MS - 1)).toBe(1);
+    expect(await toldAfter(1)).toBe(2);
+  });
+
+  it('announces nothing when the event socket made it useless meanwhile', async () => {
+    const announce = vi.fn(async () => undefined);
+    const needed = vi.fn(() => true);
+
+    startCastBeat({ needed, announce });
+    needed.mockReturnValue(false);
+    await vi.advanceTimersByTimeAsync(FIRST_MS);
+
+    expect(announce).not.toHaveBeenCalled();
   });
 
   it('tries again after an announce that failed', async () => {
     const announce = vi.fn(() => Promise.reject(new Error('offline')));
 
     startCastBeat({ needed: () => true, announce });
-    await vi.advanceTimersByTimeAsync(BEAT_MS);
+    await vi.advanceTimersByTimeAsync(FIRST_MS + BEAT_MS);
 
     expect(announce).toHaveBeenCalledTimes(2);
   });
@@ -34,7 +48,7 @@ describe('the beat of a receiver', () => {
     const announce = vi.fn(async () => undefined);
     const needed = vi.fn(() => false);
     startCastBeat({ needed, announce });
-    await vi.advanceTimersByTimeAsync(BEAT_MS);
+    await vi.advanceTimersByTimeAsync(FIRST_MS + BEAT_MS);
 
     needed.mockReturnValue(true);
     await vi.advanceTimersByTimeAsync(BEAT_MS);
@@ -46,7 +60,7 @@ describe('the beat of a receiver', () => {
   it('is over once stopped, between two beats', async () => {
     const announce = vi.fn(async () => undefined);
     const stop = startCastBeat({ needed: () => true, announce });
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(FIRST_MS);
 
     stop();
     await vi.advanceTimersByTimeAsync(BEAT_MS * 2);
@@ -58,6 +72,7 @@ describe('the beat of a receiver', () => {
     const answers: (() => void)[] = [];
     const announce = vi.fn(() => new Promise<void>((resolve) => answers.push(resolve)));
     const stop = startCastBeat({ needed: () => true, announce });
+    await vi.advanceTimersByTimeAsync(FIRST_MS);
 
     stop();
     answers.forEach((answer) => answer());

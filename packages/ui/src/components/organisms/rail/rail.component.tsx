@@ -68,8 +68,9 @@ interface RailRootProps {
    * suits a rail of dozens of posters where only a few are ever visible; a
    * short strip of controls (e.g. sort + genre chips) should pass
    * `grow={false}` so it doesn't open showing just its first chunk. A number
-   * is the size of a chunk, for tiles of which more than 8 fit. It says
-   * nothing about a `<Rail.List>`, which windows itself.
+   * is the size of a chunk, for tiles of which more than 8 fit: the next one
+   * comes as soon as the focus is on the row, which then scrolls as if whole.
+   * It says nothing about a `<Rail.List>`, which windows itself.
    */
   grow?: boolean | number;
   /** A `<Rail.Title>` and a `<Rail.List>` must be DIRECT children to take

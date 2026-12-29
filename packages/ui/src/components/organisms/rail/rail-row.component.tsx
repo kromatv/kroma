@@ -66,16 +66,16 @@ function GrowingRow({
   children,
 }: Readonly<{ grow: boolean | number; children: readonly ReactNode[] }>) {
   const { gap, inset, report } = useRail('Root');
-  const { count, isNearEnd, grow } = useGrowingCount(
-    children.length,
-    chunkOf(growing, children.length),
-  );
+  const chunk = chunkOf(growing, children.length);
+  const { count, isNearEnd, grow } = useGrowingCount(children.length, chunk);
+  const isWanted = (index: number) =>
+    typeof growing === 'number' ? index + chunk >= count : isNearEnd(index);
   const scoped = useInsideFocusScope();
   const rightToLeft = useDirection() === 'rtl';
   const rowStyle = { gap, paddingHorizontal: inset, paddingVertical: 12 };
   const reach = useStableCallback((index: number) => {
     report(index);
-    if (isNearEnd(index)) {
+    if (isWanted(index)) {
       grow();
     }
   });

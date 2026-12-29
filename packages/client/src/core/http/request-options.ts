@@ -28,6 +28,9 @@ export interface RequestOptions {
    * same object for each entry that did not move. For the long lists a client
    * reads again and again, since each stays in memory. */
   hold?: boolean;
+  /** Under `hold`, given the first entry of a list that was never read before, while the rest of
+   * it is still being read. */
+  first?(entry: unknown): void;
   /** How this endpoint is authenticated. `bearer` (the default, so a forgotten
    * flag fails safe) attaches the session token and spends one silent refresh on
    * a 401. `public` sends no `Authorization` at all and never refreshes: it is

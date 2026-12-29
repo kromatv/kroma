@@ -18,7 +18,6 @@ export function connectionWith(fields: Partial<Connection> = {}): Connection {
     events: createEventTap(),
     movies: [],
     shows: [],
-    activity: null,
     discovering: false,
     discovered: [],
     deepLink: null,

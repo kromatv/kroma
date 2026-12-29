@@ -1,10 +1,12 @@
 import type { DecoderFrameLimits, LanDiscoveryBridge } from '@kromatv/core';
 import { useDeviceStore } from '@kromatv/ui/device-store';
 import {
+  Box,
   configureKit,
   KitProvider,
   OverlayHost,
   PerfProvider,
+  Spinner,
   Toaster,
   useKidsLook,
   useStyleScope,
@@ -27,6 +29,7 @@ import { LocaleProvider } from '#tv/shared/providers/locale.component';
 import { PlaybackCapabilitiesProvider } from '#tv/shared/providers/playback-capabilities';
 import { RecommendProvider } from '#tv/shared/providers/recommend';
 import { ServerOwnerProvider } from '#tv/shared/providers/server-owner';
+import type { SessionAhead } from '#tv/shared/providers/session-ahead';
 import { TitleMarksProvider } from '#tv/shared/providers/title-marks.component';
 import { RouteCrashBoundary } from '#tv/app/route-crash-boundary.component';
 import { TvClientProvider, TvNavProvider, TvOutlet } from '#tv/shared/navigation/router';
@@ -39,7 +42,7 @@ import {
 import { type SearchShell, SearchShellProvider } from '#tv/shared/search/search-shell';
 import type { ServerBrowse } from '#tv/app/server-browse';
 import { ARTWORK_SCALE, ArtworkPrefProvider, createArtworkPref } from '#tv/shared/settings/store';
-import { useAppReady } from '#tv/app/use-app-ready.hook';
+import { useAppReady, useHasScreen } from '#tv/app/use-app-ready.hook';
 import { useCatalogue } from '#tv/app/use-catalogue.hook';
 import { useFlagsRefresh } from '#tv/app/use-flags-refresh.hook';
 import { useOwnerRoad } from '#tv/app/use-owner-road.hook';
@@ -98,6 +101,9 @@ export interface TvAppProps {
   /** How this set makes a request to a device of its home for a module, when
    * its shell can. Without it no module lists this television. */
   homeRequest?: HomeRequest | null;
+  /** What `openKeptSession` gave the shell before it drew the app. Left out, the kept session is
+   * opened once the app is drawn. */
+  sessionAhead?: SessionAhead;
 }
 
 const TV_KIT = configureKit({ formFactor: 'tv', remote: true });
@@ -126,6 +132,7 @@ export function TvApp({
   deviceName,
   wake,
   homeRequest,
+  sessionAhead,
   playback,
 }: Readonly<TvAppProps>) {
   const storage = useDeviceStore();
@@ -177,6 +184,7 @@ export function TvApp({
                                   client={client}
                                   activeServerUrl={activeServerUrl}
                                   setActiveServer={setActiveServer}
+                                  sessionAhead={sessionAhead}
                                   onSignedInChange={setSignedIn}
                                 >
                                   <LocaleProvider client={client}>
@@ -260,5 +268,12 @@ function TvRouterGuard({ onReady }: Readonly<{ onReady: () => void }>) {
   useFlagsRefresh();
   useRouteGuards();
   useAppReady(onReady);
-  return <TvOutlet />;
+  if (useHasScreen()) {
+    return <TvOutlet />;
+  }
+  return (
+    <Box fill center>
+      <Spinner size={56} />
+    </Box>
+  );
 }

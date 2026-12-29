@@ -30,7 +30,7 @@ const DUNE: ContinueItem = {
 const continueWatching = vi.fn(async () => [DUNE]);
 const launcher = { setContinueWatching: vi.fn<(json: string) => void>(), setHomeChannel: vi.fn() };
 
-const LATER_MS = 2000;
+const LATER_MS = 5000;
 
 const published = () =>
   launcher.setContinueWatching.mock.calls.map(([json]) =>

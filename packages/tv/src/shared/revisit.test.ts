@@ -26,10 +26,10 @@ describe('useRevisit', () => {
     expect(ask).toHaveBeenCalledOnce();
   });
 
-  it('asks again for a screen that opens two seconds later', () => {
+  it('asks again for a screen that opens five seconds later', () => {
     const { ask, result } = open();
 
-    wait(2000);
+    wait(5000);
     act(() => result.current.revisit());
 
     expect(ask).toHaveBeenCalledTimes(2);

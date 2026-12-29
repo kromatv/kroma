@@ -1,22 +1,8 @@
 import type { KromaClient } from '@kromatv/client';
-import type { Activity } from '@kromatv/client/admin';
 import { KromaEvents, type ServerEvent } from '@kromatv/client/events';
 import { useEffect, useState } from 'react';
 import { createEventTap, type EventTap } from '#tv/shared/events/event-tap';
 
-const EMPTY_ACTIVITY: Activity = {
-  phase: 'idle',
-  scanning: false,
-  libraries: 0,
-  shows: 0,
-  items: 0,
-  enrichDone: 0,
-  enrichTotal: 0,
-  probeDone: 0,
-  probeTotal: 0,
-  lastScanAt: null,
-};
-const base = (a: Activity | null): Activity => a ?? EMPTY_ACTIVITY;
 const REFETCH_ON = new Set<ServerEvent['type']>([
   'scan.completed',
   'enrich.completed',
@@ -24,30 +10,6 @@ const REFETCH_ON = new Set<ServerEvent['type']>([
   'item.updated',
   'show.updated',
 ]);
-
-type ActivityStep = (a: Activity | null) => Activity;
-
-function activityStep(e: ServerEvent): ActivityStep | null {
-  switch (e.type) {
-    case 'scan.started':
-      return (a) => ({ ...base(a), phase: 'scanning', scanning: true });
-    case 'scan.completed':
-      return (a) => ({
-        ...base(a),
-        phase: 'ready',
-        scanning: false,
-        libraries: e.libraries,
-        shows: e.shows,
-        items: e.items,
-      });
-    case 'enrich.progress':
-      return (a) => ({ ...base(a), phase: 'enriching', enrichDone: e.done, enrichTotal: e.total });
-    case 'enrich.completed':
-      return (a) => ({ ...base(a), phase: 'ready', enrichDone: e.resolved, enrichTotal: e.total });
-    default:
-      return null;
-  }
-}
 
 interface Throttle {
   trigger: () => void;
@@ -75,9 +37,8 @@ function throttle(run: () => void, minMs: number): Throttle {
   };
 }
 
-/** Holds the server's event stream open while signed in, mapping scan/enrich
- * events onto the reported activity and coalescing catalog changes into a
- * throttled refetch. A stream that opens again after a drop refetches too,
+/** Holds the server's event stream open while signed in, coalescing catalog
+ * changes into a throttled refetch. A stream that opens again after a drop refetches too,
  * since a change made while it was down was never heard. The returned tap
  * reaches that same stream. */
 export function useCatalogueSync(
@@ -85,8 +46,7 @@ export function useCatalogueSync(
   signedIn: boolean,
   fetchCatalogue: (c: KromaClient, quiet?: boolean) => Promise<void>,
   recheck: () => void,
-): { activity: Activity | null; events: EventTap } {
-  const [activity, setActivity] = useState<Activity | null>(null);
+): EventTap {
   const [tap] = useState(createEventTap);
 
   // At most one refetch a window. Only while signed in: the profile picker keeps the stream
@@ -111,17 +71,9 @@ export function useCatalogueSync(
           refetch.trigger();
         }
         openedBefore = true;
-        void client.admin
-          .status()
-          .then(setActivity)
-          .catch(() => undefined);
       },
       onEvent: (e) => {
         tap.heard(e);
-        const step = activityStep(e);
-        if (step) {
-          setActivity(step);
-        }
         if (REFETCH_ON.has(e.type)) {
           refetch.trigger();
         }
@@ -136,5 +88,5 @@ export function useCatalogueSync(
     };
   }, [client, signedIn, fetchCatalogue, recheck, tap]);
 
-  return { activity, events: tap };
+  return tap;
 }
