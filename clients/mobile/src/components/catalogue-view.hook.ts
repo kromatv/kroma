@@ -19,8 +19,10 @@ export type CatalogueTitle = MediaCard | ShowCard;
 
 export type CatalogueView = ReturnType<typeof useCatalogueView>;
 
-const named = <T extends CatalogueTitle>(entry: T): T =>
-  Object.assign({}, entry, { title: entry.metadata?.title ?? entry.title });
+const named = <T extends CatalogueTitle>(entry: T): T => ({
+  ...entry,
+  title: entry.metadata?.title ?? entry.title,
+});
 
 /** A catalogue tab as it is asked for: how it is sorted, the library, the genre
  *  and the languages it is narrowed to, and the titles that leaves, `kept` as the
