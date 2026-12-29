@@ -64,6 +64,7 @@ fn a_film_says_what_its_subtitles_are_and_where() {
     assert!(captions.config(0).is_empty());
     assert!(captions.is_listed(0));
     assert_eq!(captions.times(0), [500, 2000]);
+    assert_eq!(captions.ratio((720, 576)), 1.25);
 }
 
 #[test]

@@ -45,19 +45,47 @@ function unlessHeld(init: RequestInit, last: HeldList | undefined): RequestInit 
 const isStillHeld = (res: Response, last: HeldList): boolean =>
   res.status === NOT_MODIFIED || res.headers.get('ETag') === last.tag;
 
-const textsOf = (sent: unknown[]) => sent.map((entry) => JSON.stringify(entry));
+const BUSY_MS = 8;
 
-function readAll(schema: z.ZodArray, sent: unknown[]): Reading {
-  return { read: schema.safeParse(sent), texts: () => textsOf(sent) };
+const breath = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/** Reads a long list a little at a time, so that the screen answers a key in between. */
+async function readInTurns(
+  schema: z.ZodArray,
+  sent: unknown[],
+  data: unknown[] = [],
+): Promise<ListRead> {
+  const until = Date.now() + BUSY_MS;
+  while (data.length < sent.length && Date.now() < until) {
+    const read = z.safeParse(schema.element, sent[data.length]);
+    if (!read.success) {
+      return schema.safeParse(sent);
+    }
+    data.push(read.data);
+  }
+  if (data.length === sent.length) {
+    return { success: true, data };
+  }
+  await breath();
+  return readInTurns(schema, sent, data);
 }
 
-function readBeside(schema: z.ZodArray, sent: unknown[], last: HeldList): Reading {
+const textsOf = (sent: unknown[]) => sent.map((entry) => JSON.stringify(entry));
+
+async function readAll(schema: z.ZodArray, sent: unknown[]): Promise<Reading> {
+  return { read: await readInTurns(schema, sent), texts: () => textsOf(sent) };
+}
+
+async function readBeside(schema: z.ZodArray, sent: unknown[], last: HeldList): Promise<Reading> {
   const known = new Map<unknown, unknown>(last.texts().map((text, at) => [text, last.read[at]]));
   const texts = textsOf(sent);
   const added = texts
     .map((text, at) => ({ text, entry: sent[at] }))
     .filter(({ text }) => !known.has(text));
-  const fresh = schema.safeParse(added.map(({ entry }) => entry));
+  const fresh = await readInTurns(
+    schema,
+    added.map(({ entry }) => entry),
+  );
   if (!fresh.success) {
     return readAll(schema, sent);
   }
@@ -81,8 +109,8 @@ export function createHeldLists(): HeldLists {
         return sent;
       }
       const { read, texts } = last
-        ? readBeside(schema, sent.data, last)
-        : readAll(schema, sent.data);
+        ? await readBeside(schema, sent.data, last)
+        : await readAll(schema, sent.data);
       const tag = res.headers.get('ETag');
       if (tag && read.success) {
         held.set(target, { tag, texts, read: read.data });

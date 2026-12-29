@@ -1,6 +1,6 @@
 import type { JobKey, JobLog, JobRun, JobRunId } from '@kromatv/client/jobs';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
-import { useLocale, useT } from '@kromatv/ui';
+import { useFormat, useT } from '@kromatv/ui';
 import {
   Box,
   type ColorValue,
@@ -12,13 +12,15 @@ import {
   styles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { clock, dur, rel } from '#admin/features/jobs/jobs-format';
+import { dur } from '#admin/features/jobs/jobs-format';
+import { useRelative } from '#admin/features/jobs/jobs-state';
 import { Polled } from '#admin/shared/page/poll-status.component';
 
 const PANE = 320;
 const PHONE_RUNS = 5;
 const RUNS_POLL_MS = 4000;
 const LOGS_POLL_MS = 2500;
+const LOG_TIME = { hour: '2-digit', minute: '2-digit' } as const;
 
 const LOG_COLOR: Readonly<Record<string, ColorValue>> = { error: 'danger', warn: 'accent' };
 
@@ -34,7 +36,7 @@ function RunRow({
   onPress,
 }: Readonly<{ run: JobRun; active: boolean; onPress: () => void }>) {
   const t = useT();
-  const locale = useLocale();
+  const rel = useRelative();
   return (
     <ListRow.Root selected={active} chevron={false} onPress={onPress}>
       <ListRow.Leading>
@@ -44,7 +46,7 @@ function RunRow({
         {t(`jobs.status.${run.status}`)} · {t(`jobs.trigger.${run.trigger}`)}
       </ListRow.Label>
       <ListRow.Hint>
-        {rel(run.startedAt, locale)}
+        {rel(run.startedAt)}
         {run.durationMs == null ? '' : ` · ${dur(run.durationMs)}`}
       </ListRow.Hint>
     </ListRow.Root>
@@ -52,11 +54,11 @@ function RunRow({
 }
 
 function LogLine({ log }: Readonly<{ log: JobLog }>) {
-  const locale = useLocale();
+  const format = useFormat();
   return (
     <Row align="flex-start" gap={10}>
       <Text variant="meta" font="mono" color="textDim" shrink={0}>
-        {clock(log.ts, locale)}
+        {format.time(log.ts, LOG_TIME)}
       </Text>
       <Text variant="meta" font="mono" color={LOG_COLOR[log.level] ?? 'glyph'} flex={1}>
         {log.message}

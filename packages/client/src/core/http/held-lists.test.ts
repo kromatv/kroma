@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createHeldLists } from './held-lists';
 
@@ -109,5 +109,28 @@ describe('an answer that does not fit', () => {
     const { success } = await read({ tag: '"a"', films: film('m1') });
 
     expect(success).toBe(false);
+  });
+});
+
+describe('a long list', () => {
+  it('leaves room for a key every few milliseconds of reading', async () => {
+    const order: string[] = [];
+    const now = vi.spyOn(Date, 'now');
+    let clock = 0;
+    now.mockImplementation(() => clock);
+    const Slow = z.string().transform((id) => {
+      clock += 4;
+      order.push(id);
+      return id;
+    });
+    setTimeout(() => order.push('key'), 0);
+
+    const { data } = await createHeldLists().read(
+      { target: '/movies', schema: Slow.array(), init: {} },
+      async () => answerOf({ films: ['m1', 'm2', 'm3'] }),
+    );
+
+    expect(data).toEqual(['m1', 'm2', 'm3']);
+    expect(order).toEqual(['m1', 'm2', 'key', 'm3']);
   });
 });

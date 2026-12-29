@@ -1,4 +1,5 @@
 export { currencyFor } from './currency';
+export type { DeferredCatalogs } from './deferred';
 export { type DefinedI18n, type DefineI18nConfig, defineI18n } from './define';
 export {
   type AppLocales,

@@ -1,5 +1,5 @@
 import type { PlaybackMode } from '@kromatv/client/playback';
-import { audioTrackLabel, declaredAspect } from '@kromatv/core';
+import { audioTrackLabel, declaredAspect, qualityOf } from '@kromatv/core';
 import { type PlayerController, type SubtitleGenBundle, useAudioFilter, useT } from '@kromatv/ui';
 import type { RefObject } from 'react';
 import { isWebEnginePref } from '#web/features/playback/engine/engine-pref';
@@ -75,8 +75,8 @@ export function useWebController(item: MovieView, held?: HeldStart, gain = 1): W
     setSubtitle: subs.setActive,
     markSubtitleFailed: subs.markFailed,
     qualities,
-    qualityId: 'auto',
-    setQuality: () => undefined,
+    qualityId: pb.pictureQuality,
+    setQuality: (id: string) => pb.setPictureQuality(qualityOf(item, id)),
     engines,
     engineId: pb.enginePref,
     setEngine: (id: string) => {

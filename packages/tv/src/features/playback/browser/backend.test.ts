@@ -2,7 +2,7 @@
 
 import type { KromaClient } from '@kromatv/client';
 import { type AudioTrack, ItemId, type MediaItem } from '@kromatv/client/media';
-import { NATIVE_TV_CAPS, type PlayEnv } from '@kromatv/core';
+import { capabilitiesUnder, NATIVE_TV_CAPS, type PlayEnv } from '@kromatv/core';
 import type { AudioFilterMode } from '@kromatv/ui';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -34,6 +34,7 @@ vi.mock('#tv/features/playback/player/html-engine', () => ({
 }));
 
 import { echoClient } from '#tv/features/playback/player/engine-options.fixture';
+import { video as pictureOf } from '#tv/shared/media.fixtures';
 import { createTvEngine, type EnginePlan, masterUrl, planEngine } from './backend';
 
 function track(p: Partial<AudioTrack> & { index: number }): AudioTrack {
@@ -61,6 +62,10 @@ function makeItem(p: { container?: string; videoCodec?: string; audio?: AudioTra
 const env = (over: Partial<PlayEnv> = {}): PlayEnv => ({ platform: 'web', safari: false, ...over });
 
 const PLAIN_MP4 = makeItem({ container: 'mp4', videoCodec: 'h264' });
+const UHD_MP4 = {
+  ...PLAIN_MP4,
+  video: pictureOf({ codec: 'h264', width: 3840, height: 2160 }),
+};
 const MKV = makeItem({ container: 'mkv', videoCodec: 'hevc' });
 const AV1_MP4 = makeItem({ container: 'mp4', videoCodec: 'av1' });
 const AV1_SET = { ...NATIVE_TV_CAPS, av1: true };
@@ -87,6 +92,7 @@ const enginePlan = (over: Partial<EnginePlan>): EnginePlan => ({
   surface: 'video',
   useMpv: false,
   useAvplay: false,
+  mpvDirect: false,
   avplayDirect: false,
   direct: true,
   masterAac: false,
@@ -232,6 +238,32 @@ describe('planEngine', () => {
     expect(plan).toMatchObject({ eng: 'video-direct', masterAac: true, playbackMode: 'direct' });
   });
 
+  it.each([
+    { on: 'a samsung set', becomes: tizen, platform: 'tizen', eng: 'avplay' },
+    { on: 'a computer', becomes: desktopShell, platform: 'desktop', eng: 'mpv' },
+  ] as const)('leaves the file for a smaller picture on $on', ({ becomes, platform, eng }) => {
+    becomes();
+    const held = capabilitiesUnder(NATIVE_TV_CAPS, UHD_MP4, '720p');
+
+    const [whole, smaller] = [NATIVE_TV_CAPS, held].map((caps) =>
+      planEngine(UHD_MP4, env({ platform }), 'auto', caps),
+    );
+
+    expect(whole).toMatchObject({ eng, playbackMode: 'direct' });
+    expect(smaller).toMatchObject({ eng, avplayDirect: false, mpvDirect: false });
+    expect(smaller?.playbackMode).not.toBe('direct');
+    expect(smaller?.rebuildKey).not.toBe(whole?.rebuildKey);
+  });
+
+  it('streams a smaller picture of a file the page could open itself', () => {
+    webviewPlays({ 'video/mp4': 'probably' });
+    const held = capabilitiesUnder(NATIVE_TV_CAPS, UHD_MP4, '1080p');
+
+    const plan = planEngine(UHD_MP4, env(), 'webview', held);
+
+    expect(plan).toMatchObject({ eng: 'video-remux', direct: false });
+  });
+
   it('sends an item with no container at all to the remux', () => {
     webviewPlays({ 'video/mp4': 'probably' });
     expect(planEngine(NO_CONTAINER, env(), 'webview').eng).toBe('video-remux');
@@ -286,7 +318,7 @@ describe('createTvEngine', () => {
   });
 
   it('opens the original file with mpv, starting it outside the constructor', () => {
-    expect(createTvEngine(args({ eng: 'mpv' }))).not.toBeNull();
+    expect(createTvEngine(args({ eng: 'mpv', mpvDirect: true }))).not.toBeNull();
     expect(E.mpv).toHaveBeenCalledWith(
       expect.objectContaining({ direct: true, initialRendition: 2, startSec: 5 }),
     );

@@ -3,8 +3,12 @@ import { useFormat, useT } from '@kromatv/ui';
 import { Badge, Box, Table, Text } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { useCallerName } from '#admin/shared/network/network-callers.hook';
-import { useFlowClock } from '#admin/shared/network/network-flow-clock.hook';
-import { destination, flowDuration, flowVolume } from '#admin/shared/network/network-format';
+import {
+  destination,
+  flowDuration,
+  flowTime,
+  flowVolume,
+} from '#admin/shared/network/network-format';
 import { RouteBadge } from '#admin/shared/network/network-route-badge.component';
 import {
   type HeadedColumn,
@@ -77,17 +81,16 @@ function RuleCell({
 
 interface FlowRowProps {
   flow: Flow;
-  clock: Intl.DateTimeFormat;
   rules: ReadonlyMap<string, RuleRef>;
   callerName: (caller: string) => string;
 }
 
-function FlowRow({ flow, clock, rules, callerName }: Readonly<FlowRowProps>) {
+function FlowRow({ flow, rules, callerName }: Readonly<FlowRowProps>) {
   const fmt = useFormat();
   return (
     <Table.Row>
       <TextCell color="textDim" tabular>
-        {clock.format(flow.at)}
+        {flowTime(flow, fmt)}
       </TextCell>
       <TextCell variant="label" lines={2}>
         {callerName(flow.caller)}
@@ -126,7 +129,6 @@ interface FlowTableProps {
  *  decided each one numbered as it stands in `rules`. */
 export function FlowTable({ flows, rules }: Readonly<FlowTableProps>) {
   const callerName = useCallerName();
-  const clock = useFlowClock();
   const byId = useMemo(
     () => new Map(rules.map((rule, index) => [rule.id, { position: index + 1, rule }])),
     [rules],
@@ -134,7 +136,7 @@ export function FlowTable({ flows, rules }: Readonly<FlowTableProps>) {
   return (
     <HeadedTable labelKey="network.tabConnections" columns={COLUMNS}>
       {flows.map((flow) => (
-        <FlowRow key={flow.id} flow={flow} clock={clock} rules={byId} callerName={callerName} />
+        <FlowRow key={flow.id} flow={flow} rules={byId} callerName={callerName} />
       ))}
     </HeadedTable>
   );

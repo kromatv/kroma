@@ -1,11 +1,12 @@
 import type { KromaClient } from '@kromatv/client';
-import type { HlsAudioFilter, MediaItem } from '@kromatv/client/media';
+import type { HlsMasterDeclaration, MediaItem } from '@kromatv/client/media';
 import {
   AVPLAY_HLS_CAPS,
   decodableAudioCodecs,
   decodableVideoCodecs,
   decoderMaxFrame,
   type PlaybackCapabilities,
+  servedAudioFilter,
 } from '@kromatv/core';
 import type { AudioFilterMode } from '@kromatv/ui';
 
@@ -16,17 +17,17 @@ export interface MasterOpening {
   startSec: number;
   rendition: number;
   capabilities?: PlaybackCapabilities;
-  filter?: HlsAudioFilter;
+  sound?: Pick<HlsMasterDeclaration, 'filter' | 'louder'>;
 }
 
 /** The master a native player opens. `decoders` are its own, where they are not
  * the ones of this device. */
 export function playerMasterUrl(
-  { client, item, startSec, rendition, capabilities, filter }: MasterOpening,
+  { client, item, startSec, rendition, capabilities, sound }: MasterOpening,
   decoders: PlaybackCapabilities | undefined = capabilities,
 ): string {
   return client.media.hlsMasterUrl(item.id, false, startSec, rendition, {
-    filter,
+    ...sound,
     // Always declared: a server that is told nothing copies a codec this device may play as
     // silence.
     copyCodecs: decodableAudioCodecs(decoders),
@@ -35,13 +36,10 @@ export function playerMasterUrl(
   });
 }
 
-const serverFilter = (mode: AudioFilterMode): HlsAudioFilter | undefined =>
-  mode === 'standard' || mode === 'night' ? mode : undefined;
-
 /** The master AVPlay opens. It has no sound filter of its own, so the server
- * applies `mode`, except `boost`, which it does not have. */
+ * applies `mode`. */
 export function avplayMasterUrl(opening: MasterOpening, mode: AudioFilterMode): string {
-  return playerMasterUrl({ ...opening, filter: serverFilter(mode) }, AVPLAY_HLS_CAPS);
+  return playerMasterUrl({ ...opening, sound: servedAudioFilter(mode) }, AVPLAY_HLS_CAPS);
 }
 
 /** The master a `<video>` opens. `isAac` asks for the renditions a browser that
@@ -51,10 +49,12 @@ export function pageMasterUrl({
   item,
   startSec,
   rendition,
+  capabilities,
   isAac,
 }: MasterOpening & { isAac: boolean }): string {
   return client.media.hlsMasterUrl(item.id, isAac, startSec, rendition, {
     copyCodecs: decodableAudioCodecs(),
     videoCodecs: decodableVideoCodecs(),
+    maxFrame: decoderMaxFrame(item, capabilities),
   });
 }

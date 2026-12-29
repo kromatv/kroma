@@ -1,5 +1,5 @@
 import type { KromaClient } from '@kromatv/client';
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { useClient } from '#tv/shared/navigation/router';
 import { whenAnswered } from '@kromatv/core/react';
 
@@ -25,7 +25,7 @@ export function useAnswer<Key, Value>(ask: Ask<Key, Value>, key: Key): Answer<Va
 
   useEffect(() => {
     const settle = (answer: Partial<Answer<Value>>) =>
-      setHeld({ client, key, ...UNANSWERED, ...answer });
+      startTransition(() => setHeld({ client, key, ...UNANSWERED, ...answer }));
     return whenAnswered(
       ask(client, key),
       (value) => settle({ value }),

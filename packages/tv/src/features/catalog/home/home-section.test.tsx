@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { TvClientProvider, type TvNav, TvNavProvider, useNav } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { HomeSection } from '#tv/features/catalog/home/home-section.component';
-import { mediaCard, metadata, show } from '#tv/shared/media.fixtures';
+import { mediaCard, mediaItem, metadata, show } from '#tv/shared/media.fixtures';
 
 const host = createInputTestHost();
 
@@ -49,6 +49,7 @@ function NavHandle({ onReady }: Readonly<{ onReady: (nav: TvNav) => void }>) {
 function mount(drawn: CardSection) {
   const client = fakeClient({
     media: {
+      item: async (id) => mediaItem({ id }),
       artwork: {
         backdropFor: () => null,
         posterFor: (m) => `poster:${m.id}`,

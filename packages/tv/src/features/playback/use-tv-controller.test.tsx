@@ -102,9 +102,26 @@ describe('the controller of a television', () => {
   });
 
   it('names what the picture is beside its quality', () => {
-    const { controller } = control({}, mediaItem({ id: 'm1', video: video({ hdr: true }) }));
+    const { controller } = control(
+      {},
+      mediaItem({ id: 'm1', video: video({ hdr: true, height: 720, width: 1280 }) }),
+    );
 
     expect(controller().qualities).toEqual([{ id: 'auto', label: 'Auto · HDR' }]);
+  });
+
+  it('offers the smaller pictures of a 4K film, and asks for the one picked', () => {
+    const setPictureQuality = vi.fn();
+    const film = mediaItem({ id: 'm1', video: video({ width: 3840, height: 2160 }) });
+    const { controller, becomes } = control({ setPictureQuality }, film);
+
+    act(() => controller().setQuality('1080p'));
+    act(() => controller().setQuality('480p'));
+    becomes({ pictureQuality: '1080p' });
+
+    expect(controller().qualities.map(({ id }) => id)).toEqual(['auto', '1080p', '720p']);
+    expect(setPictureQuality.mock.calls).toEqual([['1080p'], ['auto']]);
+    expect(controller().qualityId).toBe('1080p');
   });
 
   it('says why a title will not play', () => {

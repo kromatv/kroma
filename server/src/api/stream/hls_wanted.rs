@@ -51,6 +51,7 @@ impl HlsWanted {
     /// client.
     pub fn session(&self) -> Session {
         let Session { mode, audio, .. } = self.asked;
+        let mode = if self.query.louder { mode.louder() } else { mode };
         Session {
             mode: self
                 .program()

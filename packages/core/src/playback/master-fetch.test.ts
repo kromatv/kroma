@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchMaster, resolveMasterStart } from './master-fetch';
+import { fetchMaster, resolveMaster, resolveMasterStart } from './master-fetch';
 
 function answers(...statuses: number[]) {
   const fetch = vi.fn();
@@ -94,6 +94,29 @@ describe('fetchMaster', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
 
     await expect(fetchMaster('/index.m3u8')).rejects.toThrow('offline');
+  });
+});
+
+const answering = (headers: Record<string, string>) =>
+  vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { headers })));
+
+describe('resolveMaster', () => {
+  it('believes the server that says so', async () => {
+    answering({ 'X-Hls-Start': '0', 'X-Hls-Whole': '1' });
+
+    expect(await resolveMaster('http://x/master.m3u8', 0)).toEqual({ startSec: 0, isWhole: true });
+  });
+
+  it('takes a server that says nothing for one still writing', async () => {
+    answering({ 'X-Hls-Start': '1' });
+
+    expect(await resolveMaster('http://x/master.m3u8', 3)).toEqual({ startSec: 1, isWhole: false });
+  });
+
+  it('takes a master that never answers for one still written', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+
+    expect(await resolveMaster('http://x/master.m3u8', 3)).toEqual({ startSec: 3, isWhole: false });
   });
 });
 

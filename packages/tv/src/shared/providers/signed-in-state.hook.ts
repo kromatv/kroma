@@ -1,7 +1,8 @@
 import type { KromaClient } from '@kromatv/client';
-import { type Dispatch, type SetStateAction, useCallback, useEffect, useState } from 'react';
+import { type Dispatch, type SetStateAction, useCallback, useState } from 'react';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useConnection } from '#tv/shared/providers/connection';
+import { useRevisit } from '#tv/shared/revisit.hook';
 import { useResetWhenOff } from '#tv/shared/switched-off.hook';
 
 interface SignedInState<T> {
@@ -9,6 +10,7 @@ interface SignedInState<T> {
   setState: Dispatch<SetStateAction<T>>;
   client: KromaClient | null;
   refresh: () => void;
+  revisit: () => void;
 }
 
 /** A server-backed value for the signed-in user, back to `empty` on sign-out. */
@@ -22,7 +24,7 @@ export function useSignedInState<T>(
 
   useResetWhenOff({ on: ready && !!user && !!client, reset: () => setState(empty) });
 
-  const refresh = useCallback(() => {
+  const ask = useCallback(() => {
     if (!ready || !user || !client) {
       return;
     }
@@ -31,7 +33,7 @@ export function useSignedInState<T>(
       .catch(() => undefined);
   }, [client, user, ready, load]);
 
-  useEffect(() => refresh(), [refresh]);
+  const again = useRevisit(ask);
 
-  return { state, setState, client, refresh };
+  return { state, setState, client, ...again };
 }

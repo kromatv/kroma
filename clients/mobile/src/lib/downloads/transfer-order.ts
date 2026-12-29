@@ -72,10 +72,11 @@ function buildMeta(order: TransferOrder): TransferMeta {
 }
 
 function settledMeta(meta: TransferMeta, settled: SettledDownload): TransferMeta {
-  const item = withKeptAudio(meta.item, settled.audio ?? null);
+  const pictured = settled.picture ? withSmallPicture(meta.item, settled.picture) : meta.item;
+  const item = withKeptAudio(pictured, settled.audio ?? null);
   return settled.status === 'ready'
     ? { ...meta, item, estimatedTotal: settled.bytes, exact: true }
-    : { ...meta, item };
+    : { ...meta, item, estimatedTotal: settled.weighs ?? meta.estimatedTotal };
 }
 
 /** Where the file this order downloads stands on the server, which starts

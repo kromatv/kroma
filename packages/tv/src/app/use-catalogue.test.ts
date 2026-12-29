@@ -125,7 +125,10 @@ function signedIn() {
   H.loadSession.mockReturnValue({ serverUrl: 'http://tv.local' });
   H.initialServers.mockReturnValue([{ url: 'http://tv.local', name: 'Home' }]);
   const rendered = renderHook(() => useCatalogue('tizen'));
-  act(() => rendered.result.current.setSignedIn(true));
+  act(() => {
+    rendered.result.current.setSignedIn(true);
+    rendered.result.current.setIsDrawn(true);
+  });
   return rendered;
 }
 
@@ -195,10 +198,40 @@ describe('useCatalogue signed-out picker', () => {
     await settle();
     expect(H.movieCards).not.toHaveBeenCalled();
 
-    act(() => result.current.setSignedIn(true));
+    act(() => {
+      result.current.setSignedIn(true);
+      result.current.setIsDrawn(true);
+    });
     await settle();
     expect(H.movieCards).toHaveBeenCalled();
     expect(result.current.connection.movies).toEqual([{ id: 'm1' }]);
+  });
+});
+
+describe('useCatalogue behind the first screen', () => {
+  it('reads the library once the first screen is drawn', async () => {
+    H.initialServers.mockReturnValue([{ url: 'http://tv.local', name: null }]);
+    const { result } = renderHook(() => useCatalogue('tizen'));
+    act(() => result.current.setSignedIn(true));
+    await settle();
+    const askedBefore = H.movieCards.mock.calls.length;
+
+    act(() => result.current.setIsDrawn(true));
+    await settle();
+
+    expect(askedBefore).toBe(0);
+    expect(H.movieCards).toHaveBeenCalledOnce();
+  });
+
+  it('reads it at once for a title the app was opened on', async () => {
+    H.initialServers.mockReturnValue([{ url: 'http://tv.local', name: null }]);
+    H.readDeepLink.mockReturnValue({ type: 'movie', id: 'm1' });
+    const { result } = renderHook(() => useCatalogue('tizen'));
+
+    act(() => result.current.setSignedIn(true));
+    await settle();
+
+    expect(H.movieCards).toHaveBeenCalledOnce();
   });
 });
 
@@ -291,7 +324,10 @@ describe('useCatalogue server management', () => {
     H.movieCards.mockResolvedValue([{ id: 'b1' }]);
 
     const { result } = renderHook(() => useCatalogue('tizen'));
-    act(() => result.current.setSignedIn(true));
+    act(() => {
+      result.current.setSignedIn(true);
+      result.current.setIsDrawn(true);
+    });
     await settle();
     act(() => result.current.setActiveServer('http://b.local'));
     await settle();

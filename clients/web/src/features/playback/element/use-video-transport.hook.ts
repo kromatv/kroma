@@ -18,14 +18,12 @@ export type VideoTransport = ElementControls &
  * this boundary are absolute; the anchored HLS clock is converted against
  * `baseSec`. */
 export function useVideoTransport(options: VideoTransportOptions): VideoTransport {
-  const { videoRef, frame, decisionKind, baseSec, anchor, knownDurationMs, setAnchor } = options;
+  const { videoRef, frame, baseSec, ...place } = options;
   const controls = useElementControls(videoRef);
 
   const seekTo = (absSec: number) => {
     const v = videoRef.current;
-    return v
-      ? seekVideo(v, absSec, { decisionKind, baseSec, anchor, knownDurationMs, setAnchor })
-      : 'none';
+    return v ? seekVideo(v, absSec, { ...place, baseSec }) : 'none';
   };
 
   const getPosition = () => baseSec + (videoRef.current?.currentTime ?? 0);

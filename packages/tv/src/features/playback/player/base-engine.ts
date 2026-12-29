@@ -6,7 +6,7 @@ import type { MediaItem } from '@kromatv/client/media';
 import {
   AT_FILM_START_SEC,
   type PlaybackCapabilities,
-  resolveMasterStart,
+  resolveMaster,
   STALL_NUDGE_SEC,
 } from '@kromatv/core';
 import type { AudioFilterMode } from '@kromatv/ui';
@@ -39,6 +39,7 @@ export abstract class BaseTvEngine implements TvEngine {
   protected fellBack = false;
   protected durSec: number;
   protected baseSec = 0;
+  private isWhole = false;
   protected elSec = 0;
   protected paused = false;
   protected destroyed = false;
@@ -89,17 +90,22 @@ export abstract class BaseTvEngine implements TvEngine {
   protected settlesAnchor(url: string, settled: () => void): boolean {
     this.anchorings += 1;
     const anchoring = this.anchorings;
-    if (this.mode !== 'master' || this.baseSec <= AT_FILM_START_SEC) {
+    this.isWhole = false;
+    if (this.mode !== 'master') {
       return false;
     }
-    void resolveMasterStart(url, this.baseSec).then((realSec) => {
+    const isAnchored = this.baseSec > AT_FILM_START_SEC;
+    void resolveMaster(url, this.baseSec).then(({ startSec, isWhole }) => {
       if (this.destroyed || anchoring !== this.anchorings) {
         return;
       }
-      this.baseSec = realSec;
-      settled();
+      this.isWhole = isWhole;
+      if (isAnchored) {
+        this.baseSec = startSec;
+        settled();
+      }
     });
-    return true;
+    return isAnchored;
   }
 
   /** Hands `open` the current source: an anchored master once its real start is
@@ -113,7 +119,8 @@ export abstract class BaseTvEngine implements TvEngine {
 
   /** Whether the running master can be sought to `absSec` without a new anchor. */
   protected reachesInMaster(absSec: number): boolean {
-    return absSec >= this.baseSec && absSec <= this.position() + NATIVE_SEEK_AHEAD;
+    const isNear = this.isWhole || absSec <= this.position() + NATIVE_SEEK_AHEAD;
+    return absSec >= this.baseSec && isNear;
   }
 
   /** The source is open: the caller starts the film the first time, and a source

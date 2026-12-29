@@ -1,6 +1,6 @@
-import { commitLabel, formatBuildDate, repoLabel } from '@kromatv/core';
+import { commitLabel, repoLabel } from '@kromatv/core';
 import { intlLocale, type Translate } from '@kromatv/i18n';
-import { useLocale, useT } from '@kromatv/ui';
+import { useFormat, useLocale, useT } from '@kromatv/ui';
 import { Dialog, type FocusHandle, ListRow, monoFont, styles, Text } from '@kromatv/ui/kit';
 import { type RefObject, useState } from 'react';
 import { buildInfo } from '#tv/shared/device/client-build';
@@ -15,6 +15,7 @@ export function AboutPanel({ entry }: Readonly<{ entry: RefObject<FocusHandle | 
   const nav = useNav();
   const t = useT();
   const locale = useLocale();
+  const format = useFormat();
   const build = buildInfo();
   const env = useEnv();
   const hardware = clientHardware();
@@ -34,7 +35,7 @@ export function AboutPanel({ entry }: Readonly<{ entry: RefObject<FocusHandle | 
       <Fact label={t('about.memory')} value={memoryLabel(hardware, t, locale)} />
       <Fact label={t('about.commit')} value={commitLabel(build)} mono />
       <Fact label={t('about.branch')} value={build.branch} mono />
-      <Fact label={t('about.buildDate')} value={formatBuildDate(build.buildDate, locale)} />
+      <Fact label={t('about.buildDate')} value={format.stamp(build.buildDate)} />
       <Fact label={t('about.repository')} value={repoLabel(build.repository)} />
       {releases ? (
         <ListRow.Root

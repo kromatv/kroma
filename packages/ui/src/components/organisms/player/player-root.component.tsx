@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import { type ReactNode, type Ref, useDeferredValue } from 'react';
 import type { View } from 'react-native';
 
 import { Box } from '#ui/components/atoms/box';
@@ -83,6 +83,17 @@ function HostLayer({ player }: Readonly<{ player: PlayerView }>) {
   );
 }
 
+function Overlay({ player, title }: Readonly<{ player: PlayerView; title: string }>) {
+  return (
+    <>
+      <PlayerCards player={player} title={title} />
+      <PlayerControls player={player} />
+      <PlayerSheets player={player} title={title} />
+      <HostLayer player={player} />
+    </>
+  );
+}
+
 /**
  * The unified player chrome (§14): one component for web + TV. The platform
  * provides a {@link PlayerController} and feature flags; nothing here talks to an
@@ -94,14 +105,12 @@ function HostLayer({ player }: Readonly<{ player: PlayerView }>) {
 function Root({ title, ref, active = true, ...host }: Readonly<PlayerRootProps>) {
   const player = usePlayerRoot({ ...host, active });
   const scoped = useInsideFocusScope();
+  const isPictureUp = useDeferredValue(true, host.flags.pictureFirst ? false : undefined);
   const chrome = (
     <PlayerScope>
       <Frame ref={ref} player={player}>
         <PlayerPicture player={player} />
-        <PlayerCards player={player} title={title} />
-        <PlayerControls player={player} />
-        <PlayerSheets player={player} title={title} />
-        <HostLayer player={player} />
+        {isPictureUp ? <Overlay player={player} title={title} /> : null}
       </Frame>
     </PlayerScope>
   );

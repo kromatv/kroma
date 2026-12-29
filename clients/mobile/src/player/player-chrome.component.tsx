@@ -1,4 +1,4 @@
-import { StatsPanel, type SubtitleAppearance } from '@kromatv/ui';
+import { PictureSubtitles, StatsPanel, type SubtitleAppearance } from '@kromatv/ui';
 import type { ComponentProps } from 'react';
 import { AirPlayBackdrop } from './chrome/airplay-backdrop.component';
 import { type ChromeFrame, ChromeSurface } from './chrome/chrome-surface.component';
@@ -12,6 +12,7 @@ import { CueLine } from './chrome/overlays.component';
 import { PortraitControls } from './chrome/portrait-controls.component';
 import { RoomFaces, RoomOverlay } from './room/room-chrome.component';
 import { usePhoneStats } from './use-phone-stats.hook';
+import type { Subtitles } from './use-subtitles.hook';
 
 type Panel = ComponentProps<typeof StatsPanel>;
 
@@ -50,11 +51,28 @@ function FilmControls({ frame, compact, folded, ...film }: FilmControlsProps) {
   );
 }
 
+function DiscLine({
+  pictures,
+  engine: { cur, playing, waiting },
+  frame,
+}: Readonly<Pick<Subtitles, 'pictures'> & Pick<FilmControlsProps, 'engine' | 'frame'>>) {
+  return pictures ? (
+    <PictureSubtitles
+      {...pictures}
+      key={pictures.url}
+      positionSec={cur}
+      playing={playing && !waiting}
+      clearance={frame.visible ? frame.lift : 0}
+    />
+  ) : null;
+}
+
 type PlayerChromeProps = Readonly<
   Omit<FilmControlsProps, 'frame' | 'compact' | 'shortcuts' | 'casting'> &
     FilmShortcuts &
     Omit<ComponentProps<typeof ChromeSurface>, 'engine' | 'compact' | 'children'> & {
       cue: string;
+      pictures: Subtitles['pictures'];
       appearance: SubtitleAppearance;
       statsOn: boolean;
       onToggleStats: () => void;
@@ -67,6 +85,7 @@ type PlayerChromeProps = Readonly<
 /** Everything a phone draws over a film. */
 export function PlayerChrome({
   cue,
+  pictures,
   appearance,
   statsOn,
   onToggleStats,
@@ -91,6 +110,7 @@ export function PlayerChrome({
         <>
           <AirPlayBackdrop item={item} shown={external} />
           <CueLine cue={cue} bottom={frame.lift} appearance={appearance} />
+          <DiscLine pictures={pictures} engine={engine} frame={frame} />
           <RoomOverlay top={frame.top} controls={frame.visible} />
           <RoomFaces insets={frame.insets} top={frame.top} bottom={frame.lift} />
           {statsOn ? (

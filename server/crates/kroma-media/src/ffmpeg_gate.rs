@@ -73,9 +73,12 @@ const RECHECK: Duration = Duration::from_millis(250);
 const WARN_EVERY: Duration = Duration::from_secs(300);
 
 impl Inner {
+    fn is_reserved(&self, now: Instant) -> bool {
+        self.reserved > 0 || self.leased_until.is_some_and(|until| now < until)
+    }
+
     fn effective(&self, now: Instant) -> usize {
-        let leased = self.leased_until.is_some_and(|until| now < until);
-        if self.reserved > 0 || leased {
+        if self.is_reserved(now) {
             RESERVED_FLOOR.min(self.capacity)
         } else {
             self.capacity
@@ -318,6 +321,11 @@ pub fn reserve() -> Reservation {
     let mut inner = gate().inner.lock().unwrap();
     inner.reserved += 1;
     Reservation
+}
+
+/// Whether someone is watching, as [`reserve`] and [`lease`] tell it.
+pub fn is_reserved() -> bool {
+    gate().inner.lock().unwrap().is_reserved(Instant::now())
 }
 
 /// [`reserve`] for a viewer with no end to hold a [`Reservation`] across, such

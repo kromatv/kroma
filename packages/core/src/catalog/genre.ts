@@ -5,6 +5,7 @@ import type { Translate } from '@kromatv/i18n';
 import { genreRowOfSlug } from './genre-glyph';
 import { GENRES, type GenreCopyKey, type GenreRow, type GenreSlug } from './genre-table';
 import { SUPPORTED_LOCALES, translate } from '../i18n/i18n';
+import { perVersion } from '../i18n/per-version';
 import { slugify as fold } from './slug';
 
 export type { GenreRow, GenreSlug } from './genre-table';
@@ -19,10 +20,6 @@ const BY_TMDB: ReadonlyMap<number | undefined, GenreRow> = new Map(
   GENRES.map((genre) => [genre.tmdb, genre] as const),
 );
 
-// Matched when asked, never when this module loads: the other catalogs arrive later. A miss is
-// asked again.
-const FOLDED = new Map<string, GenreRow>();
-
 // "劇情" and "Драма" fold to nothing and would all match the same genre, so they are matched as
 // spelled.
 function matchKey(name: string): string {
@@ -30,26 +27,29 @@ function matchKey(name: string): string {
   return folded === '' ? name.trim().toLowerCase() : folded;
 }
 
-function localized(key: string): GenreRow | undefined {
-  if (key === '') {
-    return undefined;
-  }
+// Matched when asked, never when this module loads: the other catalogs arrive later.
+const genresByName = perVersion(() => {
+  const genres = new Map<string, GenreRow>();
   for (const genre of GENRES) {
     const copy = labelKey(genre.slug);
     for (const locale of SUPPORTED_LOCALES) {
       const name = translate(locale, copy);
-      if (name !== copy && matchKey(name) === key) {
-        FOLDED.set(key, genre);
-        return genre;
+      const key = matchKey(name);
+      if (name !== copy && !genres.has(key)) {
+        genres.set(key, genre);
       }
     }
   }
-  return undefined;
+  return genres;
+});
+
+function localized(key: string): GenreRow | undefined {
+  return key === '' ? undefined : genresByName().get(key);
 }
 
 function rowOf(nameOrSlug: string): GenreRow | undefined {
   const key = matchKey(nameOrSlug);
-  return genreRowOfSlug(key) ?? FOLDED.get(key) ?? localized(key);
+  return genreRowOfSlug(key) ?? localized(key);
 }
 
 /** The genre a stored display name or a URL slug denotes, in any language the

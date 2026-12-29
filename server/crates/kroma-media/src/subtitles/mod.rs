@@ -3,6 +3,7 @@
 
 mod lines;
 mod opened;
+pub mod pictures;
 mod reading;
 
 use std::ffi::OsString;

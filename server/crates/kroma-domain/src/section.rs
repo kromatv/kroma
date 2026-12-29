@@ -63,8 +63,10 @@ impl Section {
 
     /// Leaves out the entries `keep` refuses, with what was said of them, and
     /// all of them when it refuses the title the section starts from: its
-    /// heading names that title.
-    pub fn keep(&mut self, keep: impl Fn(&SectionItem) -> bool) {
+    /// heading names that title. Whether the section still stands: one that
+    /// loses its last entry does not, one built with none does.
+    pub fn keep(&mut self, keep: impl Fn(&SectionItem) -> bool) -> bool {
+        let bare = self.items.is_empty();
         if matches!(&self.lead, Some(Lead::Title { entry }) if !keep(entry)) {
             self.lead = None;
             self.items.clear();
@@ -73,6 +75,7 @@ impl Section {
         let shown: HashSet<&str> = self.items.iter().map(SectionItem::id).collect();
         self.notes.retain(|id, _| shown.contains(id.as_str()));
         self.arrivals.retain(|id, _| shown.contains(id.as_str()));
+        bare || !self.items.is_empty()
     }
 }
 
@@ -255,6 +258,19 @@ mod tests {
             lead,
             json!({ "type": "person", "name": "Michael Mann", "tmdbId": 638, "directs": true, "held": 4, "seen": 2 })
         );
+    }
+
+    #[test]
+    fn a_section_that_loses_its_last_entry_no_longer_stands_and_one_built_with_none_does() {
+        let bare = Section::rail("my-list", String::new(), None, Vec::new());
+        let mut sections = vec![rail(), rail(), bare];
+
+        sections.retain_mut(|section| section.keep(|entry| entry.id() == "m1"));
+        let one_left = sections.len();
+        sections.retain_mut(|section| section.keep(|_| false));
+
+        assert_eq!(one_left, 3);
+        assert_eq!(sections.iter().map(|section| section.id.as_str()).collect::<Vec<_>>(), ["my-list"]);
     }
 
     #[test]

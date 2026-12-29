@@ -1,3 +1,4 @@
+import { TIME_FORMAT_CHOICES, TIME_FORMAT_LABEL } from '@kromatv/core/react';
 import type { Translate } from '@kromatv/i18n';
 import { CLIP_MODE_LABEL, CLIP_MODES, useLocale, usePreviewClips, useT } from '@kromatv/ui';
 import { useMemo } from 'react';
@@ -5,6 +6,7 @@ import { ratingsChoices, ratingsValue } from '#web/features/accounts/account/rat
 import { useDevicePush } from '#web/features/accounts/account/use-device-push.hook';
 import { useNotificationPrefs } from '#web/features/accounts/account/use-notification-prefs.hook';
 import { useRatingsCountry } from '#web/features/accounts/account/use-ratings-country.hook';
+import { useTimeFormatPref } from '#web/features/accounts/account/use-time-format.hook';
 import { notificationCommand } from '#web/features/accounts/notification-commands';
 import {
   type ChoicePreference,
@@ -42,6 +44,23 @@ function useRatingsPreference({ t, enabled }: Asked): ChoicePreference | null {
       label,
       flag: value,
       pick: () => choose(value),
+    })),
+    done: t('common.saved'),
+  };
+}
+
+function useTimeFormatPreference(t: Translate): ChoicePreference {
+  const { value, choose } = useTimeFormatPref();
+  return {
+    id: 'timeFormat',
+    name: t('timeFormat.title'),
+    icon: 'clock',
+    keywords: 'time heure clock horloge 12h 24h am pm',
+    current: value,
+    choices: TIME_FORMAT_CHOICES.map((choice) => ({
+      value: choice,
+      label: t(TIME_FORMAT_LABEL[choice]),
+      pick: () => choose(choice),
     })),
     done: t('common.saved'),
   };
@@ -101,6 +120,7 @@ function usePushRow({ t, enabled }: Asked): CommandDef | null {
 function usePreferenceRows(asked: Asked): (CommandDef | null)[] {
   const { t } = asked;
   const { screen, tracks } = useLanguagePreferences(t);
+  const clock = useTimeFormatPreference(t);
   const ratings = useRatingsPreference(asked);
   const blur = useBlurRow(asked);
   const clips = useClipsPreference(asked);
@@ -108,6 +128,7 @@ function usePreferenceRows(asked: Asked): (CommandDef | null)[] {
   const { prefs, save } = useNotificationPrefs({ enabled: asked.enabled });
   return [
     choiceCommand(screen, t),
+    choiceCommand(clock, t),
     blur,
     clips && choiceCommand(clips, t),
     ...tracks.map((track) => choiceCommand(track, t)),

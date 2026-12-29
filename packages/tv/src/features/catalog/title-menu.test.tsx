@@ -4,6 +4,7 @@ import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TvClientProvider, TvNavProvider, TvOutlet, useNav } from '#tv/shared/navigation/router';
+import { mediaItem } from '#tv/shared/media.fixtures';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { type HeldTitle, useTitleMenu } from '#tv/features/catalog/title-menu.hook';
 
@@ -42,14 +43,7 @@ vi.mock('#tv/shared/providers/connection', () => ({
   useConnection: () => ({ shows: [SILO] }),
 }));
 
-const DUNE = {
-  id: 'm1',
-  title: 'Dune',
-  kind: 'movie',
-  showId: null,
-  season: null,
-  episode: null,
-} as unknown as MediaItem;
+const DUNE = mediaItem({ id: 'm1', title: 'Dune' });
 const SILO = vi.hoisted(() => ({ id: 's1', title: 'Silo' })) as unknown as Show;
 const EPISODE = {
   id: 'e1',
@@ -59,13 +53,7 @@ const EPISODE = {
   season: null,
   episode: null,
 } as unknown as MediaItem;
-const NEXT = {
-  id: 'e2',
-  title: 'Holston',
-  kind: 'episode',
-  season: 1,
-  episode: 2,
-} as unknown as MediaItem;
+const NEXT = mediaItem({ id: 'e2', title: 'Holston', kind: 'episode', season: 1, episode: 2 });
 
 afterEach(() => {
   state.listed.clear();
@@ -176,8 +164,8 @@ describe('the title menu', () => {
 
     fireEvent.click(await screen.findByText('Resume S1E2'));
 
+    expect(await screen.findByText('screen:player')).toBeTruthy();
     expect(upNext).toHaveBeenCalledWith('s1');
-    expect(screen.getByText('screen:player')).toBeTruthy();
   });
 
   it('starts a series pressed before the server said where it stands', async () => {
@@ -189,7 +177,7 @@ describe('the title menu', () => {
     fireEvent.click(screen.getByText('Play'));
     await act(async () => answers.at(-1)?.({ item: NEXT, resume: false }));
 
-    expect(screen.getByText('screen:player')).toBeTruthy();
+    expect(await screen.findByText('screen:player')).toBeTruthy();
   });
 
   it.each([
@@ -241,13 +229,13 @@ describe('the title menu', () => {
     expect(screen.getByText('screen:movie')).toBeTruthy();
   });
 
-  it('resumes a Continue watching tile from its first row', () => {
+  it('resumes a Continue watching tile from its first row', async () => {
     mount({ kind: 'resume', item: DUNE, progress: 0.3 });
     hold();
 
     fireEvent.click(screen.getByText('Resume'));
 
-    expect(screen.getByText('screen:player')).toBeTruthy();
+    expect(await screen.findByText('screen:player')).toBeTruthy();
   });
 
   it('toggles the list for the title it was opened on', () => {

@@ -44,6 +44,8 @@ const failureOf = ({ failed }: ClipPlayback<ClipEngine>, t: Translate) => ({
 
 const ONE_PICTURE_ONE_SOUND = {
   surface: 'video',
+  qualityId: 'auto',
+  setQuality: doNothing,
   audioTracks: NO_AUDIO,
   audioIndex: 0,
   setAudio: doNothing,

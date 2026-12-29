@@ -45,6 +45,7 @@ export function playableTracks(
       title: track.title,
       codec: track.codec,
       url: track.url,
+      pictures: track.pictures,
       ai: Boolean(track.downloaded),
       selectable: true,
       subId: track.subId,
@@ -76,9 +77,11 @@ export function generationRequest(
       quality: asked.quality ?? 'balanced',
     };
   }
-  const source = tracks.find((track) => track.index === asked.sourceIndex && track.url);
+  const source = tracks.find((track) => track.index === asked.sourceIndex && isText(track));
   return source ? { mode: 'translate', lang: target.label, ...sourceOf(source) } : null;
 }
+
+const isText = ({ url, pictures }: SubtitleView): boolean => Boolean(url) && !pictures;
 
 function sourceOf(track: SubtitleView): Pick<GenerateReq, 'sourceSubId' | 'sourceTrack'> {
   return track.subId ? { sourceSubId: track.subId } : { sourceTrack: track.index };

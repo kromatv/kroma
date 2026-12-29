@@ -39,6 +39,7 @@ impl Writing {
         let running = Job::Running {
             duration_ms: None,
             pass: None,
+            light: None,
         };
         super::lock(&prepared.0.jobs).insert(key.clone(), running);
         let pass = prepared.0.begin_pass(&key);

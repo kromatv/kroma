@@ -85,6 +85,11 @@ export function StageDetails({ stage }: StagePart) {
   );
 }
 
+const onScreen = (subs: Playback['subs'], sec: number) => ({
+  cue: subs.cueAt(sec),
+  pictures: subs.pictures,
+});
+
 export function StageVideo({ stage, ref }: StagePart & Readonly<{ ref: Ref<PlayerVideoHandle> }>) {
   const { source, presentation, exits, panels } = stage;
   const { engine, subs, subtitle } = stage.playback;
@@ -94,7 +99,7 @@ export function StageVideo({ stage, ref }: StagePart & Readonly<{ ref: Ref<Playe
       ref={ref}
       engine={engine}
       item={item}
-      cue={subs.cueAt(engine.cur)}
+      {...onScreen(subs, engine.cur)}
       appearance={panels.appearance}
       statsOn={panels.statsOn}
       onToggleStats={panels.toggleStats}

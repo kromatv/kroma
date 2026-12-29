@@ -12,6 +12,7 @@ import { PreferencesCard } from './preferences-card.component';
 
 const AUDIO = 'Preferred audio language';
 const SUBTITLES = 'Preferred subtitle language';
+const TIME = 'Time format';
 
 const update = vi.fn();
 const updateUser = vi.fn();
@@ -50,6 +51,29 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.resetAllMocks();
+});
+
+describe('the clock an account reads', () => {
+  it('is automatic until one is chosen, and saved the moment it is', async () => {
+    await show({ timeFormat: null });
+    const before = chosen(TIME);
+
+    await choose(TIME, '24-hour (20:15)');
+
+    expect(before).toBe(`${TIME}: Automatic`);
+    expect(update).toHaveBeenCalledExactlyOnceWith({ timeFormat: '24h' });
+    expect(updateUser).toHaveBeenCalledExactlyOnceWith({ timeFormat: '24h' });
+  });
+
+  it('goes back to the one before when the server refuses, and says so', async () => {
+    update.mockRejectedValue(new Error('refused'));
+    await show({ timeFormat: '12h' });
+
+    await choose(TIME, 'Automatic');
+
+    expect(updateUser).toHaveBeenLastCalledWith({ timeFormat: '12h' });
+    expect(screen.getByText("Couldn't save")).toBeTruthy();
+  });
 });
 
 describe('the playback languages of an account', () => {

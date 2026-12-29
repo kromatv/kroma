@@ -41,11 +41,13 @@ export function SubtitleRow({ track, selected, onPick, onDelete }: Readonly<Subt
   );
 }
 
+const FORMATS: Readonly<Record<string, string>> = { dvd_subtitle: 'DVD', hdmv_pgs_subtitle: 'PGS' };
+
 const opacityOf = ({ selectable }: PlayerSub) => (selectable ? 1 : 0.4);
 
 function TrackChoice({ track, selected, onPick }: Readonly<Omit<SubtitleRowProps, 'onDelete'>>) {
   const t = useT();
-  const codec = track.codec.toUpperCase();
+  const codec = FORMATS[track.codec] ?? track.codec.toUpperCase();
 
   return (
     <SelectRow

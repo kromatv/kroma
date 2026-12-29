@@ -16,6 +16,7 @@ mod audio;
 mod follow;
 mod here;
 mod job;
+mod light;
 mod made;
 mod recipe;
 mod shelf;
@@ -24,7 +25,7 @@ mod store;
 mod transfer;
 mod webvtt;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 pub use audio::{Audio, Sound};
@@ -98,6 +99,12 @@ impl Prepared {
     pub async fn discard(&self, recipe: Recipe) {
         self.off_the_reactor(move |store| store.discard(&recipe))
             .await;
+    }
+
+    /// Stops making light downloads of the film at `input` once nobody takes one,
+    /// for whoever asked no longer does.
+    pub fn give_up_light(&self, input: &Path) {
+        self.0.give_up_light(input);
     }
 
     /// Deletes what nobody asked for in too long, and answers how many files

@@ -75,11 +75,13 @@ pub struct Transcode {
     pub audio_track: u32,
     /// `copy` | `h264` | `h264-1080` | `h264-720`.
     pub video: String,
-    /// `copy` | `aac` | `aac-standard` | `aac-night`.
+    /// `copy` | `aac` | `aac-standard` | `aac-night` | `aac-boost`.
     pub audio: String,
     /// Whether the picture is being re-encoded, which is the expensive axis.
     pub transcodes_video: bool,
     pub transcodes_audio: bool,
+    /// `kv1` | `ffmpeg`: what makes it, whichever was asked for.
+    pub engine: &'static str,
     /// `videotoolbox` | `qsv` | `vaapi` | `nvenc` | `software`.
     pub accel: String,
     /// `quality` | `realtime`; only means anything on the software path.
@@ -154,18 +156,20 @@ impl Seen {
 
     fn report(&self) -> Transcode {
         let p = self.shelf.progress();
-        let (segments, bytes) = match self.shelf.folder() {
-            Some(dir) => dir_stats(dir),
-            None => self.shelf.given(),
-        };
         let running = self.is_running && !p.ended;
+        let before_ms = (self.start_secs * 1000.0) as u64;
+        let (engine, (segments, bytes), speed, out_time_ms) = match self.shelf.folder() {
+            Some(dir) => ("ffmpeg", dir_stats(dir), p.speed / self.share_at_work, p.out_time_ms),
+            None => ("kv1", self.shelf.given(), p.speed, before_ms + p.out_time_ms),
+        };
         Transcode {
+            engine,
             start_secs: self.start_secs,
-            speed: p.speed / self.share_at_work,
+            speed,
             fps: p.fps,
             frames: p.frames,
             dropped: p.dropped,
-            out_time_ms: p.out_time_ms,
+            out_time_ms,
             segments,
             bytes,
             running,

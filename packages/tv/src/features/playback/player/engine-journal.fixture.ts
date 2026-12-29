@@ -54,7 +54,7 @@ export function read(journal: string[]): string[] {
 }
 
 /** Gives each test of the file a `fetch` whose answers wait: `answer` names the
- * start of the oldest master still waiting. */
+ * start of the master asked for last. */
 export function holdMasterStarts() {
   const waiting: Array<(start: string) => void> = [];
   const fetch = () =>
@@ -66,7 +66,7 @@ export function holdMasterStarts() {
     vi.stubGlobal('fetch', fetch);
   });
   const answer = async (start: string) => {
-    waiting.shift()?.(start);
+    waiting.pop()?.(start);
     await new Promise((resolve) => {
       setTimeout(resolve, 0);
     });

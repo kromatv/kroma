@@ -2471,6 +2471,7 @@ name = "kroma-media"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64 0.23.1",
  "futures-util",
  "kroma-module-wire",
  "kroma-primitives",
@@ -2969,6 +2970,7 @@ dependencies = [
  "kroma-testing",
  "kv1-sound",
  "kv1-subtitles",
+ "rustix",
 ]
 
 [[package]]

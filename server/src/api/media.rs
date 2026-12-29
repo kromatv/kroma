@@ -4,6 +4,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
+use kroma_media::VideoEngine;
 use serde::Deserialize;
 
 use crate::api::error::json_error;
@@ -15,7 +16,7 @@ use crate::api::visibility::{self, AuthViewer, Title};
 use crate::db;
 use crate::i18n::ContentLocale;
 use crate::services::pages::{self, Watching};
-use crate::services::{player_files, settings};
+use crate::services::{player_files, settings, video_engine};
 use crate::state::SharedState;
 use axum::routing::get;
 use axum::Router;
@@ -188,6 +189,9 @@ pub async fn get_item(
         convert_ahead(&state, abs);
     }
     player_files::read_ahead(&state, &item, viewer.user.subtitle_language.as_deref());
+    if video_engine::given_to(&state, &viewer.user) == VideoEngine::Kv1 {
+        video_engine::mark_drawn(&mut item);
+    }
     viewer.relabel(item.metadata.as_mut());
     Ok(Json(item).into_response())
 }

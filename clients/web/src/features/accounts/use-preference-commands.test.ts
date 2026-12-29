@@ -28,6 +28,7 @@ interface Mocks {
   setSubscribed: Mock;
   ratings: RatingsCountry | undefined;
   choose: Mock;
+  chooseClock: Mock;
   asked: unknown[];
 }
 
@@ -42,6 +43,7 @@ const mocks: Mocks = vi.hoisted(() => ({
   setSubscribed: vi.fn(),
   ratings: undefined,
   choose: vi.fn(),
+  chooseClock: vi.fn(),
   asked: [],
 }));
 vi.mock('@kromatv/ui', async (original) => ({
@@ -65,6 +67,9 @@ vi.mock('#web/features/accounts/account/use-ratings-country.hook', async (origin
     mocks.asked.push(options);
     return { ratings: mocks.ratings, choose: mocks.choose };
   },
+}));
+vi.mock('#web/features/accounts/account/use-time-format.hook', () => ({
+  useTimeFormatPref: () => ({ value: '12h', choose: mocks.chooseClock }),
 }));
 vi.mock('#web/features/accounts/account/use-device-push.hook', () => ({
   useDevicePush: () => ({
@@ -109,6 +114,7 @@ describe('the preferences in the command menu', () => {
 
     expect(labels()).toEqual([
       'account.uiLanguage',
+      'timeFormat.title',
       'settings.blur',
       'account.audioLanguage',
       'account.subtitleLanguage',
@@ -149,6 +155,15 @@ describe('the preferences in the command menu', () => {
     renderHook(() => usePreferenceCommands());
 
     expect(labels()).not.toContain('push.title');
+  });
+
+  it('say the clock in use, and save another', () => {
+    renderHook(() => usePreferenceCommands());
+
+    void listOf('timeFormat.title')[2]?.run?.();
+
+    expect(row('timeFormat.title')?.meta).toBe('timeFormat.twelveHour');
+    expect(mocks.chooseClock).toHaveBeenCalledExactlyOnceWith('24h');
   });
 
   it('turn the blur off when it is on', () => {

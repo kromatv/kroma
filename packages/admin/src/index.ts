@@ -27,6 +27,7 @@ export { DashboardScreen } from './features/dashboard/dashboard.component';
 export { FolderField, FolderListEditor } from './shared/folders/folder-field.component';
 export { FolderPicker } from './shared/folders/folder-picker.component';
 export { folderName } from './shared/folders/folder-name';
+export { HomePageScreen } from './features/home-page/home-page.component';
 export { HistoryScreen } from './features/history/history.component';
 export { ImportScreen } from './features/import/import.component';
 export { ImportSession } from './features/import/import-session.component';

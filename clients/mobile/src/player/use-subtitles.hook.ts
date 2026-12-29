@@ -2,18 +2,26 @@ import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import type { DownloadedSub } from '@kromatv/client/subtitles';
 import { type Cue, cueTextAt, LANG_OFF } from '@kromatv/core';
-import { useEffect, useState } from 'react';
+import type { PictureSubtitles } from '@kromatv/ui';
+import { type ComponentProps, useEffect, useState } from 'react';
 import type { DownloadEntry } from '#mobile/lib/downloads';
 import { type ChosenTracks, openingSubtitle } from '#mobile/lib/chosen-tracks';
-import { readCues } from './subtitle-cues';
+import { readCues, readText } from './subtitle-cues';
 import { downloadedTracks, streamedTracks, type SubView } from './subtitle-tracks';
 import { whenAnswered } from '@kromatv/core/react';
+
+type PictureTrack = Pick<
+  ComponentProps<typeof PictureSubtitles>,
+  'url' | 'seconds' | 'read' | 'onFailed'
+>;
 
 export interface Subtitles {
   tracks: SubView[];
   active: number | null;
   pick(index: number | null): void;
   cueAt(absSec: number): string;
+  /** The track on screen when it is the pictures of a disc, for the kit to draw. */
+  pictures: PictureTrack | null;
   loading: boolean;
   failed: ReadonlySet<number>;
 }
@@ -53,6 +61,28 @@ const readTrack = ({ index, url }: SubView, take: (step: Step) => void) =>
     (cues) => take(showing(index, cues)),
     () => take(without(index)),
   );
+
+const picturesOf = (
+  { index, url, pictures }: SubView,
+  take: (step: Step) => void,
+): PictureTrack | null =>
+  pictures
+    ? { url, seconds: pictures, read: readText, onFailed: () => take(without(index)) }
+    : null;
+
+function useText(
+  track: SubView | undefined,
+  loaded: Selection['loaded'],
+  take: (step: Step) => void,
+): Pick<Subtitles, 'cueAt' | 'loading'> {
+  useEffect(() => (track ? readTrack(track, take) : undefined), [track, take]);
+
+  const cues = track && loaded?.index === track.index ? loaded.cues : null;
+  return {
+    cueAt: (absSec) => cueTextAt(cues ?? [], absSec),
+    loading: track !== undefined && cues === null,
+  };
+}
 
 interface Listed {
   tracks: SubView[];
@@ -106,10 +136,8 @@ export function useSubtitles({
   const { active, loaded, failed } = selection;
   const track = tracks.find(({ index }) => index === active);
 
-  useEffect(() => (track ? readTrack(track, setSelection) : undefined), [track]);
-
-  const cues = loaded?.index === active ? loaded.cues : null;
-  const cueAt = (absSec: number) => cueTextAt(cues ?? [], absSec);
+  const pictures = track ? picturesOf(track, setSelection) : null;
+  const text = useText(pictures ? undefined : track, loaded, setSelection);
   const pick = (index: number | null) => setSelection((current) => ({ ...current, active: index }));
-  return { tracks, active, pick, cueAt, loading: cues === null && track !== undefined, failed };
+  return { tracks, active, pick, pictures, failed, ...text };
 }

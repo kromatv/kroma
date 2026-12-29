@@ -15,6 +15,8 @@ type PlayerVideoProps = Omit<
   ref?: Ref<PlayerVideoHandle>;
 };
 
+const NO_SUBTITLE = { cue: '', pictures: null };
+
 export function PlayerVideo({
   nativeSubtitle,
   fullscreen,
@@ -36,7 +38,7 @@ export function PlayerVideo({
               {...chrome}
               compact={!fullscreen}
               external={external}
-              cue={elsewhere ? '' : chrome.cue}
+              {...(elsewhere && NO_SUBTITLE)}
               onPip={startPip}
             />
           </>

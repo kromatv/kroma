@@ -21,6 +21,7 @@ import { loadDevStack, useDevStackMirror } from './dev-stack';
 import { useDevicePreferences } from '#tv/shared/settings/device-preferences';
 import { PlayerDockProvider, PlayerSlot } from '#tv/shared/playback/player-dock';
 import type { Playing } from '#tv/shared/playback/playing';
+import type { Ahead } from './ahead';
 import { EntryNavCtx, type NavMoves, NavMovesCtx, navAt } from './entry-nav.component';
 import {
   mounted,
@@ -32,6 +33,7 @@ import {
   stackOf,
   swapped,
 } from './nav-stack';
+import { useAhead } from './use-ahead.hook';
 import { groupsOf, ScreenScope } from './screen-scope.component';
 
 export interface TvRoutes {
@@ -83,11 +85,21 @@ export interface TvNav {
   canGoBack: boolean;
   canExit: boolean;
   go: <K extends RouteName>(...args: GoArgs<K>) => void;
+  /** `go` for an answer that comes late: it does nothing once the viewer has
+   *  left the screen it is called from. */
+  goFromHere: <K extends RouteName>(...args: GoArgs<K>) => void;
   back: () => void;
   reset: <K extends RouteName>(...args: GoArgs<K>) => void;
   replace: <K extends RouteName>(...args: GoArgs<K>) => void;
   swap: <K extends RouteName>(...args: GoArgs<K>) => void;
   home: () => void;
+  /** Makes the screen of a route the viewer may open next, unseen, once they
+   *  rest on what opens it. `whole` asks the server for what the params lack. */
+  expect: <K extends RouteName>(
+    name: K,
+    params: TvRoutes[K],
+    whole?: () => Promise<TvRoutes[K]>,
+  ) => void;
 }
 
 const PROFILES = { name: 'profiles', params: undefined } as TvRoute;
@@ -127,10 +139,21 @@ function make<K extends RouteName>(name: K, params?: TvRoutes[K]): TvRoute {
 
 type Step = (stack: NavStack) => NavStack;
 
-function navMoves(take: (step: Step) => void, onExit: (() => void) | undefined): NavMoves {
-  const to = (step: Step) => startTransition(() => take(step));
+function navMoves(
+  take: (step: Step) => void,
+  ahead: Ahead,
+  onExit: (() => void) | undefined,
+): NavMoves {
+  const to = (step: Step) => {
+    ahead.forget();
+    startTransition(() => take(step));
+  };
   return {
+    expect: (name, params, whole) =>
+      ahead.expect(make(name, params), whole && (() => whole().then((all) => make(name, all)))),
     go: (name, params?) => to((stack) => pushed(stack, make(name, params))),
+    goFrom: (key, name, params?) =>
+      to((stack) => (stack.top.key === key ? pushed(stack, make(name, params)) : stack)),
     reset: (name, params?) => to((stack) => reseated(stack, make(name, params))),
     replace: (name, params?) => to((stack) => replaced(stack, make(name, params))),
     swap: (name, params?) => to((stack) => swapped(stack, make(name, params))),
@@ -153,9 +176,9 @@ export function TvNavProvider({
   children: ReactNode;
 }>) {
   const [stack, setStack] = useState(() => stackOf(loadDevStack(screens) ?? [PROFILES]));
-  const { top } = stack;
-  const moves = useMemo(() => navMoves(setStack, onExit), [onExit]);
-  const nav = useMemo(() => navAt(top, moves), [top, moves]);
+  const ahead = useAhead(setStack, stack.top.key);
+  const moves = useMemo(() => navMoves(setStack, ahead, onExit), [ahead, onExit]);
+  const nav = useMemo(() => navAt(stack.top, moves), [stack.top, moves]);
 
   useDevStackMirror(stack);
 

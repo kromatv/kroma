@@ -25,7 +25,7 @@ type Media = WebRuntime['client']['media'];
 /** Where `choice` is asked for. */
 export function streamUrls(media: Media, choice: StreamChoice): StreamUrls {
   const { itemId, decision, throughShaka, anchor, audioIndex } = choice;
-  const declared = { videoCodecs: decodableVideoCodecs() };
+  const declared = { videoCodecs: decodableVideoCodecs(), maxFrame: decision.maxFrame };
   const master = media.hlsMasterUrl(itemId, decision.aacMaster, anchor, audioIndex, declared);
   if (!throughShaka) {
     return { master, beginning: null, ahead: null };

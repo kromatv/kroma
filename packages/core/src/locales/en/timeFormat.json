@@ -1,0 +1,7 @@
+{
+  "timeFormat.auto": "Automatic",
+  "timeFormat.desc": "How times are written on every device you sign in to.",
+  "timeFormat.title": "Time format",
+  "timeFormat.twelveHour": "12-hour (8:15 PM)",
+  "timeFormat.twentyFourHour": "24-hour (20:15)"
+}

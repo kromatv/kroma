@@ -18,6 +18,7 @@ import { useSubtitles } from './use-subtitles.hook';
 const client = fakeClient({
   media: {
     subtitleUrl: (_id, index) => `https://media.test/${index}.vtt`,
+    subtitlePicturesUrl: (_id, index, seconds) => `${index}/${seconds}/{nth}`,
     artwork: { resolve: (url) => url ?? null },
   },
   subtitles: { downloaded: async () => [] },
@@ -179,6 +180,20 @@ describe('subtitle selection on mobile', () => {
 
     await waitFor(() => expect(result.current.failed.has(2)).toBe(true));
     expect(result.current.active).toBeNull();
+  });
+
+  it('hands the pictures of a disc over to be drawn, until they cannot be read', () => {
+    const disc = { ...item, subtitles: [{ language: 'fr', codec: 'pgs', pictures: true }] };
+    const { result } = renderHook(() =>
+      useSubtitles({ client, item: disc, preferredLanguage: 'fr' }),
+    );
+    expect(result.current.pictures).toMatchObject({ url: '0/60/{nth}', seconds: 60 });
+    expect(result.current.loading).toBe(false);
+
+    act(() => result.current.pictures?.onFailed());
+
+    expect(result.current.pictures).toBeNull();
+    expect(result.current.failed.has(0)).toBe(true);
   });
 
   it('says nothing once subtitles are turned off', async () => {

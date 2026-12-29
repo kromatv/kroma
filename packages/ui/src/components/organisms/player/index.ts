@@ -44,7 +44,8 @@ export {
 } from './parts/stage/stage.component';
 export { StatsPanel } from './parts/stats-panel';
 export { StoryboardFrame, StoryboardThumb } from './parts/storyboard-thumb';
-export { SUBTITLE_LAYER_ID as PLAYER_SUBTITLE_ID } from './parts/subtitle-renderer/subtitle-renderer.component';
+export { SUBTITLE_LAYER_ID as PLAYER_SUBTITLE_ID } from './parts/subtitle-renderer/layer-id';
+export { PictureSubtitles } from './parts/subtitle-renderer/picture-subtitles.component';
 export type { SurfaceRadius } from './parts/surface-radius';
 export { SurfaceRadiusProvider, useSurfaceRadius } from './parts/surface-radius';
 export { UP_NEXT_ART_W } from './parts/up-next-card';

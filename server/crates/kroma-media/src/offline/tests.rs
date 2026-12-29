@@ -11,13 +11,14 @@ use crate::ffmpeg_gate::Footprint;
 use crate::hls::{Pipeline, NVENC};
 use crate::input;
 
+mod light;
 mod line_starts;
-mod sent;
+pub(super) mod sent;
 mod switched;
 
 const HOUR: Duration = Duration::from_secs(3600);
 
-fn recipe(input: &Path, video: Video) -> Recipe {
+pub(super) fn recipe(input: &Path, video: Video) -> Recipe {
     Recipe {
         input: input.to_path_buf(),
         video,

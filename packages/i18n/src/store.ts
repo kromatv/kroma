@@ -1,4 +1,5 @@
 import type { Chain, ChainLink } from './chain';
+import { type DeferredCatalogs, UnreadCatalogs } from './deferred';
 import { expandRefs } from './nest';
 import { forgetStems } from './plural';
 import type { Catalog, Catalogs } from './types';
@@ -38,7 +39,7 @@ export class CatalogStore<L extends string> {
   private readonly scopes = new Map<string, Record<string, Catalog>>();
   private readonly chains = new Map<string, Chain>();
   private readonly listeners = new Set<() => void>();
-  private readonly waiting = new Map<string, () => Catalog>();
+  private readonly unread: UnreadCatalogs;
   private revision = 0;
 
   constructor(
@@ -46,11 +47,9 @@ export class CatalogStore<L extends string> {
     readonly defaultLocale: L,
     private readonly chainOf: (locale: string) => readonly string[] = (locale) =>
       locale === defaultLocale ? [locale] : [locale, defaultLocale],
-    deferred: Readonly<Record<string, () => Catalog>> = {},
+    deferred: DeferredCatalogs = {},
   ) {
-    for (const [locale, read] of Object.entries(deferred)) {
-      this.waiting.set(locale, read);
-    }
+    this.unread = new UnreadCatalogs(deferred, (locale) => [...chainOf(locale), defaultLocale]);
     const expanded = expandRefs(withoutSchema(catalogs as Record<string, Catalog>), defaultLocale);
     // Copies, so a namespace that lands later never writes into the caller's objects.
     for (const [locale, catalog] of Object.entries(expanded)) {
@@ -58,33 +57,22 @@ export class CatalogStore<L extends string> {
     }
   }
 
-  /** The catalogs a lookup walks, most specific first.
+  /** The catalogs a lookup of `key` walks, most specific first.
    *
    *  Cached, because this is asked once per rendered string: the answer only
    *  changes when a scope is added or removed, and building a fresh array per
    *  translation is a measurable share of the cheapest path. */
-  chain(locale: string, scope?: string): Chain {
-    const key = lookupKey(locale, scope);
-    return this.chains.get(key) ?? this.build(key, locale, scope);
-  }
-
-  private read(locale: string): void {
-    const waiting = this.waiting.get(locale);
-    if (!waiting) {
-      return;
+  chain(key: string, locale: string, scope?: string): Chain {
+    const read = this.unread.take(locale, key);
+    if (read) {
+      this.extend(read);
     }
-    this.waiting.delete(locale);
-    if (locale !== this.defaultLocale) {
-      this.read(this.defaultLocale);
-    }
-    this.extend({ [locale]: waiting() });
+    const at = lookupKey(locale, scope);
+    return this.chains.get(at) ?? this.build(at, locale, scope);
   }
 
   private build(key: string, locale: string, scope: string | undefined) {
     const codes = this.chainOf(locale);
-    for (const code of codes) {
-      this.read(code);
-    }
     const chain: ChainLink[] = [];
     const add = (from: string | null, source: Record<string, Catalog> | undefined) => {
       for (const code of codes) {

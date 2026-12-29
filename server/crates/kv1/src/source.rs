@@ -95,8 +95,8 @@ impl Source {
         }
     }
 
-    /// Reads a span into `buf` and says where its samples are in it, those of a
-    /// track in the order they are decoded.
+    /// Reads a span, puts it after what `buf` holds and says where its samples are in
+    /// it, those of a track in the order they are decoded.
     pub(crate) fn read(
         &self,
         chosen: &Chosen<'_>,

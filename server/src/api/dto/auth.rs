@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use crate::model::{Permission, User};
+use crate::model::{Permission, TimeFormat, User};
 use crate::services::email::Delivery;
 
 /// `{ token, accessToken, mediaTicket, user }` returned by register/login.
@@ -23,11 +23,14 @@ pub struct AuthResult {
 /// `kids` says the session wears the Kids experience (ACCT-136), which every
 /// client reads to draw the Kids look and leave out what a Kids session loses.
 /// `flags` says of each feature an owner can turn off whether this account has
-/// it, by the flag's key.
+/// it, by the flag's key. `timeFormat` is `null` where the account reads a time
+/// the way its language writes one.
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SessionUser {
     #[serde(flatten)]
     pub user: User,
+    pub time_format: Option<TimeFormat>,
     pub kids: bool,
     pub flags: BTreeMap<&'static str, bool>,
 }

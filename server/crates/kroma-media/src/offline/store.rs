@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -8,8 +8,9 @@ use kroma_primitives::now_ms;
 use tracing::{info, warn};
 
 use super::here::{Here, Standing};
+use super::light::{self, Interest};
 use super::made::{Kept, Made};
-use super::recipe::Recipe;
+use super::recipe::{Recipe, Video};
 use super::transfer::Transfer;
 use super::{Readiness, job, lock, shelf};
 
@@ -21,7 +22,8 @@ pub(super) struct Store {
     pub(super) here: Here,
     pub(super) jobs: Mutex<HashMap<String, Job>>,
     used: Mutex<HashMap<String, Instant>>,
-    pub(super) turn: Mutex<()>,
+    turn: Mutex<()>,
+    light_turn: Mutex<()>,
     passes: AtomicU64,
 }
 
@@ -35,10 +37,23 @@ pub(super) enum Job {
     Running {
         duration_ms: Option<u64>,
         pass: Option<u64>,
+        /// Who it is made for, where that is one phone and it can be called off.
+        light: Option<Arc<Interest>>,
     },
     /// The film is gone through, by this process.
     Learning,
     Failed(Instant),
+    /// Whoever it was made for gave it up.
+    Dropped,
+}
+
+impl Job {
+    fn interest(&self) -> Option<&Arc<Interest>> {
+        match self {
+            Self::Running { light, .. } => light.as_ref(),
+            Self::Learning | Self::Failed(_) | Self::Dropped => None,
+        }
+    }
 }
 
 impl Store {
@@ -52,6 +67,7 @@ impl Store {
             jobs: Mutex::default(),
             used: Mutex::default(),
             turn: Mutex::new(()),
+            light_turn: Mutex::new(()),
             passes: AtomicU64::new(now_ms().unsigned_abs()),
         }
     }
@@ -99,12 +115,19 @@ impl Store {
     }
 
     fn make(self: Arc<Self>, order: Order, budget: u64) -> Readiness {
-        let room = std::fs::metadata(&order.recipe.input).map_or(0, |meta| meta.len());
+        let recipe = &order.recipe;
+        let source = || std::fs::metadata(&recipe.input).map_or(0, |meta| meta.len());
+        let room = recipe.weight().unwrap_or_else(source);
         if room > shelf::cap(budget) {
             return Readiness::StreamOnly;
         }
         shelf::set_aside(self.doomed(room, budget), &shelf::leaving(&self.root, &order.key));
-        let running = Job::Running { duration_ms: order.recipe.duration_ms, pass: None };
+        let is_light = matches!(recipe.video, Video::Light(_));
+        let running = Job::Running {
+            duration_ms: recipe.duration_ms,
+            pass: None,
+            light: is_light.then(|| Interest::in_film(recipe.input.clone())),
+        };
         self.begin(order, running)
     }
 
@@ -123,6 +146,13 @@ impl Store {
         }
     }
 
+    pub(super) fn turn_for(&self, video: &Video) -> &Mutex<()> {
+        match video {
+            Video::Light(_) => &self.light_turn,
+            Video::Copy { .. } | Video::Reencode(_) | Video::Small(_) => &self.turn,
+        }
+    }
+
     pub(super) fn begin_pass(&self, key: &str) -> u64 {
         let pass = self.passes.fetch_add(1, Ordering::Relaxed);
         if let Some(Job::Running { pass: current, .. }) = lock(&self.jobs).get_mut(key) {
@@ -138,16 +168,42 @@ impl Store {
             return Some(Readiness::Ready { bytes: meta.len() });
         }
         match jobs.get(key)? {
-            Job::Running { duration_ms, pass } => Some(Readiness::Preparing {
-                progress: self.progress(key, *duration_ms),
-                follow: pass.is_some_and(|pass| shelf::written(&self.root, key, pass).is_file()),
-            }),
+            Job::Running {
+                duration_ms,
+                pass,
+                light,
+            } => {
+                light.iter().for_each(|interest| interest.renew());
+                let is_written = |pass| shelf::written(&self.root, key, pass).is_file();
+                Some(Readiness::Preparing {
+                    progress: self.progress(key, *duration_ms),
+                    follow: pass.is_some_and(is_written) && !(light.is_some() && light::is_held()),
+                })
+            }
             Job::Learning => Some(Readiness::Preparing {
                 progress: self.here.known(key),
                 follow: false,
             }),
             Job::Failed(at) => (at.elapsed() < RETRY_AFTER).then_some(Readiness::StreamOnly),
+            Job::Dropped => None,
         }
+    }
+
+    pub(super) fn interest_in(&self, key: &str) -> Option<Arc<Interest>> {
+        lock(&self.jobs).get(key)?.interest().cloned()
+    }
+
+    /// The phone that asked for a light download of `film` no longer does.
+    pub(super) fn give_up_light(&self, film: &Path) {
+        lock(&self.jobs)
+            .values()
+            .filter_map(Job::interest)
+            .for_each(|interest| interest.give_up(film));
+    }
+
+    pub(super) fn drop_job(&self, key: &str) {
+        info!(key, "nobody waits for a download any more; it is not made");
+        lock(&self.jobs).insert(key.to_owned(), Job::Dropped);
     }
 
     pub(super) fn progress(&self, key: &str, duration_ms: Option<u64>) -> Option<f64> {
@@ -187,3 +243,6 @@ impl Store {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

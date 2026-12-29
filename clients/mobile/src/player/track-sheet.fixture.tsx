@@ -54,9 +54,11 @@ export const engine: Sheet['engine'] = {
   localAudio: [],
   audioIndex: 0,
   filter: 'off',
+  quality: 'auto',
   rate: 1,
   setAudio: note('audio'),
   setFilter: note('filter'),
+  setQuality: note('quality'),
   setRate: note('rate'),
 };
 
@@ -70,6 +72,7 @@ export const subs: Sheet['subs'] = {
   failed: new Set(),
   pick: note('subtitle'),
   cueAt: () => '',
+  pictures: null,
 };
 
 function sheetOf(props: Partial<Sheet>) {

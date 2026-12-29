@@ -22,6 +22,16 @@ it('asks for the beginning where Shaka plays, and marks the one asked for ahead'
   expect(new URL(master).pathname).toBe('/api/items/it1/hls/aac/60/1/index.m3u8');
 });
 
+it('asks for a picture no larger than the one that was chosen', () => {
+  const decision = { ...choice.decision, maxFrame: { width: 1280, height: 720 } };
+
+  const { beginning, master } = streamUrls(media, { ...choice, decision });
+
+  for (const url of [beginning ?? '', master]) {
+    expect(new URL(url).searchParams.get('maxh')).toBe('720');
+  }
+});
+
 it('asks for the master alone where another player does', () => {
   const urls = streamUrls(media, { ...choice, throughShaka: false });
 

@@ -94,10 +94,44 @@ pub enum AudioMode {
     Aac,
     AacStandard,
     AacNight,
+    AacBoost,
 }
 
+const STANDARD: Levels = Levels {
+    threshold: 0.063,
+    ratio: 4.0,
+    attack: 10.0,
+    release: 250.0,
+    knee: 6.0,
+    gain: 1.4,
+};
+
+const NIGHT: Levels = Levels {
+    threshold: 0.04,
+    ratio: 8.0,
+    attack: 4.0,
+    release: 250.0,
+    knee: 5.0,
+    gain: 0.9,
+};
+
+const BOOST: Levels = Levels {
+    threshold: 0.404,
+    ratio: 20.0,
+    attack: 1.0,
+    release: 80.0,
+    knee: 1.0,
+    gain: 1.75,
+};
+
 impl AudioMode {
-    const ALL: [Self; 4] = [Self::Copy, Self::Aac, Self::AacStandard, Self::AacNight];
+    const ALL: [Self; 5] = [
+        Self::Copy,
+        Self::Aac,
+        Self::AacStandard,
+        Self::AacNight,
+        Self::AacBoost,
+    ];
 
     pub(super) const fn token(self) -> &'static str {
         match self {
@@ -105,6 +139,7 @@ impl AudioMode {
             Self::Aac => "aac",
             Self::AacStandard => "aac-standard",
             Self::AacNight => "aac-night",
+            Self::AacBoost => "aac-boost",
         }
     }
 
@@ -114,26 +149,11 @@ impl AudioMode {
 
     /// [`Self::filter_chain`] for sound that is made without ffmpeg.
     pub(super) fn levels(self) -> Option<Levels> {
-        const STANDARD: Levels = Levels {
-            threshold: 0.063,
-            ratio: 4.0,
-            attack: 10.0,
-            release: 250.0,
-            knee: 6.0,
-            gain: 1.4,
-        };
-        const NIGHT: Levels = Levels {
-            threshold: 0.04,
-            ratio: 8.0,
-            attack: 4.0,
-            release: 250.0,
-            knee: 5.0,
-            gain: 0.9,
-        };
         match self {
             Self::Copy | Self::Aac => None,
             Self::AacStandard => Some(STANDARD),
             Self::AacNight => Some(NIGHT),
+            Self::AacBoost => Some(BOOST),
         }
     }
 
@@ -147,6 +167,10 @@ impl AudioMode {
             }
             Self::AacNight => {
                 Some("acompressor=threshold=0.04:ratio=8:attack=4:release=250:knee=5,volume=0.9")
+            }
+            // Louder by 1.75, and held under -3 dB: the threshold is that level before the gain.
+            Self::AacBoost => {
+                Some("acompressor=threshold=0.404:ratio=20:attack=1:release=80:knee=1:makeup=1.75")
             }
         }
     }
@@ -180,6 +204,18 @@ impl StreamMode {
         Some(Self::new(video, audio))
     }
 
+    /// The mode of a client that asks for more sound than the film has. One that
+    /// is levelled already stays as it is.
+    pub fn louder(self) -> Self {
+        match self.audio {
+            AudioMode::Copy | AudioMode::Aac => Self {
+                audio: AudioMode::AacBoost,
+                ..self
+            },
+            _ => self,
+        }
+    }
+
     // Inverse of `parse`; emitted by the client URL builder in `packages/client media.ts`.
     pub fn token(self) -> String {
         format!("{}{}", self.video.token(), self.audio.token())
@@ -196,17 +232,10 @@ mod tests {
         VideoMode::H264At(Rung::P1080),
         VideoMode::H264At(Rung::P720),
     ];
-    const AUDIO_MODES: [AudioMode; 4] = [
-        AudioMode::Copy,
-        AudioMode::Aac,
-        AudioMode::AacStandard,
-        AudioMode::AacNight,
-    ];
-
     #[test]
     fn mode_tokens_round_trip() {
         for video in VIDEO_MODES {
-            for audio in AUDIO_MODES {
+            for audio in AudioMode::ALL {
                 let mode = StreamMode::new(video, audio);
                 assert_eq!(StreamMode::parse(&mode.token()), Some(mode));
             }
@@ -223,11 +252,23 @@ mod tests {
             ("aac", AudioMode::Aac),
             ("aac-standard", AudioMode::AacStandard),
             ("aac-night", AudioMode::AacNight),
+            ("aac-boost", AudioMode::AacBoost),
         ] {
             assert_eq!(
                 StreamMode::parse(token),
                 Some(StreamMode::new(VideoMode::Copy, audio))
             );
+        }
+    }
+
+    #[test]
+    fn sound_is_made_louder_where_it_is_not_levelled_already() {
+        for (asked, louder) in [
+            (AudioMode::Copy, AudioMode::AacBoost),
+            (AudioMode::Aac, AudioMode::AacBoost),
+            (AudioMode::AacNight, AudioMode::AacNight),
+        ] {
+            assert_eq!(StreamMode::new(VideoMode::H264, asked).louder().audio, louder);
         }
     }
 

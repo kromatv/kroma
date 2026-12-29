@@ -99,4 +99,5 @@ pub(super) const STEPS: &[Step] = &[
     sql_step!("0070_schema_history"),
     sql_step!("0071_seasons_beside"),
     sql_step!("0072_crew_written"),
+    sql_step!("0073_time_format"),
 ];

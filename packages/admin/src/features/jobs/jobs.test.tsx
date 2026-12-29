@@ -108,7 +108,7 @@ function tasks({ jobs = [SCAN, CLEANUP, PROBE], answers = {}, permissions, sessi
 }
 
 async function editingSchedule() {
-  press(await screen.findByText('Every day at 04:00 AM'));
+  press(await screen.findByText('Every day at 4:00 AM'));
   return screen.findByText('Edit schedule');
 }
 
@@ -230,7 +230,7 @@ describe('the schedule of a job', () => {
 
   it('offers the default back once the job runs on another schedule', async () => {
     tasks({ jobs: [job('library.scan', { schedule: '0 5 * * *', customized: true })] });
-    press(await screen.findByText('Every day at 05:00 AM'));
+    press(await screen.findByText('Every day at 5:00 AM'));
     await screen.findByText('Edit schedule');
 
     press('Reset');
@@ -354,7 +354,7 @@ describe('the jobs on a phone', () => {
 
     const row = await screen.findByRole('button', { name: 'Library scan' });
 
-    expect(row.textContent).toMatch(/Every day at 04:00 AM · in 3 hours$/);
+    expect(row.textContent).toMatch(/Every day at 4:00 AM · in 3 hours$/);
     expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByText('Run now')).toBeNull();
   });
@@ -363,8 +363,8 @@ describe('the jobs on a phone', () => {
     ['one that failed', { lastRun: run('r1', { status: 'failed' }) }, /Failed$/],
     ['one that runs', { running: true, progressDone: 3, progressTotal: 10 }, /3\/10Running$/],
     ['one that runs and has not counted yet', { running: true }, /[^/\d]Running$/],
-    ['one whose schedule is off', { enabled: false }, /04:00 AM · paused$/],
-    ['one with no date yet', { nextRunAt: null }, /04:00 AM$/],
+    ['one whose schedule is off', { enabled: false }, /4:00 AM · paused$/],
+    ['one with no date yet', { nextRunAt: null }, /4:00 AM$/],
   ])('say so of %s', async (_, change, said) => {
     tasks({ jobs: [job('library.scan', change)] });
 
@@ -417,7 +417,7 @@ describe('the jobs on a phone', () => {
   it('take another schedule from the sheet', async () => {
     await sheet();
 
-    press('Schedule: Every day at 04:00 AM');
+    press('Schedule: Every day at 4:00 AM');
 
     expect(await screen.findByText('Edit schedule')).toBeTruthy();
   });

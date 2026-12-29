@@ -82,6 +82,17 @@ describe('a PreviewClip that has to leave, or wait', () => {
     expect(opacityOf(clip())).toBe('0');
   });
 
+  it('looks for nothing on a page made ahead, until that page is opened', () => {
+    const view = render(<Page mode="hidden" />);
+    pass(5000);
+    expect(clips()).toHaveLength(0);
+
+    view.rerender(<Page mode="visible" />);
+    pass(1000);
+
+    expect(clips()).toHaveLength(1);
+  });
+
   it('lets go of its film at once on a page that is hidden while the clip fades out', () => {
     const view = render(<Page mode="visible" />);
     pass(1000);
