@@ -107,6 +107,11 @@ export const TranscodeHardware = z.object({
 });
 export type TranscodeHardware = z.infer<typeof TranscodeHardware>;
 
+/** Why a conversion is paused: its opening was written ahead of a Play nobody
+ *  pressed, whoever read it left, or it is far ahead of the player. */
+export const Resting = z.enum(['beforePlay', 'unread', 'farAhead']);
+export type Resting = z.infer<typeof Resting>;
+
 /** One live remux. `speed` is the figure to read first: under 1.0 the encoder is
  *  producing less than a second of film per second and the player will run dry.
  *  `video` is `copy` | `h264` | `h264-1080` | `h264-720`, `audio` is `copy` |
@@ -142,6 +147,8 @@ export const LiveTranscode = z.object({
   segments: z.number(),
   bytes: z.number(),
   running: z.boolean(),
+  /** Nothing for one at work, and from a server older than 0.1.41. */
+  resting: Resting.nullish(),
   title: z.string().nullish(),
   showTitle: z.string().nullish(),
   season: z.number().nullish(),
