@@ -1,3 +1,6 @@
+use time::Weekday;
+
+use super::context::PartOfDay;
 use super::fixtures::{film, finish, ids_of, row, seed, seed_many, viewer, Film};
 use super::{build_home, page, Grounds};
 use crate::model::{Layout, Lead, LeadPerson, Section};
@@ -76,14 +79,18 @@ fn a_row_about_a_director_says_how_many_of_their_films_are_here_and_seen() {
 #[test]
 fn a_page_never_draws_one_shape_twice_but_a_rail() {
     let (state, user) = home_of_a_fan();
+    let mut grounds = Grounds::read(&state, &state.db, &user);
+    grounds.ctx.weekday = Weekday::Wednesday;
 
-    let sections = build_home(&state, &state.db, "en", &user);
+    let [morning, evening] = [PartOfDay::Morning, PartOfDay::Evening].map(|part_of_day| {
+        grounds.ctx.part_of_day = part_of_day;
+        let sections = page::compose(&grounds.board(&state, &state.db, "en"), true);
+        let shapes = sections.iter().map(|section| section.layout);
+        shapes.filter(|shape| *shape != Layout::Rail).collect::<Vec<_>>()
+    });
 
-    let mut shapes: Vec<Layout> = sections.iter().map(|section| section.layout).collect();
-    shapes.retain(|shape| *shape != Layout::Rail);
-    let distinct: std::collections::HashSet<Layout> = shapes.iter().copied().collect();
-    assert_eq!(shapes.len(), distinct.len(), "{shapes:?}");
-    assert!(shapes.len() > 3, "{shapes:?}");
+    assert_eq!(morning, [Layout::Hero, Layout::Stage, Layout::Dense]);
+    assert_eq!(evening, [Layout::Hero, Layout::Stage, Layout::Dense, Layout::Ends]);
 }
 
 #[test]
