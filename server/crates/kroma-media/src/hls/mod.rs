@@ -66,6 +66,7 @@ pub use hwaccel::{
 };
 pub use live::Transcode;
 pub use mode::{AudioMode, Rung, StreamMode, VideoMode};
+pub use rest::Resting;
 pub use variant::Variant;
 
 use std::path::{Path, PathBuf};
@@ -127,7 +128,7 @@ impl HlsEngine {
     pub fn spawn_reaper(&self) {
         self.sessions.end_leftovers();
         self.sessions.spawn_reaper();
-        self.sessions.keep_resting_unread();
+        self.sessions.keep_resting();
         self.sessions.keep_releasing_films();
     }
 

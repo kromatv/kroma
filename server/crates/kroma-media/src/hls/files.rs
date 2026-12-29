@@ -28,6 +28,9 @@ impl Sessions {
             return None;
         }
         let (session, answer) = self.serving_session(key).await?;
+        if let Some(last) = last_segment_of(name) {
+            session.window.reach(last);
+        }
         session.touch().await;
         let pieces = match seg_span(name) {
             Some(span) => session.segments(span, answer.as_ref()).await?,
@@ -118,6 +121,12 @@ impl Session {
         }
         written
     }
+}
+
+fn last_segment_of(name: &str) -> Option<u64> {
+    let part = rest_named(name).or_else(|| Part::of_name(name));
+    part.map(|part| part.segment)
+        .or_else(|| seg_span(name).map(|span| *span.end()))
 }
 
 #[cfg(test)]

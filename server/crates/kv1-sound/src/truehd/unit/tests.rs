@@ -83,3 +83,16 @@ fn a_damaged_unit_is_not_read() {
     assert_eq!(Unit::read(&two(true)[..43], 0), None);
     assert_eq!(Unit::read(&[], 1), None);
 }
+
+#[test]
+fn a_layer_with_no_check_is_given_as_it_is() {
+    const IS_CHECKED: u8 = 0b0010_0000;
+    let mut bytes = two(true);
+    bytes[0] ^= IS_CHECKED;
+    bytes[32] ^= IS_CHECKED;
+
+    let [first, second] = Unit::read(&bytes, 0).expect("a unit").layers;
+
+    assert_eq!(first.map(<[u8]>::len), Some(4));
+    assert_eq!(second, Some(&[0x12, 0x34, 0x56, 0][..]));
+}

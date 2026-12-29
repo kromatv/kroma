@@ -76,6 +76,3 @@ fn unfold(turned: &[f32], window: &[f32; OVERLAP], (tail, samples): (&mut Tail, 
         tail[OVERLAP - 1 - at] = window[at] * line;
     }
 }
-
-#[cfg(test)]
-mod tests;

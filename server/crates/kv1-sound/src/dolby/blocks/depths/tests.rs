@@ -76,3 +76,15 @@ fn channels_may_have_one_offset_or_each_its_own() {
 
     assert_eq!(bits.passed(), 21);
 }
+
+#[test]
+fn an_enhanced_frame_tells_its_offsets_at_once_and_no_gain_with_them() {
+    let taken = |fields: &[(u32, u32)], at| {
+        let frame = stereo(true);
+        taken(fields, (&frame, at), Blocks::read_offsets)
+    };
+
+    assert_eq!(taken(&[(20, 6), (3, 4), (4, 4)], 0), 14);
+    assert_eq!(taken(&[(1, 1), (20, 6), (3, 4), (4, 4)], 1), 15);
+    assert_eq!(taken(&[(0, 1), (63, 6)], 1), 1);
+}
