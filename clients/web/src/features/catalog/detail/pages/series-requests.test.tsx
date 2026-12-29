@@ -9,6 +9,7 @@ import {
   wantedSeason,
 } from '#web/features/catalog/detail/title-stage.fixture';
 import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
+import type { TitleView } from '#web/shared/lib/catalog/title-view';
 import { press } from '#web/shared/lib/providers/page-stage.fixture';
 import { SeriesScreen } from './series-screen.component';
 import { watchSights } from './sights.fixture';
@@ -20,16 +21,17 @@ vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
   toast,
 }));
 
+const MAY_ASK = { canRequest: true };
+
 const Together = () => <p>watch together</p>;
 
-const open = (seasons: TitleSeason[]) =>
+const open = (seasons: TitleSeason[], viewer: Partial<TitleView> = MAY_ASK) =>
   showOnTitlePage(
-    <SeriesScreen
-      initial={heldShow({ canRequest: true, seasons })}
-      similar={[]}
-      together={Together}
-    />,
+    <SeriesScreen initial={heldShow({ ...viewer, seasons })} similar={[]} together={Together} />,
   );
+
+const asks = () =>
+  screen.queryAllByRole('button', { name: /^Request/ }).map((button) => button.textContent);
 
 const openMenu = () => {
   const [ofTheTitle] = screen.getAllByRole('button', { name: 'More actions' });
@@ -80,6 +82,18 @@ describe('the seasons a series lacks', () => {
 
     expect(screen.queryByRole('menuitem', { name: 'Request every season' })).toBeNull();
     expect(screen.getAllByRole('menuitem')).not.toHaveLength(0);
+  });
+
+  it('are not offered for a season that is whole', async () => {
+    await open([heldSeason(1)]);
+
+    expect(asks()).toEqual([]);
+  });
+
+  it('are not offered to a viewer who may not ask', async () => {
+    await open([partly], { canRequest: false });
+
+    expect(asks()).toEqual([]);
   });
 
   it('say why when the server refuses', async () => {

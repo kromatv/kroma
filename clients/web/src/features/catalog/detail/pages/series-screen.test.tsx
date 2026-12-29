@@ -63,6 +63,12 @@ describe('the new page of a series', () => {
     ]);
   });
 
+  it('says no time of an end, which is for a film', async () => {
+    await open({ playable: { ...episodeOf(1, 1), durationMs: 2_400_000 }, seasons: [seasonOf(1)] });
+
+    expect(screen.queryByText(/^Ends at /)).toBeNull();
+  });
+
   it('names the people of a season when the series names none', async () => {
     await open({ seasons: [seasonOf(1), seasonOf(2, { cast })] });
 

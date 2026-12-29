@@ -38,6 +38,16 @@ describe('the new page of a film', () => {
     expect(screen.getByText('Legendary')).toBeTruthy();
   });
 
+  it('says when it would end, once its length is known', async () => {
+    const long = heldFilm({ playable: mediaItem({ durationMs: 7_200_000 }) });
+    const unknown = heldFilm({ playable: mediaItem({ durationMs: null }) });
+
+    await showOnTitlePage(<FilmScreen initial={long} similar={[]} together={Together} />);
+    await showOnTitlePage(<FilmScreen initial={unknown} similar={[]} together={Together} />);
+
+    expect(screen.getAllByText(/^Ends at /)).toHaveLength(1);
+  });
+
   it('plays from its opening', async () => {
     const router = await showOnTitlePage(
       <FilmScreen initial={film} similar={[]} together={Together} ahead={Ahead} />,
