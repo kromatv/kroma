@@ -197,12 +197,14 @@ impl Film {
             (INIT, _) => Some(self.showing.init()),
             (PLAYLIST, _) => Some(self.playlist().await?.into_bytes()),
             (_, Cut::AtKeyframes) => self.segment(seg_index(name)?).await,
-            (_, Cut::Prelude(_)) => {
-                let index = usize::try_from(seg_index(name)?).ok()?;
-                let pieces = self.opening().await?;
-                pieces.get(index).map(|(_, bytes)| bytes.clone())
-            }
+            (_, Cut::Prelude(_)) => self.piece(seg_index(name)?).await,
         }
+    }
+
+    async fn piece(self: Arc<Self>, idx: u64) -> Option<Vec<u8>> {
+        let pieces = self.opening().await?;
+        let (_, bytes) = pieces.get(usize::try_from(idx).ok()?)?;
+        Some(bytes.clone())
     }
 
     async fn playlist(self: Arc<Self>) -> Option<String> {
