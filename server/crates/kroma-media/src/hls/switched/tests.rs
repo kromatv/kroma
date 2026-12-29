@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::iter::once;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
@@ -49,6 +50,33 @@ impl Bench {
         self.engine.master(asked).await.expect("a playlist");
     }
 
+    /// How loud the sound of a whole session is, 1.0 being as loud as it can be.
+    async fn loudness(&self, asked: Asked<'_>) -> f32 {
+        let Asked { mode, engine, .. } = asked;
+        let to = self.dir.path().join(format!("{engine:?}-{}", mode.token()));
+        let sessions = HlsEngine::new(to.join("hls"), 4, 0);
+        sessions.master(asked).await.expect("a playlist");
+        let mut session = Vec::new();
+        for name in once("init.mp4".into()).chain((0..10).map(|at| format!("seg_{at:05}.m4s"))) {
+            let file = sessions.file("it1", mode, 0, 0, &name).await;
+            session.extend(file.expect("a file of the session").0);
+        }
+        sessions.close().await;
+        let at = to.join("session.mp4");
+        std::fs::write(&at, session).expect("the session");
+        let decoded = Command::new("ffmpeg")
+            .args(["-v", "error", "-nostdin"])
+            .args(input::file(&at))
+            .args(["-vn", "-f", "f32le", "-"])
+            .output()
+            .expect("run ffmpeg");
+        let samples = decoded.stdout.as_chunks::<4>().0.iter().map(|four| f32::from_le_bytes(*four));
+        let (count, power) = samples.fold((0f32, 0f32), |(count, power), sample| {
+            (count + 1.0, power + sample * sample)
+        });
+        (power / count).sqrt()
+    }
+
     /// The folders ffmpeg writes in.
     fn folders(&self) -> Vec<PathBuf> {
         let entries = std::fs::read_dir(self.dir.path().join("hls")).expect("the cache");
@@ -91,7 +119,7 @@ fn film(dir: &Path) -> PathBuf {
         .args(crate::input::generated("testsrc=size=64x48:rate=25:duration=20"))
         .args(crate::input::generated("sine=frequency=440:duration=20"))
         .args(["-c:v", "libx264", "-g", "50", "-keyint_min", "50", "-sc_threshold", "0"])
-        .args(["-c:a", "ac3", "-shortest"])
+        .args(["-c:a", "ac3", "-ac", "2", "-shortest"])
         .arg(&at)
         .status()
         .expect("run ffmpeg");
@@ -138,6 +166,21 @@ async fn with_kv1_on_a_film_is_played_with_no_ffmpeg_at_all() {
     bench.plays(bench.asked(VIEWER, VideoEngine::Kv1)).await;
 
     assert_eq!(bench.folders(), Vec::<PathBuf>::new());
+}
+
+#[tokio::test]
+async fn sound_is_held_down_as_far_by_kv1_as_by_ffmpeg() {
+    let bench = Bench::new("kv1-as-loud");
+
+    for audio in [AudioMode::Aac, AudioMode::AacStandard, AudioMode::AacNight] {
+        let mode = StreamMode::new(VideoMode::Copy, audio);
+        let theirs = bench.asked(VIEWER, VideoEngine::Ffmpeg);
+        let ours = bench.asked(VIEWER, VideoEngine::Kv1);
+        let theirs = bench.loudness(Asked { mode, ..theirs }).await;
+        let ours = bench.loudness(Asked { mode, ..ours }).await;
+
+        assert!((ours / theirs - 1.0).abs() < 0.03, "{audio:?}: {ours} for {theirs}");
+    }
 }
 
 #[tokio::test]
