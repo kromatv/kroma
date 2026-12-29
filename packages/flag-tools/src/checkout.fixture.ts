@@ -25,6 +25,8 @@ export interface Checkout {
   words: (locale: string) => unknown;
 }
 
+const ONE_FLAG: Flags = { rooms: 'released' };
+
 function person(answers: readonly string[], asked: string[]): Context['ask'] {
   const left = [...answers];
   return (question, suggestion) => {
@@ -35,7 +37,7 @@ function person(answers: readonly string[], asked: string[]): Context['ask'] {
 
 /** A person at the terminal who types `answers`, one for each question, and
  *  takes the suggestion for an answer of `''`. Nobody is there without any. */
-export function checkout(flags: Flags = { rooms: 'released' }, answers: string[] = []): Checkout {
+export function checkout(flags: Flags = ONE_FLAG, answers: string[] = []): Checkout {
   const root = mkdtempSync(join(tmpdir(), 'kroma-flag-tools-'));
   const put = (path: string, text: string) => {
     mkdirSync(dirname(join(root, path)), { recursive: true });

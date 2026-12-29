@@ -27,7 +27,7 @@ pub enum Flag {
 ${lines(({ name }) => `    ${name},\n`)}}
 
 impl Flag {
-    pub const ALL: &'static [Flag] = &[
+    pub const ALL: &[Flag] = &[
 ${lines(({ name }) => `        Flag::${name},\n`)}    ];
 
     pub(super) fn declared(self) -> (&'static str, Stage) {

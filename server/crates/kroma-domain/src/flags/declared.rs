@@ -9,7 +9,7 @@ pub enum Flag {
 }
 
 impl Flag {
-    pub const ALL: &'static [Flag] = &[
+    pub const ALL: &[Flag] = &[
         Flag::WatchTogether,
     ];
 

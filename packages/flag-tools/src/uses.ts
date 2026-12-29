@@ -16,7 +16,7 @@ export type Uses = ReadonlyMap<string, readonly Use[]>;
 
 const ASKED = /(?:useFlag\(|isFlagOn\(|\bflag=)\s*["'](\w+)["']|\bFlag::([A-Z]\w*)/g;
 const TEST = /\.(?:test|fixture)\.tsx?$|\/tests?(?:\/|\.rs$)|\/it_[^/]*(?:\/|\.rs$)/;
-const DECLARED = /\/flags\/declared\.rs$/;
+const DECLARED = '/flags/declared.rs';
 
 function lineAt(text: string, index: number): number {
   return text.slice(0, index).split('\n').length;
@@ -37,7 +37,7 @@ function usesIn(root: string, path: string): (Use & { name: string })[] {
 export function findUses(root: string, keys: readonly string[]): Uses {
   const uses = new Map<string, Use[]>(keys.map((key) => [key, []]));
   const keyOf = new Map(keys.map((key) => [variantOf(key), key]));
-  const paths = sourceFiles(root).filter((path) => !DECLARED.test(path));
+  const paths = sourceFiles(root).filter((path) => !path.endsWith(DECLARED));
   for (const { name, ...use } of paths.flatMap((path) => usesIn(root, path))) {
     uses.get(keyOf.get(name) ?? '')?.push(use);
   }
