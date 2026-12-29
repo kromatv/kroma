@@ -438,7 +438,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-30** (SHIPPED) - "New episodes" lists the shows that were already in the library and <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-31** (SHIPPED) - "Trending" is a ranked row of at most ten. A household of several <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-32** (SHIPPED) - What the viewer saved and has not finished is a row of the home, the <sub>[README.md](browse/README.md)</sub>
-- **BROWSE-33** (SHIPPED) - An admin can turn the recently added rows off ([`admin/`](../admin/)). <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-33** (SHIPPED) - An admin can hide the recently added rows, like every other kind of row <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-34** (SHIPPED) - Every word of a query has to land somewhere in a result: its title in <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-35** (SHIPPED) - The last word may be unfinished, and a typo is forgiven in a title or <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-36** (SHIPPED) - A query that is the whole title comes before the titles that only <sub>[README.md](browse/README.md)</sub>
@@ -514,6 +514,10 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-136** (SHIPPED) - With the beta, the home opens on the hero's titles as a slideshow of <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-137** (SHIPPED) - With the beta, what the viewer left part way comes first: the last <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-138** (SHIPPED) - Where the text of the device is large enough that it would not stand on <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-155** (SHIPPED) - An admin can hide each kind of row the home has under its hero, and <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-156** (SHIPPED) - Until an admin arranges it, the home holds the rows it always did, in <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-157** (SHIPPED) - An order the admin chose stands for everyone, whatever the server <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-158** (SHIPPED) - An app released before the home could be arranged follows the <sub>[README.md](browse/README.md)</sub>
 
 ## DISC - [discovery](discovery/)
 

@@ -6,10 +6,9 @@ import { Box, ListRow, Section, Text } from '@kromatv/ui/kit';
 import { type ReactNode, useState } from 'react';
 import { FeatureLine } from '#admin/features/feature-flags/feature-line.component';
 import { FeaturePeopleDialog } from '#admin/features/feature-flags/feature-people-dialog.component';
-import { ConsoleHeader } from '#admin/shared/console/console-header.component';
 import { DialogError } from '#admin/shared/dialogs/dialog-error.component';
-import { CapGate } from '#admin/shared/page/cap-gate.component';
 import { Polled } from '#admin/shared/page/poll-status.component';
+import { SettingsPage } from '#admin/shared/page/settings-page.component';
 
 const POLL_MS = 30_000;
 
@@ -103,11 +102,9 @@ function ChosenFeatures() {
  *  administrators, the people chosen by name, or nobody. A choice applies at
  *  once, and the ones still being tried stand under a title of their own. */
 export function FeaturesScreen() {
-  const t = useT();
   return (
-    <CapGate cap="settings.manage">
-      <ConsoleHeader title={t('admin.navFeatures')} subtitle={t('admin.featuresSub')} />
+    <SettingsPage title="admin.navFeatures" subtitle="admin.featuresSub">
       <ChosenFeatures />
-    </CapGate>
+    </SettingsPage>
   );
 }

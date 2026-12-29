@@ -352,7 +352,6 @@
   "admin.setupLineModules": "이 서버에서 실행할 모듈을 선택합니다.",
   "admin.setupLinePeople": "가족과 친구를 초대합니다.",
   "admin.setupLinePrivacy": "이 서버가 익명 통계를 보낼지 선택합니다.",
-  "admin.showRecentHome": "홈 화면에 최근 추가 항목 표시",
   "admin.statAudioTrack": "오디오 트랙",
   "admin.statBitrate": "비트레이트",
   "admin.statInvites": "초대",

@@ -4,6 +4,7 @@
 //! rows, in what order" logic lives here.
 
 mod adapt;
+mod arranged;
 mod board;
 mod browse;
 mod clock;
@@ -30,6 +31,7 @@ pub mod world;
 
 pub use cache::VectorCache;
 pub use adapt::{adapt, Accepts};
+pub use arranged::{ArrangedHome, HOME_ROWS_KEY, ROW_KINDS};
 pub use browse::{Browse, BrowseSort};
 pub use clock::Clocks;
 pub use memo::{bands, for_you, hero, home, keep_homes_ahead, HomeMemo};
@@ -91,7 +93,7 @@ impl Grounds {
 pub fn build_home(state: &SharedState, pool: &Pool, locale: &str, user_id: &str) -> Vec<Section> {
     let grounds = Grounds::read(state, pool, user_id);
     let board = grounds.board(state, pool, locale);
-    page::compose(&board, state.settings.get_bool("showRecentHome"))
+    page::compose(&board, &ArrangedHome::read(&state.settings))
 }
 
 /// The sections laid across the films or the series grid for one viewer, in

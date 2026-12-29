@@ -359,7 +359,6 @@
   "admin.setupLineModules": "Choose the modules this server runs.",
   "admin.setupLinePeople": "Invite your family and friends.",
   "admin.setupLinePrivacy": "Choose whether this server sends anonymous statistics.",
-  "admin.showRecentHome": "Show recent additions on the home screen",
   "admin.statAudioTrack": "Audio track",
   "admin.statBitrate": "Bitrate",
   "admin.statInvites": "Invitations",

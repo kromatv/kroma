@@ -76,12 +76,12 @@ pub(super) trait CatchUp: Sized {
 impl CatchUp for Arc<Vec<Section>> {
     fn caught_up(&self, watched: &WatchedOn) -> Option<Self> {
         let mut sections = Vec::clone(self);
-        for section in &mut sections {
+        sections.retain_mut(|section| {
             let row = section.id.clone();
-            section.keep(|entry| !watched.leaves(&row, entry));
+            let stands = section.keep(|entry| !watched.leaves(&row, entry));
             section.items.iter_mut().for_each(|entry| watched.dress(entry));
-        }
-        sections.retain(|section| !section.items.is_empty());
+            stands
+        });
         Some(Arc::new(sections))
     }
 }
