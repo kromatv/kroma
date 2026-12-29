@@ -6,6 +6,7 @@ import { deviceLocale, exchangeOnce } from '@kromatv/core';
 import { withLocalAddressSpace } from '@kromatv/ui';
 import { withAnswersAhead } from '../connection/answers-ahead';
 import { apiBase } from '../connection/api';
+import { createPageAsks, type PageAsks } from '../connection/page-asks';
 import { createQueries } from '../catalog/queries';
 import { keepReads } from './kept-reads';
 import { makeQueryClient } from './query';
@@ -27,16 +28,21 @@ async function exchangeStoredSession(client: QueryClient): Promise<string | unde
   }
 }
 
-function createServerClient(app?: AppIdentity): QueryClient {
-  return createQueryClient({
-    baseUrl: apiBase(),
-    locale: deviceLocale(),
-    fetch: withAnswersAhead(withLocalAddressSpace(globalThis.fetch.bind(globalThis))),
-    app,
-  });
+const sessionOf = (client: QueryClient) => async (): Promise<void> => {
+  if (!client.sessionToken) {
+    await exchangeStoredSession(client);
+  }
+};
+
+const createAsks = () =>
+  createPageAsks(withAnswersAhead(withLocalAddressSpace(globalThis.fetch.bind(globalThis))));
+
+function createServerClient(fetchFn: typeof globalThis.fetch, app?: AppIdentity): QueryClient {
+  return createQueryClient({ baseUrl: apiBase(), locale: deviceLocale(), fetch: fetchFn, app });
 }
 
 interface WebRuntimeOptions {
+  asks?: PageAsks;
   client?: QueryClient;
   app?: AppIdentity;
   build?: string;
@@ -48,21 +54,19 @@ interface WebRuntimeOptions {
  * build: the reads this browser keeps are for that one alone. */
 export function createWebRuntime({
   app,
-  client = createServerClient(app),
+  asks = createAsks(),
+  client = createServerClient(asks.fetch, app),
   build = 'dev',
 }: WebRuntimeOptions = {}) {
   client.setRefreshHandler(() => exchangeStoredSession(client));
   const queryClient = makeQueryClient();
   const scope = { baseUrl: client.baseUrl, also: PAGE_READS };
   const kept = keepReads(queryClient, scope, build);
-  const ensureSession = async (): Promise<void> => {
-    if (!client.sessionToken) {
-      await exchangeStoredSession(client);
-    }
-  };
+  const ensureSession = sessionOf(client);
   return {
     client,
     app,
+    asks,
     queryClient,
     kept,
     queries: createQueries(client),

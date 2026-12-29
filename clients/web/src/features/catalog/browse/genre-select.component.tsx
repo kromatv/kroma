@@ -1,5 +1,4 @@
 import {
-  collectGenres,
   genreLabel,
   genreOfSegment,
   genreSegment,
@@ -20,6 +19,7 @@ import {
   Text,
   useBreakpoint,
 } from '@kromatv/ui/kit';
+import { genresOf } from '#web/features/catalog/browse/browse-tallies';
 import type { StyleProp, TextStyle } from 'react-native';
 
 const ART_WIDTH = 420;
@@ -63,7 +63,7 @@ export function GenreSelect({ titles, genre, onGenre, onClear }: Readonly<GenreS
   const { label, text, slug: picked } = wordsOf(t, onClear && active);
   return (
     <GenrePicker
-      genres={collectGenres(titles)}
+      genres={genresOf(titles)}
       artOf={artAmong(titles)}
       value={active ?? null}
       all={onClear ? titles.length : undefined}

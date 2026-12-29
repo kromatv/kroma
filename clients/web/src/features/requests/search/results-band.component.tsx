@@ -5,7 +5,7 @@ const s = styles({
   band: {
     mb: 36,
     animationKeyframes: 'fade-in',
-    animationDuration: '250ms',
+    animationDuration: 'var(--dur-base)',
     animationTimingFunction: 'var(--ease-out)',
   },
   heading: { m: 0 },

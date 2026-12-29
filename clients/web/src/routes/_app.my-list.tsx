@@ -20,14 +20,14 @@ import {
 import { SavedTitlesBar } from '#web/features/catalog/saved/saved-titles-bar.component';
 import { SavedTitlesHero } from '#web/features/catalog/saved/saved-titles-hero.component';
 import { useSavedTitles } from '#web/features/catalog/saved/use-saved-titles.hook';
+import { VirtualTileGrid } from '#web/features/catalog/virtual-tile-grid.component';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
 import { useMyList } from '#web/shared/lib/providers/mylist';
 import { useNotInterested } from '#web/shared/lib/providers/reactions';
 import { useWatched } from '#web/shared/lib/providers/watched';
 import { PageFrame, SkeletonRow } from '#web/shared/ui';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
-import { TileCaption } from '#web/shared/ui/posters/tile-caption.component';
-import { TileGrid } from '#web/shared/ui/posters/tile-grid.component';
+import { TILE_CAPTION, TileCaption } from '#web/shared/ui/posters/tile-caption.component';
 
 const NO_FILTER: SavedFilter = { kind: 'all', unavailableOnly: false };
 
@@ -64,18 +64,20 @@ function SavedTile({ title, width }: Readonly<{ title: SavedTitle; width: number
     return <DiscoverCard entry={source.entry} width={width} />;
   }
   return (
-    <>
+    <Box w={width}>
       <LibraryPoster source={source} width={width} />
       <TileCaption title={title.title} kind={title.kind} year={title.year} rating={title.rating} />
-    </>
+    </Box>
   );
 }
 
+const savedKey = ({ key }: SavedTitle) => key;
+
+const savedTile = (title: SavedTitle, width: number) => <SavedTile title={title} width={width} />;
+
 function SavedGrid({ titles }: Readonly<{ titles: readonly SavedTitle[] }>) {
   return (
-    <TileGrid>
-      {(width) => titles.map((title) => <SavedTile key={title.key} title={title} width={width} />)}
-    </TileGrid>
+    <VirtualTileGrid data={titles} keyOf={savedKey} renderItem={savedTile} under={TILE_CAPTION} />
   );
 }
 

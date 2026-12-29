@@ -1,4 +1,5 @@
 import { ItemId, ShowId } from '@kromatv/client/media';
+import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { c, installHarness, run, show } from './queries.fixture';
 
@@ -9,7 +10,7 @@ vi.mock('#web/shared/lib/connection/api', () => ({
 }));
 
 const { createQueries } = await import('#web/shared/lib/catalog/queries');
-const { catalogQueries } = createQueries(c);
+const { catalogQueries, userQueries } = createQueries(c);
 
 installHarness();
 
@@ -87,6 +88,44 @@ describe('the show bundle', () => {
     const { discover } = await run(catalogQueries.showBundle(ShowId.parse('s1')));
     expect(c.discovery.detail).toHaveBeenCalledWith('tv', 1396);
     expect(discover).toEqual({ seasons: [] });
+  });
+
+  it('asks for the overlay along with the show when a list already tells its tmdb id', async () => {
+    const cache = new QueryClient();
+    cache.setQueryData([...catalogQueries.showsView().queryKey], [show('s1', [], 1396)]);
+    c.media.show.mockReturnValue(new Promise(() => undefined));
+
+    void run(catalogQueries.showBundle(ShowId.parse('s1')), cache);
+
+    expect(c.discovery.detail).toHaveBeenCalledExactlyOnceWith('tv', 1396);
+  });
+
+  it('reads the tmdb id of a show the home lists too', async () => {
+    const cache = new QueryClient();
+    const items = [
+      { type: 'movie', item: { id: 'm1' } },
+      { type: 'show', show: show('s1', [], 1396) },
+    ];
+    cache.setQueryData(
+      [...userQueries.home(['hero']).queryKey],
+      [{ id: 'row', title: 'Row', items }],
+    );
+    c.media.show.mockReturnValue(new Promise(() => undefined));
+
+    void run(catalogQueries.showBundle(ShowId.parse('s1')), cache);
+
+    expect(c.discovery.detail).toHaveBeenCalledExactlyOnceWith('tv', 1396);
+  });
+
+  it('asks again when the show was matched to another title since it was listed', async () => {
+    const cache = new QueryClient();
+    cache.setQueryData([...catalogQueries.showsView().queryKey], [show('s1', [], 7)]);
+    c.media.show.mockResolvedValue(detail('s1', [], 1396));
+    c.discovery.detail.mockImplementation(async (_kind, tmdbId) => ({ tmdbId, seasons: [] }));
+
+    const { discover } = await run(catalogQueries.showBundle(ShowId.parse('s1')), cache);
+
+    expect(discover).toEqual({ tmdbId: 1396, seasons: [] });
   });
 
   it('still renders the page for a viewer who may not request', async () => {

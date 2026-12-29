@@ -1,4 +1,5 @@
 import { createQueryClient } from '@kromatv/client/query';
+import { QueryClient } from '@tanstack/react-query';
 import { beforeEach, vi } from 'vitest';
 
 const endpoint = () => vi.fn();
@@ -66,8 +67,8 @@ export const c = Object.defineProperties({} as typeof actualClient & typeof stub
 });
 
 // oxlint-disable-next-line typescript/no-explicit-any -- the options are heterogeneous by design
-export async function run(opts: any) {
-  return await opts.queryFn({});
+export async function run(opts: any, cache = new QueryClient()) {
+  return await opts.queryFn({ client: cache });
 }
 
 export function show(id: string, genres: string[] = [], tmdbId: number | null = null) {
