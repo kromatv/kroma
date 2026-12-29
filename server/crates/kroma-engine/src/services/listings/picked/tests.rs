@@ -15,7 +15,7 @@ fn a_library() -> SharedState {
 }
 
 fn asked(ids: &[&str]) -> Vec<String> {
-    ids.iter().map(|id| id.to_string()).collect()
+    ids.iter().copied().map(String::from).collect()
 }
 
 fn cards(state: &SharedState, ids: &[&str]) -> Vec<MediaCard> {
