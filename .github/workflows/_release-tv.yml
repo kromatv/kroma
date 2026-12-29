@@ -86,9 +86,9 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # The same build under the number the LG Content Store takes, which is not
-      # the release's (clients/webos/STORE.md). The artifact's name has no
-      # `kroma-` because deploy.yml attaches every `kroma-*` to the release.
+      # The same build under the id KROMA has on the LG Content Store
+      # (clients/webos/STORE.md). The artifact's name has no `kroma-` because
+      # deploy.yml attaches every `kroma-*` to the release.
       - name: Package the .ipk for the LG store
         run: |
           bun run --filter '@kromatv/webos' stamp:store

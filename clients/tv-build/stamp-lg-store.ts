@@ -1,30 +1,16 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { productVersion } from '../build-info/index.js';
-import { packageVersion, stampAppinfo } from './stamp-version';
+import { stampAppinfo } from './stamp-version';
 
 /**
- * The number the LG Content Store gets for a KROMA version: the same one with
- * the first digit raised by one, so 1.0.0 is 2.0.0 there. LG received a 1.1.35
- * that was never published and takes only a higher number after it. The app
- * still shows KROMA's own version, which it reads from its build. `null` for a
- * version no store takes.
+ * The id KROMA has on the LG Content Store. Not the one of the `.ipk` people
+ * install themselves, `tv.kroma.webos`: LG received a 1.1.35 under that id and
+ * refuses 1.0.0 after it.
  */
-export function lgStoreVersion(version: string): string | null {
-  const [major, ...rest] = packageVersion(version)?.split('.') ?? [];
-  return packageVersion([Number(major) + 1, ...rest].join('.'));
-}
+export const LG_STORE_ID = 'tv.kroma.app';
 
 if (import.meta.main) {
-  const shell = process.cwd();
-  const product = productVersion(join(shell, '..', '..')) ?? 'dev';
-  const version = lgStoreVersion(product);
-  if (!version) {
-    console.error(`[stamp-lg-store] "${product}" makes no version LG takes`);
-    process.exit(1);
-  }
-
-  const path = join(shell, 'dist', 'appinfo.json');
-  writeFileSync(path, stampAppinfo(readFileSync(path, 'utf8'), version));
-  console.log(`[stamp-lg-store] appinfo.json of KROMA ${product} → ${version}`);
+  const path = join(process.cwd(), 'dist', 'appinfo.json');
+  writeFileSync(path, stampAppinfo(readFileSync(path, 'utf8'), { id: LG_STORE_ID }));
+  console.log(`[stamp-lg-store] appinfo.json → ${LG_STORE_ID}`);
 }

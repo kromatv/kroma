@@ -122,7 +122,7 @@ be able to test a client for a server it cannot reach.
 Notes:
 - The package version is stamped from the product version at build time
   ([`stamp-version.ts`](../tv-build/stamp-version.ts)); bump `server/Cargo.toml`,
-  not `appinfo.json`. The package for LG's store has a number of its own
+  not `appinfo.json`. The package for LG's store has an id of its own
   ([STORE.md](./STORE.md)).
 - `disableBackHistoryAPI: true` routes the remote Back button to the app, where
   `@kromatv/core`'s remote mapping (`keyCode 461`) handles it.
