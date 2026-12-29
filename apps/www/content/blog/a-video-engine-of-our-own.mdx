@@ -1,5 +1,5 @@
 ---
-title: "Playing 32 films in 4K on half a processor core"
+title: "Playing 32 films in 4K on one processor core"
 date: "2027-01-05"
 excerpt: "KROMA has always handed your films to ffmpeg. We wrote our own engine for the part a home server does all day, and learned that the fastest way to convert a film is to touch as little of it as possible."
 author: "KROMA"
@@ -97,7 +97,7 @@ starts at once, and picks up where it left off if your train goes through a
 tunnel.
 
 Then we looked for the limit. With 32 people watching 32 different films in 4K, on
-that same machine, the server used half of one processor core.
+that same machine, the server used less than one processor core.
 
 On the little NAS, one minute of a 4K film with its sound converted takes
 0.9 seconds of processor time, against 2.8 with ffmpeg.
