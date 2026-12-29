@@ -136,7 +136,7 @@ describe('LicensesCard', () => {
   it('narrows the list to one kind of package, each choice counting what it shows', async () => {
     await mount(answer(json(SERVER), json(WEB)));
 
-    fireEvent.click(screen.getByLabelText('Rust'));
+    fireEvent.click(screen.getByLabelText('Rust, 2'));
 
     expect(screen.getByText('2 of 3')).toBeTruthy();
     expect(screen.getByLabelText('serde')).toBeTruthy();
@@ -147,7 +147,7 @@ describe('LicensesCard', () => {
     await mount(answer(json(SERVER), json(WEB)));
 
     fireEvent.change(screen.getByLabelText('Search packages'), { target: { value: 'react' } });
-    fireEvent.click(screen.getByLabelText('Rust'));
+    fireEvent.click(screen.getByLabelText('Rust, 0'));
 
     expect(screen.getByText('0 of 3')).toBeTruthy();
     expect(screen.getByText('No package matches this search.')).toBeTruthy();

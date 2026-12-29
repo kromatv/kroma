@@ -144,11 +144,12 @@ function Chip({
   ...focusProps
 }: Readonly<ChipProps>) {
   const language = { locale: useLocaleDefault(), t: useTDefault() };
+  const counted = count === undefined ? undefined : formatCount(language, count);
   return (
     <Focusable
       {...focusProps}
       onPress={onPress}
-      label={label}
+      label={label && counted ? `${label}, ${counted}` : label}
       pressed={pressedOf({ pressed, selected, onPress, active })}
       selected={selected}
       sv={chipVariants}
@@ -164,9 +165,7 @@ function Chip({
               {label}
             </Text>
           )}
-          {count === undefined ? null : (
-            <Text style={state.slots.count}>{formatCount(language, count)}</Text>
-          )}
+          {counted === undefined ? null : <Text style={state.slots.count}>{counted}</Text>}
           {children}
         </>
       )}

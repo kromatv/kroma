@@ -56,6 +56,9 @@ export const SOURCE_ROOTS = sourceRoots(REPO);
 // Derived from the accent wash at runtime, so no source spells them out for the scan.
 const DERIVED = Object.values(WASH_ALPHA).map((step) => `accentWash/${step}`);
 
+// Written by the pages of kromatv/modules alone, which no scan of this repository reads.
+const IN_MODULES = ['accent/16', 'accent/24'];
+
 const split = (combo: string) => combo.split('/') as [string, string];
 
 const alphaVars = (combos: ReadonlySet<string>, p: Record<ColorToken, string>) =>
@@ -134,7 +137,7 @@ const stillDurations = () => Object.keys(motion.duration).map((k) => `--dur-${k}
 
 /** Every design token as CSS custom properties, grounded by `data-theme`. */
 export function tokensCss(roots: readonly string[] = SOURCE_ROOTS): string {
-  const alphas = new Set([...scanAlphas(roots, KNOWN_COLOR_NAMES), ...DERIVED]);
+  const alphas = new Set([...scanAlphas(roots, KNOWN_COLOR_NAMES), ...DERIVED, ...IN_MODULES]);
 
   const ground = (
     p: Record<ColorToken, string>,

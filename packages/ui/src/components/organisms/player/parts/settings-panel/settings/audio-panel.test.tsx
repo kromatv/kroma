@@ -60,8 +60,8 @@ describe('AudioPanel', () => {
         onBack={vi.fn()}
       />,
     );
-    expect(screen.getByLabelText('TrueHD 7.1').getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByLabelText('AC3 5.1').getAttribute('aria-selected')).toBe('false');
+    expect(screen.getByLabelText('TrueHD 7.1').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByLabelText('AC3 5.1').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('selects by TRACK index, not by row position, and closes behind it', () => {

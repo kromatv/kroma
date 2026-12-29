@@ -14,11 +14,13 @@ KROMA is a [Bun](https://bun.sh) workspace with a Rust server beside it:
 ```
 kroma/
 ├─ server/     the Rust media server: scan, SQLite, streaming, the module host
-├─ modules/    the optional modules, each its own Rust workspace, built to WebAssembly
 ├─ packages/   shared libraries: @kromatv/client, core, ui (the design system), tv (the 10-foot app)
 ├─ clients/    thin shells: web, Samsung, LG, Apple TV and Android TV, mobile, desktop, Synology
 └─ apps/       the websites: kroma.tv, the kit, the module catalog
 ```
+
+The optional modules (downloads, requests, VPN, imports and the others) are in
+[kromatv/modules](https://github.com/kromatv/modules).
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts depend on each other,
 and each package has its own README.
@@ -43,7 +45,7 @@ These steps work on macOS and Linux. On Windows, use WSL 2.
 | [Git](https://git-scm.com) | any recent | the repository |
 | [Bun](https://bun.sh) | 1.4.4 or later | installing packages and running every script |
 | [Node.js](https://nodejs.org) | 22.12 or later | the lint plugins and the Expo command line |
-| [Rust](https://rustup.rs), through `rustup` | the version in `rust-toolchain.toml` | the server and the modules |
+| [Rust](https://rustup.rs), through `rustup` | the version in `rust-toolchain.toml` | the server |
 | `cargo-watch` | any | rebuilding the server when you save |
 | ffmpeg and ffprobe | 6 or later | reading media and converting it |
 
@@ -158,9 +160,10 @@ which:
 
 ### Work on a module
 
-Modules are built to WebAssembly. The target is installed with the pinned
-toolchain. See [modules/README.md](modules/README.md) to create, build and
-install one on your development server.
+The official modules are in [kromatv/modules](https://github.com/kromatv/modules),
+which takes pull requests of its own. [The module
+guides](docs/modules/README.md) say how to create one, build it and install it
+on your development server.
 
 ## Branch names
 
@@ -209,9 +212,8 @@ Then check the pull request itself:
   logic, is part of done.
 - Keep the clients thin: interface in `@kromatv/ui`, logic in `@kromatv/core`,
   the TV experience in `@kromatv/tv`.
-- Leave a module's `version` in its `module.json` alone: the module release
-  gives a module whose bundle moved its next version, from the squash titles
-  that touched it (see [Publish a module](docs/modules/publishing.md#release-an-official-module)).
+- A change that breaks the module SDK says so in
+  [breaking changes](docs/modules/breaking-changes.md) and in its title.
 - Change the [setup guides](docs/setup/README.md) in the same pull request when
   a screen, a setting or a default they describe changes. They follow
   [Writing documentation](docs/writing-docs.md).

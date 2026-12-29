@@ -5,7 +5,7 @@ import { defineRule } from '../define-rule.mjs';
 import { variableOf } from '../names.mjs';
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
-const workspaceFolders = new Set(['packages', 'clients', 'apps', 'modules']);
+const workspaceFolders = new Set(['packages', 'clients', 'apps']);
 
 function workspaceFor(filename) {
   const [folder, name] = relative(root, filename).split(sep);
@@ -26,7 +26,7 @@ export default defineRule(
     description: 'Reach another workspace through its package name and public exports.',
     why: 'Relative imports across workspaces hide dependencies from package.json, the workspace graph, and knip. Reaching into src also bypasses the package contract.',
     scope:
-      'Static relative imports, re-exports, literal dynamic imports, and unshadowed require() calls between different declared workspaces under packages/, clients/, apps/, and modules/. Type-only imports are included.',
+      'Static relative imports, re-exports, literal dynamic imports, and unshadowed require() calls between different declared workspaces under packages/, clients/, and apps/. Type-only imports are included.',
     repair:
       'Find the destination package name in its package.json. Import from that name or an existing exported subpath. If the symbol is private, expose an intentional public export first. Declare the dependency in the importing workspace as workspace:*. Keep relative imports within one workspace.',
     exceptions:

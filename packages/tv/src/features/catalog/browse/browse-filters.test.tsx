@@ -103,12 +103,12 @@ describe('the browse filters', () => {
     await pick('Genres');
 
     expect(tiles()).toEqual(['All3 titles', 'Comedy1 title', 'Horror2 titles']);
-    expect(focused()).toBe('All');
+    expect(focused()).toBe('All, 3 titles');
   });
 
   it.each([
-    ['Comedy', 'comedy'],
-    ['All', undefined],
+    ['Comedy, 1 title', 'comedy'],
+    ['All, 3 titles', undefined],
   ])('narrow the section to %s and close', async (tile, slug) => {
     await open();
     await pick('Horror');

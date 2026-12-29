@@ -53,7 +53,7 @@ describe('the chip that leads to a genre', () => {
 
     expect(before).toEqual([]);
     expect(waiting).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Crime' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Crime, 1 title' })).toBeTruthy();
   });
 
   it.each([
@@ -73,7 +73,7 @@ describe('the chip that leads to a genre', () => {
     const onPick = door(null);
     press('nav.genres');
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Crime' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Crime, 1 title' }));
 
     expect(onPick).toHaveBeenCalledExactlyOnceWith('crime');
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -107,8 +107,8 @@ describe('the chip that narrows a page to a genre', () => {
   });
 
   it.each([
-    ['Drama', 'drama'],
-    ['All', null],
+    ['Drama, 1 title', 'drama'],
+    ['All, 2 titles', null],
   ])('hands over %s and closes', (tile, picked) => {
     const onGenre = filter(CRIME);
     press('genre.crime');

@@ -112,7 +112,7 @@ describe('a browse section', () => {
     await open('films');
 
     await pick('Genres');
-    await pick('Horror');
+    await pick('Horror, 1 title');
 
     expect(tiles()).toEqual(['Alien']);
   });
@@ -120,7 +120,7 @@ describe('a browse section', () => {
   it('shows every genre again in the next section', async () => {
     const { go, nav } = await open('films');
     await pick('Genres');
-    await pick('Horror');
+    await pick('Horror, 1 title');
 
     await go(() => nav().swap('grid', { kind: 'series' }));
 
