@@ -1,4 +1,4 @@
-import type { MediaCard, ShowCard } from '@kromatv/client/media';
+import { LibraryId, type MediaCard, type ShowCard } from '@kromatv/client/media';
 import type { LetterRange } from '@kromatv/ui/kit';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -253,6 +253,61 @@ describe('narrowing a catalogue', () => {
     fireEvent.click(await screen.findByText('lang.fr'));
 
     expect(posters()).toEqual(['Dune film']);
+  });
+});
+
+const inLibrary = (id: string, entry: MediaCard) =>
+  Object.assign(entry, { library: LibraryId.parse(id) });
+
+async function openLibrary(name: string) {
+  fireEvent.click(await screen.findByRole('button', { name: 'browse.library' }));
+  fireEvent.click(await screen.findByText(name));
+}
+
+const mixed = () => [
+  inLibrary('films', film('m1', 'Heat film', { genres: ['Crime'] })),
+  inLibrary('kids', film('m2', 'Up film', { genres: ['Comedy'] })),
+  inLibrary('kids', film('m3', 'Cars film', { genres: ['Family'] })),
+];
+
+describe('the libraries of a catalogue', () => {
+  beforeEach(() => {
+    phone.answers['/libraries'] = ['films', 'kids'].map((id) => ({
+      id,
+      name: `${id} library`,
+      kind: 'movies',
+      path: '/',
+      itemCount: 1,
+    }));
+  });
+
+  it('are offered only when the films come from several', async () => {
+    films(mixed().slice(1));
+    await waitFor(() => expect(phone.asked).toContain('/libraries'));
+
+    expect(screen.queryByRole('button', { name: 'browse.library' })).toBeNull();
+  });
+
+  it('narrow the films, the count and the genres to the one picked, named over the title', async () => {
+    films(mixed());
+
+    await openLibrary('kids library');
+    fireEvent.click(screen.getByText('nav.genres'));
+
+    expect(posters()).toEqual(['Cars film', 'Up film']);
+    expect(screen.getByText('browse.count.movies 2')).toBeTruthy();
+    expect(screen.getAllByText('kids library')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'genre.crime, 1 titles' })).toBeNull();
+  });
+
+  it('start with no genre', async () => {
+    films(mixed());
+    narrowTo('Crime');
+
+    await openLibrary('kids library');
+
+    expect(posters()).toEqual(['Cars film', 'Up film']);
+    expect(screen.getByText('nav.genres')).toBeTruthy();
   });
 });
 

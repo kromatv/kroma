@@ -37,6 +37,7 @@ function warmLists({ client, queryClient, layouts }: WarmSource): (() => Promise
     () => warm(queryClient, client.query.media.homeCards({ layouts })),
     () => warm(queryClient, client.query.media.movieCards()),
     () => warm(queryClient, client.query.media.showCards()),
+    () => warm(queryClient, client.query.media.libraries()),
     () => warm(queryClient, client.query.playback.myList()),
     () => warm(queryClient, client.query.playback.continueWatching()),
     () => warm(queryClient, client.query.playback.progress()),

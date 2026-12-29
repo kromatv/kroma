@@ -367,6 +367,18 @@ read its folder.
 **BROWSE-66** (SHIPPED) - With both filters set, a series passes only when one of its episodes
 has both, not when one episode has the audio and another the subtitles.
 
+**BROWSE-150** (SHIPPED) - The Films and Series pages can be narrowed to one library, ahead of
+every other filter. The filter lists the libraries the titles on the page come from, under the
+names an admin gave them, with how many titles each holds. A viewer sees only the libraries
+they were granted. The page opens on every library.
+
+**BROWSE-151** (SHIPPED) - The library filter is there only when the titles on the page come from
+two libraries or more. A server with one library of films and one of series shows none.
+
+**BROWSE-159** (SHIPPED) - Once a library is picked, the page offers the genres and the languages
+of that library, counted in it. Picking another keeps the order and starts with no genre and no
+language. The library is named above the title of the page while no genre is.
+
 ## Picking a genre
 
 Status: **SHIPPED** on web, television and mobile

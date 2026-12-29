@@ -52,6 +52,9 @@ export function createQueries(client: QueryClient) {
         queryFn: (): Promise<HomeEntry | null> => client.media.featured().catch(() => null),
       }),
 
+    /** The libraries the viewer may see, under the names an admin gave them. */
+    libraries: () => client.query.media.libraries(),
+
     shows: () => client.query.media.shows(),
 
     item: (id: ItemId) => client.query.media.item(id),

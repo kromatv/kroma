@@ -4,6 +4,7 @@ export * from './arrival-day';
 export * from './banner';
 export * from './browse';
 export * from './browse-languages';
+export * from './browse-libraries';
 export * from './continue-item';
 export * from './file-facts';
 export * from './genre';

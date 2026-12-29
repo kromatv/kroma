@@ -47,6 +47,15 @@ describe('validateBrowseSearch', () => {
     });
   });
 
+  it('keeps a library, and drops one no server could have', () => {
+    const dropped = ['', 'l'.repeat(129), 7, null].map((library) =>
+      validateBrowseSearch({ library }),
+    );
+
+    expect(validateBrowseSearch({ library: 'kids' })).toEqual({ library: 'kids' });
+    expect(dropped).toEqual([{}, {}, {}, {}]);
+  });
+
   it('drops a language that is not a lowercase language code', () => {
     for (const audio of ['', 'FR', 'fr-CA', 'f', '<script>', 7, ['fr']]) {
       expect(validateBrowseSearch({ audio, subtitles: audio })).toEqual({});

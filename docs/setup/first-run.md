@@ -80,6 +80,10 @@ steps for your series.
 A file belongs to one library. KROMA refuses a folder that holds the folder of
 another library, or sits inside it, and names that library.
 
+Films from every library show together under **Movies**. When they come from two
+libraries or more, such as `Films` and `Kids`, a **Library** filter at the top
+of the page shows only one of them. **Series** has the same filter.
+
 If you installed with the Synology wizard or set `KROMA_MOVIES_DIRS` and
 `KROMA_SERIES_DIRS`, KROMA already created a **Films** and a **Séries**
 library from those folders. Check them under **Sources** and rename them if
