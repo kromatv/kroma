@@ -3,9 +3,10 @@ use super::*;
 #[test]
 fn channels_are_added_as_loud_as_their_place_says() {
     let channels = [vec![100, -100], vec![10, 20], vec![1000, 1000], vec![2, 4]];
+    let gains = [Place::Left, Place::Right, Place::Bass, Place::Behind].map(Place::gain::<STEREO>);
     let mut sound = vec![7.0];
 
-    mix(&channels, (&[LEFT, RIGHT, BASS, BEHIND], 2.0), &mut sound);
+    mix(&channels, (&gains, 2.0), &mut sound);
 
     assert_eq!(sound, [7.0, 202.0, 22.0, -196.0, 44.0]);
 }
@@ -14,7 +15,7 @@ fn channels_are_added_as_loud_as_their_place_says() {
 fn no_channel_is_no_sound() {
     let mut sound = Vec::new();
 
-    mix::<i32>(&[], (&[], 1.0), &mut sound);
+    mix::<i32, STEREO>(&[], (&[], 1.0), &mut sound);
 
     assert_eq!(sound, []);
 }

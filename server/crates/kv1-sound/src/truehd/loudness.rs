@@ -1,49 +1,52 @@
 use super::MOST;
 use super::layer::Layer;
 use super::restart::Restart;
-use crate::room::{AROUND_LEFT, AROUND_RIGHT, BASS, BEHIND, CENTER, Gain, LEFT, RIGHT};
+use crate::room::Place::{
+    self, AroundLeft, AroundRight, Bass, Behind, FarLeft, FarRight, Left, Middle, Right,
+};
 
 type Row = [f64; MOST];
 
-/// How loud each channel of a layer goes into the left and the right, where one of
-/// the rooms the stream told of has as many.
-pub(super) fn room(restart: &Restart, rooms: [u32; 2]) -> Option<Vec<Gain>> {
+/// Where each channel of a layer is heard, where one of the rooms the stream told
+/// of has as many.
+pub(super) fn room(restart: &Restart, rooms: [u32; 2]) -> Option<Vec<Place>> {
     let count = restart.mixed + 1;
-    let gains = match count {
-        1 => vec![CENTER],
-        2 => vec![LEFT, RIGHT],
+    let all = match count {
+        1 => vec![Middle],
+        2 => vec![Left, Right],
         _ => rooms
             .into_iter()
             .map(all_of)
-            .find(|gains| gains.len() == count)?,
+            .find(|places| places.len() == count)?,
     };
     let places = restart.places[..count].iter();
-    places.map(|place| gains.get(*place).copied()).collect()
+    places.map(|place| all.get(*place).copied()).collect()
 }
 
-fn all_of(room: u32) -> Vec<Gain> {
-    const AROUND: &[Gain] = &[AROUND_LEFT, AROUND_RIGHT];
-    const PLACES: [&[Gain]; 13] = [
-        &[LEFT, RIGHT],
-        &[CENTER],
-        &[BASS],
+fn all_of(room: u32) -> Vec<Place> {
+    const AROUND: &[Place] = &[AroundLeft, AroundRight];
+    const FAR: &[Place] = &[FarLeft, FarRight];
+    const PLACES: [&[Place]; 13] = [
+        &[Left, Right],
+        &[Middle],
+        &[Bass],
         AROUND,
-        AROUND,
-        AROUND,
-        AROUND,
-        &[BEHIND],
-        &[BEHIND],
-        AROUND,
-        AROUND,
-        &[CENTER],
-        &[BASS],
+        FAR,
+        FAR,
+        FAR,
+        &[Behind],
+        &[Behind],
+        FAR,
+        FAR,
+        &[Middle],
+        &[Bass],
     ];
     let present = PLACES
         .iter()
         .enumerate()
         .filter(|(bit, _)| room >> bit & 1 == 1);
     present
-        .flat_map(|(_, gains)| gains.iter().copied())
+        .flat_map(|(_, places)| places.iter().copied())
         .collect()
 }
 
@@ -51,19 +54,19 @@ fn all_of(room: u32) -> Vec<Gain> {
 /// the left of the `whole` it is mixed from. `None` where a channel of the whole is
 /// missing in it: some coders leave out all but the first two.
 pub(super) fn louder(stereo: &Layer, whole: &Layer, rooms: [u32; 2]) -> Option<f64> {
-    let gains = room(&whole.restart, rooms)?;
+    let places = room(&whole.restart, rooms)?;
     let [one, other] = <[Row; 2]>::try_from(mixed(stereo)).ok()?;
     let sides = match stereo.restart.places[0] {
         0 => [one, other],
         _ => [other, one],
     };
     let shares = shares(&mixed(whole), &sides)?;
-    let at = gains.iter().position(|gain| *gain == LEFT)?;
+    let at = places.iter().position(|place| *place == Left)?;
     let left = shares[at][0];
-    let is_in_it = |(share, gain): (&[f64; 2], &Gain)| {
-        *gain == BASS || share.iter().any(|side| *side > left / 10.0)
+    let is_in_it = |(share, place): (&[f64; 2], &Place)| {
+        *place == Bass || share.iter().any(|side| *side > left / 10.0)
     };
-    (left > 0.0 && shares.iter().zip(&gains).all(is_in_it)).then_some(1.0 / left)
+    (left > 0.0 && shares.iter().zip(&places).all(is_in_it)).then_some(1.0 / left)
 }
 
 // How much of each coded channel is in each one that comes out of a layer.

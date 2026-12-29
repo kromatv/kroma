@@ -16,6 +16,7 @@ export class StubEngine implements TvEngine {
   readonly nudge = nothing;
   readonly restart = nothing;
   readonly setAudioRendition = nothing;
+  readonly setAudioFilter = nothing;
   readonly destroy = nothing;
 
   play(): void {

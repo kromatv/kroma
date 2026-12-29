@@ -20,7 +20,7 @@ mod whole;
 pub use captions::{Caption, Captions};
 pub use film::{Film, Unread};
 pub use kv1_sound as sound;
-pub use kv1_sound::Levels;
+pub use kv1_sound::{Form, Levels, Making};
 pub use kv1_subtitles as subtitles;
 pub use showing::Showing;
 pub use stills::Stills;

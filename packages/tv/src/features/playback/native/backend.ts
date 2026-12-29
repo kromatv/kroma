@@ -4,6 +4,7 @@ import {
   nativeDirectPlayable,
   type PlaybackCapabilities,
   type PlayEnv,
+  servedAudioFilter,
 } from '@kromatv/core';
 import { nativePlayerDevice, nativePlayerOs } from '@kromatv/ui/native-player';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
@@ -91,6 +92,11 @@ export function createTvEngine({
 
 /** The master the engine of `plan` opens a title at, or null where it opens the
  * file. */
-export function masterUrl({ plan, ...opening }: OpeningArgs<EnginePlan>): string | null {
-  return plan.eng === 'expo-remux' ? nativeMasterUrl(opening) : null;
+export function masterUrl({
+  plan: { eng },
+  audioFilter,
+  ...opening
+}: OpeningArgs<EnginePlan>): string | null {
+  const isFile = eng === 'vlc' || (eng === 'expo-direct' && audioFilter === 'off');
+  return isFile ? null : nativeMasterUrl({ ...opening, sound: servedAudioFilter(audioFilter) });
 }

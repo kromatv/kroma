@@ -1,3 +1,5 @@
+use kv1_sound::Form;
+
 use super::*;
 use crate::track::testing::track;
 use crate::track::{Codec, Track};
@@ -72,13 +74,31 @@ fn sound_made_here_is_stereo() {
     };
     let heard = Heard::Made {
         track: &sound,
-        config: [0x12, 0x10],
+        form: Form::Stereo,
     };
 
     let init = init(&given(&track(Codec::Av1), vec![heard]));
 
     assert!(holds(&init, &[5, 2, 0x12, 0x10, 6, 1, 2]));
     assert!(holds(&init, &[0, 2, 0, 16, 0, 0, 0, 0, 0xAC, 0x44, 0, 0]));
+}
+
+#[test]
+fn sound_made_for_a_home_cinema_says_its_six_channels() {
+    let sound = Track {
+        channels: 8,
+        ..track(Codec::TrueHd)
+    };
+    let heard = Heard::Made {
+        track: &sound,
+        form: Form::Cinema,
+    };
+
+    let init = init(&given(&track(Codec::Av1), vec![heard]));
+
+    assert!(holds(&init, b"\0\0\0\x2Fac-3"));
+    assert!(holds(&init, &[0, 6, 0, 16, 0, 0, 0, 0, 0xBB, 0x80, 0, 0]));
+    assert!(holds(&init, b"\0\0\0\x0Bdac3\x10\x3E\x40"));
 }
 
 #[test]
@@ -95,7 +115,7 @@ fn a_film_kept_as_a_file_says_how_long_it_lasts_and_what_each_track_is_in() {
     };
     let sounds = [&french, &french].map(|track| Heard::Made {
         track,
-        config: [0x11, 0x90],
+        form: Form::Stereo,
     });
     let kept = Given {
         texts: vec![*b"eng"],

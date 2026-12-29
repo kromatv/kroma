@@ -1,6 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import type { DirectPlayVerdict, PictureQuality } from '@kromatv/core';
+import { useFlag } from '@kromatv/core/react';
 import { useDeviceStore } from '@kromatv/ui/device-store';
 import { useEffect, useRef } from 'react';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
@@ -78,6 +79,7 @@ export function useEngineLifecycle(
       failureKey,
       capabilities,
       deviceStore: useDeviceStore(),
+      hasKv1: useFlag('kv1'),
       audioIndexRef: audio.indexRef,
       videoRef,
       giveUp,

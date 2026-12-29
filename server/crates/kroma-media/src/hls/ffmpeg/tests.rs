@@ -72,6 +72,7 @@ fn remux(video: VideoMode, audio: AudioMode) -> Remux<'static> {
         input: Path::new("/media/film.mkv"),
         audio: 2,
         mode: StreamMode::new(video, audio),
+        speech: None,
         start_secs: 0.0,
         pace: Pace::Steady,
         pipeline: ON_THE_CPU,
@@ -121,6 +122,17 @@ fn a_soundtrack_is_filtered_only_where_the_mode_levels_it() {
     assert!(plain.contains("-c:a aac"), "{plain}");
     assert!(!plain.contains("-af"), "{plain}");
     assert!(night.contains("-af acompressor="), "{night}");
+}
+
+#[test]
+fn a_film_whose_speech_is_loud_is_made_quieter_before_it_is_levelled() {
+    let told = |audio| Remux { speech: Some(-21.0), ..remux(VideoMode::Copy, audio) };
+
+    let night = line_of(&told(AudioMode::AacNight));
+    let plain = line_of(&told(AudioMode::Aac));
+
+    assert!(night.contains("-af volume=0.501,acompressor="), "{night}");
+    assert!(!plain.contains("-af"), "{plain}");
 }
 
 #[test]

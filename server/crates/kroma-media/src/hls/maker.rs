@@ -15,7 +15,7 @@ use super::ffmpeg::Remux;
 use super::room::Places;
 use super::shelf::Shelf;
 use super::start::{Entry, Start, entry_before};
-use super::{AudioMode, StreamMode, VideoMode};
+use super::{StreamMode, VideoMode};
 
 pub(super) enum Maker {
     Here(Arc<Showing>),
@@ -53,7 +53,7 @@ impl Maker {
 
     /// This process, or `None` where `remux` takes more than it knows how to do.
     pub(super) async fn here(remux: &Remux<'_>, anchor: f64) -> Option<Self> {
-        let wanted = wanted(remux.mode)?;
+        let wanted = wanted(remux.mode, remux.speech)?;
         let (input, audio) = (remux.input.to_path_buf(), remux.audio as usize);
         let opened = spawn_blocking(move || {
             let film = Film::open(&input, &[(audio, wanted)])?;
@@ -101,10 +101,11 @@ impl Made {
     }
 }
 
-fn wanted(mode: StreamMode) -> Option<Wanted> {
+fn wanted(mode: StreamMode, speech: Option<f64>) -> Option<Wanted> {
     match (mode.video, mode.audio) {
-        (VideoMode::Copy, AudioMode::Copy) => Some(Wanted::Kept),
-        (VideoMode::Copy, audio) => Some(Wanted::Aac(audio.levels())),
+        (VideoMode::Copy, audio) => {
+            Some(audio.making(speech).map_or(Wanted::Kept, Wanted::Made))
+        }
         _ => None,
     }
 }

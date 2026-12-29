@@ -154,6 +154,7 @@ async fn a_host_with_no_slot_left_refuses_a_master_before_it_spawns_anything() {
         anchor: 2700,
         source: None,
         engine: VideoEngine::Ffmpeg,
+        speech: None,
     };
 
     let answer = s.master(&asked, Detail::Pieces).await;
@@ -260,6 +261,7 @@ fn copy_of<'a>(item_id: &'a str, input: &'a Path, anchor: u64) -> Asked<'a> {
         anchor,
         source: Some((320, 180)),
         engine: VideoEngine::Ffmpeg,
+        speech: None,
     }
 }
 

@@ -5,6 +5,7 @@ import {
   type PlaybackCapabilities,
   type PlayEnv,
   selectEngine,
+  servedAudioFilter,
 } from '@kromatv/core';
 import { webDocument } from '@kromatv/ui/kit';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
@@ -156,7 +157,7 @@ export function masterUrl({
 }: OpeningArgs<EnginePlan>): string | null {
   if (plan.useAvplay) {
     const isFile = plan.avplayDirect && audioFilter === 'off';
-    return isFile ? null : avplayMasterUrl(opening, audioFilter);
+    return isFile ? null : avplayMasterUrl({ ...opening, sound: servedAudioFilter(audioFilter) });
   }
   return plan.useMpv || plan.direct ? null : pageMasterUrl({ ...opening, isAac: plan.masterAac });
 }

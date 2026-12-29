@@ -1,17 +1,52 @@
 use std::f32::consts::FRAC_1_SQRT_2;
 
-/// How loud a channel goes into the left and the right.
-pub(crate) type Gain = [f32; 2];
+/// How many there are for sound in stereo, and for that of a home cinema.
+pub(crate) const STEREO: usize = 2;
+pub(crate) const CINEMA: usize = 6;
 
-pub(crate) const LEFT: Gain = [1.0, 0.0];
-pub(crate) const RIGHT: Gain = [0.0, 1.0];
-pub(crate) const CENTER: Gain = [FRAC_1_SQRT_2; 2];
-/// Two speakers have no use for the bass a film has beside its channels.
-pub(crate) const BASS: Gain = [0.0; 2];
-/// At the side or behind.
-pub(crate) const AROUND_LEFT: Gain = [FRAC_1_SQRT_2, 0.0];
-pub(crate) const AROUND_RIGHT: Gain = [0.0, FRAC_1_SQRT_2];
-pub(crate) const BEHIND: Gain = [0.5; 2];
+/// How loud a channel is heard on each speaker: the left and the right, or those
+/// of a home cinema, which are the left, the middle, the right, the two around and
+/// the bass.
+pub(crate) type Gain<const SPEAKERS: usize> = [f32; SPEAKERS];
+
+/// Where a channel is meant to be heard.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Place {
+    Left,
+    Middle,
+    Right,
+    AroundLeft,
+    AroundRight,
+    /// Further behind than those around, where there are both.
+    FarLeft,
+    FarRight,
+    Behind,
+    Bass,
+}
+
+const LESS: f32 = FRAC_1_SQRT_2;
+
+// How loud each place is on two speakers and on six, in the order they are named.
+const GAINS: [(Gain<STEREO>, Gain<CINEMA>); 9] = [
+    ([1.0, 0.0], [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    ([LESS, LESS], [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]),
+    ([0.0, 1.0], [0.0, 0.0, 1.0, 0.0, 0.0, 0.0]),
+    ([LESS, 0.0], [0.0, 0.0, 0.0, 1.0, 0.0, 0.0]),
+    ([0.0, LESS], [0.0, 0.0, 0.0, 0.0, 1.0, 0.0]),
+    ([LESS, 0.0], [0.0, 0.0, 0.0, LESS, 0.0, 0.0]),
+    ([0.0, LESS], [0.0, 0.0, 0.0, 0.0, LESS, 0.0]),
+    ([0.5, 0.5], [0.0, 0.0, 0.0, LESS, LESS, 0.0]),
+    ([0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 1.0]),
+];
+
+impl Place {
+    /// Two speakers have no use for the bass a film has beside its channels.
+    pub(crate) fn gain<const SPEAKERS: usize>(self) -> Gain<SPEAKERS> {
+        let (two, six) = &GAINS[self as usize];
+        let all: &[f32] = if SPEAKERS == STEREO { two } else { six };
+        std::array::from_fn(|speaker| all.get(speaker).copied().unwrap_or(0.0))
+    }
+}
 
 /// A sample of a channel, as a decoder makes it.
 pub(crate) trait Sample: Copy {
@@ -30,35 +65,33 @@ impl Sample for f32 {
     }
 }
 
-/// Puts `channels` after `sound`, a left and a right sample after another. Each is
+/// Puts `channels` after `sound`, a sample for each speaker after another. Each is
 /// as loud as its gain says, times `loudness`.
-pub(crate) fn mix<S: Sample>(
+pub(crate) fn mix<S: Sample, const SPEAKERS: usize>(
     channels: &[Vec<S>],
-    (gains, loudness): (&[Gain], f32),
+    (gains, loudness): (&[Gain<SPEAKERS>], f32),
     sound: &mut Vec<f32>,
 ) {
     let from = sound.len();
     let lasting = channels.first().map_or(0, Vec::len);
-    sound.resize(from + 2 * lasting, 0.0);
+    sound.resize(from + SPEAKERS * lasting, 0.0);
     add(channels, (gains, loudness), &mut sound[from..]);
 }
 
 /// The same, over the sound that is there.
-pub(crate) fn add<S: Sample>(
+pub(crate) fn add<S: Sample, const SPEAKERS: usize>(
     channels: &[Vec<S>],
-    (gains, loudness): (&[Gain], f32),
+    (gains, loudness): (&[Gain<SPEAKERS>], f32),
     sound: &mut [f32],
 ) {
-    let (pairs, _) = sound.as_chunks_mut::<2>();
-    for (channel, gain) in channels
-        .iter()
-        .zip(gains)
-        .filter(|(_, gain)| **gain != BASS)
-    {
-        let [left, right] = gain.map(|gain| gain * loudness);
-        for (pair, sample) in pairs.iter_mut().zip(channel) {
-            pair[0] += sample.loud() * left;
-            pair[1] += sample.loud() * right;
+    let (all, _) = sound.as_chunks_mut::<SPEAKERS>();
+    let heard = channels.iter().zip(gains);
+    for (channel, gain) in heard.filter(|(_, gain)| **gain != [0.0; SPEAKERS]) {
+        let gain = gain.map(|gain| gain * loudness);
+        for (speakers, sample) in all.iter_mut().zip(channel) {
+            for (speaker, gain) in speakers.iter_mut().zip(gain) {
+                *speaker += sample.loud() * gain;
+            }
         }
     }
 }

@@ -1,8 +1,8 @@
 # KV1 sound
 
-The sound of a film as stereo AAC, made in this process. It reads what films
-hold and codes the one sound every browser, phone and television plays, with no
-program started and no dependency.
+The sound of a film made into what its player reads, in this process: stereo AAC,
+which every browser, phone and television plays, or AC-3 for the six speakers of
+a home cinema. No program is started, and it has no dependency.
 
 | Read here | Up to | Written from |
 | --- | --- | --- |
@@ -10,9 +10,15 @@ program started and no dependency.
 | DTS | 6.1, and what DTS-HD holds of it | ETSI TS 102 114 |
 | FLAC | 7.1 | RFC 9639 |
 | Opus | 7.1 | RFC 6716, RFC 8251 |
-| TrueHD | the stereo mix its maker put in it | Dolby's bitstream description |
+| TrueHD | 5.1, or the stereo mix its maker put in it | Dolby's bitstream description |
 
-What comes out is AAC-LC, stereo, 192 kb/s, at 44.1 or 48 kHz.
+| Made here | Speakers | Pace | From |
+| --- | --- | --- | --- |
+| [`Form::Stereo`] | left and right | AAC-LC, 192 kb/s | 44.1 and 48 kHz |
+| [`Form::Cinema`] | left, middle, right, bass, two behind | AC-3, 640 kb/s | 48 kHz |
+
+A room of 6.1 or 7.1 is folded into six speakers, one of 5.1 is kept as it is, and
+what a track has no sound for stays silent.
 
 ## How to use it
 
@@ -20,18 +26,18 @@ A [`Stream`] is what the first sample of a track says of all of it. A
 [`Converter`] is given the samples in order, and gives back frames of AAC.
 
 ```rust
-use kv1_sound::{Converter, Stream, dolby};
+use kv1_sound::{Converter, Form, Stream, dolby};
 # let track: &[&[u8]] = &include_bytes!("src/dolby/decoder/six-tones.ac3").chunks(896).collect::<Vec<_>>();
 
 let stream = dolby::Stream::of(track[0]).map(Stream::Dolby).ok_or("not Dolby sound")?;
-assert!(Converter::takes(stream.rate()));
+assert!(Form::Stereo.takes(stream.rate()));
 
-let mut converter = Converter::new(&stream, (0, 0));
+let mut converter = Converter::new(&stream, Form::Stereo, (0, 0));
 let mut frames = converter.convert(track.iter().copied());
 let end = converter.finish();
 frames.bytes.extend(end.bytes);
 
-assert_eq!(Converter::config(48_000), [0x11, 0x90]);
+assert_eq!(Form::Stereo.config(48_000), [0x11, 0x90]);
 assert!(!frames.bytes.is_empty());
 # Ok::<(), &str>(())
 ```
@@ -45,16 +51,42 @@ piece begins a few blocks early, because a reader and the coder both need what w
 heard just before.
 
 ```rust
-use kv1_sound::{Converter, STEP, Stream, dolby};
+use kv1_sound::{Converter, Form, Stream, dolby};
 # let track: &[&[u8]] = &include_bytes!("src/dolby/decoder/six-tones.ac3").chunks(896).collect::<Vec<_>>();
 # let stream = dolby::Stream::of(track[0]).map(Stream::Dolby).ok_or("not Dolby sound")?;
 
 let third = 2 * u64::from(stream.lasting());
-let mut converter = Converter::new(&stream, (0, third));
+let mut converter = Converter::new(&stream, Form::Stereo, (0, third));
 let frames = converter.convert(track[2..].iter().copied());
 
-assert_eq!(frames.from % u64::from(STEP), 0);
+assert_eq!(frames.from % u64::from(Form::Stereo.step()), 0);
 # Ok::<(), &str>(())
+```
+
+## As loud as the last film
+
+A [`Making`] says more than the form. `levels` hold the loud parts down, and
+nothing goes past full scale. `speech` is how loud people speak in the track, in
+LUFS: the sound is not touched, and a receiver reads it to play every film with
+speech at the same level.
+
+```rust
+use kv1_sound::{Form, Levels, Making};
+
+let evened = Making {
+    levels: Some(Levels {
+        before: 1.6,
+        threshold: 0.063,
+        ratio: 4.0,
+        attack: 10.0,
+        release: 250.0,
+        knee: 6.0,
+        gain: 1.4,
+    }),
+    ..Making::from(Form::Cinema)
+};
+let told = Making { speech: Some(-24.0), ..Making::from(Form::Cinema) };
+# assert_ne!(evened, told);
 ```
 
 ## Damaged files
@@ -68,14 +100,14 @@ blocks short and replaces them with noise, in every kind of sound.
 On one core of an Intel Xeon at 2.3 GHz, the kind a cloud rents, with
 `cargo bench -p kv1-sound --bench speed`:
 
-| Sound | A minute of it takes | Times quicker than heard |
+| Sound | A minute made stereo AAC | A minute made AC-3 5.1 |
 | --- | ---: | ---: |
-| AC-3 | 129 ms | 465 |
-| E-AC-3 | 126 ms | 477 |
-| DTS | 171 ms | 350 |
-| FLAC | 168 ms | 358 |
-| Opus | 477 ms | 126 |
-| TrueHD | 205 ms | 293 |
+| AC-3 | 136 ms, 442 times quicker than heard | 293 ms, 204 times quicker than heard |
+| E-AC-3 | 134 ms, 449 times quicker than heard | 278 ms, 215 times quicker than heard |
+| DTS | 171 ms, 350 times quicker than heard | 349 ms, 172 times quicker than heard |
+| FLAC | 179 ms, 335 times quicker than heard | 273 ms, 220 times quicker than heard |
+| Opus | 505 ms, 119 times quicker than heard | 634 ms, 95 times quicker than heard |
+| TrueHD | 224 ms, 268 times quicker than heard | 310 ms, 194 times quicker than heard |
 
 ## How it is checked
 

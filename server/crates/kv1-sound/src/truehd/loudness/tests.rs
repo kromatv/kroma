@@ -108,9 +108,9 @@ fn channels_that_cannot_be_told_apart_are_no_whole() {
 fn channels_are_where_a_room_the_stream_tells_of_has_them() {
     let heard = |places_: &[usize]| room(&places(places_), HERE);
 
-    assert_eq!(heard(&[0]), Some(vec![CENTER]));
-    assert_eq!(heard(&[1, 0]), Some(vec![RIGHT, LEFT]));
-    let six = vec![LEFT, RIGHT, CENTER, AROUND_RIGHT, AROUND_LEFT, BASS];
+    assert_eq!(heard(&[0]), Some(vec![Middle]));
+    assert_eq!(heard(&[1, 0]), Some(vec![Right, Left]));
+    let six = vec![Left, Right, Middle, AroundRight, AroundLeft, Bass];
     assert_eq!(heard(&[0, 1, 2, 5, 4, 3]), Some(six));
     assert_eq!(heard(&[0, 1, 2]), None);
     assert_eq!(heard(&[0, 2]), None);
@@ -119,6 +119,6 @@ fn channels_are_where_a_room_the_stream_tells_of_has_them() {
 #[test]
 fn a_room_may_have_channels_of_any_kind() {
     assert_eq!(all_of(0b1_1111_1111_1111).len(), 20);
-    assert_eq!(all_of(0b0_0000_1000_0010), [CENTER, BEHIND]);
-    assert_eq!(all_of(0b1_1000_0000_0001), [LEFT, RIGHT, CENTER, BASS]);
+    assert_eq!(all_of(0b0_0000_1000_0010), [Middle, Behind]);
+    assert_eq!(all_of(0b1_1000_0000_0001), [Left, Right, Middle, Bass]);
 }

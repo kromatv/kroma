@@ -43,6 +43,7 @@ async fn opened(s: &Arc<Sessions>, key: &str, detail: Detail) {
         anchor: 0,
         source: None,
         engine: VideoEngine::Ffmpeg,
+        speech: None,
     };
     s.master(&asked, detail).await.expect("a playlist");
 }

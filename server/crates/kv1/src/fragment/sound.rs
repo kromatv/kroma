@@ -1,9 +1,9 @@
-use kv1_sound::Stream;
+use kv1_sound::{Form, Stream};
 
 use super::Writer;
 use crate::track::{Codec, Track};
 
-/// The sound a player is given: the film's own, or stereo AAC made out of it.
+/// The sound a player is given: the film's own, or another form made out of it.
 pub(crate) enum Heard<'a> {
     Kept {
         track: &'a Track,
@@ -11,7 +11,7 @@ pub(crate) enum Heard<'a> {
     },
     Made {
         track: &'a Track,
-        config: [u8; 2],
+        form: Form,
     },
 }
 
@@ -31,7 +31,7 @@ impl Heard<'_> {
 
 pub(super) fn sound_entry(boxes: &mut Writer, sound: &Heard<'_>) {
     match sound {
-        Heard::Made { track, config } => aac(boxes, (track.rate, 2), config),
+        Heard::Made { track, form } => made(boxes, track.rate, *form),
         Heard::Kept {
             track,
             stream: Some(stream),
@@ -45,7 +45,16 @@ pub(super) fn sound_entry(boxes: &mut Writer, sound: &Heard<'_>) {
     }
 }
 
-// Sound that says of itself what a player has to know, in a box of its own.
+fn made(boxes: &mut Writer, rate: u32, form: Form) {
+    let config = form.config(rate);
+    let sound = (rate, form.channels() as u16);
+    match form {
+        Form::Stereo => aac(boxes, sound, &config),
+        Form::Cinema => told(boxes, sound, (b"ac-3", b"dac3", &config)),
+    }
+}
+
+// Sound that says of itself what a player has to know.
 fn read(boxes: &mut Writer, track: &Track, stream: &Stream) {
     let (entry_of, record_of, record) = match stream {
         Stream::Dolby(stream) if track.codec == Codec::Ac3 => {
@@ -56,9 +65,15 @@ fn read(boxes: &mut Writer, track: &Track, stream: &Stream) {
         Stream::Opus(stream) => (b"Opus", b"dOps", stream.dops().to_vec()),
         _ => return,
     };
-    boxes.within(entry_of, |boxes| {
-        entry(boxes, (track.rate, track.channels));
-        boxes.within(record_of, |boxes| boxes.bytes(&record));
+    let sound = (track.rate, track.channels);
+    told(boxes, sound, (entry_of, record_of, &record));
+}
+
+// What a player has to know of a sound, in a box of its own.
+fn told(boxes: &mut Writer, sound: (u32, u16), (kind, of, record): (&[u8; 4], &[u8; 4], &[u8])) {
+    boxes.within(kind, |boxes| {
+        entry(boxes, sound);
+        boxes.within(of, |boxes| boxes.bytes(record));
     });
 }
 

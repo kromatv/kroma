@@ -1087,6 +1087,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-170** (SHIPPED) - Someone watching can also share a link. Whoever opens it, with an account <sub>[together.md](playback/together.md)</sub>
 - **PLAY-171** (SHIPPED) - KV1, KROMA's own video engine, does rungs 2 and 3 for the accounts the <sub>[README.md](playback/README.md)</sub>
 - **PLAY-172** (SHIPPED) - A person can ask for a smaller picture while they watch, 1080p or <sub>[README.md](playback/README.md)</sub>
+- **PLAY-173** (SHIPPED) - Sound KV1 has to convert for a television that decodes Dolby becomes <sub>[README.md](playback/README.md)</sub>
+- **PLAY-174** (SHIPPED) - Where the person picked Standard, Night mode or Boost and KV1 converts <sub>[README.md](playback/README.md)</sub>
+- **PLAY-175** (SHIPPED) - The apps for Samsung, LG, Apple TV and Android TV offer Standard, <sub>[README.md](playback/README.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 
