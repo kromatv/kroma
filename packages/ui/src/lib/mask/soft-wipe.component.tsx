@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { easedStops } from './eased';
-import { GPU_MASKS } from './gpu-masks';
 import { MASK_OPAQUE } from './ramp';
 import { StableMaskedView } from './stable-masked-view.component';
 
@@ -15,7 +14,7 @@ export interface SoftWipeProps {
 }
 
 /** Whether a picture as wide as the page can come over another with a soft edge here. */
-export const SOFT_WIPES = GPU_MASKS;
+export { GPU_MASKS as SOFT_WIPES } from './gpu-masks';
 
 function Edge({ soft, side }: Readonly<Omit<SoftWipeProps, 'children'>>) {
   const [from, to] = side === 'left' ? [soft, 0] : [0, soft];
