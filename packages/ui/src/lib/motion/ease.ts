@@ -25,11 +25,13 @@ function compile(points: Points): Ease {
  * `spring` overshoots, for a press that springs back; `glide` carries a box
  * across a bar and overshoots by a hair, so a long travel never lands past
  * its target; `turn` leaves gently and lands slowly, for a picture as wide as
- * the page; `drift` barely moves, for a picture that grows while it is looked at. */
-export const ease: Record<Curve, Ease> = {
+ * the page; `drift` barely moves, for a picture that grows while it is looked at;
+ * `linear` keeps one pace, for a bar that counts time. */
+export const ease: Record<Curve | 'linear', Ease> = {
   out: compile(motion.bezier.out),
   spring: compile(motion.bezier.spring),
   glide: compile(motion.bezier.glide),
   turn: compile(PICTURE_CURVES.turn),
   drift: compile(PICTURE_CURVES.drift),
+  linear: { css: 'linear', native: Easing.linear },
 };
