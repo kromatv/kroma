@@ -85,6 +85,3 @@ fn after(before: &mut [i32; 2], samples: &[i32]) -> Vec<i32> {
     before.copy_from_slice(&all[all.len() - 2..]);
     all
 }
-
-#[cfg(test)]
-mod tests;

@@ -1,6 +1,8 @@
 use std::f64::consts::PI;
 
+use super::super::testing::{self, loudest, plan};
 use super::*;
+use crate::check::testing::checked;
 
 // Two tenths of a second of tones, one for each channel, as ffmpeg codes them.
 const SIX_TONES: &[u8] = include_bytes!("six-tones.ac3");
@@ -120,8 +122,33 @@ fn what_is_no_frame_is_passed_over() {
 
 #[test]
 fn channels_that_go_with_others_are_left_out() {
-    let more = super::super::testing::dependent(256, 0b10);
+    let more = testing::dependent(256, 0b10);
     let with_more = [TWO_TONES, &more].concat();
 
     assert_eq!(decode(&with_more), decode(TWO_TONES));
+}
+
+#[test]
+fn a_frame_is_silent_from_the_first_block_that_cannot_be_read() {
+    const LINES: usize = 256;
+    let head = [
+        (0, 5),
+        (127, 11),
+        (0, 2),
+        (3, 2),
+        (1, 3),
+        (0, 1),
+        (16, 5),
+        (0, 9),
+    ];
+    let first = [vec![(0, 2), (0, 6)], loudest(73), vec![(0, 1)]].concat();
+    let made_of_nothing = vec![(0, 1), (0b11, 2), (0, 2), (7, 3), (0, 3), (0, 1)];
+    let told = [head.to_vec(), plan(0, 0), first, made_of_nothing].concat();
+    let whole = [vec![0x0B, 0x77], checked(testing::frame(&told, 252))].concat();
+
+    let sound = decode(&whole);
+
+    let (first, rest) = sound.split_at(2 * LINES);
+    assert!(first.iter().any(|sample| *sample != 0.0));
+    assert_eq!(rest, [0.0; 5 * 2 * LINES]);
 }

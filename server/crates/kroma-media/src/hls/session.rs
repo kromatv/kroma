@@ -160,6 +160,7 @@ impl Sessions {
         self.leave_kv1(asked).await;
         if let Some(reused) = self.reuse(key, start_secs, asked.engine).await {
             reused.session.touch().await;
+            reused.session.read_as(detail).await;
             self.serving.note(key, reused.answer.clone()).await;
             debug!(session = %key, serving = %reused.answer.key, "answered a re-anchor out of a running session");
             let written = reused.session.closed(reused.playlist).await;
@@ -167,6 +168,7 @@ impl Sessions {
         }
         self.serving.forget(key).await;
         let session = self.ensure(asked, detail).await?;
+        session.read_as(detail).await;
         let written = session.written(detail, start_secs).await.ok_or(Refusal::Unavailable)?;
         let start = session.start.settle(key, session.begins_in().await).await;
         Ok((session.listing(written, detail).await, start))
