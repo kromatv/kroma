@@ -1,6 +1,7 @@
 use super::*;
 
 const RATE: u32 = 48_000;
+const AS_LOUD: f32 = LOUDEST as f32;
 const LEVELS: Levels = Levels {
     threshold: 0.063,
     ratio: 4.0,
@@ -12,9 +13,9 @@ const LEVELS: Levels = Levels {
 
 // What a second of steady sound as loud as `level` has become at its end.
 fn levelled(level: f32) -> f32 {
-    let mut sound = vec![level; 2 * RATE as usize];
+    let mut sound = vec![level * AS_LOUD; 2 * RATE as usize];
     Leveller::new(RATE, &LEVELS).level(&mut sound);
-    sound[sound.len() - 1]
+    sound[sound.len() - 1] / AS_LOUD
 }
 
 fn is_near(one: f32, other: f32) -> bool {
@@ -50,20 +51,21 @@ fn around_the_threshold_the_rise_bends_without_a_step() {
 
 #[test]
 fn sound_that_was_loud_is_let_go_slower_than_it_was_held_down() {
-    let mut sound = vec![0.01; 4 * RATE as usize];
-    sound[..RATE as usize].fill(0.8);
+    let mut sound = vec![0.01 * AS_LOUD; 4 * RATE as usize];
+    sound[..RATE as usize].fill(0.8 * AS_LOUD);
     let mut leveller = Leveller::new(RATE, &LEVELS);
 
     leveller.level(&mut sound);
 
-    let (just_after, later) = (sound[RATE as usize + 200], sound[sound.len() - 1]);
+    let after = |at: usize| sound[at] / AS_LOUD;
+    let (just_after, later) = (after(RATE as usize + 200), after(sound.len() - 1));
     assert!(just_after < 0.005, "{just_after}");
     assert!(is_near(later, 0.014), "{later}");
 }
 
 #[test]
 fn both_sides_are_held_down_alike() {
-    let mut sound = [0.8, 0.2].repeat(RATE as usize);
+    let mut sound = [0.8 * AS_LOUD, 0.2 * AS_LOUD].repeat(RATE as usize);
 
     Leveller::new(RATE, &LEVELS).level(&mut sound);
 
