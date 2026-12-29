@@ -33,7 +33,9 @@ Take `src` away and the still comes back in a fade, picture and sound together: 
 
 The theme of a page (`useThemeAudio`) is quiet for as long as a clip is heard, and comes back after it.
 
-One plays at a time on the device: the latest to start takes the place, and the one before goes on once that one is done. A reader whose device asks for less movement, a clip that cannot be read and a title with none all look the same: the still, untouched.
+It waits until half of its picture shows in the window, and holds when the page is scrolled past it: nothing is downloaded for a section nobody has reached. `onEnd` says that it has played to its end, for a slideshow that goes on to its next title.
+
+One plays at a time on the device: the latest to start takes the place, and the one before goes on once that one is done or scrolled away. A reader whose device asks for less movement, a clip that cannot be read and a title with none all look the same: the still, untouched.
 
 <Scene name="No clip" args={{ src: '' }}>
   A title without one. Nothing is drawn, so the still is all there is.

@@ -519,6 +519,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-140** (SHIPPED) - With the beta, a film's page tells its story first, then who plays in it, <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-141** (SHIPPED) - With the beta, a series shows the episode the viewer goes on with, named <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-142** (SHIPPED) - With the beta, the episodes of every season are one list: the next season <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-147** (AGREED) - The slideshow a home opens on plays the clip of the title in view. It <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-148** (AGREED) - A themed collection plays the clip of its first title over its picture. <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-152** (SHIPPED) - With the beta, what is like a film or a series is a slideshow: one title <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-155** (SHIPPED) - An admin can hide each kind of row the home has under its hero, and <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-156** (SHIPPED) - Until an admin arranges it, the home holds the rows it always did, in <sub>[README.md](browse/README.md)</sub>
