@@ -25,6 +25,7 @@ export type AdminPath =
   | '/admin/$'
   | '/admin/ai'
   | '/admin/backup'
+  | '/admin/features'
   | '/admin/general'
   | '/admin/history'
   | '/admin/import'

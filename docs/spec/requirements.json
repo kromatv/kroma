@@ -2677,7 +2677,7 @@
     "status": "AGREED",
     "text": "A reset is a single-use, time-limited link plus a short one-time",
     "file": "docs/spec/admin/README.md",
-    "line": 120
+    "line": 146
   },
   {
     "id": "ADMIN-80",
@@ -2687,7 +2687,7 @@
     "status": "AGREED",
     "text": "The code is eight characters from a thirty-two-symbol alphabet with",
     "file": "docs/spec/admin/README.md",
-    "line": 126
+    "line": 152
   },
   {
     "id": "ADMIN-81",
@@ -2697,7 +2697,7 @@
     "status": "AGREED",
     "text": "A new reset invalidates any unused previous one for the same account.",
     "file": "docs/spec/admin/README.md",
-    "line": 130
+    "line": 156
   },
   {
     "id": "ADMIN-82",
@@ -2707,7 +2707,7 @@
     "status": "AGREED",
     "text": "Delivery is the owner's choice, per server: copy the link and code",
     "file": "docs/spec/admin/README.md",
-    "line": 134
+    "line": 160
   },
   {
     "id": "ADMIN-83",
@@ -2717,7 +2717,7 @@
     "status": "AGREED",
     "text": "The kroma.tv relay carries what the server wrote; it writes nothing",
     "file": "docs/spec/admin/README.md",
-    "line": 142
+    "line": 168
   },
   {
     "id": "ADMIN-84",
@@ -2727,7 +2727,7 @@
     "status": "AGREED",
     "text": "The owner can clear a user's profile PIN. Clearing is the only PIN",
     "file": "docs/spec/admin/README.md",
-    "line": 199
+    "line": 225
   },
   {
     "id": "ADMIN-85",
@@ -2737,7 +2737,7 @@
     "status": "AGREED",
     "text": "An address on an account is unverified until the mailbox proves",
     "file": "docs/spec/admin/README.md",
-    "line": 209
+    "line": 235
   },
   {
     "id": "ADMIN-86",
@@ -2747,7 +2747,7 @@
     "status": "AGREED",
     "text": "The owner sends a verification from the member editor, with the",
     "file": "docs/spec/admin/README.md",
-    "line": 214
+    "line": 240
   },
   {
     "id": "ADMIN-87",
@@ -2757,7 +2757,7 @@
     "status": "AGREED",
     "text": "Changing the address clears the verified state: the proof belongs",
     "file": "docs/spec/admin/README.md",
-    "line": 220
+    "line": 246
   },
   {
     "id": "ADMIN-88",
@@ -2767,7 +2767,7 @@
     "status": "AGREED",
     "text": "A user who cannot sign in can ask for a reset from the sign-in",
     "file": "docs/spec/admin/README.md",
-    "line": 170
+    "line": 196
   },
   {
     "id": "ADMIN-89",
@@ -2777,7 +2777,7 @@
     "status": "AGREED",
     "text": "A server learns it is out of date by checking for a newer release and",
     "file": "docs/spec/admin/README.md",
-    "line": 356
+    "line": 382
   },
   {
     "id": "ADMIN-90",
@@ -2787,7 +2787,7 @@
     "status": "AGREED",
     "text": "A server update migrates the persistent store forward",
     "file": "docs/spec/admin/README.md",
-    "line": 369
+    "line": 395
   },
   {
     "id": "ADMIN-91",
@@ -2797,7 +2797,7 @@
     "status": "AGREED",
     "text": "Module updates are independent of the server and carry their own",
     "file": "docs/spec/admin/README.md",
-    "line": 373
+    "line": 399
   },
   {
     "id": "ADMIN-92",
@@ -2807,7 +2807,7 @@
     "status": "AGREED",
     "text": "Active playback neither blocks an update nor is stopped by one",
     "file": "docs/spec/admin/README.md",
-    "line": 376
+    "line": 402
   },
   {
     "id": "ADMIN-93",
@@ -2817,7 +2817,7 @@
     "status": "AGREED",
     "text": "The rule above is identical on every host. Only the delivery vehicle",
     "file": "docs/spec/admin/README.md",
-    "line": 381
+    "line": 407
   },
   {
     "id": "ADMIN-94",
@@ -2827,7 +2827,7 @@
     "status": "AGREED",
     "text": "A server speaks to the relay under an identity of its own: a key it",
     "file": "docs/spec/admin/README.md",
-    "line": 149
+    "line": 175
   },
   {
     "id": "ADMIN-95",
@@ -2837,7 +2837,7 @@
     "status": "AGREED",
     "text": "The relay carries a server's mail only after a person allowed that",
     "file": "docs/spec/admin/README.md",
-    "line": 155
+    "line": 181
   },
   {
     "id": "ADMIN-96",
@@ -3697,7 +3697,7 @@
     "status": "SHIPPED",
     "text": "The server sends an invitation to the one address the owner types,",
     "file": "docs/spec/admin/README.md",
-    "line": 181
+    "line": 207
   },
   {
     "id": "ADMIN-184",
@@ -3707,7 +3707,7 @@
     "status": "SHIPPED",
     "text": "The owner learns how the message left, or why it did not and what",
     "file": "docs/spec/admin/README.md",
-    "line": 186
+    "line": 212
   },
   {
     "id": "ADMIN-185",
@@ -3717,7 +3717,7 @@
     "status": "SHIPPED",
     "text": "Under Users, every invitation nobody has redeemed offers to send it,",
     "file": "docs/spec/admin/README.md",
-    "line": 192
+    "line": 218
   },
   {
     "id": "ADMIN-186",
@@ -3747,7 +3747,7 @@
     "status": "AGREED",
     "text": "A restore that is not a reset adds what the backup holds and removes",
     "file": "docs/spec/admin/README.md",
-    "line": 319
+    "line": 345
   },
   {
     "id": "ADMIN-189",
@@ -3757,7 +3757,7 @@
     "status": "AGREED",
     "text": "A restore that is a reset puts the backup's sources in place of the",
     "file": "docs/spec/admin/README.md",
-    "line": 323
+    "line": 349
   },
   {
     "id": "ADMIN-195",
@@ -3767,7 +3767,7 @@
     "status": "AGREED",
     "text": "The server saves a backup by itself on a schedule once the owner",
     "file": "docs/spec/admin/README.md",
-    "line": 332
+    "line": 358
   },
   {
     "id": "ADMIN-196",
@@ -3777,7 +3777,7 @@
     "status": "AGREED",
     "text": "Scheduled backups go to a folder the owner chose, or to a",
     "file": "docs/spec/admin/README.md",
-    "line": 335
+    "line": 361
   },
   {
     "id": "ADMIN-197",
@@ -3787,7 +3787,7 @@
     "status": "AGREED",
     "text": "The folder keeps the newest backups and the server removes the",
     "file": "docs/spec/admin/README.md",
-    "line": 340
+    "line": 366
   },
   {
     "id": "ADMIN-198",
@@ -3797,7 +3797,7 @@
     "status": "AGREED",
     "text": "A backup that could not be saved fails its task and tells the",
     "file": "docs/spec/admin/README.md",
-    "line": 345
+    "line": 371
   },
   {
     "id": "ADMIN-199",
@@ -3868,6 +3868,66 @@
     "text": "Looking for servers takes a moment and holds nothing up. When none",
     "file": "docs/spec/admin/import.md",
     "line": 56
+  },
+  {
+    "id": "ADMIN-233",
+    "domain": "ADMIN",
+    "space": "admin",
+    "number": 233,
+    "status": "AGREED",
+    "text": "The owner chooses who has each feature the server lists: everyone,",
+    "file": "docs/spec/admin/README.md",
+    "line": 87
+  },
+  {
+    "id": "ADMIN-234",
+    "domain": "ADMIN",
+    "space": "admin",
+    "number": 234,
+    "status": "AGREED",
+    "text": "A finished feature is everyone's until the owner chooses. One still",
+    "file": "docs/spec/admin/README.md",
+    "line": 90
+  },
+  {
+    "id": "ADMIN-235",
+    "domain": "ADMIN",
+    "space": "admin",
+    "number": 235,
+    "status": "AGREED",
+    "text": "An account without a feature finds no trace of it in any app: no",
+    "file": "docs/spec/admin/README.md",
+    "line": 93
+  },
+  {
+    "id": "ADMIN-236",
+    "domain": "ADMIN",
+    "space": "admin",
+    "number": 236,
+    "status": "AGREED",
+    "text": "The server refuses a feature to an account that does not have it,",
+    "file": "docs/spec/admin/README.md",
+    "line": 96
+  },
+  {
+    "id": "ADMIN-237",
+    "domain": "ADMIN",
+    "space": "admin",
+    "number": 237,
+    "status": "AGREED",
+    "text": "A choice reaches every signed-in app without signing out, reloading",
+    "file": "docs/spec/admin/README.md",
+    "line": 99
+  },
+  {
+    "id": "ADMIN-238",
+    "domain": "ADMIN",
+    "space": "admin",
+    "number": 238,
+    "status": "AGREED",
+    "text": "A choice survives an update and a return to the version before. A",
+    "file": "docs/spec/admin/README.md",
+    "line": 102
   },
   {
     "id": "BROWSE-1",

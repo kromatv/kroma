@@ -106,6 +106,7 @@ fn declared() -> Declared {
     let mut m = Declared::new();
     m.module_declared("serverName", json!("KROMA"));
     m.minted("instanceId");
+    m.core_only(crate::services::flags::SETTING_KEY, json!({}));
     module_keys(&mut m);
     m.module_declared("uiLanguage", json!("Français"));
     metadata_keys(&mut m);
@@ -254,6 +255,11 @@ fn declared() -> Declared {
     // first boot, and the core's alone: a module holding it forges a ticket for
     // any device and reads any library.
     m.core_only("mediaTicketKey", json!(""));
+    mail_keys(&mut m);
+    m
+}
+
+fn mail_keys(m: &mut Declared) {
     // How account email leaves: `manual` | `smtp` | `relay`. Empty defers to the
     // older `smtpEnabled` toggle (see `email_delivery`).
     m.core_only("emailDelivery", json!(""));
@@ -269,7 +275,6 @@ fn declared() -> Declared {
     m.core_only("smtpUsername", json!(""));
     m.core_only("smtpFrom", json!(""));
     m.core_only("smtpPassword", json!(""));
-    m
 }
 
 fn privacy_keys(m: &mut Declared) {

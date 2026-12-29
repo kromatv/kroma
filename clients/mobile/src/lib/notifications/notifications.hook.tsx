@@ -1,4 +1,4 @@
-import { useInboxCount, useInboxStream, useMarkInboxSeen } from '@kromatv/app';
+import { useAccountStream, useInboxCount, useMarkInboxSeen } from '@kromatv/app';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useClient, useSession } from '#mobile/lib/session';
 
@@ -8,7 +8,7 @@ export { notificationPath } from './route';
 /** Opens the stream while signed in. Mount once, near the root. */
 export function useNotificationStream(): void {
   const { status, client, user } = useSession();
-  useInboxStream(client, status === 'signedIn' && user ? user.id : null);
+  useAccountStream(client, status === 'signedIn' && user ? user.id : null);
 }
 
 /** The inbox, newest first. */

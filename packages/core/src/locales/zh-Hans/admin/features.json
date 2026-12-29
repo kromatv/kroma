@@ -1,0 +1,14 @@
+{
+  "admin.featureAdmins": "管理员",
+  "admin.featureBeta": "测试版",
+  "admin.featureBetaNote": "这些功能尚未完成，可能会更改或移除。",
+  "admin.featureChoosePeople": "选择人员…",
+  "admin.featureEveryone": "所有人",
+  "admin.featureForNobody": "请至少选择一个人",
+  "admin.featureOff": "关",
+  "admin.featurePeople": "{count} 人",
+  "admin.featurePeopleHint": "只有选中的人可以使用此功能。",
+  "admin.featureRefused": "此服务器已关闭该功能",
+  "admin.featuresSub": "选择谁可以使用各项功能。所有应用会立即更新。",
+  "admin.navFeatures": "功能"
+}

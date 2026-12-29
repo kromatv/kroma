@@ -1,0 +1,15 @@
+{
+  "admin.featureAdmins": "Administradores",
+  "admin.featureBeta": "Beta",
+  "admin.featureBetaNote": "Estes recursos não estão prontos. Podem mudar ou deixar de existir.",
+  "admin.featureChoosePeople": "Escolher pessoas…",
+  "admin.featureEveryone": "Todos",
+  "admin.featureForNobody": "Escolha pelo menos uma pessoa",
+  "admin.featureOff": "Desativado",
+  "admin.featurePeople": "{count} pessoas",
+  "admin.featurePeopleHint": "Só as pessoas escolhidas têm este recurso.",
+  "admin.featurePeople_one": "{count} pessoa",
+  "admin.featureRefused": "Este recurso está desativado neste servidor",
+  "admin.featuresSub": "Escolha quem tem cada recurso. Todos os aplicativos mudam na hora.",
+  "admin.navFeatures": "Recursos"
+}

@@ -10,6 +10,7 @@ use super::cast_ends::CastEnds;
 use super::seat::Seat;
 use super::Viewer;
 use crate::infra::events::{Envelope, ServerEvent};
+use crate::services::flags;
 use crate::state::SharedState;
 
 const KEEPALIVE: Duration = Duration::from_secs(30);
@@ -53,9 +54,11 @@ impl Connection {
     }
 
     async fn greet(&mut self) -> bool {
-        let version = crate::VERSION;
-        let hello = json!(ServerEvent::Hello { version }).to_string();
-        self.say(Message::Text(hello.into())).await
+        let hello = json!(ServerEvent::Hello {
+            version: crate::VERSION,
+            flags: flags::of(&self.state, self.who.user()),
+        });
+        self.say(Message::Text(hello.to_string().into())).await
     }
 
     async fn say(&mut self, message: Message) -> bool {

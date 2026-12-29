@@ -5,6 +5,7 @@
 
 mod admin;
 mod auth;
+mod flags;
 mod pairing;
 mod search;
 mod sso;
@@ -18,6 +19,7 @@ pub use auth::{
     AuthConfig, AuthResult, InviteCheck, InviteCreated, PasskeyInfo, ResetCheck, ResetCreated,
     SessionInfo, SessionResult, SessionUser, VerificationCreated,
 };
+pub use flags::{FlagView, FlagsView};
 pub use pairing::{PairingPoll, QuickConnectInit};
 pub use sso::{
     BrandView, Discovered, FlowResult, FlowStarted, GateMethod, IdentityView, JoinRequestView,

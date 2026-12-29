@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CastCommand, CastReceiver, CastState } from '../cast';
 import { ScreenRequest } from '../diagnostics';
+import { FlagValues } from '../flags/values';
 import { JobKey, JobRunId } from '../jobs';
 import { LanRequest } from '../lan';
 import { ItemId, ShowId } from '../media';
@@ -25,7 +26,7 @@ const progress = { done: z.number(), total: z.number() };
  * that wants them widens the socket:
  * `new KromaEvents<ServerEvent | TheirEvent>()`. */
 export const ServerEvent = z.discriminatedUnion('type', [
-  frame('hello', { version: z.string() }),
+  frame('hello', { version: z.string(), flags: FlagValues.optional().catch(undefined) }),
   frame('scan.started', {}),
   frame('scan.completed', { items: z.number(), shows: z.number(), libraries: z.number() }),
   frame('library.updated', {}),
@@ -53,6 +54,7 @@ export const ServerEvent = z.discriminatedUnion('type', [
   ScreenRequest,
   LanRequest,
   frame('settings.updated', {}),
+  frame('flags.updated', {}),
   frame('store.updated', {}),
   frame('job.started', { key: JobKey, runId: JobRunId }),
   frame('job.progress', { key: JobKey, runId: JobRunId, ...progress }),

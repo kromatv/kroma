@@ -116,6 +116,13 @@ export const NAV_GROUPS: AdminNavGroup[] = [
         icon: 'settings',
       },
       {
+        to: '/admin/features',
+        labelKey: 'admin.navFeatures',
+        cap: 'settings.manage',
+        icon: 'adjustments',
+        keywords: 'flags feature toggle switch beta experiments fonctions activer désactiver',
+      },
+      {
         to: '/admin/sign-in',
         labelKey: 'admin.navSignIn',
         cap: 'settings.manage',

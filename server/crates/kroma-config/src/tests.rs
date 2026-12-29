@@ -3,7 +3,7 @@ use std::sync::{Mutex, PoisonError};
 
 use super::*;
 
-const KEYS: [&str; 29] = [
+const KEYS: [&str; 30] = [
     "KROMA_HOST",
     "KROMA_PORT",
     "KROMA_MEDIA_DIRS",
@@ -33,6 +33,7 @@ const KEYS: [&str; 29] = [
     "KROMA_OIDC_LABEL",
     "KROMA_PUBLIC_IP_URL",
     "KROMA_ACME_DIRECTORY",
+    "KROMA_BETA_FEATURES",
 ];
 
 static ENV_LOCK: Mutex<()> = Mutex::new(());
@@ -85,14 +86,11 @@ fn a_server_told_nothing_names_no_folder_no_address_and_no_certificate() {
         [config.web_url, config.mail_relay_url, config.releases_url],
         [None, None, None]
     );
-    assert_eq!(
-        [config.https_override, config.https_redirect_override],
-        [None, None]
-    );
-    assert_eq!(config.https_port_override, None);
+    assert_eq!([config.https.on, config.https.redirect], [None, None]);
+    assert_eq!(config.https.port, None);
     assert_eq!(config.acme_directory, None);
     let lists = [
-        config.tls_extra_sans,
+        config.https.extra_sans,
         config.trusted_proxies,
         config.allowed_origins,
     ];
@@ -160,7 +158,7 @@ fn a_blank_or_unreadable_variable_leaves_the_default() {
         ("KROMA_TMDB_ENRICH", ""),
     ]);
 
-    assert_eq!((config.port, config.https_port_override), (4040, None));
+    assert_eq!((config.port, config.https.port), (4040, None));
     assert_eq!(config.tmdb_api_key.as_deref(), Some(BUILTIN_TMDB_API_KEY));
     assert_eq!([config.acme_directory, config.web_url], [None, None]);
     assert_eq!(config.update_dir, None);
@@ -194,6 +192,14 @@ fn a_part_that_is_on_goes_off_only_in_the_words_for_it() {
 }
 
 #[test]
+fn beta_features_are_on_for_everyone_only_when_asked() {
+    let asked = |word| reading(&[("KROMA_BETA_FEATURES", word)]).beta_features;
+
+    assert!(!reading(&[]).beta_features);
+    assert_eq!([asked("1"), asked("0")], [true, false]);
+}
+
+#[test]
 fn the_https_variables_pin_what_the_stored_setting_would_decide() {
     let config = reading(&[
         ("KROMA_HTTPS", "1"),
@@ -203,17 +209,17 @@ fn the_https_variables_pin_what_the_stored_setting_would_decide() {
         ("KROMA_ACME_DIRECTORY", "https://ca.example/directory "),
     ]);
 
-    assert_eq!(config.https_override, Some(true));
-    assert_eq!(config.https_port_override, Some(8443));
-    assert_eq!(config.https_redirect_override, Some(false));
-    assert_eq!(config.tls_extra_sans, ["kroma.lan", "192.168.1.10"]);
+    assert_eq!(config.https.on, Some(true));
+    assert_eq!(config.https.port, Some(8443));
+    assert_eq!(config.https.redirect, Some(false));
+    assert_eq!(config.https.extra_sans, ["kroma.lan", "192.168.1.10"]);
     assert_eq!(
         config.acme_directory.as_deref(),
         Some("https://ca.example/directory")
     );
     for word in OFF.into_iter().chain([""]) {
         assert_eq!(
-            reading(&[("KROMA_HTTPS", word)]).https_override,
+            reading(&[("KROMA_HTTPS", word)]).https.on,
             Some(false),
             "{word}"
         );

@@ -1,0 +1,15 @@
+{
+  "admin.featureAdmins": "Administrators",
+  "admin.featureBeta": "Beta",
+  "admin.featureBetaNote": "These features are not finished. They can change, or go away.",
+  "admin.featureChoosePeople": "Choose people…",
+  "admin.featureEveryone": "Everyone",
+  "admin.featureForNobody": "Choose at least one person",
+  "admin.featureOff": "Off",
+  "admin.featurePeople": "{count} people",
+  "admin.featurePeopleHint": "Only the people you choose have this feature.",
+  "admin.featurePeople_one": "{count} person",
+  "admin.featureRefused": "This feature is turned off on this server",
+  "admin.featuresSub": "Choose who has each feature. Every app follows at once.",
+  "admin.navFeatures": "Features"
+}

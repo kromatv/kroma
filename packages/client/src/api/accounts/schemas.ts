@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { InviteToken, PasskeyId, SessionId, UserId } from './ids';
+import { FlagValues } from '../flags/values';
 import { ProviderId } from '../sso/ids';
 
 /** The known capability keys (mirror of the Rust `Permission` enum). */
@@ -21,7 +22,8 @@ export type Permission = z.infer<typeof Permission>;
  * not make an older client throw on an unknown key. `libraries` is the ids this
  * account may see, `null` meaning every library. `kids` is `true` while the
  * session wears the KROMA Kids experience, and absent from a server that
- * predates it. */
+ * predates it. `flags` says which features the account has, for `useFlag` to
+ * read, and is absent the same way: what cannot be read of it signs nobody out. */
 export const User = z.object({
   id: UserId,
   email: z.string(),
@@ -35,6 +37,7 @@ export const User = z.object({
   createdAt: z.string(),
   hasPin: z.boolean(),
   kids: z.boolean().optional(),
+  flags: FlagValues.optional().catch(undefined),
 });
 export type User = z.infer<typeof User>;
 

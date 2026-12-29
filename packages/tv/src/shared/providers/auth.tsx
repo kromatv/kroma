@@ -1,3 +1,4 @@
+import { FlagsProvider } from '@kromatv/core/react';
 import { useRequiredContext } from '@kromatv/ui/kit';
 import { createContext, type ReactNode, useContext, useEffect } from 'react';
 import {
@@ -25,7 +26,11 @@ export function AuthProvider({
     onSignedInChange(signedIn);
   }, [signedIn, onSignedInChange]);
 
-  return <AuthCtx.Provider value={auth}>{children}</AuthCtx.Provider>;
+  return (
+    <AuthCtx.Provider value={auth}>
+      <FlagsProvider value={auth.user?.flags}>{children}</FlagsProvider>
+    </AuthCtx.Provider>
+  );
 }
 
 export function useAuth(): TvSession {

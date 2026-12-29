@@ -1,0 +1,26 @@
+{
+  "name": "@kromatv/flag-tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The feature flags on the command line: `bun run flags` lists them, creates one everywhere it has to exist, releases it, says where it is used and removes it.",
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kromatv/kroma.git",
+    "directory": "packages/flag-tools"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@kromatv/i18n-tools": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "bun-types": "^1.5.0",
+    "typescript": "^7.1.2"
+  },
+  "homepage": "https://kroma.tv"
+}

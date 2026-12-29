@@ -1,9 +1,11 @@
 use std::collections::HashSet;
 
 use crate::db;
+use crate::domain::flags::Flag;
 use crate::domain::together::Watcher;
 use crate::domain::User;
 use crate::services::account_cache::Profile;
+use crate::services::flags;
 use crate::services::viewer::Viewer;
 use crate::state::SharedState;
 
@@ -19,7 +21,8 @@ pub fn watcher(user: &User, profile: &Profile) -> Watcher {
 }
 
 /// Every account but `caller` that may see `item_id`, by its own library
-/// grant, maturity ceiling and title rules (PLAY-89), sorted by name.
+/// grant, maturity ceiling and title rules (PLAY-89), and has the feature,
+/// sorted by name.
 /// Blocking: it reads the database.
 pub fn who_may_watch(
     state: &SharedState,
@@ -31,8 +34,9 @@ pub fn who_may_watch(
     Ok(found)
 }
 
-/// Those of `user_ids` who may see `item_id`, `by` left out: whom `by` may
-/// invite to watch it. An id that names no account is left out too.
+/// Those of `user_ids` who have the feature and may see `item_id`, `by` left
+/// out: whom `by` may invite to watch it. An id that names no account is left
+/// out too.
 /// Blocking: it reads the database.
 pub fn invitable(
     state: &SharedState,
@@ -61,7 +65,7 @@ fn watchers(
     let mut found = Vec::new();
     for user in db::household(&state.db)?
         .into_iter()
-        .filter(|user| keep(user))
+        .filter(|user| keep(user) && flags::is_on(state, Flag::WatchTogether, user))
     {
         let profile = state.account_cache.profile(&user.id)?;
         let watcher = watcher(&user, &profile);

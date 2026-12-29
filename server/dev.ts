@@ -72,7 +72,11 @@ const child = Bun.spawn(argv, {
   // `dx` runs the binary from inside a .app bundle, so the process CWD is not
   // server/ and the default `./data` would put the dev library somewhere else
   // on each loop. Both loops get the same absolute path instead.
-  env: { ...process.env, KROMA_DATA_DIR: process.env.KROMA_DATA_DIR ?? `${serverDir}data` },
+  env: {
+    ...process.env,
+    KROMA_DATA_DIR: process.env.KROMA_DATA_DIR ?? `${serverDir}data`,
+    KROMA_BETA_FEATURES: process.env.KROMA_BETA_FEATURES ?? '1',
+  },
   stdio: [dx ? 'ignore' : 'inherit', dx ? 'pipe' : 'inherit', 'inherit'],
 });
 

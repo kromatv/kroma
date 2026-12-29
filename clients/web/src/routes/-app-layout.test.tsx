@@ -7,7 +7,7 @@ const app = vi.hoisted(() => ({ client: {}, listen: vi.fn() }));
 
 vi.mock('@kromatv/app', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/app')>()),
-  useInboxStream: app.listen,
+  useAccountStream: app.listen,
 }));
 vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/ui/kit')>()),

@@ -1,4 +1,5 @@
 import type { AccountAvatar, AuthResult, User } from '@kromatv/client/accounts';
+import { FlagsProvider } from '@kromatv/core/react';
 import { type AuthSession, useAuthSession } from '@kromatv/ui';
 import { useRouter } from '@tanstack/react-router';
 import { type ReactNode, useMemo } from 'react';
@@ -118,5 +119,9 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
     [client, auth, signIn, signOut],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      <FlagsProvider value={auth.user?.flags}>{children}</FlagsProvider>
+    </AuthContext.Provider>
+  );
 }

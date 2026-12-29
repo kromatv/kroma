@@ -39,6 +39,8 @@ pub async fn half_a_minute_passes() {
 /// One open `GET /api/events` socket.
 pub struct EventSocket {
     stream: TcpStream,
+    /// What the server said as the socket opened.
+    pub hello: Value,
 }
 
 impl EventSocket {
@@ -46,8 +48,12 @@ impl EventSocket {
     pub async fn open(addr: SocketAddr, token: &str) -> Self {
         let (stream, head) = handshake(addr, &format!("kroma.session.{token}")).await;
         assert!(head.starts_with("HTTP/1.1 101"), "{head}");
-        let mut socket = Self { stream };
-        assert_eq!(socket.next().await["type"], "hello");
+        let mut socket = Self {
+            stream,
+            hello: Value::Null,
+        };
+        socket.hello = socket.next().await;
+        assert_eq!(socket.hello["type"], "hello");
         socket
     }
 

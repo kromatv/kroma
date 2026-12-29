@@ -31,6 +31,9 @@ for the structural north-star, and [`CONTRIBUTING.md`](CONTRIBUTING.md) for setu
   **how a screen is laid out**: what gets a card, which button goes where, how a form
   and a setting are written, what a long text does. Read it before changing a screen.
 - [`modules/README.md`](modules/README.md) for authoring a module.
+- [`docs/feature-flags.md`](docs/feature-flags.md) for putting a feature behind a
+  switch the owner holds: `bun run flags new` declares it everywhere, `useFlag` and
+  `flags::is_on` ask for it.
 - [`docs/command-menu.md`](docs/command-menu.md) for adding a page or an action to the
   web client's `⌘K` / `Ctrl+K` menu.
 - [`docs/tv-pairing.md`](docs/tv-pairing.md) for the three roads a television
