@@ -30,7 +30,7 @@ impl OnARealDatabase {
 }
 
 fn failure_of(error: real_rusqlite::Error) -> Failure {
-    let code = error.sqlite_error().map_or(1, |e| e.extended_code);
+    let code = error.sqlite_error().map_or(1, |e| e.extended_code.get());
     Failure {
         code,
         message: error.to_string(),
@@ -85,11 +85,7 @@ impl Backend for OnARealDatabase {
         let connections = self.connections.lock().unwrap();
         let conn = &connections[&connection];
         let mut prepared = conn.prepare(statement).map_err(failure_of)?;
-        let columns: Vec<String> = prepared
-            .column_names()
-            .iter()
-            .map(ToString::to_string)
-            .collect();
+        let columns: Vec<String> = prepared.column_names().map(ToString::to_string).collect();
         let bound = real_rusqlite::params_from_iter(params.into_iter().map(real_of));
         let rows = prepared
             .query_map(bound, |row| values_of(row, columns.len()))

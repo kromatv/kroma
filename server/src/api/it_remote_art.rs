@@ -7,7 +7,7 @@ use std::time::Duration;
 use axum::http::{header, StatusCode};
 
 use crate::api::it_player_files::runs;
-use crate::api::test_support::{raw, test_app, test_app_reading_provider_art, TestApp};
+use crate::api::test_support::{test_app, test_app_reading_provider_art, TestApp};
 use crate::model::{Audience, NotificationEvent, NotificationSpec};
 use crate::services::remote_art;
 
@@ -75,7 +75,7 @@ async fn a_signed_path_answers_with_the_image_under_a_policy_that_runs_nothing()
     kept(&t, "w342-aBc123.jpg", b"the poster");
     let path = remote_art::served(&t.state.media_ticket_key, POSTER).unwrap();
 
-    let (status, headers, _) = raw(&t.app, "GET", &format!("{path}?w=320"), None, None, &[]).await;
+    let (status, headers, _) = t.signed_out().get_with(&format!("{path}?w=320"), &[]).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers[header::CONTENT_TYPE], "image/jpeg");

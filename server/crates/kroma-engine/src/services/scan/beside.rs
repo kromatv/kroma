@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
-use crate::db::art_beside::{season_id, Picture, BACKDROP, LOGO, POSTER, SEASON, STILL};
+use crate::db::art_beside::{season_id, Picture, BACKDROP, BANNER, LOGO, POSTER, SEASON, STILL};
 use crate::db::metadata_core::{ITEM, SHOW};
 use crate::db::text_beside::Nfo;
 use crate::infra::image::{beside_name, PUBLIC_PREFIX};
@@ -9,7 +9,7 @@ use crate::infra::nfo;
 use crate::model::{Kind, MediaItem, Show};
 use crate::services::art_beside::nfo::{episode_nfo, film_nfo, season_nfo, show_nfo};
 use crate::services::art_beside::{
-    episode_art, film_art, season_poster, show_art, Art, Folders, SeasonVideos,
+    episode_art, film_art, season_art, show_art, Art, Folders, SeasonVideos,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -97,7 +97,7 @@ pub(super) fn pictures_beside(subjects: &[Subject<'_>], pictures: Vec<PathBuf>) 
     };
     subjects
         .iter()
-        .flat_map(|s| rows(s, art(s)).into_iter().chain(season_rows(&folders, s)))
+        .flat_map(|s| rows(&s.owner(), art(s)).into_iter().chain(season_rows(&folders, s)))
         .collect()
 }
 
@@ -142,25 +142,23 @@ fn videos_of(item: &MediaItem) -> impl Iterator<Item = PathBuf> + '_ {
         .map(PathBuf::from)
 }
 
-fn rows(subject: &Subject<'_>, art: Art) -> Vec<Picture> {
+fn rows(owner: &Owner<'_>, art: Art) -> Vec<Picture> {
     let kept = [
         (POSTER, art.poster),
         (BACKDROP, art.backdrop),
         (LOGO, art.logo),
+        (BANNER, art.banner),
         (STILL, art.still),
     ];
-    let owner = subject.owner();
     kept.into_iter()
-        .filter_map(|(role, path)| picture(&owner, role, path?))
+        .filter_map(|(role, path)| picture(owner, role, path?))
         .collect()
 }
 
 fn season_rows(folders: &Folders, show: &Subject<'_>) -> Vec<Picture> {
-    let poster = |(owner, season): (Owner<'_>, SeasonVideos<'_>)| {
-        let path = season_poster(folders, &show.videos, &season)?;
-        picture(&owner, POSTER, path)
-    };
-    seasons_of(show).filter_map(poster).collect()
+    seasons_of(show)
+        .flat_map(|(owner, season)| rows(&owner, season_art(folders, &show.videos, &season)))
+        .collect()
 }
 
 fn season_nfos(folders: &Folders, show: &Subject<'_>) -> Vec<Nfo> {

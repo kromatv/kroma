@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use super::walk;
-use crate::db::art_beside::{poster_of, source_of, BACKDROP, STILL};
+use crate::db::art_beside::{banner_of, poster_of, season_id, source_of, BACKDROP, SEASON, STILL};
 use crate::db::metadata_core::{ITEM, SHOW};
 use crate::infra::image::{beside_name, PUBLIC_PREFIX};
 use crate::model::{Kind, MediaItem};
@@ -54,18 +54,28 @@ fn a_walk_records_the_pictures_beside_a_film_and_forgets_one_once_removed() {
 }
 
 #[test]
-fn a_walk_records_the_poster_in_a_show_s_folder() {
+fn a_walk_records_the_poster_and_the_banners_in_a_show_s_folder() {
     let state = test_state();
     let root = kroma_testing::temp_dir("live-art-beside-show");
     put(
         root.path(),
-        &["Andor/Season 01/Andor S01E01.mkv", "Andor/folder.jpg"],
+        &[
+            "Andor/Season 01/Andor S01E01.mkv",
+            "Andor/folder.jpg",
+            "Andor/banner.jpg",
+            "Andor/season01-banner.jpg",
+        ],
     );
 
     walk(&state, root.path());
     let show = first(&state, Kind::Episode).show_id.unwrap();
 
+    let banner = |kind: &str, id: &str| banner_of(&state.db, kind, id).unwrap();
+    let of_season = banner(SEASON, &season_id(&show, 1));
     assert!(poster_of(&state.db, SHOW, &show).unwrap().is_some());
+    assert!(banner(SHOW, &show).is_some());
+    assert!(of_season.is_some());
+    assert_ne!(of_season, banner(SHOW, &show));
 }
 
 #[test]

@@ -33,7 +33,7 @@ fn failure(code: i32, message: impl Into<String>) -> SqlFailure {
 fn failure_of(error: rusqlite::Error) -> SqlFailure {
     let code = error
         .sqlite_error()
-        .map_or(SQLITE_ERROR, |e| e.extended_code);
+        .map_or(SQLITE_ERROR, |e| e.extended_code.get());
     failure(code, error.to_string())
 }
 
@@ -85,11 +85,7 @@ impl SqlConnection for ScratchConnection {
     fn run(&mut self, statement: &str, params: &[SqlValue]) -> Result<SqlOutcome, SqlFailure> {
         let conn: &rusqlite::Connection = &self.connection;
         let mut prepared = conn.prepare_cached(statement).map_err(failure_of)?;
-        let columns: Vec<String> = prepared
-            .column_names()
-            .iter()
-            .map(ToString::to_string)
-            .collect();
+        let columns: Vec<String> = prepared.column_names().map(ToString::to_string).collect();
         let width = columns.len();
         let values = rusqlite::params_from_iter(params.iter().map(bound));
         let rows = prepared

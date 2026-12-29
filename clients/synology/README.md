@@ -136,7 +136,7 @@ scripts and proc macros. The cross image is digest-pinned, so a warm push
 build compiles only the server's own crates, then spends about seven minutes
 in the release profile's fat LTO. The full client fleet (desktop + TV) ships from
 `.github/workflows/release.yml` on every push to `main`, onto its own `canary`
-tag. Modules release separately, from `.github/workflows/modules.yml`.
+tag. Modules release separately, from [kromatv/modules](https://github.com/kromatv/modules).
 
 To iterate on the store landing page without a build, run
 `bun run --filter @kromatv/synology-repo preview` (live-reload, with

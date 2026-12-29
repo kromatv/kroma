@@ -3,8 +3,7 @@ use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
 use crate::api::test_support::{
-    TestApp, demo_item_id, demo_show_id, raw, seed_playable_item, test_app, test_app_with_tmdb,
-    upload,
+    TestApp, demo_item_id, demo_show_id, seed_playable_item, test_app, test_app_with_tmdb, upload,
 };
 use crate::db;
 use crate::db::art_beside::POSTER;
@@ -13,7 +12,7 @@ use crate::db::metadata_core::ITEM;
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x00\x02\x00\x00\x00\x03\x08\x02\x00\x00\x00\x36\x88\x49\xd6\x00\x00\x00\x10IDAT\x78\x9c\x63\xf8\xcf\xc0\x00\x44\x0c\x28\x14\x00\x44\xd0\x05\xfb\xa4\xcf\xde\x80\x00\x00\x00\x00IEND\xae\x42\x60\x82";
 
 async fn fetched(t: &TestApp, uri: &str) -> (StatusCode, String) {
-    let (status, headers, _) = raw(&t.app, "GET", uri, Some(&t.token), None, &[]).await;
+    let (status, headers, _) = t.owner().get_with(uri, &[]).await;
     let header = |name: &str| headers.get(name).map(|v| v.to_str().unwrap().to_string());
     let shown = header("location").or_else(|| header("content-type"));
     (status, shown.unwrap_or_default())
@@ -61,7 +60,7 @@ async fn a_backdrop_an_admin_uploads_replaces_the_fetched_one_and_can_be_reset()
     upload(&t.app, &art, &t.token, PNG.to_vec()).await;
     let (_, chosen) = t.owner().get(&format!("/api/art/item/{film}")).await;
     let (_, shown) = t.owner().get(&format!("/api/items/{film}")).await;
-    let (reset, _, _) = raw(&t.app, "DELETE", &art, Some(&t.token), None, &[]).await;
+    let (reset, _) = t.owner().delete(&art).await;
     let (_, after) = t.owner().get(&format!("/api/items/{film}")).await;
 
     assert_eq!(chosen["poster"], json!(null));
@@ -251,7 +250,32 @@ async fn a_season_poster_an_admin_uploads_shows_on_the_season() {
 }
 
 #[tokio::test]
-async fn a_season_takes_only_a_poster_and_only_with_an_episode_on_disk() {
+async fn a_shows_banner_heads_every_season_that_has_none_of_its_own() {
+    let t = test_app();
+    let (show, season) = first_season(&t).await;
+    let of_show = format!("/api/art/show/{}", demo_show_id("The Office"));
+
+    let shows = upload(&t.app, &format!("{of_show}/banner"), &t.token, PNG.to_vec()).await;
+    let (_, chosen) = t.owner().get(&of_show).await;
+    let (_, inherited) = t.owner().get(&season).await;
+    let (_, before) = t.owner().get(&show).await;
+    let seasons = upload(&t.app, &format!("{season}/banner"), &t.token, PNG.to_vec()).await;
+    let (_, own) = t.owner().get(&season).await;
+    let (_, after) = t.owner().get(&show).await;
+
+    assert_eq!((shows, seasons), (StatusCode::OK, StatusCode::OK));
+    assert!(chosen["banner"].is_string());
+    assert_eq!(chosen["shown"]["banner"], chosen["banner"]);
+    assert_eq!(inherited["banner"], json!(null));
+    assert_eq!(inherited["shown"]["banner"], chosen["banner"]);
+    assert!(own["banner"].is_string());
+    assert_eq!(before["seasons"][0]["bannerUrl"], chosen["banner"]);
+    assert_eq!(after["seasons"][0]["bannerUrl"], own["banner"]);
+    assert_eq!(after["bannerUrl"], chosen["banner"]);
+}
+
+#[tokio::test]
+async fn a_season_takes_no_backdrop_and_only_with_an_episode_on_disk() {
     let t = test_app();
     let (_, art) = first_season(&t).await;
     let show = demo_show_id("The Office");
@@ -299,7 +323,7 @@ async fn a_member_who_cannot_manage_the_library_cannot_choose_art() {
 }
 
 #[tokio::test]
-async fn a_picture_for_no_known_title_or_role_is_not_found() {
+async fn a_picture_for_no_known_title_or_role_is_not_found_nor_is_a_film_s_banner() {
     let t = test_app();
     let film = seed_playable_item(&t.state, "Heat", b"film");
 

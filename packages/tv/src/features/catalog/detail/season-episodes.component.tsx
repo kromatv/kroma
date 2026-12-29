@@ -4,6 +4,7 @@ import { useT } from '@kromatv/ui';
 import { Box, FocusColumn, Row, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
 import { EpisodeGrid } from '#tv/features/catalog/detail/episode-grid.component';
 import { SeasonAbout } from '#tv/features/catalog/detail/season-about.component';
+import { SeasonBanner } from '#tv/features/catalog/detail/season-banner.component';
 import { sectionLabel } from '#tv/features/catalog/detail/section-label';
 import type { EpisodeProgress } from '#tv/features/catalog/detail/use-episode-progress.hook';
 import { useClient, useNav } from '#tv/shared/navigation/router';
@@ -16,7 +17,7 @@ interface SeasonEpisodesProps {
   backdrop: string;
 }
 
-/** The season on screen: what it is about, how much of it was watched, then its
+/** The season on screen: its banner, what it is about, how much of it was watched, then its
  * episodes. An episode with no still of its own takes the series' `backdrop`. */
 export function SeasonEpisodes(page: Readonly<SeasonEpisodesProps>) {
   const { season, showTitle, progress, backdrop } = page;
@@ -25,6 +26,7 @@ export function SeasonEpisodes(page: Readonly<SeasonEpisodesProps>) {
   const watched = useWatched();
   return (
     <Box mt={40}>
+      <SeasonBanner url={season.bannerUrl} />
       <FocusColumn>
         <SeasonAbout season={season} showTitle={showTitle} />
       </FocusColumn>

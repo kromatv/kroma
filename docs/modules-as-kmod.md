@@ -63,6 +63,11 @@ processes, declared in the manifest. See
   The machine code runs from that file mapped in place, so the kernel can drop
   its pages instead of swapping them, and a new compile replaces the file by a
   rename rather than writing into it.
+  An update of a module that runs is compiled in the folder it was unpacked in,
+  while the version it replaces still answers; one that does not compile is
+  refused there. Only then is the old version stopped, and a call made before
+  the new one is up waits on its socket. A compile takes every core behind
+  everything else the server computes.
   It serves the module on `modules/<id>/module.sock` under `<data>/run`, in a
   directory only the server's user can open, and `proxy_to` reverse-proxies a
   request there. The first instance is the primary, and it starts as soon as the
@@ -192,15 +197,15 @@ processes, declared in the manifest. See
 
 ## The release train
 
-Modules release **independently of the server**, each on its own tag.
-`.github/workflows/modules.yml` owns it, triggered by a push touching
-`modules/**` or anything a bundle is built from (the module SDK/runtime crates,
-the request workflows in `kroma-requests`, `packages/cli`, the pinned
-toolchain).
+Modules release **independently of the server**, each on its own tag, from
+[kromatv/modules](https://github.com/kromatv/modules) and its `release.yml`.
+Every module there is built on the one version of `@kromatv/sdk` its
+`package.json` names, so a change of the SDK reaches the modules when that
+version moves, and not before.
 
 ```
-modules.yml
-  modules (one job, wasm32-wasip2)
+release.yml
+  build (one job, wasm32-wasip2)
     |- kroma stamp               every module at its published version -> dist/modules/*.kmod
     |                            a bundle that moved -> the next version, built again
     |
@@ -227,7 +232,7 @@ server release.
 
 ### Withdrawing a module
 
-Delete `modules/<id>`. The next run finds the id in the live catalog with no
+Delete `modules/<id>` in kromatv/modules. The next run finds the id in the live catalog with no
 source in the repository, names it `withdrawn` in the plan and writes a catalog
 without it, so no server offers it any more. Its releases and its lines in
 `history.json` stay: a server that holds the module keeps it until someone
@@ -284,12 +289,10 @@ treated as matching, so the first run after this change does not fail everything
 
 ### Consequences worth knowing
 
-- **A module publishes nothing when nothing about it changed.** A push that only
-  touches the SDK still rebuilds all 12, but they come out content-identical and
-  the run only refreshes the catalog.
-- **Modules are not in the server's candidate gate** any more. `ci.yml` still
-  runs `modules:clippy` + `modules:test` on every push, so a broken module is
-  caught there; the `.kmod` build is proven by this workflow.
+- **A module publishes nothing when nothing about it changed.** Its bundle comes
+  out content-identical and the run only refreshes the catalog.
+- **Modules are not in the server's candidate gate.** A server release neither
+  builds nor waits for one.
 - **The live catalog is the pipeline's memory** of what is published. It is a
   release asset and every per-module release keeps its own bundles, so a lost
   catalog is rebuildable from `gh release list`.

@@ -6,7 +6,7 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use axum::http::StatusCode;
 use serde_json::Value;
 
-use super::{TestApp, raw};
+use super::TestApp;
 
 pub const NEIGHBOUR: SocketAddr =
     SocketAddr::new(IpAddr::V4(Ipv4Addr::new(192, 168, 1, 20)), 51000);
@@ -15,15 +15,7 @@ pub const HOUSEHOLD_PUBLIC_IP: &str = "81.2.69.160";
 
 /// The offer, asked from loopback, which is what a proxy on the same host is.
 pub async fn offer(t: &TestApp) -> Value {
-    let (status, _, body) = raw(
-        &t.app,
-        "GET",
-        "/api/server/direct",
-        Some(&t.token),
-        None,
-        &[],
-    )
-    .await;
+    let (status, body) = t.owner().get("/api/server/direct").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     body
 }
@@ -38,15 +30,7 @@ pub async fn offer_through_the_tunnel(t: &TestApp, client: &str) -> Value {
         ("x-forwarded-proto", "https"),
         ("host", "kroma.example"),
     ];
-    let (status, _, body) = raw(
-        &t.app,
-        "GET",
-        "/api/server/direct",
-        Some(&t.token),
-        None,
-        &headers,
-    )
-    .await;
+    let (status, _, body) = t.owner().get_with("/api/server/direct", &headers).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     body
 }

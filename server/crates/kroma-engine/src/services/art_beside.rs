@@ -1,27 +1,31 @@
 //! What a person keeps beside a title's files: its poster, its backdrop and
-//! its logo, a season's poster, an episode's thumbnail, and the `.nfo` file
-//! that gives a title its text.
+//! its logo, a season's poster, the banner of either, an episode's thumbnail,
+//! and the `.nfo` file that gives a title its text.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use kroma_domain::naming::is_season_folder;
 
-use crate::db::art_beside::{BACKDROP, LOGO};
+use crate::db::art_beside::{BACKDROP, BANNER, LOGO};
 
 pub mod nfo;
+mod season;
+
+pub use season::{season_art, SeasonVideos};
 
 /// The extensions of the pictures read beside the media, compared without
 /// regard to case.
 pub const PICTURES: [&str; 4] = ["jpg", "jpeg", "png", "webp"];
 const FILM_POSTERS: [&str; 5] = ["poster", "folder", "cover", "default", "movie"];
 const SHOW_POSTERS: [&str; 5] = ["poster", "folder", "cover", "default", "show"];
-const SEASON_POSTERS: [&str; 4] = ["poster", "folder", "cover", "default"];
 const BACKDROPS: [&str; 4] = ["backdrop", "fanart", "background", "art"];
 const LOGOS: [&str; 2] = ["logo", "clearlogo"];
+const BANNERS: [&str; 1] = ["banner"];
 const POSTER_WIDTH: u32 = 780;
 const BACKDROP_WIDTH: u32 = 1920;
 const LOGO_WIDTH: u32 = 800;
+const BANNER_WIDTH: u32 = 1920;
 
 struct Role {
     after_video: &'static [&'static str],
@@ -54,12 +58,13 @@ const EPISODE_STILL: Role = Role {
 };
 
 /// The poster, the backdrop and the logo a person keeps beside a title's
-/// files, or the still beside an episode's.
+/// files, a show's banner, or the still beside an episode's.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Art {
     pub poster: Option<PathBuf>,
     pub backdrop: Option<PathBuf>,
     pub logo: Option<PathBuf>,
+    pub banner: Option<PathBuf>,
     pub still: Option<PathBuf>,
 }
 
@@ -162,7 +167,7 @@ pub fn film_art(folders: &Folders, videos: &[PathBuf]) -> Art {
         poster: film_file(folders, videos, &FILM_POSTER),
         backdrop: film_file(folders, videos, &FILM_BACKDROP),
         logo: film_file(folders, videos, &FILM_LOGO),
-        still: None,
+        ..Art::default()
     }
 }
 
@@ -184,8 +189,8 @@ fn film_file(folders: &Folders, videos: &[PathBuf], role: &Role) -> Option<PathB
 
 /// The art kept in a show's folder, the one above its season folders, when it
 /// holds no other show's episode: `poster`, `folder`, `cover`, `default` or
-/// `show`, `backdrop`, `fanart`, `background` or `art`, and `logo` or
-/// `clearlogo`.
+/// `show`, `backdrop`, `fanart`, `background` or `art`, `logo` or `clearlogo`,
+/// and `banner`.
 pub fn show_art(folders: &Folders, episodes: &[PathBuf]) -> Art {
     let held = folders.of_show(episodes);
     let pick = |names: &[&str]| held.iter().find_map(|folder| folder.first_of(names));
@@ -193,50 +198,9 @@ pub fn show_art(folders: &Folders, episodes: &[PathBuf]) -> Art {
         poster: pick(&SHOW_POSTERS),
         backdrop: pick(&BACKDROPS),
         logo: pick(&LOGOS),
+        banner: pick(&BANNERS),
         still: None,
     }
-}
-
-/// One season of a show: its number and the videos of its episodes.
-pub struct SeasonVideos<'a> {
-    pub number: u32,
-    pub videos: &'a [PathBuf],
-}
-
-/// The poster kept for one `season` of a show whose `episodes` are given. In
-/// the season's own folder, a folder named as a season that holds no other
-/// episode: `poster`, `folder`, `cover` or `default`, as Jellyfin reads them,
-/// or the season's number, `Season01`, as Plex does. Else, in the show's
-/// folder, `season01-poster`, as Kodi does. Season 0 also takes
-/// `season-specials-poster`.
-pub fn season_poster(
-    folders: &Folders,
-    episodes: &[PathBuf],
-    season: &SeasonVideos<'_>,
-) -> Option<PathBuf> {
-    let numbered = numbered(season.number);
-    let numbered: Vec<&str> = numbered.iter().map(String::as_str).collect();
-    let own = folders.of_season(season.videos);
-    own.iter()
-        .find_map(|folder| folder.first_of(&SEASON_POSTERS))
-        .or_else(|| own.iter().find_map(|folder| folder.first_of(&numbered)))
-        .or_else(|| {
-            let show = folders.of_show(episodes);
-            show.iter().find_map(|folder| folder.first_of(&numbered))
-        })
-}
-
-fn numbered(number: u32) -> Vec<String> {
-    let mut names = vec![
-        format!("season{number:02}-poster"),
-        format!("season{number:02}"),
-        format!("season{number}-poster"),
-        format!("season{number}"),
-    ];
-    if number == 0 {
-        names.push("season-specials-poster".into());
-    }
-    names
 }
 
 /// The widest a picture kept as `role` is cached.
@@ -244,6 +208,7 @@ pub fn max_width(role: &str) -> u32 {
     match role {
         BACKDROP => BACKDROP_WIDTH,
         LOGO => LOGO_WIDTH,
+        BANNER => BANNER_WIDTH,
         _ => POSTER_WIDTH,
     }
 }

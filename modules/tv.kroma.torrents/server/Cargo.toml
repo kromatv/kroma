@@ -4,7 +4,7 @@
 name = "kroma-torrent"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.100"
+rust-version = "1.101"
 description = "DownloadClient trait + torrent engines (the rqbit helper, Transmission, qBittorrent)"
 license = "AGPL-3.0-or-later"
 
@@ -30,7 +30,7 @@ tower = { version = "0.5", features = ["util"] }
 tokio = { version = "1", features = ["rt-multi-thread"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
-rusqlite = { version = "0.40", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 
 [target.'cfg(target_family = "wasm")'.dependencies]
 kroma-sqlite-guest = { path = "../../../server/crates/kroma-sqlite-guest" }

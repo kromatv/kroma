@@ -99,7 +99,6 @@ jobs:
       - name: Audit every shipped lockfile (RustSec)
         run: |
           known=(
-            RUSTSEC-2026-0459 # libsqlite3-sys 0.38, the bundled SQLite: needs a rusqlite built on 0.39
             RUSTSEC-2026-0387 # crypto-bigint 0.5 under p256 0.13: patched from 0.7.6, which 0.13 cannot take
           )
           ignore=()

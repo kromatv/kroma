@@ -1,14 +1,10 @@
-use crate::types::{ToSql, Value};
+use crate::types::{value_of, ToSql, Value};
 use crate::Result;
 
 /// What a statement's parameters can be spelled as.
 pub trait Params {
     #[doc(hidden)]
     fn values(self) -> Result<Vec<Value>>;
-}
-
-fn value_of<T: ToSql + ?Sized>(param: &T) -> Result<Value> {
-    param.to_sql().map(crate::types::ToSqlOutput::into_value)
 }
 
 impl Params for () {

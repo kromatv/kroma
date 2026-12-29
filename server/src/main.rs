@@ -52,8 +52,9 @@ async fn main() -> anyhow::Result<()> {
     let log_guard = boot::tracing::init_tracing(&config.logs_dir());
     boot::startup::name_this_build();
     let trial = services::updates::OnTrial::of(&config);
-    let ended = boot::trial::watched(trial.clone(), serve(config, trial)).await?;
+    let ended = boot::trial::watched(trial.clone(), serve(config.clone(), trial)).await?;
     if ended == boot::trial::Ended::GoesBack || services::updates::restart_requested() {
+        services::updates::step_aside(&config);
         drop(log_guard);
         std::process::exit(services::updates::RESTART_EXIT_CODE);
     }

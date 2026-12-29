@@ -244,6 +244,20 @@ describe('the seasons of a series page', () => {
     expect(screen.queryByText('Rebecca Ferguson')).toBeNull();
   });
 
+  it('heads the episodes with the banner of the season on screen, when it has one', async () => {
+    const seasons = DETAIL.seasons.map((season) => ({
+      ...season,
+      bannerUrl: season.number === 2 ? '/api/images/banner.webp' : null,
+    }));
+    const { container } = await open({ detail: async () => ({ ...DETAIL, seasons }) });
+    const banner = () => container.querySelector('img[src="/api/images/banner.webp"]');
+    expect(banner()).toBeNull();
+
+    await pick(/Season 2/);
+
+    expect(banner()).toBeTruthy();
+  });
+
   it('offers no choice of season for a series that has one', async () => {
     const [first] = DETAIL.seasons;
     await open({ detail: async () => ({ ...DETAIL, seasons: first ? [first] : [] }) });

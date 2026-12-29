@@ -4,6 +4,9 @@ declare global {
   }
 }
 
+const KEPT_MS = 20_000;
+const JSON_BODY = { 'Content-Type': 'application/json' };
+
 const answersHere = () => globalThis.window?.kromaAnswers;
 
 const addressOf = (input: RequestInfo | URL) =>
@@ -12,20 +15,29 @@ const addressOf = (input: RequestInfo | URL) =>
 const usable = (answer: Response) => (answer.ok ? answer : null);
 
 export interface AheadOptions {
-  headers?: HeadersInit;
+  headers?: Record<string, string>;
   /** What to ask for beside the path, which the app's own request leaves out. */
   search?: string;
+  /** What to post, for a path that is not read but posted to. */
+  body?: object;
 }
 
 /** Asks the server for `path` before the app has loaded, and keeps the answer
- * for the first request the app makes for it. */
-export function askAhead(path: string, { headers, search = '' }: AheadOptions = {}): void {
+ * a while for the first request the app makes for it. Gives it too, to read a
+ * copy of, or null when it is no success. */
+export function askAhead(
+  path: string,
+  { headers, search = '', body }: AheadOptions = {},
+): Promise<Response | null> {
   const { href } = new URL(path, location.origin);
+  const init = body
+    ? { method: 'POST', headers: { ...JSON_BODY, ...headers }, body: JSON.stringify(body) }
+    : { headers };
+  const answer = fetch(href + search, init).then(usable, () => null);
   window.kromaAnswers ??= new Map();
-  window.kromaAnswers.set(
-    href,
-    fetch(href + search, { headers }).then(usable, () => null),
-  );
+  window.kromaAnswers.set(href, answer);
+  setTimeout(() => answersHere()?.delete(href), KEPT_MS);
+  return answer;
 }
 
 /** `fetch`, which hands out what was asked for ahead, each answer once. */

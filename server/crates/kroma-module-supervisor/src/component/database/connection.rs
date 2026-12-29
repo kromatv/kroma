@@ -16,7 +16,7 @@ pub(super) struct HostConnection {
 }
 
 fn failure_of(error: rusqlite::Error) -> SqlFailure {
-    let code = error.sqlite_error().map_or(SQLITE_ERROR, |e| e.extended_code);
+    let code = error.sqlite_error().map_or(SQLITE_ERROR, |e| e.extended_code.get());
     failure(code, error.to_string())
 }
 
@@ -50,7 +50,7 @@ impl SqlConnection for HostConnection {
     fn run(&mut self, statement: &str, params: &[SqlValue]) -> Result<SqlOutcome, SqlFailure> {
         let conn: &rusqlite::Connection = &self.connection;
         let mut prepared = conn.prepare_cached(statement).map_err(failure_of)?;
-        let columns: Vec<String> = prepared.column_names().iter().map(ToString::to_string).collect();
+        let columns: Vec<String> = prepared.column_names().map(ToString::to_string).collect();
         let width = columns.len();
         let values = params.iter().map(bound);
         let mut rows = prepared.query(rusqlite::params_from_iter(values)).map_err(failure_of)?;

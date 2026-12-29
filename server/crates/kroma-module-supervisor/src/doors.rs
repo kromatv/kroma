@@ -35,12 +35,28 @@ impl Doors {
 impl Supervisor {
     pub(crate) fn open_door(&self, id: &str) -> anyhow::Result<()> {
         let (endpoint, listener) = self.bound(id)?;
+        self.hold_open(id, endpoint, listener);
+        Ok(())
+    }
+
+    /// Keeps the socket `id` runs on open once it stops, so that a call it did not
+    /// take waits there for what starts in its place.
+    pub(crate) fn hold_its_door(&self, id: &str) {
+        let socket = self.procs.read().unwrap().get(id).and_then(|running| {
+            let listener = running.listener.try_clone().ok()?;
+            Some((running.endpoint.clone(), listener))
+        });
+        if let Some((endpoint, listener)) = socket {
+            self.hold_open(id, endpoint, listener);
+        }
+    }
+
+    fn hold_open(&self, id: &str, endpoint: Endpoint, listener: UnixListener) {
         let door = Door {
             endpoint,
             listener: Some(listener),
         };
         self.doors.open().insert(id.to_string(), door);
-        Ok(())
     }
 
     /// Closed once the module runs, or once it will not: a socket no module took

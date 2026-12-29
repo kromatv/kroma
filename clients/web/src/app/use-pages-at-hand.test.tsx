@@ -1,8 +1,13 @@
-import { RouterProvider } from '@tanstack/react-router';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
 import { act, cleanup, render } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { usePagesAtHand } from '#web/app/use-pages-at-hand.hook';
-import { memoryRouter } from '#web/shared/lib/navigation/memory-router.fixture';
 
 const prepareShaka = vi.hoisted(() => vi.fn());
 
@@ -16,8 +21,17 @@ function Page() {
 }
 
 async function open() {
-  const pages = { '/movies/$id': blank, '/shows/$id': blank, '/watch/$id': blank };
-  const router = await memoryRouter({ '/start': Page, ...pages }, { at: '/start' });
+  const root = createRootRoute();
+  const app = createRoute({ getParentRoute: () => root, id: '_app' });
+  const page = (path: string) => createRoute({ getParentRoute: () => app, path, component: blank });
+  const start = createRoute({ getParentRoute: () => app, path: '/start', component: Page });
+  const admin = createRoute({ getParentRoute: () => root, path: '/admin', component: blank });
+  const pages = [start, page('/movies/$id'), page('/search')];
+  const router = createRouter({
+    routeTree: root.addChildren([app.addChildren(pages), admin]),
+    history: createMemoryHistory({ initialEntries: ['/start'] }),
+  });
+  await router.load();
   const fetchCode = vi.spyOn(router, 'loadRouteChunk');
   render(<RouterProvider router={router} />);
   return fetchCode;
@@ -30,7 +44,7 @@ beforeEach(() => {
   prepareShaka.mockClear();
 });
 
-it('fetches the pages of a title and the player once the first page has settled', async () => {
+it('fetches the pages of a reader and the player once the first page has settled', async () => {
   const fetchCode = await open();
   await pass(2999);
   expect(prepareShaka).not.toHaveBeenCalled();
@@ -38,9 +52,11 @@ it('fetches the pages of a title and the player once the first page has settled'
   await pass(1);
 
   expect(prepareShaka).toHaveBeenCalledTimes(1);
-  expect(fetchCode.mock.calls.map(([route]) => route.fullPath)).toEqual(
-    expect.arrayContaining(['/movies/$id', '/shows/$id', '/watch/$id']),
-  );
+  expect(fetchCode.mock.calls.map(([route]) => route.fullPath)).toEqual([
+    '/start',
+    '/movies/$id',
+    '/search',
+  ]);
 });
 
 it('leaves them for later when that page is gone before', async () => {

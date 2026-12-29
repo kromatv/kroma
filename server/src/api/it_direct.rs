@@ -3,7 +3,7 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{NEIGHBOUR, get_from, offer, proof_of, raw, test_app};
+use crate::api::test_support::{NEIGHBOUR, get_from, offer, proof_of, test_app};
 
 mod public;
 mod reach;
@@ -64,15 +64,10 @@ async fn a_relay_through_the_public_route_is_told_nothing_and_spends_nothing() {
     let t = test_app();
     let offer = offer(&t).await;
 
-    let (relayed, _, body) = raw(
-        &t.app,
-        "GET",
-        &proof_of(&offer),
-        None,
-        None,
-        THROUGH_THE_TUNNEL,
-    )
-    .await;
+    let (relayed, _, body) = t
+        .signed_out()
+        .get_with(&proof_of(&offer), THROUGH_THE_TUNNEL)
+        .await;
     let (direct, _, _) = get_from(&t.app, NEIGHBOUR, &proof_of(&offer), None, &[]).await;
 
     assert_eq!(relayed, StatusCode::NOT_FOUND);
@@ -112,15 +107,10 @@ async fn a_neighbour_behind_a_named_proxy_is_still_a_neighbour() {
     let t = test_app();
     let offer = offer(&t).await;
 
-    let (status, _, _) = raw(
-        &t.app,
-        "GET",
-        &proof_of(&offer),
-        None,
-        None,
-        &[("x-forwarded-for", "192.168.1.20")],
-    )
-    .await;
+    let (status, _, _) = t
+        .signed_out()
+        .get_with(&proof_of(&offer), &[("x-forwarded-for", "192.168.1.20")])
+        .await;
 
     assert_eq!(status, StatusCode::OK);
 }

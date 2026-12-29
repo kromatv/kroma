@@ -1,7 +1,7 @@
 use axum::http::{StatusCode, header};
 use serde_json::{Value, json};
 
-use crate::api::test_support::{demo_library_ids, grant_libraries, raw, test_app};
+use crate::api::test_support::{demo_library_ids, grant_libraries, test_app};
 
 mod rows;
 
@@ -81,18 +81,16 @@ async fn an_unknown_home_view_is_refused() {
 #[tokio::test]
 async fn a_revisit_holding_the_tag_is_answered_without_a_body() {
     let t = test_app();
-    let (_, first, _) = raw(&t.app, "GET", "/api/shows", Some(&t.token), None, &[]).await;
+    let (_, first, _) = t.owner().get_with("/api/shows", &[]).await;
     let tag = first[header::ETAG].to_str().unwrap().to_string();
 
-    let (status, headers, body) = raw(
-        &t.app,
-        "GET",
-        "/api/shows",
-        Some(&t.token),
-        None,
-        &[("if-none-match", &tag), ("accept-encoding", "br")],
-    )
-    .await;
+    let (status, headers, body) = t
+        .owner()
+        .get_with(
+            "/api/shows",
+            &[("if-none-match", &tag), ("accept-encoding", "br")],
+        )
+        .await;
 
     assert_eq!(status, StatusCode::NOT_MODIFIED);
     assert_eq!(body, Value::Null);
@@ -104,7 +102,7 @@ async fn a_revisit_holding_the_tag_is_answered_without_a_body() {
 #[tokio::test]
 async fn a_film_started_since_the_tag_was_taken_gets_the_new_home() {
     let t = test_app();
-    let (_, headers, home) = raw(&t.app, "GET", "/api/home", Some(&t.token), None, &[]).await;
+    let (_, headers, home) = t.owner().get_with("/api/home", &[]).await;
     let tag = headers[header::ETAG].to_str().unwrap().to_string();
     let film = first_movie(&home);
     let progress = json!({ "positionMs": 60_000, "durationMs": 600_000 });
@@ -113,15 +111,10 @@ async fn a_film_started_since_the_tag_was_taken_gets_the_new_home() {
         .await;
     t.state.progress.flush().unwrap();
 
-    let (status, _, again) = raw(
-        &t.app,
-        "GET",
-        "/api/home",
-        Some(&t.token),
-        None,
-        &[("if-none-match", &tag)],
-    )
-    .await;
+    let (status, _, again) = t
+        .owner()
+        .get_with("/api/home", &[("if-none-match", &tag)])
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert!(!recommended_ids(&again).contains(&film));
@@ -155,18 +148,13 @@ async fn another_accounts_tag_is_not_honoured_for_rows_it_may_not_see() {
     let (viewer_id, viewer) = t.member("v");
     let (_movies_lib, shows_lib) = demo_library_ids();
     grant_libraries(&t.state, &viewer_id, &[shows_lib]);
-    let (_, owners, _) = raw(&t.app, "GET", "/api/home", Some(&t.token), None, &[]).await;
+    let (_, owners, _) = t.owner().get_with("/api/home", &[]).await;
     let tag = owners[header::ETAG].to_str().unwrap().to_string();
 
-    let (status, headers, _) = raw(
-        &t.app,
-        "GET",
-        "/api/home",
-        Some(&viewer),
-        None,
-        &[("if-none-match", &tag)],
-    )
-    .await;
+    let (status, headers, _) = t
+        .signed_in(&viewer)
+        .get_with("/api/home", &[("if-none-match", &tag)])
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_ne!(headers[header::ETAG], tag.as_str());

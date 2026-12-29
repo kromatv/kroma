@@ -255,6 +255,18 @@ episode, a **thumb**. These are media too, and are treated with the same discipl
   They choose one with a single press, and it is kept as if it was uploaded. A poster or a
   logo in the reader's language comes first, and so does a backdrop or a thumbnail with no
   text. A title KROMA did not recognize has none to offer.
+- **MEDIA-62** (SHIPPED) - A series can have a **banner**, a picture about five times as
+  wide as it is tall, drawn over the list of its episodes. A season's own banner replaces it
+  for that season. A series with neither is drawn as before, and a film has none.
+- **MEDIA-63** (SHIPPED) - The banner of a show is a picture named `banner` in the show's
+  folder, under the same rule as its poster (MEDIA-48), even on a show KROMA did not
+  recognize. A season's is one named `banner` or `season01-banner` in the season's folder
+  when it holds no other season's episode, else one named `season01-banner` in the show's
+  folder, with `season-specials-banner` for the specials.
+- **MEDIA-64** (SHIPPED) - A person who manages the library can upload a banner for a show,
+  or for a season with an episode on disk, or take it from a link (MEDIA-57). It comes before
+  the one kept beside the files until the person removes it, and a metadata refresh keeps it.
+  TMDB has no banners, so none is offered.
 - **MEDIA-34** (AGREED) - KROMA derives a fixed set of sizes per image, a small grid
   thumbnail through a full-bleed backdrop, so a client requests a size and never the original.
   The original is retained as the master.

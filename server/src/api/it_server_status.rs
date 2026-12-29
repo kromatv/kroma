@@ -4,7 +4,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{raw, store_settings, test_app};
+use crate::api::test_support::{store_settings, test_app};
 use serde_json::Value;
 
 #[tokio::test]
@@ -60,8 +60,7 @@ async fn the_clock_tells_a_signed_in_caller_the_time_in_unix_milliseconds_and_is
     let t = test_app();
     let before = crate::services::jobs::now_ms();
 
-    let (status, headers, body) =
-        raw(&t.app, "GET", "/api/server/time", Some(&t.token), None, &[]).await;
+    let (status, headers, body) = t.owner().get_with("/api/server/time", &[]).await;
     let after = crate::services::jobs::now_ms();
 
     assert_eq!(status, StatusCode::OK);
@@ -105,8 +104,7 @@ async fn the_address_is_not_read_without_a_session() {
 async fn logs_tail_returns_plain_text_from_the_newest_file() {
     let t = test_app();
 
-    let (status, headers, _) =
-        raw(&t.app, "GET", "/api/logs?tail=5", Some(&t.token), None, &[]).await;
+    let (status, headers, _) = t.owner().get_with("/api/logs?tail=5", &[]).await;
     assert_eq!(status, StatusCode::OK);
     assert!(headers
         .get("content-type")
@@ -117,8 +115,7 @@ async fn logs_tail_returns_plain_text_from_the_newest_file() {
     let dir = t.state.config.logs_dir();
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("kroma.log"), "line-1\nline-2\nline-3\n").unwrap();
-    let (status, _headers, body) =
-        raw(&t.app, "GET", "/api/logs?tail=2", Some(&t.token), None, &[]).await;
+    let (status, body) = t.owner().get("/api/logs?tail=2").await;
     assert_eq!(status, StatusCode::OK);
     // The harness reads a text body as null, so the file stands in for it.
     assert_eq!(body, Value::Null);
@@ -133,7 +130,7 @@ async fn a_log_file_that_cannot_be_read_as_text_still_answers_an_empty_body() {
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("kroma.log"), [0xff, 0xfe, 0x00, 0x01]).unwrap();
 
-    let (status, headers, _) = raw(&t.app, "GET", "/api/logs", Some(&t.token), None, &[]).await;
+    let (status, headers, _) = t.owner().get_with("/api/logs", &[]).await;
     assert_eq!(status, StatusCode::OK);
     assert!(headers["content-type"]
         .to_str()
