@@ -5,15 +5,28 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 interface Phone {
   reachable: boolean;
   isConnected: boolean | undefined;
+  type: string;
   path: string;
   isFilmOver: boolean;
 }
 
-const HOME: Phone = { reachable: true, isConnected: true, path: '/', isFilmOver: true };
+const HOME: Phone = {
+  reachable: true,
+  isConnected: true,
+  type: 'CELLULAR',
+  path: '/',
+  isFilmOver: true,
+};
 const MINUTE = 60_000;
 
 const phone = vi.hoisted(() => {
-  const now: Phone = { reachable: true, isConnected: true, path: '/', isFilmOver: true };
+  const now: Phone = {
+    reachable: true,
+    isConnected: true,
+    type: 'CELLULAR',
+    path: '/',
+    isFilmOver: true,
+  };
   return {
     now,
     readers: new Set<() => void>(),
@@ -37,13 +50,17 @@ vi.mock('expo-router', () => ({
   useRouter: () => ({ push: phone.push }),
 }));
 vi.mock('expo-network', () => ({
-  useNetworkState: () => ({ isConnected: usePhone('isConnected') }),
+  NetworkStateType: { WIFI: 'WIFI' },
+  useNetworkState: () => ({ isConnected: usePhone('isConnected'), type: usePhone('type') }),
 }));
 vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => ({ entries: phone.entries }) }));
 vi.mock('#mobile/lib/brand-film', () => ({
   useBrandFilm: () => ({ isOver: usePhone('isFilmOver') }),
 }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
+vi.mock('#mobile/lib/session', () => ({
+  useSession: () => ({ serverUrl: 'https://max.kroma.direct' }),
+}));
 vi.mock('#mobile/lib/offline/offline', () => ({
   useServerReachable: () => usePhone('reachable'),
 }));
@@ -146,6 +163,17 @@ describe('the notice that the app is offline', () => {
 
     expect(offered).toBeNull();
     expect(notice()).toBeNull();
+  });
+
+  it('says on a Wi-Fi that it may be what blocks the server', () => {
+    phone.now = { ...HOME, type: 'WIFI' };
+    render(<OfflineNotice />);
+
+    becomes({ reachable: false });
+    after(6000);
+
+    expect(screen.getByText('offline.noticeWifiHint')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'offline.openDownloads' })).toBeTruthy();
   });
 
   it('goes away by itself once the server answers', () => {

@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use tokio::time::sleep;
 
+use super::room::Places;
 use super::session::{Session, Sessions};
 use crate::machine;
 
@@ -31,13 +32,14 @@ fn half_of(cores: usize) -> usize {
 }
 
 impl Sessions {
-    // Half the sessions stay free for whoever presses Play, and a beginning
+    // Half the places of ffmpeg stay free for whoever presses Play, and a beginning
     // nobody has played gives its place to the next one.
     pub(super) async fn has_room_ahead(&self) -> bool {
         let mut map = self.inner.lock().await;
         let mut played = 0;
         let mut waiting = Vec::new();
-        for (key, session) in map.iter() {
+        let on_ffmpeg = map.iter().filter(|(_, session)| Places::of(session) == Places::Ffmpeg);
+        for (key, session) in on_ffmpeg {
             if session.rest.awaits_play() {
                 waiting.push((session.opened_at, key.clone()));
             } else if session.is_being_played(Instant::now()).await {

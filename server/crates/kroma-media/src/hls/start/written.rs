@@ -1,10 +1,10 @@
 use std::num::NonZeroU32;
-use std::path::Path;
 
 use super::super::boxes::{Child, children, first, read_u32, top};
 use super::super::delay::{movie_timescale, opening_edit, traks};
 use super::super::fragment::first_offset;
 use super::super::naming::seg_name;
+use super::super::shelf::Shelf;
 use super::super::retime::{decode_times, opening_of, track_timescale};
 
 const MICROSECONDS: f64 = 1e6;
@@ -40,8 +40,8 @@ impl Picture {
     }
 }
 
-pub(super) async fn first_shown(dir: &Path) -> Option<f64> {
-    let (init, segment) = opening_of(dir, &seg_name(0)).await?;
+pub(super) async fn first_shown(shelf: &Shelf) -> Option<f64> {
+    let (init, segment) = opening_of(shelf, &seg_name(0)).await?;
     begins(&init, &segment)
 }
 

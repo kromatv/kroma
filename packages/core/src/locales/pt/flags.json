@@ -1,4 +1,6 @@
 {
+  "flags.kv1": "Motor de vídeo KV1",
+  "flags.kv1Hint": "Os filmes começam mais rápido e dão menos trabalho ao servidor. Um arquivo que ele não consegue ler é reproduzido como antes.",
   "flags.newLayouts": "Novo início",
   "flags.newLayoutsHint": "O início abre com uma apresentação de slides, e cada seção tem um formato próprio.",
   "flags.previewClips": "Clipes dos títulos",

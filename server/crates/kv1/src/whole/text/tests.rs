@@ -166,3 +166,13 @@ fn a_language_that_is_not_three_letters_is_none() {
         [*b"fre", *b"und", *b"und"]
     );
 }
+
+#[test]
+fn a_line_there_is_no_room_for_is_left_out() {
+    let (long, other) = ("a".repeat(40_000), "b".repeat(40_000));
+    let track = track(&[line((0, 1000), &long), line((0, 1000), &other)]);
+
+    let shown = shown(&track, (0, 1000));
+
+    assert!(shown == [(1000, sample(&long))]);
+}

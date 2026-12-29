@@ -220,7 +220,7 @@ async fn a_second_the_container_cannot_answer_for_keeps_the_anchor() {
 async fn a_remux_that_wrote_nothing_is_taken_to_begin_where_it_was_probed() {
     let dir = kroma_testing::temp_dir("hls-start-nothing");
 
-    let begins = Start::probed(41.5).settle("itA", dir.path()).await;
+    let begins = Start::probed(41.5).settle("itA", &Shelf::Folder(dir.path().to_path_buf())).await;
 
     assert_eq!(begins, 41.5);
 }

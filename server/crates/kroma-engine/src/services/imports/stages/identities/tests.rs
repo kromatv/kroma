@@ -61,6 +61,7 @@ fn household() -> Household {
             kind: kind.into(),
             folders: vec![here],
             auto_scan: true,
+            languages: Default::default(),
         });
     }
     db::imports::keep_folders(&state.db, &server_id, &answered).unwrap();

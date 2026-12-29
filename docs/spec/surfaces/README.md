@@ -308,7 +308,8 @@ reconciliation cost is not worth paying five times.
   ([`playback/`](../playback/)).
 - **SURF-69** (SHIPPED) - With its server out of reach, the app says that it is offline, never
   that something failed, and leads to the downloads. It says so over the screen once per
-  outage, and takes that down by itself when the server answers.
+  outage, and takes that down by itself when the server answers. On Wi-Fi, for a server at a
+  public address, it adds that the network may be blocking that address.
 
 ### OS-managed download rows
 

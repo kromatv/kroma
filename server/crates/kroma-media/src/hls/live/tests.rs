@@ -1,5 +1,6 @@
 use super::super::hwaccel::devices::{SOFTWARE, VAAPI};
 use super::super::hwaccel::HwAccel;
+use super::super::progress;
 use super::super::session::testing::{registry, LIVE};
 use super::super::software::Effort;
 use super::super::Rung;
@@ -34,7 +35,7 @@ fn a_downscale_reports_the_box_it_is_fitting_the_picture_into() {
 
     let t = report(
         &plan("it1:h264-1080-aac:30:a1", mode, VAAPI),
-        &dir,
+        &Shelf::Folder(dir.clone()),
         true,
         0.0,
     );
@@ -57,7 +58,7 @@ fn a_stream_copy_says_it_is_costing_the_box_nothing() {
 
     let t = report(
         &plan("it1:copy:0:a1", mode, SOFTWARE),
-        &dir,
+        &Shelf::Folder(dir.clone()),
         true,
         0.0,
     );
@@ -85,7 +86,7 @@ fn the_rate_the_encoder_is_holding_comes_from_the_progress_file() {
     let mode = StreamMode::new(VideoMode::H264, AudioMode::Aac);
     let t = report(
         &plan("it1:h264-aac:0:a1", mode, SOFTWARE),
-        &dir,
+        &Shelf::Folder(dir.clone()),
         true,
         0.0,
     );
@@ -106,7 +107,7 @@ fn a_seek_reports_the_keyframe_ffmpeg_started_from_beside_the_anchor_asked_for()
 
     let t = report(
         &plan("it1:h264-aac:30:a1", mode, SOFTWARE),
-        &dir,
+        &Shelf::Folder(dir.clone()),
         true,
         27.5,
     );
@@ -122,7 +123,7 @@ fn a_session_with_no_progress_file_yet_reports_zeroes_rather_than_nothing() {
 
     let t = report(
         &plan("it1:h264-copy:0:a1", mode, SOFTWARE),
-        &dir,
+        &Shelf::Folder(dir.clone()),
         true,
         0.0,
     );
@@ -160,7 +161,7 @@ fn a_finished_run_stops_reading_as_running() {
     let mode = StreamMode::new(VideoMode::Copy, AudioMode::Aac);
     let t = report(
         &plan("it1:aac:0:a1", mode, SOFTWARE),
-        &dir,
+        &Shelf::Folder(dir.clone()),
         true,
         0.0,
     );
@@ -178,9 +179,9 @@ async fn a_session_runs_until_its_encoder_ends() {
     .await;
     let ended = s.inner.lock().await["itB:copy:0:a0"].clone();
     ended
-        .child
-        .lock()
+        .child()
         .await
+        .expect("ffmpeg")
         .kill()
         .await
         .expect("end the encoder");

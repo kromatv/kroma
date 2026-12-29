@@ -79,6 +79,7 @@ fn source_named(library: &Library, folders: Vec<String>) -> LibraryDef {
         kind: kind_of(library.kind).to_string(),
         folders,
         auto_scan: true,
+        languages: Default::default(),
     }
 }
 

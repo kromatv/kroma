@@ -11,6 +11,10 @@ export const AdminLibrary = z.object({
   sizeBytes: z.number(),
   lastScan: z.string().nullable(),
   autoScan: z.boolean(),
+  /** What its titles are shown in to everyone, else each reader's own. */
+  language: z.string().nullable().default(null),
+  /** What stands in for a text missing in `language`. */
+  secondLanguage: z.string().nullable().default(null),
   demo: z.boolean().default(false),
 });
 export type AdminLibrary = z.infer<typeof AdminLibrary>;
@@ -27,5 +31,7 @@ export const LibraryPatch = AdminLibrary.pick({
   kind: true,
   folders: true,
   autoScan: true,
+  language: true,
+  secondLanguage: true,
 }).exactPartial();
 export type LibraryPatch = z.infer<typeof LibraryPatch>;

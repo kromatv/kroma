@@ -74,6 +74,7 @@ pub mod trailers;
 pub mod trending_lists;
 pub mod updates;
 pub mod upgrade_tasks;
+pub mod video_engine;
 pub mod viewer;
 pub mod watched;
 pub mod vocab;
