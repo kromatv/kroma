@@ -1,6 +1,6 @@
 //! What is installed on disk: the manifests, their icons and the cached listing.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
 use kroma_module_manifest::{ModuleManifest, Provides};
@@ -73,24 +73,20 @@ impl Supervisor {
     }
 
     fn scan_manifests(&self) -> Vec<ModuleManifest> {
-        let mut scanned: Vec<ModuleManifest> = self
+        let folders: Vec<PathBuf> = self
             .folders_of_modules()
-            .filter_map(|id| {
-                let dir = self.installed_dir(&id);
-                let text = std::fs::read_to_string(dir.join("module.json")).ok()?;
-                match serde_json::from_str::<ModuleManifest>(&text) {
-                    Ok(manifest) => Some(manifest),
-                    Err(error) => {
-                        tracing::warn!(
-                            dir = %dir.display(),
-                            %error,
-                            "module.json is not a manifest; that module is ignored",
-                        );
-                        None
-                    }
-                }
-            })
+            .map(|id| self.installed_dir(&id))
             .collect();
+        let mut scanned: Vec<ModuleManifest> = std::thread::scope(|threads| {
+            let reads: Vec<_> = folders
+                .iter()
+                .map(|dir| threads.spawn(|| listed(dir)))
+                .collect();
+            reads
+                .into_iter()
+                .filter_map(|read| read.join().ok().flatten())
+                .collect()
+        });
         scanned.sort_by(|a, b| a.id.cmp(&b.id));
         scanned
     }
@@ -127,6 +123,19 @@ impl Supervisor {
             .map(|m| m.id)
             .collect()
     }
+}
+
+fn listed(dir: &Path) -> Option<ModuleManifest> {
+    let text = std::fs::read_to_string(dir.join("module.json")).ok()?;
+    serde_json::from_str(&text)
+        .inspect_err(|error| {
+            tracing::warn!(
+                dir = %dir.display(),
+                %error,
+                "module.json is not a manifest; that module is ignored",
+            );
+        })
+        .ok()
 }
 
 pub(super) fn packaged_icon(dir: &Path) -> Option<(&'static str, Vec<u8>)> {

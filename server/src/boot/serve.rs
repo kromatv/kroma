@@ -24,18 +24,21 @@ use super::https::{
 use super::seam::{SeamSocket, Served};
 use super::shutdown;
 use super::sockets::{own_ports_of, NetworkSockets};
+use super::warm::FirstPass;
 use super::wiring::enabled_in;
 use crate::api;
 use crate::api::host_events::{deliver, Subscriptions};
 
 /// Serve on `listener` until a shutdown signal, then stop the jobs and every
-/// module. Takes ownership of all three: nothing outlives this call.
+/// module, which start once `read` is over: until then the disk is for whoever
+/// asks the server for a page. Takes ownership of all of them: nothing outlives
+/// this call.
 pub async fn run(
     state: SharedState,
     supervisor: Arc<Supervisor>,
-    listener: TcpListener,
+    (listener, read): (TcpListener, FirstPass),
 ) -> anyhow::Result<()> {
-    let serving = Serving::ready(state, supervisor);
+    let serving = Serving::ready(state, supervisor, read);
     serving.until(listener, shutdown::signalled()).await
 }
 
@@ -53,13 +56,14 @@ struct Serving {
     subscriptions: Arc<Subscriptions>,
     app: Router,
     https: Option<Https>,
+    read: FirstPass,
 }
 
 impl Serving {
     // The delivery of events to the modules starts here rather than while
     // building the router: constructing a router must not spawn anything, and
     // this outlives it.
-    fn ready(state: SharedState, supervisor: Arc<Supervisor>) -> Self {
+    fn ready(state: SharedState, supervisor: Arc<Supervisor>, read: FirstPass) -> Self {
         let subscriptions = Arc::new(Subscriptions::default());
         deliver(state.clone(), supervisor.clone(), subscriptions.clone());
         let mut app = api::router(state.clone(), supervisor.clone());
@@ -73,6 +77,7 @@ impl Serving {
             subscriptions,
             app,
             https,
+            read,
         }
     }
 
@@ -92,7 +97,11 @@ impl Serving {
         rule_module_traffic(&self.state, &self.supervisor);
         let seam = open_seam(&self.state, &self.supervisor, self.subscriptions);
         let beside = WaysBeside::open(&self.state, self.app.clone(), self.https);
-        start_modules(&self.state, &self.supervisor);
+        tokio::spawn(start_after(
+            self.read,
+            self.state.clone(),
+            self.supervisor.clone(),
+        ));
         let (state, supervisor) = (self.state.clone(), self.supervisor);
         let work_ended = async move {
             stop.await;
@@ -131,13 +140,17 @@ fn open_seam(
     (socket, served)
 }
 
+async fn start_after(read: FirstPass, state: SharedState, supervisor: Arc<Supervisor>) {
+    learn_public_address(state.clone());
+    read.over().await;
+    keep_lists_ahead(&state);
+    start_modules(&state, &supervisor);
+}
+
 // A plain thread: the runtime waits for its own blocking tasks when it ends, and
 // one that compiles a module would keep a server from stopping.
 fn start_modules(state: &SharedState, supervisor: &Arc<Supervisor>) {
-    learn_public_address(state.clone());
-    keep_lists_ahead(state);
     let enabled = enabled_in(&state.settings);
-    supervisor.expect_enabled(&*enabled);
     let runtime = tokio::runtime::Handle::current();
     let (state, supervisor) = (state.clone(), supervisor.clone());
     std::thread::spawn(move || {
@@ -153,7 +166,7 @@ fn once_modules_are_up(state: &SharedState, supervisor: &Arc<Supervisor>) {
     supervisor.spawn_watchdog();
     supervisor.spawn_hot_reload();
     spawn_module_auto_update(state, supervisor);
-    sections::warm_up(state.clone());
+    sections::warm_up_again(state.clone());
     sections::keep_homes_ahead(state.clone());
 }
 

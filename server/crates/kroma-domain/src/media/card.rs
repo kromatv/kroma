@@ -17,11 +17,25 @@ pub struct MediaCard {
     pub library: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub show_id: Option<String>,
+    /// Boxed, as few of the cards held are of an episode.
+    #[serde(flatten)]
+    pub episode_of: Option<Box<EpisodeOf>>,
     pub added_at: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metadata: Option<Metadata>,
     #[serde(flatten)]
     pub languages: TrackLanguages,
+}
+
+/// Which episode of which show the card of an episode is.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EpisodeOf {
+    pub show_title: Option<String>,
+    pub season: Option<u32>,
+    pub episode: Option<u32>,
+    pub episode_end: Option<u32>,
+    pub episode_title: Option<String>,
 }
 
 /// A show as the Series grid draws it (`GET /api/shows?view=card`): its card,
@@ -60,6 +74,13 @@ impl From<MediaItem> for MediaCard {
     fn from(item: MediaItem) -> Self {
         let languages = TrackLanguages::of_item(&item);
         let metadata = item.metadata.map(without_credits);
+        let episode_of = (item.kind == Kind::Episode).then_some(EpisodeOf {
+            show_title: item.show_title,
+            season: item.season,
+            episode: item.episode,
+            episode_end: item.episode_end,
+            episode_title: item.episode_title,
+        });
         Self {
             id: item.id,
             title: item.title,
@@ -69,6 +90,7 @@ impl From<MediaItem> for MediaCard {
             video: item.video,
             library: item.library,
             show_id: item.show_id,
+            episode_of: episode_of.map(Box::new),
             added_at: item.added_at,
             metadata,
             languages,
@@ -156,14 +178,23 @@ mod tests {
     }
 
     #[test]
-    fn an_episode_card_names_the_show_its_poster_opens() {
-        let mut item = enriched_movie();
-        item.kind = Kind::Episode;
-        item.show_id = Some("s1".into());
+    fn an_episode_card_names_the_show_its_poster_opens_and_which_episode_it_is() {
+        let item = MediaItem {
+            kind: Kind::Episode,
+            show_id: Some("s1".into()),
+            show_title: Some("Wire".into()),
+            season: Some(1),
+            episode: Some(2),
+            episode_title: Some("The Detail".into()),
+            ..enriched_movie()
+        };
 
         let card = serde_json::to_value(MediaCard::from(item)).unwrap();
 
         assert_eq!(card["showId"], json!("s1"));
+        assert_eq!(card["showTitle"], json!("Wire"));
+        assert_eq!((&card["season"], &card["episode"]), (&json!(1), &json!(2)));
+        assert_eq!(card["episodeTitle"], json!("The Detail"));
     }
 
     #[test]
@@ -175,7 +206,7 @@ mod tests {
         assert_eq!(card["title"], json!("Heat"));
         assert_eq!(card["metadata"]["genres"], json!(["Crime"]));
         assert_eq!(card["metadata"]["posterUrl"], json!("/api/images/a.webp"));
-        for gone in ["files", "subtitles", "audioTracks", "container", "relPath", "showId"] {
+        for gone in ["files", "subtitles", "audioTracks", "container", "relPath", "showId", "season"] {
             assert_eq!(card.get(gone), None, "{gone}");
         }
         for gone in ["cast", "crew"] {

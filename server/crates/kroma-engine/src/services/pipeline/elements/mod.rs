@@ -17,16 +17,17 @@ use anyhow::Result;
 use self::filter::page_of;
 use self::ledgers::Ledgers;
 use self::rows::element_rows;
-use crate::db::pipeline::{raw_items, raw_shows};
 use crate::model::PipelineElements;
 use crate::state::SharedState;
 
 /// Build the filtered, paginated element page + full-catalog counts.
 pub fn list(state: &SharedState, f: &Filter) -> Result<PipelineElements> {
-    let items = raw_items(&state.db)?;
-    let shows = raw_shows(&state.db)?;
+    let lean = state.listings.totals.lean(&state.db)?;
     let ledgers = Ledgers::load(&state.db)?;
-    Ok(page_of(&element_rows(&items, &shows, &ledgers), f))
+    Ok(page_of(
+        &element_rows(&lean.items, &lean.shows, &ledgers),
+        f,
+    ))
 }
 
 #[cfg(test)]

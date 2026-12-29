@@ -264,3 +264,47 @@ async fn a_held_viewer_s_person_details_leave_the_filmography_out() {
     assert_eq!(body["person"]["tmdbId"], json!(4444));
     assert_eq!(body["credits"], Value::Null);
 }
+
+#[tokio::test]
+async fn a_person_s_titles_asked_for_as_cards_are_the_same_ones_without_their_credits() {
+    let t = test_app();
+    let known = |id: u64, rating: f64| {
+        format!(
+            r#"{{"tmdbId":{id},"tmdbUrl":"","genres":[],"rating":{rating},"cast":[{{"name":"Ada Lovelace"}}]}}"#
+        )
+    };
+    credit_on(&t, "The Matrix", &known(1, 7.0));
+    credit_on(&t, "Big Buck Bunny", &known(2, 8.5));
+    t.state
+        .db
+        .execute(
+            "UPDATE shows SET metadata = ?2 WHERE id = ?1",
+            (demo_show_id("The Office").as_str(), known(3, 8.0).as_str()),
+        )
+        .unwrap();
+    let ids = |body: &Value| -> Vec<Value> {
+        let results = body["results"].as_array().unwrap();
+        let title = |hit: &Value| hit.get("item").or(hit.get("show")).unwrap()["id"].clone();
+        results.iter().map(title).collect()
+    };
+
+    let (_, whole): (StatusCode, Value) = t.owner().get("/api/people?name=Ada%20Lovelace").await;
+    let (status, cards): (StatusCode, Value) = t
+        .owner()
+        .get("/api/people?name=Ada%20Lovelace&view=card")
+        .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(ids(&cards).len(), 3);
+    assert_eq!(ids(&cards), ids(&whole));
+    assert_eq!(
+        whole["results"][0]["item"]["metadata"]["cast"][0]["name"],
+        json!("Ada Lovelace")
+    );
+    assert!(
+        cards["results"][0]["item"]["metadata"]
+            .get("cast")
+            .is_none()
+    );
+    assert!(cards["results"][0]["item"].get("files").is_none());
+}

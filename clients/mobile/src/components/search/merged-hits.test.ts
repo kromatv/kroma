@@ -1,21 +1,21 @@
-import type { SearchCard } from '@kromatv/client/media';
+import type { SearchHit } from '@kromatv/client/media';
 import { mediaCard, mediaShow, metadata } from '@kromatv/client/test';
 import { describe, expect, it } from 'vitest';
 import { mergedHits } from './merged-hits';
 
-const film = (id: string, tmdbId = 0): SearchCard => ({
+const film = (id: string, tmdbId = 0): SearchHit => ({
   type: 'movie',
   item: mediaCard(id, { metadata: metadata({ tmdbId }) }),
 });
-const show = (id: string, tmdbId = 0): SearchCard => ({
+const show = (id: string, tmdbId = 0): SearchHit => ({
   type: 'show',
   show: mediaShow(id, { metadata: metadata({ tmdbId }) }),
 });
-const episode = (id: string, tmdbId: number): SearchCard => ({
+const episode = (id: string, tmdbId: number): SearchHit => ({
   type: 'episode',
   item: mediaCard(id, { metadata: metadata({ tmdbId }) }),
 });
-const ids = (hits: SearchCard[]) =>
+const ids = (hits: SearchHit[]) =>
   hits.map((hit) => (hit.type === 'show' ? hit.show.id : hit.item.id));
 
 describe('what a search found on the phone and on its server', () => {

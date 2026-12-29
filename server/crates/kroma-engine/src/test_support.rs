@@ -20,6 +20,7 @@ use crate::services::settings::Settings;
 use crate::state::{AppState, SharedState};
 
 pub(crate) mod recording_server;
+pub(crate) mod tables;
 
 pub(crate) use kroma_requests::testing::{serve_bytes, serve_json, FakeTmdb};
 

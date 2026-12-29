@@ -1,4 +1,9 @@
-import { artworkWidth, type MediaItem, type VideoTrack } from '@kromatv/client/media';
+import {
+  artworkWidth,
+  type MediaCard,
+  type MediaItem,
+  type VideoTrack,
+} from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import { type TitleLength, titleLengthMs } from '../catalog/title-length';
 import { match } from './match';
@@ -118,9 +123,7 @@ export function qualityBadge(item: Pick<MediaItem, 'video'>): string | null {
 
 /** Zero-padded season/episode tag, e.g. "S01E05" (or a range "S01E05-E06" for a
  * multi-episode file). Empty string when the item carries no episode numbering. */
-export function episodeTag(
-  item: Pick<MediaItem, 'season' | 'episode'> & { episodeEnd?: number | null },
-): string {
+export function episodeTag(item: Pick<MediaCard, 'season' | 'episode' | 'episodeEnd'>): string {
   if (item.season == null || item.episode == null) {
     return '';
   }

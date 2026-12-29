@@ -1,5 +1,6 @@
 use std::cell::Cell;
 
+use axum::serve::Listener;
 use tokio::time::Instant;
 
 use kroma_db::ItemMarks;
@@ -10,6 +11,22 @@ use crate::api::test_support::{demo_item_id, test_app};
 
 fn never_drains() -> std::future::Pending<std::io::Result<()>> {
     std::future::pending()
+}
+
+#[tokio::test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test's own client of a listener on loopback"
+)]
+async fn an_answer_does_not_wait_for_the_one_before_to_be_acknowledged() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let at = listener.local_addr().unwrap();
+    let caller = std::thread::spawn(move || std::net::TcpStream::connect(at));
+
+    let (stream, _) = answering_at_once(listener).accept().await;
+
+    assert!(stream.nodelay().unwrap());
+    assert!(caller.join().unwrap().is_ok());
 }
 
 #[tokio::test(start_paused = true)]

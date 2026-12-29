@@ -13,6 +13,7 @@ use super::install::{idle_for, save_operation, Operation};
 use crate::config::Install;
 use crate::state::SharedState;
 
+const PROGRAM: &str = "bin/kroma-server";
 const MAX_PACKAGE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const OFFICIAL_DOWNLOADS: &str = "https://github.com/kromatv/kroma/releases/download/";
 const BETWEEN_TRIES: [Duration; 2] = [Duration::from_secs(20), Duration::from_secs(180)];
@@ -54,6 +55,7 @@ fn apply(state: &SharedState, op: &mut Operation) -> Result<()> {
     if !is_payload(&payload) {
         prepare(state, op, &payload)?;
     }
+    keep_in_memory(&payload.join(PROGRAM))?;
     if !idle_for(state, op) {
         op.phase = "deferred".into();
         return save_operation(state, op);
@@ -80,6 +82,11 @@ fn prepare(state: &SharedState, op: &mut Operation, payload: &Path) -> Result<()
     Ok(())
 }
 
+fn keep_in_memory(program: &Path) -> Result<()> {
+    std::io::copy(&mut File::open(program)?, &mut std::io::sink())?;
+    Ok(())
+}
+
 fn official(feed: Option<&str>, url: &str) -> Result<()> {
     if feed.is_none() && !url.starts_with(OFFICIAL_DOWNLOADS) {
         bail!("The package is not hosted by the official KROMA releases.");
@@ -88,7 +95,7 @@ fn official(feed: Option<&str>, url: &str) -> Result<()> {
 }
 
 fn is_payload(dir: &Path) -> bool {
-    dir.join("bin/kroma-server").is_file() && dir.join("web/_shell.html").is_file()
+    dir.join(PROGRAM).is_file() && dir.join("web/_shell.html").is_file()
 }
 
 fn download(url: &str, to: &Path, pauses: &[Duration]) -> Result<()> {
