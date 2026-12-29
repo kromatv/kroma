@@ -1,6 +1,6 @@
 import { posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, classes, styles } from '@kromatv/ui/kit';
+import { Box, classes, PreviewClip, styles } from '@kromatv/ui/kit';
 import { heldTitle } from '#web/features/catalog/detail/held-title';
 import {
   HERO_TEXT_END,
@@ -8,8 +8,9 @@ import {
   PHONE_COPY_TOP,
 } from '#web/features/catalog/detail/hero-backdrop.component';
 import type { HeroActionsProps } from '#web/features/catalog/detail/hero/hero-actions.component';
+import { useHeroClip } from '#web/features/catalog/detail/hero/hero-clip.hook';
 import { HeroCopy } from '#web/features/catalog/detail/hero/hero-copy.component';
-import { HeroBack, HeroTheme } from '#web/features/catalog/detail/hero/hero-corners.component';
+import { HeroBack, HeroSound } from '#web/features/catalog/detail/hero/hero-corners.component';
 import { HeroFields } from '#web/features/catalog/detail/hero/hero-fields.component';
 import { HeroPoster } from '#web/features/catalog/detail/hero/hero-poster.component';
 import { audioString, subString } from '#web/features/catalog/detail/media-labels';
@@ -54,15 +55,19 @@ function TitleFields({ view }: Readonly<{ view: TitleView }>) {
 export function TitleHero(props: HeroActionsProps) {
   const { view } = props;
   const artId = artIdOf(view);
-  const back = useBack(heldTitle(view) ? SECTION[view.kind] : '/search');
+  const held = heldTitle(view);
+  const back = useBack(held ? SECTION[view.kind] : '/search');
+  const { clip, clipShown } = useHeroClip(view);
   return (
     <div className={classes(s.frame)}>
       <HeroBackdrop
         backdrop={view.backdrop}
         gradient={`linear-gradient(135deg, ${posterColors(artId).join(', ')})`}
-      />
+      >
+        <PreviewClip {...clip} />
+      </HeroBackdrop>
       <HeroBack onBack={back} />
-      <HeroTheme url={view.themeUrl} />
+      <HeroSound themeUrl={view.themeUrl} clipShown={clipShown} />
       <div className={classes(page.gutter)}>
         <Box style={s.columns}>
           <HeroPoster artId={artId} poster={view.poster} />

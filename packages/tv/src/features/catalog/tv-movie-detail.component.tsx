@@ -1,6 +1,6 @@
 import type { MediaCard, MediaItem } from '@kromatv/client/media';
 import { entryBackdrop, qualityBadge, titleFacts, titleRuntime, tmdbIdOf } from '@kromatv/core';
-import { useT } from '@kromatv/ui';
+import { previewedTitle, useT } from '@kromatv/ui';
 import { Button, FocusSlot, useFocusNav } from '@kromatv/ui/kit';
 import { CastRow } from '#tv/features/catalog/detail/cast-row.component';
 import { TvDetailScaffold } from '#tv/features/catalog/detail/detail-scaffold.component';
@@ -67,6 +67,7 @@ export function TvMovieDetail() {
   return (
     <TvDetailScaffold
       id={item.id}
+      clip={previewedTitle(item)}
       kind={titleOverline(t, item, full)}
       title={item.title}
       backdrop={entryBackdrop(client, { type: 'movie', item }, STAGE_W)}

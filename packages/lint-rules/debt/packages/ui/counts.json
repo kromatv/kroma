@@ -137,7 +137,6 @@
     "packages/ui/src/services/auth.hook.tsx": 1,
     "packages/ui/src/services/locale.component.tsx": 1,
     "packages/ui/src/services/subtitle-generations.hook.ts": 2,
-    "packages/ui/src/services/theme-audio.hook.native.ts": 1,
     "packages/ui/src/services/theme-audio.hook.ts": 1,
     "packages/ui/src/services/up-next.hook.ts": 1,
     "packages/ui/src/testing-style.tsx": 1,
@@ -316,8 +315,7 @@
     "packages/ui/vite/tokens.ts": 1
   },
   "react-hooks/exhaustive-deps": {
-    "packages/ui/src/services/playback.hook.ts": 2,
-    "packages/ui/src/services/theme-audio.hook.native.ts": 1
+    "packages/ui/src/services/playback.hook.ts": 2
   },
   "react-hooks/rules-of-hooks": {
     "packages/ui/src/components/atoms/img/use-cross-fade.hook.ts": 2,

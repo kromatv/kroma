@@ -10,6 +10,7 @@ import {
   keyboardLayoutSetting,
   localeSetting,
   perfHudSetting,
+  previewClipsSetting,
   subtitleLanguageSetting,
   timeFormatSetting,
 } from './registry';
@@ -38,7 +39,7 @@ const playback: SettingsGroup = {
   id: 'playback',
   label: 'settings.playback',
   icon: 'movie',
-  items: [engineSetting, perfHudSetting],
+  items: [engineSetting, previewClipsSetting, perfHudSetting],
   summary: [engineSetting],
 };
 

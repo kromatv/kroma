@@ -36,6 +36,8 @@ export type { OwnPictureProps } from './features/accounts/picture/use-own-pictur
 export { OwnPicture } from './features/accounts/picture/own-picture.component';
 export { ProviderButton } from './features/accounts/provider-button.component';
 export { Welcome } from './features/accounts/welcome/welcome.component';
+export { ClipModeSelect } from './shared/clips/clip-mode-select.component';
+export { ClipSoundButton } from './shared/clips/clip-sound-button.component';
 export { useDrawnInSteps } from './shared/layout/drawn-in-steps.hook';
 export { GENRE_GAP, genreCellMin } from './shared/layout/genre-grid';
 export { usePageWidth } from './shared/layout/page-width.hook';

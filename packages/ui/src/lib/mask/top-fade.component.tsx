@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useEffectEvent, useState } from 'react';
 import { type LayoutChangeEvent, type StyleProp, View, type ViewStyle } from 'react-native';
 import { FRAME_MASKS, FrameMask } from '#ui/lib/mask/frame-mask.component';
 import { ScrolledReport } from '#ui/lib/scroll/scrolled-report';
@@ -11,16 +11,21 @@ export function TopFade({
   inset = 0,
   backdrop,
   masked = false,
+  onScrolled,
   style,
   children,
 }: Readonly<{
   inset?: number;
   backdrop?: ReactNode;
   masked?: boolean;
+  /** Told whether the scroller has left its start, first and at each change. */
+  onScrolled?: (scrolled: boolean) => void;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }>) {
   const [scrolled, setScrolled] = useState(false);
+  const tell = useEffectEvent((now: boolean) => onScrolled?.(now));
+  useEffect(() => tell(scrolled), [scrolled]);
   const selfMasked = masked && CONTENT_MASKS;
   const [top, setTop] = useState(0);
   return (

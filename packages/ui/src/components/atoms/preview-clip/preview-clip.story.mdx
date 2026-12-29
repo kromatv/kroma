@@ -1,0 +1,51 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { Img } from '#ui/components/atoms/img';
+import { stillArt } from '#ui/lib/image/sample-art';
+import { PreviewClip } from './preview-clip.component';
+
+export const FILM = 'https://kroma.tv/reel/films-960.mp4';
+
+export const story = defineStory({
+  group: 'Media',
+  width: { min: 320, max: 960 },
+  args: { src: FILM, delay: 1000, paused: false, sound: false },
+  controls: { delay: { min: 0, max: 5000, step: 250 } },
+  render: ({ src, ...props }) => (
+    <Box aspect={16 / 9} radius="xl" overflow="hidden">
+      <Img src={stillArt(1)} fill />
+      <PreviewClip src={src || null} {...props} />
+    </Box>
+  ),
+});
+
+A few seconds of a film over its still picture, for the title a viewer stops on. The still is looked at for a second, the clip fades in, plays once and fades out again. It is silent unless `sound` is set. A browser may refuse the sound of a page nobody has pressed yet: the clip then goes on without, and `onSilenced` says so, for the button that shows it.
+
+```tsx
+<Box aspect={16 / 9} overflow="hidden">
+  <Img src={backdrop} fill />
+  <PreviewClip {...usePreviewClip(client, title)} paused={!slideshowMoves} onShow={setMoving} />
+  <Veil />
+</Box>
+```
+
+Take `src` away and the still comes back in a fade, picture and sound together: a page does it when it is scrolled over its artwork. Give it again and the clip starts from the still, unless it had played to its end. Where the clip lies over the veil of its still too, `children` is the veil it carries.
+
+The theme of a page (`useThemeAudio`) is quiet for as long as a clip is heard, and comes back after it.
+
+One plays at a time on the device: the latest to start takes the place, and the one before goes on once that one is done. A reader whose device asks for less movement, a clip that cannot be read and a title with none all look the same: the still, untouched.
+
+<Scene name="No clip" args={{ src: '' }}>
+  A title without one. Nothing is drawn, so the still is all there is.
+</Scene>
+
+<Do>
+- Lay it between the still and the veil, so the words above it stay readable on any picture.
+- Put it inside whatever moves the still: the two must travel together.
+- Give a page that moves by itself one button that stops both, and pass `paused`.
+</Do>
+
+<Dont>
+- Draw one on every tile of a rail. It is for the title being looked at.
+- Show a spinner while it loads. The still is already there.
+</Dont>

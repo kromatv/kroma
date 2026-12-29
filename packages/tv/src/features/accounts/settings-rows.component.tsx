@@ -1,10 +1,12 @@
 import { LOCALES } from '@kromatv/core';
+import { useFlagValues } from '@kromatv/core/react';
 import { useLocale, useT } from '@kromatv/ui';
 import { type FocusHandle, LanguagePicker, ListRow, Text } from '@kromatv/ui/kit';
 import { type Ref, useMemo, useState } from 'react';
 import {
   type ChoiceItem,
   choiceValueText,
+  isItemAvailable,
   type SettingsEntry,
   type ToggleItem,
 } from '#tv/shared/settings/items';
@@ -18,9 +20,10 @@ export function SettingsRows({
   entry = true,
   firstHandle,
 }: Readonly<{ items: readonly SettingsEntry[]; entry?: boolean; firstHandle?: Ref<FocusHandle> }>) {
+  const flags = useFlagValues();
   const visible = items.filter(
     (item): item is Exclude<SettingsEntry, false | null | undefined> =>
-      item !== false && item != null && (!item.available || item.available()),
+      item !== false && item != null && isItemAvailable(item, flags),
   );
   return (
     <>

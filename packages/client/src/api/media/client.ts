@@ -81,6 +81,20 @@ const flags = ({ louder, ahead, cast }: HlsMasterDeclaration): Query => ({
   cast: cast ? 1 : undefined,
 });
 
+/** How a device wants a title's clip. */
+export interface PreviewChoice {
+  /** Whether it draws AV1, the lighter of the two pictures. */
+  av1?: boolean;
+  /** The language to hear, as an account keeps it. The title's default one
+   * where it does not speak it. */
+  audio?: string | null;
+}
+
+const chosen = ({ av1, audio }: PreviewChoice): Query => ({
+  av1: av1 || undefined,
+  audio: audio || undefined,
+});
+
 const ticket = (ctx: RequestContext): Query => ({ t: ctx.mediaTicket() });
 
 const sessionUrl =
@@ -264,6 +278,21 @@ export default function mediaApi(ctx: RequestContext) {
       const list = await ctx.get('/items/:id/chapters', ChapterList, { params: { id } });
       return list.chapters;
     },
+
+    /** The short clip of a title, with its sound. The server answers 404 while
+     * there is none. */
+    previewUrl: (id: ItemId, choice: PreviewChoice = {}) =>
+      ctx.url('/items/:id/preview', {
+        params: { id },
+        query: { ...chosen(choice), ...ticket(ctx) },
+      }),
+
+    /** `previewUrl` for a show, which plays the clip of its opening episode. */
+    showPreviewUrl: (id: ShowId, choice: PreviewChoice = {}) =>
+      ctx.url('/shows/:id/preview', {
+        params: { id },
+        query: { ...chosen(choice), ...ticket(ctx) },
+      }),
 
     storyboardUrl: (id: ItemId) =>
       ctx.url('/items/:id/storyboard', { params: { id }, query: ticket(ctx) }),

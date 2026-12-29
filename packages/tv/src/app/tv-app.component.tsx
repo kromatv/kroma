@@ -30,6 +30,7 @@ import { PlaybackCapabilitiesProvider } from '#tv/shared/providers/playback-capa
 import type { SessionAhead } from '#tv/shared/providers/session-ahead';
 import { RecommendProvider } from '#tv/shared/providers/recommend';
 import { ServerOwnerProvider } from '#tv/shared/providers/server-owner';
+import { TitleClipsProvider } from '#tv/shared/providers/title-clips.component';
 import { TitleMarksProvider } from '#tv/shared/providers/title-marks.component';
 import { RouteCrashBoundary } from '#tv/app/route-crash-boundary.component';
 import { TvClientProvider, TvNavProvider, TvOutlet } from '#tv/shared/navigation/router';
@@ -221,9 +222,11 @@ export function TvApp({
                                                           value={urgentNotices}
                                                         >
                                                           <FilmAheadProvider value={playback}>
-                                                            <TvRouterGuard
-                                                              onReady={() => setIsDrawn(true)}
-                                                            />
+                                                            <TitleClipsProvider>
+                                                              <TvRouterGuard
+                                                                onReady={() => setIsDrawn(true)}
+                                                              />
+                                                            </TitleClipsProvider>
                                                           </FilmAheadProvider>
                                                         </UrgentNoticesProvider>
                                                       </HomeConsentProvider>

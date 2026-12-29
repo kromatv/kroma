@@ -27,6 +27,7 @@ export function TvShowDetail() {
   return (
     <TvDetailScaffold
       id={show.id}
+      clip={{ show: show.id }}
       kind={t('content.series')}
       title={show.title}
       backdrop={backdrop}

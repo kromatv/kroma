@@ -24,6 +24,7 @@ import { PhoneCast } from '#mobile/components/cast/phone-cast.component';
 import { KitLanguage } from '#mobile/components/kit-language.component';
 import { KitSafeInsets } from '#mobile/components/kit-safe-insets.component';
 import { RootStack } from '#mobile/components/root-stack.component';
+import { PhoneClipsProvider } from '#mobile/components/phone-clips.component';
 import { ZoomedSafeArea } from '#mobile/components/zoomed-safe-area.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { buzz } from '#mobile/lib/buzz';
@@ -131,19 +132,21 @@ function Shell() {
           <KitLanguage>
             <ProgressQueueProvider client={client} userId={user?.id ?? null}>
               <DownloadsProvider client={client} account={downloadAccount}>
-                <PhoneCast>
-                  <NotificationStream />
-                  <DirectRoute />
-                  <FreshReads />
-                  <TitlesAhead />
-                  <UnsentPreferences />
-                  <BottomSheetModalProvider>
-                    {/* Innermost: a theme swap remounts what is under it. */}
-                    <RootStack theme={theme} orientation={upright} />
-                    <SignedOutLinks />
-                  </BottomSheetModalProvider>
-                  <BrandIntro onShown={hideSplash} />
-                </PhoneCast>
+                <PhoneClipsProvider>
+                  <PhoneCast>
+                    <NotificationStream />
+                    <DirectRoute />
+                    <FreshReads />
+                    <TitlesAhead />
+                    <UnsentPreferences />
+                    <BottomSheetModalProvider>
+                      {/* Innermost: a theme swap remounts what is under it. */}
+                      <RootStack theme={theme} orientation={upright} />
+                      <SignedOutLinks />
+                    </BottomSheetModalProvider>
+                    <BrandIntro onShown={hideSplash} />
+                  </PhoneCast>
+                </PhoneClipsProvider>
               </DownloadsProvider>
             </ProgressQueueProvider>
           </KitLanguage>

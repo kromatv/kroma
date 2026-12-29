@@ -103,6 +103,7 @@ function ShowPage(page: ShowPageProps) {
     <TitlePage
       art={artwork.backdropFor(show) ?? artwork.showPosterFor(show)}
       seed={show.id}
+      clip={{ show: show.id }}
       title={title}
       logo={titleLogo(artwork, show)}
       meta={<ShowMeta show={show} />}

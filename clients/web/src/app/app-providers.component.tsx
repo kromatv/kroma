@@ -12,6 +12,7 @@ import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import { LocaleProvider } from '#web/shared/lib/providers/locale.component';
 import { MyListProvider } from '#web/shared/lib/providers/mylist';
 import { ReactionsProvider } from '#web/shared/lib/providers/reactions';
+import { BrowserClipsProvider } from '#web/shared/lib/providers/browser-clips.component';
 import { WatchedProvider } from '#web/shared/lib/providers/watched';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { KidsLook } from '#web/shared/ui/accounts/kids-look.component';
@@ -44,7 +45,9 @@ function SessionProviders({ children }: Around) {
         <LocaleProvider>
           <WatchedProvider>
             <MyListProvider>
-              <ReactionsProvider>{children}</ReactionsProvider>
+              <ReactionsProvider>
+                <BrowserClipsProvider>{children}</BrowserClipsProvider>
+              </ReactionsProvider>
             </MyListProvider>
           </WatchedProvider>
         </LocaleProvider>

@@ -70,6 +70,8 @@ export type { LogoProps } from './logo';
 export { Logo } from './logo';
 export type { NumberFieldProps } from './number-field';
 export { NumberField } from './number-field';
+export type { PreviewClipProps } from './preview-clip';
+export { PreviewClip } from './preview-clip';
 export type { ProgressProps } from './progress';
 export { clamp01, Progress } from './progress';
 export type { NumeralProps } from './numeral';

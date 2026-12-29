@@ -1,6 +1,6 @@
 import { TIME_FORMAT_CHOICES, TIME_FORMAT_LABEL } from '@kromatv/core/react';
 import type { Translate } from '@kromatv/i18n';
-import { useLocale, useT } from '@kromatv/ui';
+import { CLIP_MODE_LABEL, CLIP_MODES, useLocale, usePreviewClips, useT } from '@kromatv/ui';
 import { useMemo } from 'react';
 import { ratingsChoices, ratingsValue } from '#web/features/accounts/account/ratings-choices';
 import { useDevicePush } from '#web/features/accounts/account/use-device-push.hook';
@@ -81,6 +81,25 @@ function useBlurRow({ t }: Asked): CommandDef {
   );
 }
 
+function useClipsPreference({ t }: Asked): ChoicePreference | null {
+  const { offered, mode, choose } = usePreviewClips();
+  if (!offered) {
+    return null;
+  }
+  return {
+    id: 'previewClips',
+    name: t('settings.previewClips'),
+    icon: 'photo-video',
+    keywords: 'preview clips extraits video sound son autoplay',
+    current: mode,
+    choices: CLIP_MODES.map((one) => ({
+      value: one,
+      label: t(CLIP_MODE_LABEL[one]),
+      pick: () => choose(one),
+    })),
+  };
+}
+
 function usePushRow({ t, enabled }: Asked): CommandDef | null {
   const { blocker, subscribed, setSubscribed } = useDevicePush({ enabled });
   const row = switchRow(
@@ -104,12 +123,14 @@ function usePreferenceRows(asked: Asked): (CommandDef | null)[] {
   const clock = useTimeFormatPreference(t);
   const ratings = useRatingsPreference(asked);
   const blur = useBlurRow(asked);
+  const clips = useClipsPreference(asked);
   const push = usePushRow(asked);
   const { prefs, save } = useNotificationPrefs({ enabled: asked.enabled });
   return [
     choiceCommand(screen, t),
     choiceCommand(clock, t),
     blur,
+    clips && choiceCommand(clips, t),
     ...tracks.map((track) => choiceCommand(track, t)),
     ratings && choiceCommand(ratings, t),
     push,

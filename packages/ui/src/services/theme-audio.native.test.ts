@@ -2,6 +2,7 @@
 
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { speak } from '#ui/lib/clip/clip-voice';
 import { FADE_IN_MS, FADE_OUT_MS, TARGET_VOLUME } from '#ui/lib/theme-audio';
 
 interface FakePlayer {
@@ -172,6 +173,41 @@ describe('fading in', () => {
     renderHook(() => useThemeAudio(null));
     act(() => void vi.advanceTimersByTime(FADE_IN_MS * 2));
     expect(player().play).not.toHaveBeenCalled();
+  });
+});
+
+describe('under a clip that is heard', () => {
+  it('gives way to it, and comes back after it', () => {
+    renderHook(() => useThemeAudio(THEME));
+    act(() => void vi.advanceTimersByTime(FADE_IN_MS * 2));
+
+    let hush: (() => void) | undefined;
+    act(() => {
+      hush = speak();
+    });
+    act(() => void vi.advanceTimersByTime(300));
+    expect(level()).toBe(0);
+    expect(player().pause).toHaveBeenCalled();
+
+    act(() => hush?.());
+    act(() => void vi.advanceTimersByTime(450));
+    expect(level()).toBeCloseTo(TARGET_VOLUME, 5);
+  });
+
+  it('starts only once it is over, and not at all without a theme or when muted', () => {
+    const hush = speak();
+    renderHook(() => useThemeAudio(THEME));
+    const theme = player();
+    renderHook(() => useThemeAudio(null));
+    store.set(MUTE_KEY, '1');
+    renderHook(() => useThemeAudio(`${THEME}?muted`));
+    store.delete(MUTE_KEY);
+    expect(players.map(({ play }) => play.mock.calls.length)).toEqual([0, 0, 0]);
+
+    store.set(MUTE_KEY, '1');
+    act(() => hush());
+
+    expect(theme.play).not.toHaveBeenCalled();
   });
 });
 

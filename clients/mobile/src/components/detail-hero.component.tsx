@@ -1,3 +1,4 @@
+import type { PreviewedTitle } from '@kromatv/ui';
 import { Box, Img, styles, Text, useDirection, useTypeScale } from '@kromatv/ui/kit';
 import { type ReactNode, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
@@ -5,9 +6,11 @@ import type { SharedValue } from 'react-native-reanimated';
 import { heroHeight } from '#mobile/lib/hero-height';
 import { HERO_TITLE_SMALLEST, heroTitle } from '#mobile/lib/hero-title';
 import { useGutters } from '#mobile/lib/layout';
+import { useScrolledPast } from '#mobile/lib/scrolled-past.hook';
 import { spacing, type } from '#mobile/lib/theme';
 import { ArtBackdrop } from './art-backdrop.component';
 import { ArtFade } from './art-fade.component';
+import { HeroClip, HeroSound, SOUND_ROOM } from './hero-clip.component';
 
 const COPY_MAX = 640;
 const FADE_LEAD = 120;
@@ -20,6 +23,7 @@ export interface DetailHeroProps {
   logo?: string | null;
   context?: string;
   meta?: ReactNode;
+  clip?: PreviewedTitle | null;
   scrollY?: SharedValue<number>;
 }
 
@@ -92,15 +96,27 @@ function HeroCopy({
 
 /** A title page's artwork, from under the status bar down to the page ground it
  *  fades into, with the title (its logo where the provider has one), `context`
- *  over it and `meta` under it standing on the fade. Given `scrollY`, the artwork
- *  stretches elastically on pull-down. */
-export function DetailHero({ art, seed, scrollY, ...copy }: Readonly<DetailHeroProps>) {
+ *  over it and `meta` under it standing on the fade. `clip` plays over the
+ *  artwork, with the button of its sound, and holds while it is out of sight.
+ *  Given `scrollY`, the artwork stretches elastically on pull-down. */
+export function DetailHero({
+  art,
+  seed,
+  scrollY,
+  clip = null,
+  ...copy
+}: Readonly<DetailHeroProps>) {
   const height = heroHeight(useWindowDimensions());
+  const away = useScrolledPast(scrollY, height / 2);
+  const [playing, setPlaying] = useState(false);
 
   return (
     <Box style={{ height }}>
-      <ArtBackdrop art={art} seed={seed} stretch={scrollY ? { scrollY, height } : undefined} />
-      <ArtFade lead={FADE_LEAD} style={s.fade}>
+      <ArtBackdrop art={art} seed={seed} stretch={scrollY ? { scrollY, height } : undefined}>
+        <HeroClip title={clip} away={away} onShow={setPlaying} />
+      </ArtBackdrop>
+      <ArtFade lead={playing ? FADE_LEAD - SOUND_ROOM : FADE_LEAD} style={s.fade}>
+        {playing ? <HeroSound /> : null}
         <HeroCopy {...copy} />
       </ArtFade>
     </Box>

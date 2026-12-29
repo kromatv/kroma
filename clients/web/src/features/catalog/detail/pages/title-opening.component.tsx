@@ -1,7 +1,7 @@
 import { openingFrame, usePageWidth } from '@kromatv/app';
 import { titleLengthMs } from '@kromatv/core';
 import { useEndsAt, useT } from '@kromatv/ui';
-import { Box, classes, Img, styles, Text } from '@kromatv/ui/kit';
+import { Box, classes, Img, PreviewClip, styles, Text } from '@kromatv/ui/kit';
 import { useWindowDimensions } from 'react-native';
 import { heldTitle } from '#web/features/catalog/detail/held-title';
 import { DirectPlayNotice } from '#web/features/catalog/detail/hero/direct-play-notice.component';
@@ -9,7 +9,8 @@ import {
   HeroActions,
   type HeroActionsProps,
 } from '#web/features/catalog/detail/hero/hero-actions.component';
-import { HeroBack, HeroTheme } from '#web/features/catalog/detail/hero/hero-corners.component';
+import { useHeroClip } from '#web/features/catalog/detail/hero/hero-clip.hook';
+import { HeroBack, HeroSound } from '#web/features/catalog/detail/hero/hero-corners.component';
 import { HeroFacts } from '#web/features/catalog/detail/hero/hero-facts.component';
 import { overline } from '#web/features/catalog/detail/hero/hero-lines';
 import { HeroTitle } from '#web/features/catalog/detail/hero/hero-title.component';
@@ -72,13 +73,30 @@ function OpeningArt({ view: { backdrop, localId, title } }: Readonly<{ view: Tit
   );
 }
 
-/** The top of a title's page: its picture from edge to edge, and at its foot the title, its facts
- *  and what can be done with it. */
-export function TitleOpening(props: HeroActionsProps) {
+function OpeningWords(props: HeroActionsProps) {
   const t = useT();
   const { view } = props;
   const held = heldTitle(view);
+  return (
+    <Box style={s.words}>
+      <OpeningName view={view} />
+      <Text variant="label" color="white/86" mb={10} onArt>
+        {overline(t, view)}
+      </Text>
+      <HeroFacts view={view} />
+      <HeroActions {...props} />
+      <EndsAt view={view} />
+      {held ? <DirectPlayNotice item={held.playable} /> : null}
+    </Box>
+  );
+}
+
+/** The top of a title's page: its picture from edge to edge, and at its foot the title, its facts
+ *  and what can be done with it. */
+export function TitleOpening(props: HeroActionsProps) {
+  const { view } = props;
   const back = useBack(SECTION[view.kind]);
+  const { clip, clipShown } = useHeroClip(view);
   const { height } = openingFrame({
     pageWidth: usePageWidth(),
     windowHeight: useWindowDimensions().height,
@@ -86,19 +104,13 @@ export function TitleOpening(props: HeroActionsProps) {
   return (
     <div className={classes(s.frame)} style={{ minHeight: height }}>
       <OpeningArt view={view} />
+      <PreviewClip {...clip}>
+        <Box style={s.shade} />
+      </PreviewClip>
       <HeroBack onBack={back} />
-      <HeroTheme url={view.themeUrl} />
+      <HeroSound themeUrl={view.themeUrl} clipShown={clipShown} />
       <div className={classes(page.gutter, s.foot)}>
-        <Box style={s.words}>
-          <OpeningName view={view} />
-          <Text variant="label" color="white/86" mb={10} onArt>
-            {overline(t, view)}
-          </Text>
-          <HeroFacts view={view} />
-          <HeroActions {...props} />
-          <EndsAt view={view} />
-          {held ? <DirectPlayNotice item={held.playable} /> : null}
-        </Box>
+        <OpeningWords {...props} />
       </div>
     </div>
   );

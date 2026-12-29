@@ -2,6 +2,7 @@
 // shell's config file, `account` on the server. A `choice` with fewer than two values hides
 // itself.
 
+import { type FlagKey, type FlagValues, isFlagOn } from '@kromatv/client/flags';
 import type { Locale, MessageKey, Translate } from '@kromatv/i18n';
 import type { IconName } from '@kromatv/ui/kit';
 
@@ -15,6 +16,8 @@ interface BaseItem {
   icon: RowIcon;
   label: MessageKey;
   available?: () => boolean;
+  /** The feature it is a setting of: an account without it has no row. */
+  flag?: FlagKey;
 }
 
 /** `cycle` steps to the next value in place; `list` opens a dialog instead,
@@ -46,6 +49,11 @@ export interface ToggleItem extends BaseItem {
 }
 
 export type SettingsItem = ChoiceItem | ToggleItem;
+
+/** Whether the platform has the item, and the account the feature it belongs to. */
+export function isItemAvailable(item: SettingsItem, flags: FlagValues | undefined): boolean {
+  return (!item.available || item.available()) && (!item.flag || isFlagOn(item.flag, flags));
+}
 
 /** What menus accept: items plus falsy entries from inline `cond && item`. */
 export type SettingsEntry = SettingsItem | false | null | undefined;

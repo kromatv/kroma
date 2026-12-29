@@ -1,5 +1,6 @@
 import { posterWidth } from '@kromatv/app';
 import type { ItemId, MediaItem, ProgressEntry } from '@kromatv/client/media';
+import { previewedTitle } from '@kromatv/ui';
 import { ageRatingOf, qualityBadge, resumeSeconds, titleRuntime } from '@kromatv/core';
 import { useFlag } from '@kromatv/core/react';
 import { Box, styles } from '@kromatv/ui/kit';
@@ -113,6 +114,7 @@ function ItemPage(page: ItemPageProps) {
     <TitlePage
       art={artwork.backdropFor(media) ?? artwork.posterFor(media)}
       seed={media.id}
+      clip={previewedTitle(media)}
       title={title}
       logo={titleLogo(artwork, media)}
       context={episodeContext(media)}

@@ -1,8 +1,8 @@
-import { SettingsSection } from '@kromatv/app';
+import { ClipModeSelect, SettingsSection } from '@kromatv/app';
 import { commitLabel, localeLabel, LOCALES, repoLabel } from '@kromatv/core';
 import { SettingLine } from '@kromatv/module-sdk';
-import { useFormat } from '@kromatv/ui';
-import { type IconName, ListRow, styles, Switch, ThemeSwitch } from '@kromatv/ui/kit';
+import { useFormat, usePreviewClips } from '@kromatv/ui';
+import { type IconName, ListRow, Select, styles, Switch, ThemeSwitch } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Alert, Linking, ScrollView } from 'react-native';
@@ -68,6 +68,18 @@ function AppearanceLine() {
   );
 }
 
+function PreviewClipsLine() {
+  const t = useT();
+  const { offered } = usePreviewClips();
+  return offered ? (
+    <SettingLine label={t('settings.previewClips')} hint={t('settings.previewClipsDesc')}>
+      <ClipModeSelect>
+        <Select.Trigger variant="plain" size="sm" />
+      </ClipModeSelect>
+    </SettingLine>
+  ) : null;
+}
+
 function Preferences() {
   const t = useT();
   const router = useRouter();
@@ -77,6 +89,7 @@ function Preferences() {
   return (
     <ListRow.Group>
       <AppearanceLine />
+      <PreviewClipsLine />
       <ValueRow
         label={t('account.uiLanguage')}
         value={offered ? localeLabel(t, offered) : locale}
