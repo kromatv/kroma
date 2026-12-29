@@ -67,6 +67,21 @@ the title the viewer watched, or the person it is about with how many of their t
 holds and how many the viewer has seen. A section that starts from a title the viewer may not see
 is left out.
 
+**BROWSE-135** (SHIPPED) - The shapes of one kind of section, and the opening below, are a beta an
+owner turns on for the accounts they choose. An account without it keeps the rails, and the top
+ten looks the same with it and without it.
+
+**BROWSE-136** (SHIPPED) - With the beta, the home opens on the hero's titles as a slideshow of
+full pictures that turn by themselves. It holds still under a finger, a pointer or the keyboard,
+while another page is over it, after a press on its pause button, and for a viewer who asked for
+less motion.
+
+**BROWSE-137** (SHIPPED) - With the beta, what the viewer left part way comes first: the last
+title large, with the time it would end, and the others as lines with what is left of each.
+
+**BROWSE-138** (SHIPPED) - Where the text of the device is large enough that it would not stand on
+a picture, a section keeps its heading over a plain rail.
+
 ## What a page holds
 
 Status: **SHIPPED**

@@ -1,4 +1,6 @@
 {
+  "flags.newLayouts": "Neue Startseite",
+  "flags.newLayoutsHint": "Die Startseite beginnt mit einer Diashow, und jeder ihrer Bereiche hat eine eigene Form.",
   "flags.watchTogether": "Gemeinsam schauen",
   "flags.watchTogetherHint": "Mehrere Personen sehen denselben Titel zur selben Zeit, jede auf dem eigenen Bildschirm."
 }

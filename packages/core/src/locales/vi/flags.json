@@ -1,4 +1,6 @@
 {
+  "flags.newLayouts": "Trang chủ mới",
+  "flags.newLayoutsHint": "Trang chủ mở đầu bằng một trình chiếu, và mỗi mục có một kiểu trình bày riêng.",
   "flags.watchTogether": "Xem chung",
   "flags.watchTogetherHint": "Nhiều người cùng xem một nội dung vào cùng một lúc, mỗi người trên màn hình của mình."
 }

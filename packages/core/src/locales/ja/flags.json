@@ -1,4 +1,6 @@
 {
+  "flags.newLayouts": "新しいホーム",
+  "flags.newLayoutsHint": "ホームの最初にスライドショーが表示され、セクションごとに見せ方が変わります。",
   "flags.watchTogether": "同時視聴",
   "flags.watchTogetherHint": "複数の人が同じ作品を、それぞれの画面で同時に視聴します。"
 }

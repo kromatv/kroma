@@ -1,4 +1,5 @@
 export * from './age-rating';
+export * from './arrival-day';
 export * from './banner';
 export * from './browse';
 export * from './browse-languages';
@@ -7,8 +8,10 @@ export * from './genre';
 export * from './genre-art';
 export * from './genre-glyph';
 export * from './home-entry';
+export * from './mosaic';
 export * from './play-label';
 export * from './season-title';
+export * from './shaped-layouts';
 export * from './slug';
 export * from './synopsis';
 export * from './title-facts';

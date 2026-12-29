@@ -1,4 +1,6 @@
 {
+  "flags.newLayouts": "新首页",
+  "flags.newLayoutsHint": "首页以幻灯片开场，每个栏目都有自己的样式。",
   "flags.watchTogether": "一起看",
   "flags.watchTogetherHint": "多人同时观看同一作品，各自使用自己的屏幕。"
 }

@@ -1,4 +1,6 @@
 {
+  "flags.newLayouts": "새로운 홈",
+  "flags.newLayoutsHint": "홈이 슬라이드쇼로 시작되고, 섹션마다 고유한 모양을 갖습니다.",
   "flags.watchTogether": "함께 보기",
   "flags.watchTogetherHint": "여러 사람이 각자의 화면에서 같은 작품을 동시에 봅니다."
 }

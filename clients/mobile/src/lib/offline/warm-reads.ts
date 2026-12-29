@@ -1,19 +1,19 @@
-import type { ItemId, ShowId } from '@kromatv/client/media';
+import type { ItemId, SectionLayoutRequest, ShowId } from '@kromatv/client/media';
 import type { QueryClient as Kroma } from '@kromatv/client/query';
 import type { QueryClient, QueryExecuteOptions, QueryKey } from '@tanstack/react-query';
-import { HOME_LAYOUTS } from '#mobile/lib/home-sections';
 
 const WARM_STALE_MS = 6 * 60 * 60_000;
 const MAX_ITEMS = 30;
 const MAX_SHOWS = 30;
 const AT_ONCE = 4;
 
-/** The client a warm-up asks, the cache it fills, and the shows the phone
- *  holds episodes of. */
+/** The client a warm-up asks, the cache it fills, the shows the phone holds
+ *  episodes of, and the layouts its home asks for. */
 export interface WarmSource {
   client: Kroma;
   queryClient: QueryClient;
   downloadedShows: readonly ShowId[];
+  layouts: readonly SectionLayoutRequest[];
 }
 
 /** The title pages worth holding before the server goes out of reach. */
@@ -31,9 +31,9 @@ function warm<T, K extends QueryKey>(
   return queryClient.query({ ...options, staleTime: WARM_STALE_MS }).then(ignore, ignore);
 }
 
-function warmLists({ client, queryClient }: WarmSource): (() => Promise<void>)[] {
+function warmLists({ client, queryClient, layouts }: WarmSource): (() => Promise<void>)[] {
   return [
-    () => warm(queryClient, client.query.media.homeCards({ layouts: HOME_LAYOUTS })),
+    () => warm(queryClient, client.query.media.homeCards({ layouts })),
     () => warm(queryClient, client.query.media.movieCards()),
     () => warm(queryClient, client.query.media.showCards()),
     () => warm(queryClient, client.query.playback.myList()),

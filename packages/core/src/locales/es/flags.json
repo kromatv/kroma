@@ -1,4 +1,6 @@
 {
+  "flags.newLayouts": "Nuevo inicio",
+  "flags.newLayoutsHint": "El inicio se abre con una presentación, y cada una de sus secciones tiene su propia forma.",
   "flags.watchTogether": "Ver en grupo",
   "flags.watchTogetherHint": "Varias personas ven el mismo título a la vez, cada una en su pantalla."
 }

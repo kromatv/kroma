@@ -1,4 +1,6 @@
 {
+  "flags.newLayouts": "New home",
+  "flags.newLayoutsHint": "The home opens on a slideshow, and each of its sections has a shape of its own.",
   "flags.watchTogether": "Watch together",
   "flags.watchTogetherHint": "Several people watch one title at the same time, each on their own screen."
 }
