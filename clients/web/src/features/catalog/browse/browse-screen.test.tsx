@@ -5,13 +5,14 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrowseScreen } from '#web/features/catalog/browse/browse-screen.component';
 import type { BrowseSearch } from '#web/features/catalog/browse/browse-search';
+import { filmsIn } from '#web/features/catalog/browse/browse-views';
 import {
   filmCard,
   metadataOf,
   serveCatalog,
   showInCatalog,
 } from '#web/features/catalog/catalog-stage.fixture';
-import type { GridInsert } from '#web/features/catalog/use-grid-inserts.hook';
+import type { GridInsert } from '#web/features/catalog/use-grid-breaks.hook';
 import type { MovieCardView } from '#web/shared/lib/connection/api';
 import { press } from '#web/shared/lib/providers/page-stage.fixture';
 
@@ -72,6 +73,7 @@ function Films({ films, start }: Readonly<{ films: MovieCardView[]; start: Brows
     <BrowseScreen
       page="movies"
       items={films}
+      viewOf={filmsIn}
       search={search}
       onSearch={(next, opts) => {
         onSearch(next, opts);

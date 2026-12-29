@@ -2,7 +2,7 @@ import { RequestStatusChip } from '@kromatv/admin';
 import type { DiscoverEntry } from '@kromatv/client/discovery';
 import type { RequestStatus } from '@kromatv/client/requests';
 import { sizedImageUrl } from '@kromatv/core';
-import { Box, Img, rhythm, Text } from '@kromatv/ui/kit';
+import { Box, Img, motion, rhythm, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { imageUrl } from '#web/shared/lib/connection/api';
 
@@ -20,7 +20,14 @@ export function CardArt({ entry, width = rhythm.cardWidth, status }: Readonly<Ca
   return (
     <>
       {poster && !broken ? (
-        <Img src={poster} alt={entry.title} radius="xl" fill onError={() => setBroken(true)} />
+        <Img
+          src={poster}
+          alt={entry.title}
+          radius="xl"
+          fill
+          duration={motion.duration.base}
+          onError={() => setBroken(true)}
+        />
       ) : (
         <Box fill justify="flex-end" p={12}>
           <Text variant="label" color="white/90" lines={3}>

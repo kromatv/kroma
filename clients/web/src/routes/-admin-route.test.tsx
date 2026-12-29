@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { person } from '#web/shared/lib/providers/page-stage.fixture';
+import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { visitRoute } from './-route-stage.fixture';
 import { Route } from './admin';
 
@@ -48,4 +49,13 @@ it('shows nothing before the session is ready', async () => {
 
   expect(router.state.location.pathname).toBe('/admin');
   expect(document.body.textContent).toBe('');
+});
+
+it('asks at once for what the page asked when it last opened', async () => {
+  const runtime = createWebTestRuntime({});
+  const askFor = vi.spyOn(runtime.asks, 'askFor');
+
+  await visitRoute(Route, { path: '/admin', at: '/admin', runtime });
+
+  expect(askFor).toHaveBeenCalledWith('/admin');
 });

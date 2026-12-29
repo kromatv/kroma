@@ -1,17 +1,10 @@
 import type { TmdbCredit } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
+import { sizedBy } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TmdbFilmography } from '#web/features/catalog/person/tmdb-filmography.component';
 import { NOWHERE, showPages } from '#web/shared/lib/navigation/memory-router.fixture';
-
-vi.mock('#web/shared/ui/posters/tile-grid.component', () => ({
-  TileGrid: ({ children }: { children: (width: number) => ReactNode }) => (
-    <div>{children(194)}</div>
-  ),
-}));
-
-const { TmdbFilmography } = await import('./tmdb-filmography.component');
 
 const CREDITS: TmdbCredit[] = [
   { tmdbId: 603, title: 'The Matrix', mediaType: 'movie', year: 1999, character: 'Neo' },
@@ -19,11 +12,18 @@ const CREDITS: TmdbCredit[] = [
   { tmdbId: 438_631, title: 'Dune', mediaType: 'movie', year: 2021, job: 'Director' },
 ];
 
-const page = () =>
+beforeAll(() => sizedBy(() => undefined));
+
+beforeEach(() => {
+  vi.stubGlobal('innerHeight', 600);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1046);
+});
+
+const page = (credits: readonly TmdbCredit[] = CREDITS) =>
   showPages({
     '/': () => (
       <I18nProvider locale="en">
-        <TmdbFilmography credits={CREDITS} />
+        <TmdbFilmography credits={credits} />
       </I18nProvider>
     ),
     ...NOWHERE,
@@ -55,5 +55,18 @@ describe('TmdbFilmography', () => {
     await page();
 
     expect(screen.getByText('· Director')).toBeTruthy();
+  });
+
+  it('draws the credits around the screen and leaves the rest of a long career for later', async () => {
+    const career = Array.from({ length: 200 }, (_, n): TmdbCredit => ({
+      tmdbId: n + 1,
+      title: `Film ${n + 1}`,
+      mediaType: 'movie',
+    }));
+
+    await page(career);
+
+    expect(screen.getByLabelText('Film 1')).toBeTruthy();
+    expect(screen.queryByLabelText('Film 100')).toBeNull();
   });
 });

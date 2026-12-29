@@ -1,6 +1,6 @@
 import { sizedImageUrl } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { ArtScrim, Box, Img, Progress, rhythm, Text } from '@kromatv/ui/kit';
+import { ArtScrim, Box, Img, motion, Progress, rhythm, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { ART_FADE } from '#web/shared/ui/posters/poster-tile.component';
 
@@ -83,6 +83,7 @@ export function PosterArt({
         fit="cover"
         radius="xl"
         fill
+        duration={motion.duration.base}
         onError={() => setBroken(true)}
       />
       {caption ? <Caption title={title} genre={genre} revealed={revealed} /> : null}

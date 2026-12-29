@@ -1,9 +1,16 @@
-//! Text subtitle streams of one input, written out as WebVTT.
+//! The subtitles inside one input: its lines written out as WebVTT, and its
+//! pictures given a stretch at a time.
+
+mod lines;
+mod opened;
+mod reading;
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
+
+pub use reading::Reading;
 
 use crate::input;
 use crate::tmp_file::{finalize, unique_tmp};
@@ -32,10 +39,10 @@ pub fn timeout_for(input: &str) -> Duration {
     Duration::from_secs((size / READ_BYTES_PER_SEC).clamp(SHORTEST_BUDGET, LONGEST_BUDGET))
 }
 
-/// One ffmpeg pass writing each of `tracks` (a subtitle-relative index and
-/// where its WebVTT goes) out of `input`, so N tracks cost one read and not N.
-/// Each output lands atomically, and the count is how many did. Blocking; run
-/// it on a blocking thread.
+/// Writes each of `tracks` (a subtitle-relative index and where its WebVTT goes)
+/// out of `input`, in one ffmpeg pass so N tracks cost one read and not N. Each
+/// output lands atomically, and the count is how many did. Blocking; run it on a
+/// blocking thread.
 pub fn extract_vtt(
     input: &str,
     tracks: &[(usize, PathBuf)],
@@ -48,6 +55,15 @@ pub fn extract_vtt(
         tracks,
     };
     extract_vtt_as(&demux, timeout, cancel)
+}
+
+/// The milliseconds of a WebVTT time, `[hh:]mm:ss.ttt`.
+pub fn instant(clock: &str) -> Option<u64> {
+    let (clock, thousandths) = clock.split_once('.')?;
+    let seconds = clock.split(':').try_fold(0, |sum: u64, part| {
+        sum.checked_mul(60)?.checked_add(part.parse().ok()?)
+    })?;
+    seconds.checked_mul(1000)?.checked_add(thousandths.parse().ok()?)
 }
 
 /// What one subtitle pass reads: the input, the format it is read as (`srt`,
@@ -225,5 +241,12 @@ mod tests {
         assert_eq!(count, 1);
         assert_eq!(std::fs::read(worded).unwrap(), b"W");
         assert!(!silent.exists() && !silent_tmp.exists());
+    }
+
+    #[test]
+    fn a_time_is_read_with_its_hours_or_without() {
+        assert_eq!(instant("01:02:03.004"), Some(3_723_004));
+        assert_eq!(instant("02:03.004"), Some(123_004));
+        assert_eq!(instant("02:03"), None);
     }
 }

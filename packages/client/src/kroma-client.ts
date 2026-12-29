@@ -47,6 +47,9 @@ export interface ClientControls {
    * account's media ticket in the URL instead, because a `<video>` cannot send
    * a header. */
   authHeaders(): Record<string, string>;
+  /** What this client sends its requests through, for one built by hand with
+   * `authHeaders`. */
+  readonly fetch: typeof globalThis.fetch;
 }
 
 /** The KROMA server, one namespace per domain: `client.media.items()`,
@@ -108,6 +111,7 @@ export function kromaClientParts(options: KromaClientOptions): {
     baseUrl,
     route,
     session,
+    fetch: config.fetchFn,
     get locale() {
       return locale;
     },

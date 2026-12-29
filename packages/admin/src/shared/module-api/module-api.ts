@@ -95,7 +95,7 @@ export interface ChosenVersion {
 }
 
 function adminFetch(client: KromaClient, path: string, init?: RequestInit): Promise<Response> {
-  return fetch(`${client.baseUrl}/api/admin${path}`, {
+  return client.fetch(`${client.baseUrl}/api/admin${path}`, {
     ...init,
     headers: {
       ...client.authHeaders(),

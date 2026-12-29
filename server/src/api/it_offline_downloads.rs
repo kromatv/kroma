@@ -7,6 +7,8 @@ use serde_json::Value;
 use crate::api::test_support::{
     demo_item_id, demo_library_ids, grant_libraries, opened, seed_playable_item, test_app, TestApp,
 };
+use crate::model::flags::{Audience, Flag};
+use crate::services::flags;
 
 const SRT: &[u8] = b"1\n00:00:00,200 --> 00:00:01,500\nBonjour\n";
 
@@ -371,4 +373,32 @@ async fn a_download_carries_its_own_text_subtitles_then_the_file_beside_it_as_tr
     let tracks = streams(&made[0], "s", "stream=codec_name:stream_tags=language");
     assert_eq!(tracks.len(), own_text + 1, "{tracks:?}");
     assert_eq!(tracks.last().map(String::as_str), Some("mov_text,fre"));
+}
+
+#[tokio::test]
+async fn a_film_the_server_reads_itself_is_sent_whole_with_nothing_made_ahead() {
+    let t = test_app();
+    flags::choose(&t.state, Flag::Kv1, &Audience::Everyone);
+    let stand_in = seed_playable_item(&t.state, "Heat", b"");
+    let (_, title) = t.owner().get(&format!("/api/items/{stand_in}")).await;
+    let count = |tracks: &Value| tracks.as_array().map_or(0, Vec::len);
+    let clip = clip_with(count(&title["audioTracks"]), count(&title["subtitles"]));
+    let item = seed_playable_item(&t.state, "Heat", &clip);
+    let copied = "copy=aac,ac3,eac3&audio=1";
+
+    let made = prepared_with(&t, &item, copied).await;
+    let uri = format!("/api/items/{item}/download?{copied}");
+    let answer = opened(&t.app, &uri, Some(&t.token), &[]).await;
+    let headers = answer.headers().clone();
+    let body = axum::body::to_bytes(answer.into_body(), usize::MAX).await.unwrap();
+
+    assert_eq!(made["status"], "ready", "{made}");
+    assert_eq!(made["bytes"], body.len());
+    assert_eq!(headers["content-length"], body.len().to_string().as_str());
+    assert!(headers.contains_key("etag") && headers["accept-ranges"] == "bytes");
+    assert!(shelf(&t).is_empty());
+    let kept = t.state.config.data_dir.join("kept.mp4");
+    std::fs::write(&kept, body).unwrap();
+    assert_eq!(streams(&kept, "v", "stream=codec_name"), ["h264"]);
+    assert_eq!(streams(&kept, "a", "stream=codec_name"), ["aac"]);
 }

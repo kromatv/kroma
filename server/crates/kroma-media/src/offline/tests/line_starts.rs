@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::{clip, recipe, settled, Prepared, Readiness, Recipe, Subtitle, Video};
+use super::{clip, file_of, recipe, Prepared, Recipe, Subtitle, Video};
 use crate::input;
 
 fn lines_start_at(file: &Path) -> Vec<f64> {
@@ -50,12 +50,7 @@ async fn starts_in_a_download_of(film: fn(&Path) -> PathBuf, cues: &str) -> Vec<
     };
 
     let _ = prepared.prepare(wanted.clone(), 0).await;
-    let settled = settled(&prepared, &wanted).await;
-
-    let Readiness::Ready { path, .. } = settled else {
-        panic!("not made: {settled:?}");
-    };
-    lines_start_at(&path)
+    lines_start_at(&file_of(&prepared, &wanted).await)
 }
 
 fn assert_apart(starts: &[f64], expected: &[f64]) {
