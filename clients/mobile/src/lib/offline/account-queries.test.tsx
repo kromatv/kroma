@@ -13,6 +13,7 @@ vi.mock(
   'expo-file-system/legacy',
   async () => (await import('./fake-disk.fixture')).fakeFileSystem,
 );
+vi.mock('#mobile/lib/build-info', () => ({ buildInfo: { version: '0.1.41', commit: 'b2' } }));
 const saving = vi.hoisted(() => vi.fn(() => ({ remove: () => undefined })));
 vi.mock('react-native', () => ({ AppState: { addEventListener: saving } }));
 
@@ -37,7 +38,7 @@ describe('one query cache per signed-in account', () => {
 
   it('puts back what the phone kept for the account before it says it is ready', async () => {
     const key = ['kroma', BASE, 'media', 'movieCards'];
-    disk.files.set(ANNAS_LOG, `\n${JSON.stringify(key)}\t${Date.now()}\t["m1"]`);
+    disk.files.set(ANNAS_LOG, `0.1.41 b2;\n${JSON.stringify(key)}\t${Date.now()}\t["m1"]`);
 
     const { result } = renderHook(() => useAccountQueries(ANNA));
     const waited = result.current.ready;

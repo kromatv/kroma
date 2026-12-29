@@ -1,5 +1,6 @@
 import type { Query, QueryClient, QueryKey } from '@tanstack/react-query';
 import { readsKey } from './query';
+import { startsWith } from './read-at';
 
 const KEPT_DOMAINS = ['media', 'playback', 'discovery', 'trailers', 'notifications', 'ui'];
 
@@ -20,10 +21,6 @@ export interface KeptQuery {
 
 function keptPrefixes({ baseUrl, also = [] }: KeptScope): QueryKey[] {
   return [...KEPT_DOMAINS.map((domain) => readsKey(baseUrl, domain)), ...also];
-}
-
-function startsWith(key: QueryKey, prefix: QueryKey): boolean {
-  return prefix.every((part, at) => key[at] === part);
 }
 
 /** Tells the queries that hold an answer worth keeping in `scope`. */

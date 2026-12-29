@@ -29,7 +29,8 @@ const NOW = Date.now();
 const FILM_A = { key: ['media', 'a'], data: { id: 'a' }, at: NOW - 1 };
 const FILM_B = { key: ['media', 'b'], data: { id: 'b' }, at: NOW };
 
-const vaultOfAnna = () => new QueryVault({ serverUrl: 'https://kroma.test', userId: 'anna' });
+const vaultOfAnna = () =>
+  new QueryVault({ serverUrl: 'https://kroma.test', userId: 'anna' }, '0.1.41 b2');
 
 it('puts each answer in the vault', async () => {
   const vault = vaultOfAnna();
