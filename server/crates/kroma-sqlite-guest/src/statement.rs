@@ -87,8 +87,8 @@ impl<'conn> Statement<'conn> {
     }
 
     /// Known once this statement has run, because the host prepares it then.
-    pub fn column_names(&self) -> Vec<&str> {
-        self.columns.iter().map(String::as_str).collect()
+    pub fn column_names(&self) -> impl DoubleEndedIterator<Item = &str> + ExactSizeIterator {
+        self.columns.iter().map(String::as_str)
     }
 }
 

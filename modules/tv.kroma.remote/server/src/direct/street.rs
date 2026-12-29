@@ -55,12 +55,9 @@ impl Neighbourhood for Street {
     }
 
     fn search(&self, target: &str) -> Result<Vec<LanReply>, String> {
+        assert_eq!(target, OLDEST_IGD);
         self.searches.fetch_add(1, Ordering::SeqCst);
-        Ok(if target == OLDEST_IGD {
-            self.answered.clone()
-        } else {
-            Vec::new()
-        })
+        Ok(self.answered.clone())
     }
 
     fn address(&self) -> Option<String> {

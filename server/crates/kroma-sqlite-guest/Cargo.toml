@@ -7,4 +7,4 @@ description = "The part of rusqlite's API a module is written against, for a Web
 license.workspace = true
 
 [dev-dependencies]
-real-rusqlite = { package = "rusqlite", version = "0.40", features = ["bundled"] }
+real-rusqlite = { package = "rusqlite", version = "0.44", features = ["bundled"] }

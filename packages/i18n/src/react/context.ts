@@ -1,4 +1,4 @@
-import { createContext, use, useContext } from 'react';
+import { createContext, use, useContext, useMemo } from 'react';
 import type { AnyI18n, ScopedTranslate } from '../i18n';
 import type { Locale, MessageKey, Translate } from '../registry';
 
@@ -27,15 +27,18 @@ function useI18nValue(): I18nValue {
 }
 
 function useSettled(): I18nValue {
+  'use no memo';
   const value = useI18nValue();
-  use(value.i18n.ready(value.locale));
+  const { i18n, locale } = value;
+  use(useMemo(() => i18n.ready(locale), [i18n, locale]));
   return value;
 }
 
 /**
  * A translator for the active locale. Waits, behind the nearest Suspense
  * boundary, for the catalogs the screen's chunk announced to land in that
- * locale, so no key is painted.
+ * locale, so no key is painted. A view already drawn waits for none that
+ * another chunk announces later, and stays on screen.
  *
  * Pass a scope to read a runtime-added catalog first, which is how a module
  * reads its own messages while still falling back to the app's. A catalog that

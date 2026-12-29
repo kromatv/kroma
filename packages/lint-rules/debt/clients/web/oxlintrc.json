@@ -72,7 +72,6 @@
         "clients/web/src/features/accounts/account/passkeys-card.component.tsx",
         "clients/web/src/features/accounts/gate-body.component.tsx",
         "clients/web/src/modules/host.hook.ts",
-        "clients/web/src/modules/module-host-provider.component.tsx",
         "clients/web/src/modules/remotes.ts",
         "clients/web/src/shared/lib/commands/command-menu.tsx"
       ],
@@ -216,7 +215,6 @@
     },
     {
       "files": [
-        "clients/web/src/modules/module-host-provider.component.tsx",
         "clients/web/src/modules/remotes.ts",
         "clients/web/src/routes/_app._player.trailer.$kind.$tmdbId.tsx",
         "clients/web/src/routes/_app.index.tsx",

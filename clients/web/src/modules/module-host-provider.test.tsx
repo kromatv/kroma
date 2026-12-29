@@ -11,6 +11,12 @@ const H = vi.hoisted(() => ({
 vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ user: { id: 'u1' }, client: { modules: { list: H.list } } }),
 }));
+vi.mock('#web/shared/lib/providers/web-runtime', () => ({
+  useWebRuntime: () => ({
+    client: { modules: { list: H.list } },
+    kept: { restored: Promise.resolve(false) },
+  }),
+}));
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));
 
 import { ModuleHostProvider, useModuleNavAll } from './module-host-provider.component';
@@ -19,7 +25,7 @@ function ModuleLinks() {
   return <Text>{`${useModuleNavAll().length} module links`}</Text>;
 }
 
-it('paints a core page while the module list has not answered', () => {
+it('paints a core page while the module list has not answered', async () => {
   render(
     onScreen(
       <QueryClientProvider client={new QueryClient()}>
@@ -33,5 +39,5 @@ it('paints a core page while the module list has not answered', () => {
 
   expect(screen.getByText('the home page')).toBeTruthy();
   expect(screen.getByText('0 module links')).toBeTruthy();
-  expect(H.list).toHaveBeenCalled();
+  await vi.waitFor(() => expect(H.list).toHaveBeenCalled());
 });

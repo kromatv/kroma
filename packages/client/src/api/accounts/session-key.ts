@@ -7,3 +7,9 @@ export const SESSION_KEY = 'kroma.session';
 export function holdsSession(backend?: SessionStorage | null): boolean {
   return readRaw(SESSION_KEY, backend) !== null;
 }
+
+/** Whether the session kept on this device is `userId`'s, found in it as text:
+ *  what a page can ask before its app has loaded. */
+export function isSessionOf(userId: string, backend?: SessionStorage | null): boolean {
+  return readRaw(SESSION_KEY, backend)?.includes(JSON.stringify(userId)) ?? false;
+}

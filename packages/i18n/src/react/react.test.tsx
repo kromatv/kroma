@@ -1,4 +1,5 @@
 import { act, render, waitFor } from '@testing-library/react';
+import { Suspense } from 'react';
 import { describe, expect, it } from 'vitest';
 import { createI18n } from '../i18n';
 import { useLocale, useScopedT, useT } from './context';
@@ -42,6 +43,43 @@ describe('I18nProvider', () => {
 
   it('throws outside a provider rather than translating into nothing', () => {
     expect(() => render(<Bare />)).toThrow(/within <I18nProvider>/);
+  });
+});
+
+describe('a view already drawn', () => {
+  it('stays on screen while a catalog another chunk announced is on its way', async () => {
+    const i18n = build();
+    const page = () => (
+      <Suspense fallback="blank">
+        <I18nProvider i18n={i18n} locale="en">
+          <Bare />
+        </I18nProvider>
+      </Suspense>
+    );
+    const { container, rerender } = render(page());
+
+    i18n.register('nav', { en: () => new Promise(() => undefined) });
+    rerender(page());
+
+    expect(container.textContent).toBe('Hi');
+  });
+
+  it('waits for the catalogs of the language it changes to', async () => {
+    const i18n = build();
+    i18n.register('nav', { fr: () => new Promise(() => undefined) });
+    const page = (locale: string) => (
+      <I18nProvider i18n={i18n} locale={locale}>
+        <Suspense fallback="blank">
+          <Bare />
+        </Suspense>
+      </I18nProvider>
+    );
+    const { container, rerender } = render(page('en'));
+
+    rerender(page('fr'));
+
+    expect(container.querySelector('*')).toBeNull();
+    expect(container.textContent).toContain('blank');
   });
 });
 

@@ -52,8 +52,10 @@ RUN NODE_OPTIONS=--dns-result-order=ipv4first bun run build:web
 # → /app/clients/web/dist/client
 
 # ---- 2) Rust server --------------------------------------------------------
-FROM rust:1.100-trixie AS builder
+FROM rust:1-trixie AS builder
 WORKDIR /src
+# rustup fetches the toolchain this file pins, whichever one the image carries.
+COPY rust-toolchain.toml ./
 # Warm the dependency cache before copying sources so a code-only change reuses it.
 # The repo-root cargo config, BEFORE the warm-up build: it carries the
 # LIBSQLITE3_FLAGS every binary that links SQLite is built with, and cargo finds

@@ -5,7 +5,7 @@ export type Env = {
   GITHUB_TOKEN?: string;
 };
 
-export const DEFAULT_REPO = 'kromatv/kroma';
+export const DEFAULT_REPO = 'kromatv/modules';
 
 const CATALOG_COPIES = {
   fresh: 'https://kroma-modules.cache/catalog-fresh',
@@ -42,12 +42,6 @@ export function jsonResponse(body: string, maxAge: number, status = 200): Respon
   });
 }
 
-// The rolling release that holds nothing but the merged catalog. It used to be
-// `releases/latest/download/modules.json`, which tied the catalog to the SERVER
-// release: modules could only be published when a version shipped, and `latest`
-// described "the modules built alongside the newest server" rather than the
-// newest of each module. Modules now release on their own `<id>@<version>` tags
-// and modules.yml merges them into this one asset.
 const CATALOG_TAG = 'modules';
 
 async function fetchUpstream(env: Env | undefined): Promise<string> {

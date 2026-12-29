@@ -301,11 +301,13 @@ An operator then adds the address under **Admin** > **Modules** >
 See [module registries](../module-registries.md) for the documents and how a
 server chooses between registries.
 
-## Release a module of the KROMA repository
+## Release an official module
 
-Leave `version` in `module.json` alone: the release stamps it. A first-party
-module releases on its own tag, `<module id>@<version>`, from
-`.github/workflows/modules.yml`, which builds every module with `kroma stamp`:
+KROMA's own modules live in
+[kromatv/modules](https://github.com/kromatv/modules). Leave `version` in
+`module.json` alone: the release stamps it. Each module releases on its own tag,
+`<module id>@<version>`, from that repository's `release.yml`, which builds every
+module with `kroma stamp`:
 
 1. Each module is built at its published version, or at a later one its
    `module.json` names.
@@ -323,11 +325,11 @@ Write a version in `module.json` only to force one: a 1.0, or the floor that a
 peer's `dependencies` range has to reach. `kroma check` compares those ranges
 with the versions in the tree.
 
-To see what CI decides, run the same two steps on your computer:
+To see what CI decides, run the same two steps in a checkout of it:
 
 ```bash
 bun run kroma stamp
-bun run kroma release --dry-run --repo kromatv/kroma
+bun run kroma release --dry-run --repo kromatv/modules
 ```
 
 `kroma release` also writes `modules.json`, the mirror of the catalog. The

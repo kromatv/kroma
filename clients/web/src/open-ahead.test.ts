@@ -7,11 +7,16 @@ import { viewer } from '#web/shared/lib/providers/viewer-ids.fixture';
 const PAGE_FILES = {
   boot: ['/assets/boot-0.js', '/assets/index.js'],
   later: ['/assets/home.js'],
+  sheet: '/assets/kit.css',
   ahead: {
     scripts: ['/assets/login.js'],
     words: { en: ['/assets/en.js'], fr: ['/assets/fr.js'] },
   },
 };
+
+const showLook = vi.hoisted(() => vi.fn(async () => undefined));
+
+vi.mock('#web/shared/lib/look/show-look', () => ({ showLook }));
 
 const SMALL_COPY = 'data:image/webp;base64,AAAA';
 
@@ -40,6 +45,7 @@ function writeInPage(content: string, draw?: string) {
 
 beforeEach(() => {
   server.mockClear();
+  showLook.mockClear();
   decode.mockReset().mockResolvedValue(undefined);
   vi.stubGlobal('PAGE_FILES', PAGE_FILES);
   vi.stubGlobal('fetch', server);
@@ -185,10 +191,26 @@ describe('anybody else', () => {
     await openAt(path);
 
     expect(server).not.toHaveBeenCalled();
-    expect(asked()).toEqual([
+    await vi.waitFor(() => expect(asked()).toHaveLength(4));
+    expect(asked().map(([href, priority]) => [href, priority || 'auto'])).toEqual([
+      ['/assets/kit.css', 'auto'],
       ['/assets/boot-0.js', 'high'],
       ['/assets/index.js', 'high'],
       ['/assets/home.js', 'low'],
     ]);
+  });
+
+  it('opens on the page as this browser last saw it', async () => {
+    saveSession({ accessToken: 'access-1', user: viewer('ada') });
+
+    await openAt('/movies');
+
+    expect(showLook).toHaveBeenCalledExactlyOnceWith('/assets/kit.css');
+  });
+
+  it('shows no page to a visitor who is about to sign in', async () => {
+    await openAt('/');
+
+    expect(showLook).not.toHaveBeenCalled();
   });
 });

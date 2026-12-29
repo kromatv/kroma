@@ -19,17 +19,15 @@ impl Module for RemoteModule {
     }
 
     async fn on_enable(&self, ctx: Ctx) {
-        if let Ok(remote) = ctx.state::<RemoteAccess>() {
-            remote.plus.watch(ctx.clone());
-            remote.spawn_boot(Host::from(ctx));
-        }
+        let Ok(remote) = ctx.state::<RemoteAccess>() else { return };
+        remote.plus.watch(ctx.clone());
+        remote.spawn_boot(Host::from(ctx));
     }
 
     async fn on_disable(&self, ctx: Ctx) {
-        if let Ok(remote) = ctx.state::<RemoteAccess>() {
-            remote.plus.stop(&**ctx);
-            remote.shutdown(&*ctx).await;
-        }
+        let Ok(remote) = ctx.state::<RemoteAccess>() else { return };
+        remote.plus.stop(&**ctx);
+        remote.shutdown(&*ctx).await;
     }
 }
 

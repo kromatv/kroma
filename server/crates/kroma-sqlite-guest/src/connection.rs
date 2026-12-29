@@ -6,7 +6,7 @@ use std::time::Duration;
 use crate::backend::{backend, Outcome};
 use crate::params::Params;
 use crate::statement::{Row, Statement};
-use crate::types::{ToSql, Value};
+use crate::types::{value_of, ToSql, Value};
 use crate::{Error, Result};
 
 /// One connection the host holds open for this component.
@@ -88,7 +88,7 @@ impl Connection {
     }
 
     pub fn pragma_update<V: ToSql>(&self, _schema: Option<&str>, name: &str, value: V) -> Result<()> {
-        let literal = match value.to_sql()?.into_value() {
+        let literal = match value_of(&value)? {
             Value::Integer(i) => i.to_string(),
             Value::Real(r) => r.to_string(),
             Value::Text(t) => format!("'{}'", t.replace('\'', "''")),

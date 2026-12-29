@@ -70,7 +70,7 @@ interface LoadedShaka {
 }
 
 async function loadShaka(): Promise<LoadedShaka> {
-  const module = await import('shaka-player/dist/shaka-player.compiled.js');
+  const module = await import('shaka-player/dist/shaka-player.hls-es2021.js');
   const shaka = ShakaModule.parse(module).default;
   return { shaka, line: askApart(shaka) };
 }

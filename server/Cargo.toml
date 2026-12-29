@@ -34,7 +34,7 @@ members = ["crates/*", "crates/kroma-module-macros/tests/module/server"]
 edition = "2021"
 # The pinned toolchain (rust-toolchain.toml) is the floor: the code names 1.100
 # APIs (`!`, `str::trim_prefix`, `mem::DropGuard`).
-rust-version = "1.100"
+rust-version = "1.101"
 license = "AGPL-3.0-or-later"
 
 # Single source of truth for versions shared across workspace members. The root
@@ -64,7 +64,7 @@ base64 = "0.23"
 # Embedded SQLite compiled from source. Shared by kroma-db + the binary.
 # `hooks` is what exposes `Connection::authorizer`, the per-connection scope a
 # module's core-database grant is enforced with (see kroma-db's `grant`).
-rusqlite = { version = "0.40", features = ["backup", "bundled", "hooks"] }
+rusqlite = { version = "0.44", features = ["backup", "bundled", "hooks"] }
 # HTTP / async runtime, shared by kroma-engine (i18n extractor, stream, services)
 # and the binary (router + handlers).
 axum = { version = "0.8", features = ["macros", "ws"] }

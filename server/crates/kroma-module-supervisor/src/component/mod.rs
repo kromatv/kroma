@@ -3,6 +3,7 @@
 //! here on its behalf.
 
 mod answer;
+mod calls;
 mod database;
 mod files;
 mod hosts;
@@ -18,6 +19,7 @@ mod sockets;
 mod start;
 mod startup;
 
+pub(crate) use calls::Calls;
 pub(crate) use hosts::WasmHosts;
 pub use memory::ModuleMemory;
 pub(crate) use pool::{Lifetimes, Pool};

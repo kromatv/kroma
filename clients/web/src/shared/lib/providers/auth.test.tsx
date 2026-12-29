@@ -11,6 +11,8 @@ import { recordingClient } from '@kromatv/client/test';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { memoryCaches } from '#web/shared/lib/device/cache-storage.fixture';
+import { lookHere, putLook } from '#web/shared/lib/look/kept-looks';
 import { AuthProvider, useAuth } from './auth';
 import type { AuthValue } from './auth-context';
 import { WebRuntimeProvider } from './web-runtime';
@@ -28,6 +30,7 @@ interface Answer {
   json?: unknown;
 }
 
+const SHEET = '/assets/kroma-1.css';
 const KEPT = ['a title of the account in use'];
 
 const user = {
@@ -276,6 +279,19 @@ describe('leaving an account', () => {
 
     expect(page.auth.current.user).toBeNull();
     expect(page.auth.current.accounts).toEqual([]);
+  });
+
+  it.each([
+    ['signing out', (auth: AuthValue) => auth.logout()],
+    ['being forgotten', async (auth: AuthValue) => auth.forget(user.id)],
+  ])('leaves none of its pages behind by %s', async (_, leave) => {
+    vi.stubGlobal('caches', memoryCaches());
+    await putLook({ html: '<p>home</p>', reader: user.id, sheet: SHEET });
+    const page = await signedIn();
+
+    await act(() => leave(page.auth.current));
+
+    await waitFor(async () => expect(await lookHere(SHEET)).toBeNull());
   });
 
   it('keeps it when only its name changed', async () => {
