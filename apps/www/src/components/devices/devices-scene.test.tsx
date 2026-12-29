@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { filmsByHand } from '#site/components/cinema/films.fixture';
 import { useReel } from '#site/components/cinema/use-reel.hook';
-import { NowPlaying } from '#site/components/home/now-playing.component';
+import { NowPlaying } from '#site/components/cinema/now-playing.component';
 import { deviceByHand } from '#site/lib/device.fixture';
 import { watchByHand } from '#site/lib/watcher.fixture';
 import { m } from '#site/paraglide/messages';

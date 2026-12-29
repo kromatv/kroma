@@ -9,24 +9,36 @@ const CLASS: Record<Exclude<RichToken['kind'], 'text' | 'link'>, string> = {
 
 export interface RichProps {
   children: string;
-  /** Where the words in brackets lead: a page of the site, or a full address. */
+  /** Where the words in brackets lead: a page of the site, a place on this one (`#here`), or a full
+   *  address. */
   to?: string;
 }
 
-function Run({ token, to }: Readonly<{ token: RichToken; to?: string }>) {
-  if (token.kind === 'link' && to?.startsWith('https://')) {
+function Way({ to, children }: Readonly<{ to: string; children: string }>) {
+  if (to.startsWith('https://')) {
     return (
       <a href={to} target="_blank" rel="noreferrer noopener" className={textLink}>
-        {token.value}
+        {children}
       </a>
     );
   }
-  if (token.kind === 'link' && to) {
+  if (to.startsWith('#')) {
     return (
-      <L to={to} className={textLink}>
-        {token.value}
-      </L>
+      <a href={to} className={textLink}>
+        {children}
+      </a>
     );
+  }
+  return (
+    <L to={to} className={textLink}>
+      {children}
+    </L>
+  );
+}
+
+function Run({ token, to }: Readonly<{ token: RichToken; to?: string }>) {
+  if (token.kind === 'link' && to) {
+    return <Way to={to}>{token.value}</Way>;
   }
   if (token.kind === 'code') {
     return (

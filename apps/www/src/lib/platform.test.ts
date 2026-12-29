@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guessPlatform } from './platform.ts';
+import { guessDevice } from './platform.ts';
 
 const UA = {
   mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
@@ -19,32 +19,33 @@ const UA = {
     'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/94.0.4606.31 Safari/537.36 WebAppManager',
 };
 
-describe('guessPlatform', () => {
-  it('offers a computer the installer for its own system', () => {
-    expect(guessPlatform(UA.mac)).toMatchObject({ family: 'desktop', targets: ['macos'] });
-    expect(guessPlatform(UA.windows)).toMatchObject({
-      family: 'desktop',
-      targets: ['windows-exe', 'windows-msi'],
-    });
-    expect(guessPlatform(UA.linux)).toMatchObject({
-      family: 'desktop',
-      targets: ['linux-appimage', 'linux-deb'],
-    });
+const guess = (userAgent: string, maxTouchPoints = 0) => guessDevice({ userAgent, maxTouchPoints });
+
+describe('guessDevice', () => {
+  it.each([
+    ['mac', 'macos'],
+    ['windows', 'windows'],
+    ['linux', 'linux'],
+    ['iphone', 'iphone'],
+    ['android', 'android'],
+    ['androidTv', 'android-tv'],
+    ['tizen', 'samsung'],
+    ['webos', 'lg'],
+  ] as const)('knows a reader on %s by what the browser says', (name, device) => {
+    expect(guess(UA[name])).toBe(device);
   });
 
-  it('sends a television to its own package rather than to Android', () => {
-    expect(guessPlatform(UA.androidTv)).toMatchObject({ family: 'tv', targets: [] });
-    expect(guessPlatform(UA.tizen)).toMatchObject({ family: 'tv', targets: ['tizen'] });
-    expect(guessPlatform(UA.webos)).toMatchObject({ family: 'tv', targets: ['webos'] });
+  it('tells an iPad, which says it is a Mac, by its screen', () => {
+    expect(guess(UA.mac, 5)).toBe('iphone');
+    expect(guess(UA.windows, 10)).toBe('windows');
   });
 
-  it('sends a phone to its family and offers no file to install by hand', () => {
-    expect(guessPlatform(UA.android)).toMatchObject({ family: 'mobile', targets: [] });
-    expect(guessPlatform(UA.iphone)).toMatchObject({ family: 'mobile', targets: [] });
+  it('leaves a Mac with one thing to point with a Mac', () => {
+    expect(guess(UA.mac, 1)).toBe('macos');
   });
 
   it('guesses nothing from a user agent that says nothing', () => {
-    expect(guessPlatform('')).toBeNull();
-    expect(guessPlatform('curl/8.7.1')).toBeNull();
+    expect(guess('')).toBeNull();
+    expect(guess('curl/8.7.1')).toBeNull();
   });
 });

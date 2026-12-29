@@ -81,7 +81,7 @@ export function BuildRow({
       <div className="pb-8 pt-1">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {files.map((file) => (
-            <DownloadButton key={file.key} file={file} withPlatform />
+            <DownloadButton key={file.key} file={file} />
           ))}
         </div>
         {source && (

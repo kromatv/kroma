@@ -125,7 +125,7 @@ when the scene changes.
 | `usePicture`, `usePictures`, `useSlides` | the pictures a scene is dressed in, on the graphics card and nowhere else. `useSlides` is for a screen that shows one after the other, and holds three at most |
 | `useStart` | plays a film for as long as the scene is seen |
 | `MirrorFloor` | the polished floor. All that stands on it is seen again in it, drawn for every second picture |
-| [`components/devices/`](./src/components/devices) | a television, a laptop, a tablet, a phone and the machine KROMA runs on, to their real sizes, in metres. A `Screen` is what one shows, under a glass that reflects the lamps of [`studio.ts`](./src/lib/scene/studio.ts) |
+| [`components/devices/`](./src/components/devices) | a television, a laptop, a tablet, a phone, a handheld console and the machine KROMA runs on, to their real sizes, in metres. A `Screen` is what one shows, under a glass that reflects the lamps of [`studio.ts`](./src/lib/scene/studio.ts) |
 | `Television` | a television and all that its film does around it: its colours on the wall and on the floor, the shadows of what stands `before` it, and a light on those who watch |
 | `ScreenLight`, `ScreenGlow` | the light of a small screen: on the keys of its laptop, and around it |
 | [`components/things/`](./src/components/things) | what several scenes share: lamps, coloured air, a thread of light |
@@ -143,6 +143,7 @@ when the scene changes.
 | `TogetherScene` | the same film at the same second in two homes, and the thread between them |
 | `JugglerScene` | a Kromie juggles the icons of the modules in the catalog, on the home page and at the top of the modules page |
 | `MachinesScene` | the machines that KROMA runs on |
+| `DeviceScene` | the download page: the device that the reader chose, alone on the floor. The light goes down, the next one takes the place, and the light is back. [`plan.ts`](./src/lib/download-stage/plan.ts) says what stands where, and its stills are `stage-<what>.webp`, on the colour of the page |
 
 A screen is a lamp. On the wall and on the floor its light is the film itself, drawn small and
 read out of focus, so the red side of a picture reddens its own side of the wall. A light of

@@ -21,8 +21,8 @@ follows the Deck's buttons and its touch screen, and updates itself.
    Deck shows its desktop.
 2. Open Firefox from the bar at the bottom of the screen. If the Deck does not
    have it, the same icon installs it first.
-3. Open [kroma.tv/download?channel=canary](https://kroma.tv/download?channel=canary).
-4. In the TV section, select **Steam Deck**, then **Download for Steam Deck**.
+3. Open [kroma.tv/download#steam-deck](https://kroma.tv/download#steam-deck).
+4. Select **Download for Steam Deck**.
 
 The file is named `KROMA-VERSION-x86_64.AppImage`. It goes in the **Downloads**
 folder.

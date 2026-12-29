@@ -1,7 +1,6 @@
 {
   "eslint/complexity": {
     "apps/www/src/components/archive/canary-runs.component.tsx": 1,
-    "apps/www/src/components/download/download-button.component.tsx": 1,
     "apps/www/src/components/stats/bar-list.component.tsx": 1,
     "apps/www/src/components/stats/numbers.component.tsx": 1,
     "apps/www/src/components/stats/trend.component.tsx": 1,
@@ -22,12 +21,6 @@
     "apps/www/src/components/docs/doc-actions.component.tsx": 1,
     "apps/www/src/components/docs/doc-page.component.tsx": 2,
     "apps/www/src/components/docs/docs-nav.component.tsx": 1,
-    "apps/www/src/components/download/device-picker.component.tsx": 1,
-    "apps/www/src/components/download/download-button.component.tsx": 1,
-    "apps/www/src/components/download/families/desktop.component.tsx": 1,
-    "apps/www/src/components/download/families/mobile.component.tsx": 1,
-    "apps/www/src/components/download/families/nas.component.tsx": 1,
-    "apps/www/src/components/download/families/tv.component.tsx": 1,
     "apps/www/src/components/download/server-address-form.component.tsx": 1,
     "apps/www/src/components/lang-switcher.component.tsx": 1,
     "apps/www/src/components/site-footer.component.tsx": 1,
