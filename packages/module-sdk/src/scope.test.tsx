@@ -142,4 +142,18 @@ describe('a module surface under a host that loads its packages on demand', () =
 
     expect(await screen.findByText('module page')).toBeTruthy();
   });
+
+  it('renders at once when nothing is left to wait for', () => {
+    render(
+      <ModuleSharedProvider ready={() => null}>
+        <Suspense fallback={<span>waiting</span>}>
+          <ModuleScope id={MODULE_ID}>
+            <span>module page</span>
+          </ModuleScope>
+        </Suspense>
+      </ModuleSharedProvider>,
+    );
+
+    expect(screen.getByText('module page')).toBeTruthy();
+  });
 });

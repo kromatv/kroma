@@ -122,7 +122,7 @@ describe('a film in the library', () => {
   it('names its cast', async () => {
     await show(heldFilm({ cast: [{ name: 'Zendaya', character: 'Chani' }] }));
 
-    expect(screen.getByRole('heading', { name: 'Cast' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Cast and crew' })).toBeTruthy();
     expect(screen.getByText('Chani')).toBeTruthy();
   });
 });

@@ -94,13 +94,15 @@ describe('HomeSections', () => {
         section('hero', { title: 'On top' }),
         section('ranked', { title: 'Most watched' }),
         section('rail', { title: 'Just added' }),
+        section('wide', { title: 'Soon gone' }),
       ],
     });
 
     await showInCatalog(<HomeSections />);
 
-    const names = await screen.findAllByRole('heading');
-    expect(names.map((name) => name.textContent)).toEqual(['Most watched', 'Just added']);
+    await screen.findByRole('heading', { name: 'Soon gone' });
+    const names = screen.getAllByRole('heading').map((name) => name.textContent);
+    expect(names).toEqual(['Most watched', 'Just added', 'Soon gone']);
   });
 });
 

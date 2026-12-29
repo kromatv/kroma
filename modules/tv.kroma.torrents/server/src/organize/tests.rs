@@ -148,6 +148,32 @@ fn an_episode_is_named_after_its_show_as_the_catalogue_knows_it() {
 }
 
 #[test]
+fn a_film_is_named_after_what_is_known_of_it_and_the_languages_it_speaks() {
+    let library = Library::empty();
+    library.film("Voyage", "films/v.mkv");
+    library.write(r#"UPDATE files SET audio_tracks = '[{"codec":"aac","language":"fre"}]'"#);
+    let template = "{Movie Title} {ImdbId} {TmdbId} {MediaInfo AudioLanguages}";
+    let host = library.host.clone().with_setting("namingMovieFile", json!(template));
+
+    for (title, named) in [("A Trip to the Moon", "A Trip to the Moon"), (" ", "Voyage")] {
+        let known = Metadata {
+            title: Some(title.into()),
+            imdb_id: Some("tt0000417".into()),
+            tmdb_id: 775,
+            ..Default::default()
+        };
+        db::set_item_metadata(host.db(), "Voyage", &known).unwrap();
+
+        let plan = plan(&host).unwrap();
+
+        assert_eq!(
+            plan.moves[0].to,
+            format!("{named} (1999)/{named} tt0000417 775 [FR].mkv")
+        );
+    }
+}
+
+#[test]
 fn an_episode_of_no_known_show_keeps_the_show_its_name_gave() {
     let library = Library::empty();
     library.episode("Pilot", "series/office.102.mkv");
@@ -208,6 +234,21 @@ fn applying_the_plan_moves_the_files_clears_their_folders_and_asks_for_a_scan() 
     assert!(!library.path("films/old").exists());
     assert!(library.path("films/kept/notes.txt").exists());
     assert_eq!(library.host.jobs(), [("library.scan", "organize")]);
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn a_file_moves_to_a_folder_on_another_disk() {
+    let library = kroma::testing::temp_dir("organize-here");
+    let disk = PathBuf::from("/dev/shm").join(library.path().file_name().unwrap());
+    let (from, to) = (library.path().join("a.mkv"), disk.join("Alien/a.mkv"));
+    std::fs::write(&from, "Alien").unwrap();
+
+    move_file(&from, &to).unwrap();
+
+    assert_eq!(std::fs::read_to_string(&to).unwrap(), "Alien");
+    assert!(!from.exists());
+    std::fs::remove_dir_all(disk).unwrap();
 }
 
 #[test]

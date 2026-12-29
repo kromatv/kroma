@@ -26,6 +26,7 @@ mod fragment;
 mod hwaccel;
 mod key;
 mod leading;
+mod leftover;
 mod listing;
 mod live;
 mod mode;
@@ -34,6 +35,7 @@ mod pace;
 mod params;
 mod part;
 mod prelude;
+mod process;
 mod produced;
 pub(crate) mod progress;
 mod reclaim;
@@ -136,6 +138,7 @@ impl HlsEngine {
     }
 
     pub fn spawn_reaper(&self) {
+        self.sessions.end_leftovers();
         self.sessions.spawn_reaper();
         self.sessions.keep_resting_unread();
         self.sessions.keep_releasing_films();

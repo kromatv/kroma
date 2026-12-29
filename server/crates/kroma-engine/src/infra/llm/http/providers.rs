@@ -26,9 +26,7 @@ pub(super) trait Provider: Send + Sync {
     fn headers(&self, api_key: &str) -> Vec<(&'static str, String)>;
     fn chat_body(&self, ask: &Ask<'_>, user: &str) -> Value;
     fn parse_reply(&self, v: &Value) -> Result<String>;
-    fn controls_reasoning(&self) -> bool {
-        false
-    }
+    fn controls_reasoning(&self) -> bool;
     // Build a tool-enabled chat request from a running `messages` array;
     // `system` is applied by the provider as it sees fit.
     fn tools_request(

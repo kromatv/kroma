@@ -162,6 +162,21 @@ async fn an_episode_is_looked_up_as_its_show_and_a_film_as_a_film() {
 }
 
 #[tokio::test]
+async fn a_show_is_answered_with_what_tmdb_holds_of_it() {
+    let t = test_app_with_tmdb();
+    let found = json!([{ "id": 2316, "name": "The Office" }]);
+    let held = json!({ "id": 2316, "overview": "Paper, in Scranton.", "results": found });
+    let holds = |path: &str| if path.contains("/tv") { 200 } else { 404 };
+    let _tmdb = FakeTmdb::start_shared(move |path| (holds(path), held.clone()));
+
+    let uri = format!("/api/shows/{}/metadata", demo_show_id("The Office"));
+    let (status, shown) = t.owner().get(&uri).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(shown["overview"], "Paper, in Scranton.");
+}
+
+#[tokio::test]
 async fn metadata_routes_require_a_session() {
     let t = test_app();
     let id = demo_item_id("The Matrix");

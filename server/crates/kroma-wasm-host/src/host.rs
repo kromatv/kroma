@@ -10,6 +10,7 @@ use std::time::Duration;
 use wasmtime::component::{Component, HasSelf, Linker};
 use wasmtime::Engine;
 
+use crate::background::after_everything_else;
 use crate::bindings::{Module, ModulePre};
 use crate::state::State;
 use crate::{Compilation, HostError};
@@ -89,7 +90,7 @@ impl WasmHost {
     /// Compiles a component and resolves its imports against the host's, so an
     /// import the host does not provide fails here rather than on first call.
     pub fn compile(&self, wasm: &[u8]) -> Result<ModuleComponent, HostError> {
-        let component = Component::new(&self.engine, wasm).map_err(HostError::Compile)?;
+        let component = after_everything_else(|| Component::new(&self.engine, wasm)).map_err(HostError::Compile)?;
         self.linked(&component)
     }
 
@@ -114,7 +115,8 @@ impl WasmHost {
             Kept::Changed => Readied::CopyRefused,
             Kept::Absent => Readied::Compiled,
         };
-        let machine_code = self.engine.precompile_component(wasm).map_err(HostError::Compile)?;
+        let machine_code =
+            after_everything_else(|| self.engine.precompile_component(wasm)).map_err(HostError::Compile)?;
         let component = match keep(copy, &stamp, &expected, &machine_code) {
             Ok(()) => {
                 drop(machine_code);

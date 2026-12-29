@@ -59,7 +59,7 @@ describe('the episodes on disk', () => {
     await show(heldShow({ seasons: [heldSeason(1, { cast })] }));
 
     const episode = screen.getByText('1. Part 1.1');
-    const heading = screen.getByRole('heading', { name: 'Cast' });
+    const heading = screen.getByRole('heading', { name: 'Cast and crew' });
     expect(
       episode.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();

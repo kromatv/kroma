@@ -1,5 +1,3 @@
-use std::fmt;
-
 const MIN_REASONING_TOKENS: u32 = 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,15 +20,6 @@ impl Reasoning {
             Self::On => Self::Off,
             Self::Off => Self::On,
         }
-    }
-}
-
-impl fmt::Display for Reasoning {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::On => "on",
-            Self::Off => "off",
-        })
     }
 }
 

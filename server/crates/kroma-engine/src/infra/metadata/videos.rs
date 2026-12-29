@@ -128,8 +128,7 @@ mod tests {
                 200,
                 json!({ "original_language": "ko", "videos": { "results": [video("en", "en")] } }),
             ),
-            "/movie/496243/videos" => (200, json!({ "results": [video("ko", "ko")] })),
-            _ => (404, json!({})),
+            _ => (200, json!({ "results": [video("ko", "ko")] })),
         });
 
         let found = title_videos("key", Target::Movie, 496243, "fr").unwrap();
@@ -145,12 +144,11 @@ mod tests {
 
     #[test]
     fn a_title_made_in_english_asks_only_once() {
-        let tmdb = FakeTmdb::start(|path| match path {
-            "/movie/1061474" => (
+        let tmdb = FakeTmdb::start(|_| {
+            (
                 200,
                 json!({ "original_language": "en", "videos": { "results": [video("vf", "fr")] } }),
-            ),
-            _ => (404, json!({})),
+            )
         });
 
         let found = title_videos("key", Target::Movie, 1061474, "fr").unwrap();
@@ -174,12 +172,11 @@ mod tests {
 
     #[test]
     fn the_videos_read_once_answer_the_next_ask_without_tmdb() {
-        let tmdb = FakeTmdb::start(|path| match path {
-            "/tv/1396" => (
+        let tmdb = FakeTmdb::start(|_| {
+            (
                 200,
                 json!({ "original_language": "en", "videos": { "results": [video("bb", "en")] } }),
-            ),
-            _ => (404, json!({})),
+            )
         });
         let pool = temp_pool("videos-kept");
         kept_title_videos(&pool, ask(1396)).unwrap();

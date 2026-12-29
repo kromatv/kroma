@@ -29,11 +29,7 @@ pub fn localize(data_dir: &Path, mut meta: Metadata) -> Metadata {
     if meta.theme_url.is_some() {
         return meta;
     }
-    if let Some(tvdb_id) = meta.tvdb_id {
-        if let Some(local) = cache(data_dir, tvdb_id) {
-            meta.theme_url = Some(local);
-        }
-    }
+    meta.theme_url = meta.tvdb_id.and_then(|tvdb_id| cache(data_dir, tvdb_id));
     meta
 }
 
@@ -70,7 +66,22 @@ fn is_a_theme(path: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
+    use kroma_http::{fake, Response};
+
     use super::*;
+
+    fn theme() -> Vec<u8> {
+        [b"ID3".as_slice(), &[0; MIN_BYTES]].concat()
+    }
+
+    fn of_show(tvdb_id: u64) -> Metadata {
+        Metadata {
+            tvdb_id: Some(tvdb_id),
+            ..Metadata::default()
+        }
+    }
 
     #[test]
     fn a_theme_is_an_mp3_of_eight_kilobytes_or_more() {
@@ -98,5 +109,38 @@ mod tests {
         let held = cache(dir.path(), 121_361);
 
         assert_eq!(held.as_deref(), Some("/api/themes/121361.mp3"));
+    }
+
+    #[test]
+    fn a_show_gets_the_theme_the_archive_holds_for_it_and_no_other() {
+        let dir = kroma_testing::temp_dir("theme-fetched");
+        let answer = |call: &fake::Received| match call.path() {
+            "/1.mp3" => Response::new(200, theme()),
+            "/2.mp3" => Response::new(200, "<html>not here</html>"),
+            _ => Response::new(404, theme()),
+        };
+        fake::serve(ARCHIVE, Arc::new(answer));
+
+        let found = [1, 2, 3].map(|id| localize(dir.path(), of_show(id)).theme_url);
+
+        fake::stop(ARCHIVE);
+        assert_eq!(found, [Some("/api/themes/1.mp3".to_string()), None, None]);
+        assert_eq!(
+            std::fs::read(themes_dir(dir.path()).join("1.mp3")).unwrap(),
+            theme()
+        );
+    }
+
+    #[test]
+    fn a_show_that_has_a_theme_keeps_it() {
+        let theme_url = Some("/api/themes/7.mp3".to_string());
+        let has_one = Metadata {
+            theme_url: theme_url.clone(),
+            ..of_show(1)
+        };
+
+        let kept = localize(Path::new("/nowhere"), has_one);
+
+        assert_eq!(kept.theme_url, theme_url);
     }
 }

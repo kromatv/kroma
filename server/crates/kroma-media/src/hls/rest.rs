@@ -9,6 +9,7 @@ use tokio::process::Child;
 use tokio::time::sleep;
 
 use super::key::program_of;
+use super::process;
 use super::produced::FILE_WAIT;
 use super::reclaim::is_quiet;
 use super::session::{Session, Sessions};
@@ -160,33 +161,6 @@ impl Sessions {
         map.iter()
             .map(|(key, session)| (key.clone(), session.clone()))
             .collect()
-    }
-}
-
-#[cfg(unix)]
-mod process {
-    pub(super) fn pause(pid: u32) -> bool {
-        signal(pid, libc::SIGSTOP)
-    }
-
-    pub(super) fn resume(pid: u32) -> bool {
-        signal(pid, libc::SIGCONT)
-    }
-
-    fn signal(pid: u32, signal: libc::c_int) -> bool {
-        // SAFETY: kill takes two integers and reads no memory of ours.
-        libc::pid_t::try_from(pid).is_ok_and(|pid| unsafe { libc::kill(pid, signal) == 0 })
-    }
-}
-
-#[cfg(not(unix))]
-mod process {
-    pub(super) const fn pause(_pid: u32) -> bool {
-        false
-    }
-
-    pub(super) const fn resume(_pid: u32) -> bool {
-        false
     }
 }
 

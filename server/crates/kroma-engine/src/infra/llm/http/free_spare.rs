@@ -67,10 +67,6 @@ impl FreeSpare {
 }
 
 impl LlmClient for FreeSpare {
-    fn available(&self) -> bool {
-        true
-    }
-
     fn complete(&self, system: &str, user: &str, max_tokens: u32) -> Result<String> {
         self.found()?.complete(system, user, max_tokens)
     }

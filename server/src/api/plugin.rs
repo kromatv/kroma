@@ -45,9 +45,6 @@ async fn serve_fe(
             _ => None,
         })
         .collect();
-    if rel.as_os_str().is_empty() {
-        return StatusCode::NOT_FOUND.into_response();
-    }
     let file = state
         .config
         .data_dir

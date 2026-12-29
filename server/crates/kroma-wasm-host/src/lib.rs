@@ -4,6 +4,7 @@
 //! sockets only where the grant holds a [`SocketGrant`], each use ruled by its
 //! [`Sockets`].
 
+mod background;
 mod bindings;
 mod capabilities;
 mod command;

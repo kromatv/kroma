@@ -1,4 +1,3 @@
-import type { TitleEdit } from '@kromatv/client/media';
 import {
   originalLanguageCode,
   originalLanguageName,
@@ -6,13 +5,11 @@ import {
   originCountryName,
 } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
-import type { TitleDraft } from '#web/features/catalog/title-info/title-info-draft';
+import type { PlainEdit, TitleDraft } from '#web/features/catalog/title-info/title-info-draft';
 
 /** What names a country or a language for the reader: their words and the
  * locale countries are named in. */
 export type OriginWords = Readonly<{ t: Translate; locale: string }>;
-
-type Edit = Omit<TitleEdit, 'cast'>;
 
 /** The draft with the codes of its countries and its language named for the
  * reader, as the form shows them. */
@@ -27,7 +24,7 @@ export function namedOrigin(draft: TitleDraft, { t, locale }: OriginWords): Titl
 
 /** The edit with each country and the language named in the form sent as its
  * code. A country the form names that no code has goes as it was written. */
-export function codedOrigin(edit: Edit, { t, locale }: OriginWords): Edit {
+export function codedOrigin(edit: PlainEdit, { t, locale }: OriginWords): PlainEdit {
   const language = edit.originalLanguage && originalLanguageCode(t, edit.originalLanguage);
   return {
     ...edit,

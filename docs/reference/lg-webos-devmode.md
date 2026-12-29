@@ -6,14 +6,16 @@ fact names the file it comes from and the function or lines. Read 2026-11-10.
 
 Every fact comes from LG's own command-line tools, which LG publishes under
 Apache-2.0. None of this has run against a real LG TV yet: the tests run it
-against an in-process SSH server that answers what these sources show.
+against an in-process SSH server that answers what these sources show. On
+2026-12-28 its SSH session also ran against dropbear 0.52, 2012.55, 2016.74 and
+2025.88 on Linux, under Node and under Bun.
 
 ## Sources
 
 - **A**: [webos-tools/cli](https://github.com/webos-tools/cli) at `ed7a6994`,
   version 3.2.6, Apache-2.0. Paths below are relative to its root.
 - `package.json` depends on `ssh2` `^1.17.0`, the SSH client the installer
-  uses too.
+  uses too, at 2.0.0.
 
 ## The defaults of a TV
 
@@ -57,7 +59,12 @@ passphrase.
 - `algorithms.kex` is exactly `diffie-hellman-group1-sha1`,
   `ecdh-sha2-nistp256`, `ecdh-sha2-nistp384`, `ecdh-sha2-nistp521`,
   `diffie-hellman-group-exchange-sha256`, `diffie-hellman-group14-sha1`, in
-  that order. Every other algorithm is `ssh2`'s default.
+  that order. Every other algorithm is `ssh2`'s default. The installer offers
+  the same six with `diffie-hellman-group1-sha1` last, so a set that knows a
+  newer one uses it.
+- `diffie-hellman-group1-sha1` is Node's `modp2` group, which Bun does not know
+  (1.5.0 answers `Unknown DH group`), and the ready-made `kroma-tv` runs on Bun.
+  `patches/ssh2@2.0.0.patch` gives `ssh2` the group's prime instead of its name.
 - Host, port, username, private key and passphrase come from the device entry.
 
 `Session.run_ssh` (lines 932 to 1020) runs one command per `exec` channel, with

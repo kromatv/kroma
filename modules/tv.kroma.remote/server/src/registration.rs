@@ -29,9 +29,7 @@ impl Registration {
                 self.connections.remove(&conn);
             }
             Event::Refused { conn, reason } => {
-                if let Some(conn) = conn {
-                    self.connections.remove(&conn);
-                }
+                self.connections.retain(|up| Some(*up) != conn);
                 self.refusal = Some(reason);
             }
         }
@@ -155,14 +153,19 @@ mod tests {
     }
 
     #[test]
-    fn counts_a_connection_as_up_until_it_drops() {
+    fn counts_a_connection_as_up_until_it_drops_or_is_refused() {
         let mut registration = Registration::default();
+        let refused = |conn| Event::Refused {
+            conn,
+            reason: "Unauthorized".into(),
+        };
 
-        registration.apply(Event::Registered(0));
-        registration.apply(Event::Registered(1));
+        (0..4).for_each(|conn| registration.apply(Event::Registered(conn)));
         registration.apply(Event::Dropped(0));
+        registration.apply(refused(Some(1)));
+        registration.apply(refused(None));
 
-        assert_eq!(registration.connections(), 1);
+        assert_eq!(registration.connections(), 2);
     }
 
     #[test]

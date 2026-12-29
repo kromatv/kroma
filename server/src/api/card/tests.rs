@@ -92,19 +92,34 @@ fn black_art_stays_black_under_the_shade_that_carries_the_text() {
     assert!(!(0..now.height()).any(coloured));
 }
 
-#[test]
-fn a_comma_hangs_below_the_line_the_letters_stand_on() {
-    let mut pixmap = Pixmap::new(40, 60).unwrap();
+fn written(text: &str) -> Pixmap {
+    let mut pixmap = Pixmap::new(60, 60).unwrap();
     let style = TextStyle {
         size: 30.0,
         color: WHITE,
         tracking: 0.0,
     };
+    draw_text(&mut pixmap, &BADGE_FONT, text, 10.0, 30.0, &style);
+    pixmap
+}
 
-    draw_text(&mut pixmap, &BADGE_FONT, ",", 10.0, 30.0, &style);
+#[test]
+fn a_comma_hangs_below_the_line_the_letters_stand_on() {
+    let comma = written(",");
 
-    let lit = |y| (0..40).any(|x| pixmap.pixel(x, y).unwrap().alpha() > 0);
+    let lit = |y| (0..60).any(|x| comma.pixel(x, y).unwrap().alpha() > 0);
     assert_eq!((lit(27), lit(33), lit(45)), (true, true, false));
+}
+
+#[test]
+fn a_space_sets_two_words_apart() {
+    let end = |text| {
+        let words = written(text);
+        let lit = |x: &u32| (0..60).any(|y| words.pixel(*x, y).unwrap().alpha() > 0);
+        (0..60).rev().find(lit)
+    };
+
+    assert!(end("I I") > end("II"));
 }
 
 #[test]

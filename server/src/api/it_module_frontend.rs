@@ -73,37 +73,12 @@ async fn a_path_outside_the_module_frontend_is_not_found() {
     let t = test_app();
     install_frontend(&t);
 
-    let (missing, _, _) = raw(
-        &t.app,
-        "GET",
-        "/modules/tv.kroma.notes/nope.js",
-        None,
-        None,
-        &[],
-    )
-    .await;
-    let (escaped, _, _) = raw(
-        &t.app,
-        "GET",
-        "/modules/tv.kroma.notes/..%2F..%2Fkroma.db",
-        None,
-        None,
-        &[],
-    )
-    .await;
-    let (directory, _, _) = raw(
-        &t.app,
-        "GET",
-        "/modules/tv.kroma.notes/assets",
-        None,
-        None,
-        &[],
-    )
-    .await;
+    for path in ["nope.js", "..%2F..%2Fkroma.db", "assets", ".."] {
+        let uri = format!("/modules/tv.kroma.notes/{path}");
+        let (status, _, _) = raw(&t.app, "GET", &uri, None, None, &[]).await;
 
-    assert_eq!(missing, StatusCode::NOT_FOUND);
-    assert_eq!(escaped, StatusCode::NOT_FOUND);
-    assert_eq!(directory, StatusCode::NOT_FOUND);
+        assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+    }
 }
 
 const FE_REMOTE: &str = r#", "feRemote": { "module": "./remoteEntry.js" }"#;

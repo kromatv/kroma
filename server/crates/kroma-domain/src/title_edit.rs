@@ -7,10 +7,11 @@
 //! above its summary (LIB-95), the names written as its directors stand in for
 //! the provider's (LIB-96), an age rating written stands for every country's,
 //! the one a profile's ceiling weighs too (LIB-97), the cast written, with
-//! the part each one plays, stands for the provider's (LIB-98), and so do the
-//! studios written (LIB-100), the countries that made it, the language it was
-//! made in and how long it runs (LIB-102), and so do its tags (LIB-104). A
-//! season keeps only its name and its summary (LIB-103).
+//! the part each one plays, stands for the provider's (LIB-98), so does the
+//! crew written beside its directors (LIB-127), and so do the studios written
+//! (LIB-100), the countries that made it, the language it was made in and how
+//! long it runs (LIB-102), and so do its tags (LIB-104). A season keeps only
+//! its name and its summary (LIB-103).
 
 mod cast;
 mod crew;
@@ -24,9 +25,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::{MediaItem, Metadata, Show};
 pub use cast::Actor;
+pub use crew::CrewCredit;
 pub use season::season_name;
 use day::{year_of, year_of_day};
-use text::{clip_list, cut, distinct, kept, list_fits, listed, put};
+use text::{clip_list, cut, distinct, kept, list_fits, listed, put, within};
 
 /// The longest name a person can write for a title, in characters.
 pub const TITLE_MAX: usize = 300;
@@ -40,8 +42,8 @@ pub const GENRES_MAX: usize = 20;
 pub const GENRE_MAX: usize = 60;
 /// How many directors a person can give a title.
 pub const DIRECTORS_MAX: usize = 20;
-/// The longest name a person can write for one director or actor, in
-/// characters.
+/// The longest name a person can write for one director, one actor or one
+/// person of the crew, in characters.
 pub const PERSON_MAX: usize = 100;
 /// How many studios a person can give a title.
 pub const STUDIOS_MAX: usize = 10;
@@ -49,7 +51,10 @@ pub const STUDIOS_MAX: usize = 10;
 pub const STUDIO_MAX: usize = 100;
 /// How many actors a person can give a title.
 pub const CAST_MAX: usize = 50;
-/// The longest part a person can write for one actor, in characters.
+/// How many people a person can write in a title's crew, its directors aside.
+pub const CREW_MAX: usize = 50;
+/// The longest part a person can write for one actor, or job for one person of
+/// the crew, in characters.
 pub const ROLE_MAX: usize = 100;
 /// How many countries a person can give a title.
 pub const COUNTRIES_MAX: usize = 20;
@@ -86,6 +91,8 @@ pub struct TitleEdit {
     pub content_rating: Option<String>,
     /// The people who play in the title, in the order they are credited.
     pub cast: Option<Vec<Actor>>,
+    /// Who else made the title: its writers, its producers, its composer.
+    pub crew: Option<Vec<CrewCredit>>,
     /// The companies that made the film, or the networks that air the show.
     pub studios: Option<Vec<String>>,
     /// The countries that made the title, each an ISO 3166 code (`FR`) or a
@@ -146,6 +153,7 @@ impl TitleEdit {
             directors: listed(self.directors),
             content_rating: kept(self.content_rating),
             cast: cast::listed(self.cast),
+            crew: crew::listed(self.crew),
             studios: listed(self.studios),
             countries: listed(self.countries),
             original_language: kept(self.original_language),
@@ -175,6 +183,7 @@ impl TitleEdit {
             directors: self.directors.or(below.directors),
             content_rating: self.content_rating.or(below.content_rating),
             cast: self.cast.or(below.cast),
+            crew: self.crew.or(below.crew),
             studios: self.studios.or(below.studios),
             countries: self.countries.or(below.countries),
             original_language: self.original_language.or(below.original_language),
@@ -185,7 +194,7 @@ impl TitleEdit {
 
     /// The same edit tidied and cut to what a title can hold: a name or a
     /// summary that runs long is cut short, the genres, the directors, the
-    /// cast, the studios, the countries and the tags past the limit are
+    /// cast, the crew, the studios, the countries and the tags past the limit are
     /// dropped, and a year outside [`YEARS`], a date that is no day, an age
     /// rating no system has, a language that is no language tag or a runtime
     /// outside [`RUNTIMES`] is left out.
@@ -203,6 +212,7 @@ impl TitleEdit {
             directors: clip_list(tidied.directors, DIRECTORS_MAX, PERSON_MAX),
             content_rating: tidied.content_rating.filter(|text| rating::known(text)),
             cast: cast::clipped(tidied.cast),
+            crew: crew::clipped(tidied.crew),
             studios: clip_list(tidied.studios, STUDIOS_MAX, STUDIO_MAX),
             countries: clip_list(tidied.countries, COUNTRIES_MAX, COUNTRY_MAX),
             original_language: tidied.original_language.filter(|tag| language::is_tag(tag)),
@@ -236,6 +246,7 @@ impl TitleEdit {
         list_fits(&self.genres, GENRES_MAX, GENRE_MAX)
             && list_fits(&self.directors, DIRECTORS_MAX, PERSON_MAX)
             && cast::fits(self.cast.as_deref())
+            && crew::fits(self.crew.as_deref())
             && list_fits(&self.studios, STUDIOS_MAX, STUDIO_MAX)
             && list_fits(&self.countries, COUNTRIES_MAX, COUNTRY_MAX)
             && list_fits(&self.tags, TAGS_MAX, TAG_MAX)
@@ -250,9 +261,8 @@ impl TitleEdit {
     }
 
     fn texts_fit(&self) -> bool {
-        let short = |text: &Option<String>, max: usize| {
-            text.as_deref().is_none_or(|t| t.chars().count() <= max)
-        };
+        let short =
+            |text: &Option<String>, max: usize| text.as_deref().is_none_or(|t| within(t, max));
         short(&self.title, TITLE_MAX)
             && short(&self.original_title, TITLE_MAX)
             && short(&self.sort_title, TITLE_MAX)
@@ -287,7 +297,8 @@ impl TitleEdit {
     /// An age rating written replaces every country's, and the badge shows
     /// it in the country the provider's was shown in when it has one there.
     /// The cast written replaces the provider's, and keeps the profile of each
-    /// actor it named too, with their part unless another is written. The
+    /// actor it named too, with their part unless another is written. The crew
+    /// written replaces everybody of the provider's but who directed it. The
     /// studios, the countries and the original language written replace the
     /// provider's, and the tags written are the only ones the title has.
     pub fn onto_metadata(&self, meta: &mut Metadata) {
@@ -301,14 +312,9 @@ impl TitleEdit {
             meta.genres.clone_from(genres);
             meta.tmdb_genre_ids.clear();
         }
-        if let Some(directors) = &self.directors {
-            crew::directed_by(&mut meta.crew, directors);
-        }
+        self.people_onto(meta);
         if let Some(text) = &self.content_rating {
             rating::rated(meta, text);
-        }
-        if let Some(cast) = &self.cast {
-            cast::played_by(&mut meta.cast, cast);
         }
         if let Some(studios) = &self.studios {
             meta.studios.clone_from(studios);
@@ -317,6 +323,18 @@ impl TitleEdit {
             meta.tags.clone_from(tags);
         }
         self.origin_onto(meta);
+    }
+
+    fn people_onto(&self, meta: &mut Metadata) {
+        if let Some(cast) = &self.cast {
+            cast::played_by(&mut meta.cast, cast);
+        }
+        if let Some(crew) = &self.crew {
+            crew::made_by(&mut meta.crew, crew);
+        }
+        if let Some(directors) = &self.directors {
+            crew::directed_by(&mut meta.crew, directors);
+        }
     }
 
     fn origin_onto(&self, meta: &mut Metadata) {

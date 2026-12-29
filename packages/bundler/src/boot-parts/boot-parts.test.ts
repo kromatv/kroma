@@ -114,6 +114,7 @@ describe('bootParts', () => {
     expect(JSON.parse(known)).toEqual({
       boot: partsOf(page),
       later: [],
+      sheet: '',
       ahead: { scripts: [], words: {} },
     });
     expect(page).toContain('globalThis.opened=PAGE_FILES');

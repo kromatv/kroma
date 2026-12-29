@@ -112,12 +112,10 @@ fn descendants(sys: &System, root: Pid) -> Vec<Pid> {
     let mut out = vec![root];
     let mut queue = vec![root];
     while let Some(pid) = queue.pop() {
-        for child in children.get(&pid).into_iter().flatten() {
-            if seen.insert(*child) {
-                out.push(*child);
-                queue.push(*child);
-            }
-        }
+        let born = children.get(&pid).into_iter().flatten().copied();
+        let unseen: Vec<Pid> = born.filter(|child| seen.insert(*child)).collect();
+        out.extend(&unseen);
+        queue.extend(unseen);
     }
     out
 }

@@ -102,4 +102,13 @@ mod tests {
 
         assert!(locations(&replies).is_empty());
     }
+
+    #[test]
+    fn without_a_host_to_ask_no_router_is_heard_and_no_address_is_known() {
+        let heard = heard_gateways(&HostLan);
+        let searched = searched_gateways(&HostLan);
+
+        assert!(heard.is_err() && searched.is_err());
+        assert_eq!(HostLan.address(), None);
+    }
 }

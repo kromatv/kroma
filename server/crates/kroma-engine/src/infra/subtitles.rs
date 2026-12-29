@@ -43,9 +43,7 @@ pub fn extract_pending_locked(
         return Err("media file unavailable (mount offline?)".to_string());
     }
     let lock = file_lock(abs);
-    let _guard = lock
-        .lock()
-        .map_err(|_| "subtitle extraction lock poisoned".to_string())?;
+    let _guard = lock.lock().unwrap_or_else(PoisonError::into_inner);
     let pending = pending_text_tracks(data_dir, abs, subs);
     extract_vtt(abs, &pending, timeout_for(abs), cancel).map(drop)
 }

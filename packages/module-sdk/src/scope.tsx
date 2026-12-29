@@ -9,28 +9,31 @@ import { useAdminHost } from './admin/context';
 const ModuleIdContext = createContext<ModuleId | null>(null);
 const GateContext = createContext<(() => void) | null>(null);
 
-function gate(ready: () => Promise<void>): () => void {
-  let open = false;
-  let pending: Promise<void> | null = null;
-  const opened = () => {
-    open = true;
+type Ready = () => Promise<void> | null;
+
+function gate(ready: Ready): () => void {
+  let pending: Promise<void> | null | undefined;
+  const open = () => {
+    pending = null;
   };
   return () => {
-    if (open) {
-      return;
+    if (pending === undefined) {
+      pending = ready()?.then(open, open) ?? null;
     }
-    pending ??= ready().then(opened, opened);
-    throw pending;
+    if (pending) {
+      throw pending;
+    }
   };
 }
 
 /** Mounted by a host that hands its modules the shared packages on demand:
  *  every `ModuleScope` below suspends until `ready` settles, then renders the
- *  module. `ready` is called once, by the first scope to render. */
+ *  module. `ready` is called once, by the first scope to render, and answers
+ *  null when the packages are there already. */
 export function ModuleSharedProvider({
   ready,
   children,
-}: Readonly<{ ready: () => Promise<void>; children: ReactNode }>) {
+}: Readonly<{ ready: Ready; children: ReactNode }>) {
   const [wait] = useState(() => gate(ready));
   return <GateContext.Provider value={wait}>{children}</GateContext.Provider>;
 }
