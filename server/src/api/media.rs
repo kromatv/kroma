@@ -1,8 +1,5 @@
 //! Catalogue browse + detail endpoints (libraries / items / movies / shows).
 
-use std::collections::HashMap;
-use std::sync::Arc;
-
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
@@ -10,13 +7,15 @@ use axum::Json;
 use serde::Deserialize;
 
 use crate::api::error::json_error;
+use crate::api::etag;
+use crate::api::sent::held;
 use crate::api::stream::convert_ahead;
-use crate::api::util::query;
+use crate::api::util::{blocking, query};
 use crate::api::visibility::{self, AuthViewer, Title};
-use crate::api::{etag, sent};
 use crate::db;
 use crate::i18n::ContentLocale;
-use crate::model::{MediaCard, MediaItem, Show, ShowCard, ShowLanguages};
+use crate::model::{MediaCard, MediaItem};
+use crate::services::pages::{self, Watching};
 use crate::services::{player_files, settings};
 use crate::state::SharedState;
 use axum::routing::get;
@@ -35,7 +34,6 @@ pub fn routes() -> Router<SharedState> {
         .route("/shows/{id}", get(get_show))
         .route("/items/{id}", get(get_item))
         .route_layer(axum::middleware::from_fn(etag::revalidate))
-        .route_layer(axum::middleware::from_fn(sent::encode))
 }
 
 #[derive(Debug, Deserialize)]
@@ -130,40 +128,21 @@ pub async fn list_shows(
     ContentLocale(locale): ContentLocale,
     Query(q): Query<ListQuery>,
 ) -> Result<Response, Response> {
-    let uid = viewer.user.id.clone();
-    let library = q.library;
+    let page = Watching::of(&state, &viewer).read_in(locale);
     let cards = matches!(q.view, Some(ListView::Card));
-    let thresholds = settings::watch_thresholds(&state.settings);
-    let shared = state.clone();
-    let (mut shows, languages) = query(&state.db, move |pool| {
-        let mut shows = shared.listings.shows(&pool, library.as_deref(), locale)?;
-        let prog = db::show_progress(&pool, &uid, thresholds).unwrap_or_default();
-        for s in &mut shows {
-            s.progress = prog.get(&s.id).copied();
+    if cards && q.library.is_none() && viewer.takes_shared_lists() {
+        return held(state, move |state| state.listings.pages.series(state, &page)).await;
+    }
+    let library = q.library;
+    blocking(move || {
+        let mut shows = pages::series(&state, &page, library.as_deref())?;
+        visibility::keep_shows(&viewer, &mut shows);
+        if cards {
+            return Ok(Json(pages::series_cards(&state, shows)?).into_response());
         }
-        let languages = cards.then(|| shared.listings.show_languages(&pool));
-        Ok((shows, languages.transpose()?))
+        Ok(Json(shows).into_response())
     })
-    .await?;
-    visibility::keep_shows(&viewer, &mut shows);
-    Ok(shows_in_view(shows, languages))
-}
-
-fn shows_in_view(
-    shows: Vec<Show>,
-    languages: Option<Arc<HashMap<String, ShowLanguages>>>,
-) -> Response {
-    let Some(languages) = languages else {
-        return Json(shows).into_response();
-    };
-    let cards: Vec<ShowCard> = shows
-        .into_iter()
-        .map(|show| {
-            let spoken = languages.get(&show.id).cloned().unwrap_or_default();
-            ShowCard::new(show, spoken)
-        })
-        .collect();
-    Json(cards).into_response()
+    .await
 }
 
 /// `GET /api/shows/:id` → `{ show, seasons[] }`. Fills `show.progress` for the

@@ -37,6 +37,7 @@ pub mod media_ticket;
 pub mod network;
 pub mod notify;
 pub mod offline;
+pub mod pages;
 pub mod pairing;
 pub mod people;
 pub mod people_found;

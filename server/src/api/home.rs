@@ -8,13 +8,13 @@ use axum::Json;
 use serde::Deserialize;
 
 use crate::api::media::ListView;
+use crate::api::sent::Sent;
 use crate::api::visibility::AuthViewer;
 use crate::api::util::{Answer, query};
 use crate::api::{etag, visibility};
 use crate::i18n::ReqLocale;
-use crate::model::{CardSection, Section};
 use crate::services::jobs::now_secs;
-use crate::services::sections::{self, BandAsk, Browse, BrowseSort};
+use crate::services::sections::{self, Accepts, BandAsk, Browse, BrowseSort};
 use crate::state::SharedState;
 use axum::routing::get;
 use axum::Router;
@@ -59,21 +59,17 @@ pub async fn home(
     state.home.clocks.told(&viewer.user.id, q.utc_offset);
     let gen_state = state.clone();
     let user_id = viewer.user.id.clone();
-    let list = query(&state.db, move |pool| {
-        Ok(sections::home(&gen_state, &pool, locale, &user_id))
+    query(&state.db, move |pool| {
+        let page = sections::home(&gen_state, &pool, locale, &user_id);
+        let page = visibility::keep_sections(&viewer, page);
+        sections::note_shown(&gen_state, (&user_id, None), &page);
+        let accepts = Accepts::parse(q.layouts.as_deref());
+        Ok(match q.view {
+            Some(ListView::Card) => Sent(page.cards(Some(accepts))?).into_response(),
+            None => Json(sections::adapt(&page, &accepts)).into_response(),
+        })
     })
-    .await?;
-    let list = visibility::keep_sections(&viewer, list);
-    sections::note_shown(&state, (&viewer.user.id, None), &list);
-    let list = sections::adapt(&list, &sections::Accepts::parse(q.layouts.as_deref()));
-    Ok(match q.view {
-        Some(ListView::Card) => Json(cards(&list)).into_response(),
-        None => Json(list).into_response(),
-    })
-}
-
-fn cards(list: &[Section]) -> Vec<CardSection> {
-    list.iter().cloned().map(CardSection::from).collect()
+    .await
 }
 
 /// `GET /api/home/featured` (Bearer) → `SectionItem | null`: today's hero pick
@@ -134,17 +130,16 @@ pub async fn bands(
     let gen_state = state.clone();
     let user_id = viewer.user.id.clone();
     let (browse, sort, day) = (q.browse, q.sort, viewer_day(q.day));
-    let list = query(&state.db, move |pool| {
+    query(&state.db, move |pool| {
         let ask = BandAsk { user_id: &user_id, locale, browse, sort, day };
-        Ok(sections::bands(&gen_state, &pool, ask))
+        let page = visibility::keep_sections(&viewer, sections::bands(&gen_state, &pool, ask));
+        sections::note_shown(&gen_state, (&user_id, Some(browse)), &page);
+        Ok(match q.view {
+            Some(ListView::Card) => Sent(page.cards(None)?).into_response(),
+            None => Json(page.as_slice()).into_response(),
+        })
     })
-    .await?;
-    let list = visibility::keep_sections(&viewer, list);
-    sections::note_shown(&state, (&viewer.user.id, Some(browse)), &list);
-    Ok(match q.view {
-        Some(ListView::Card) => Json(cards(&list)).into_response(),
-        None => Json(list.as_slice()).into_response(),
-    })
+    .await
 }
 
 #[cfg(test)]

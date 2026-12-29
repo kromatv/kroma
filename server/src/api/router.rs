@@ -5,12 +5,12 @@ use std::sync::Arc;
 use axum::extract::{Path, Request, State};
 use axum::handler::HandlerWithoutStateExt;
 use axum::http::StatusCode;
-use axum::middleware::{Next, from_fn_with_state};
+use axum::middleware::{Next, from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Router};
 use kroma_module_supervisor::Supervisor;
 use tower::ServiceExt;
-use tower_http::compression::predicate::{NotForContentType, Predicate};
+use tower_http::compression::predicate::{NotForContentType, Predicate, SizeAbove};
 use tower_http::compression::{CompressionLayer, DefaultPredicate};
 use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
@@ -21,7 +21,7 @@ use super::{
     accounts, admin, avatars, cast, chapters, chosen_art, diagnostics, direct, discover, handoff, home,
     images, inbound, invites, mail, media, metadata, modules, monitoring, notifications,
     online_subs, opening, origin, passkeys, people, pin, playback, plugin, presence, profiling, recommend,
-    releases, rematch, remote_art, reports, requests, search, server_status, splash, sso, stream, suggest,
+    releases, rematch, remote_art, reports, requests, search, sent, server_status, splash, sso, stream, suggest,
     themes, title_edits, together, trailers, ui_actions, ws,
 };
 use crate::api::error::json_error;
@@ -88,8 +88,9 @@ pub fn router(state: SharedState, supervisor: Arc<Supervisor>) -> Router {
     // `<data>/modules/<id>/fe/` at `/modules/<id>/*`, same origin as the API and
     // BEFORE the SPA fallback so an installed remote's `remoteEntry.js` resolves.
     let cors = origin::cors(&state.config, state.direct.origins());
+    let api = api.fallback(no_such_route).layer(from_fn(sent::encode));
     let app = Router::new()
-        .nest("/api", api.fallback(no_such_route))
+        .nest("/api", api)
         .merge(plugin::asset_routes())
         .layer(cors);
     let app = with_web_shell(app, &state);
@@ -98,6 +99,7 @@ pub fn router(state: SharedState, supervisor: Arc<Supervisor>) -> Router {
     // default predicate skips.
     let compression = CompressionLayer::new().compress_when(
         DefaultPredicate::new()
+            .and(SizeAbove::new(sent::WORTH_COMPRESSING))
             .and(NotForContentType::new("video/"))
             .and(NotForContentType::new("audio/"))
             .and(NotForContentType::new("application/vnd.apple.mpegurl")),
@@ -105,7 +107,7 @@ pub fn router(state: SharedState, supervisor: Arc<Supervisor>) -> Router {
 
     app.layer(compression)
         .layer(from_fn_with_state(state.clone(), inbound::tally))
-        .layer(axum::middleware::from_fn(spa_cache_headers))
+        .layer(from_fn(spa_cache_headers))
         .layer(TraceLayer::new_for_http())
         .with_state(state)
 }

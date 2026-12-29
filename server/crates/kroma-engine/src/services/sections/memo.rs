@@ -14,11 +14,11 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::db::{HeroCandidate, Pool};
-use crate::model::{Section, SectionItem};
+use crate::model::SectionItem;
 use crate::services::jobs::now_ms;
 use crate::state::SharedState;
 
-use super::{featured, BandAsk, Browse, BrowseSort};
+use super::{featured, BandAsk, Browse, BrowseSort, Served};
 
 mod aged;
 mod ahead;
@@ -143,11 +143,11 @@ impl<V: Clone> Shelf<V> {
 /// candidates every viewer shares. Entries are held before any library grant
 /// is applied, so the caller filters every answer for the viewer asking.
 pub struct HomeMemo {
-    sections: Shelf<Arc<Vec<Section>>>,
+    sections: Shelf<Arc<Served>>,
     activity: Activity,
     moves: Moves,
     hero: Shelf<SectionItem>,
-    bands: Shelf<Arc<Vec<Section>>>,
+    bands: Shelf<Arc<Served>>,
     for_you: Shelf<Arc<Vec<String>>>,
     candidates: Slot<Arc<Vec<HeroCandidate>>>,
     pub(in crate::services) catalog: crate::services::reco::CatalogMemo,
@@ -209,18 +209,14 @@ impl HomeMemo {
 
 /// [`super::build_home`] for `user_id`, reused while nothing it reads has moved.
 #[tracing::instrument(level = "trace", skip_all, name = "home_memo")]
-pub fn home(state: &SharedState, pool: &Pool, locale: &str, user_id: &str) -> Arc<Vec<Section>> {
+pub fn home(state: &SharedState, pool: &Pool, locale: &str, user_id: &str) -> Arc<Served> {
     let recipe = Recipe::new(|memo| &memo.sections, Key::new(user_id, locale), built_home);
     remember(state, pool, recipe).unwrap_or_default()
 }
 
-fn built_home(state: &SharedState, pool: &Pool, key: &Key) -> Option<Arc<Vec<Section>>> {
-    Some(Arc::new(super::build_home(
-        state,
-        pool,
-        &key.locale,
-        &key.user_id,
-    )))
+fn built_home(state: &SharedState, pool: &Pool, key: &Key) -> Option<Arc<Served>> {
+    let sections = super::build_home(state, pool, &key.locale, &key.user_id);
+    Some(Arc::new(sections.into()))
 }
 
 /// [`featured::pick`] for `user_id`, reused like [`home`]. An empty answer is
@@ -241,7 +237,7 @@ pub fn hero(state: &SharedState, pool: &Pool, locale: &str, user_id: &str) -> Op
 /// days are served while that day's build behind them, as a home is on a new
 /// day.
 #[tracing::instrument(level = "trace", skip_all, name = "bands_memo")]
-pub fn bands(state: &SharedState, pool: &Pool, ask: BandAsk) -> Arc<Vec<Section>> {
+pub fn bands(state: &SharedState, pool: &Pool, ask: BandAsk) -> Arc<Served> {
     let day = ask.day;
     let key = Key {
         band: Some((ask.browse, ask.sort)),
@@ -252,7 +248,7 @@ pub fn bands(state: &SharedState, pool: &Pool, ask: BandAsk) -> Arc<Vec<Section>
         key,
         move |state, pool, key| {
             let ask = key.band_ask(day)?;
-            Some(Arc::new(super::build_bands(state, pool, ask)))
+            Some(Arc::new(super::build_bands(state, pool, ask).into()))
         },
     );
     recipe.day = Some(day);

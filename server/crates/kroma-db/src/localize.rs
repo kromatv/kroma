@@ -45,6 +45,7 @@ pub const LOCALIZED_FROM: &[&str] = &[
     "people_found",
     "art_beside",
     "art_chosen",
+    "art_embedded",
 ];
 
 /// Overlay `locale` onto one show's metadata blob, which is where the generated
