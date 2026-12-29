@@ -1,5 +1,5 @@
 import type { StoreBundleInspection } from '@kromatv/client/modules';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, press } from '@kromatv/ui/testing';
 import { act, fireEvent, renderHook, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -49,8 +49,6 @@ function show({ file = FILE, opened, refreshed }: Stage = {}) {
     void ImportModuleModal.call();
   });
 }
-
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
 async function pick() {
   press('Drop a .kmod file here');

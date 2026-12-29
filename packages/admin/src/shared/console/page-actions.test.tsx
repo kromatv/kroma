@@ -1,6 +1,6 @@
 import { KitProvider, type PageBar, PageBarContext } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { fireEvent, screen } from '@testing-library/react';
+import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { ConsoleToolbar } from '#admin/shared/console/console-toolbar.component';
@@ -19,10 +19,6 @@ function actions() {
 
 const shellBar = (): PageBar => ({ name: vi.fn(), title: 'bar', hold: vi.fn() });
 const heldBy = ({ hold }: PageBar) => vi.mocked(hold).mock.calls.map(([, item]) => item?.label);
-
-function press(element: Element) {
-  fireEvent.click(element);
-}
 
 describe("a console page's actions", () => {
   it('are each a button at desk width, the primary one last', () => {
@@ -49,8 +45,8 @@ describe("a console page's actions", () => {
     );
 
     expect(screen.queryByRole('button', { name: 'Upload' })).toBeNull();
-    press(screen.getByRole('button', { name: 'More actions' }));
-    press(screen.getByRole('menuitem', { name: 'Upload' }));
+    press('More actions');
+    press('Upload', 'menuitem');
 
     expect(upload.onPress).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Invite' })).toBeTruthy();
@@ -66,7 +62,7 @@ describe("a console page's actions", () => {
       </ConsoleStage>,
     );
 
-    press(screen.getByRole('button', { name: 'Upload' }));
+    press('Upload');
     expect(upload.onPress).toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
   });
@@ -80,8 +76,8 @@ describe("a console page's actions", () => {
       </ConsoleStage>,
     );
 
-    press(screen.getByRole('button', { name: 'More actions' }));
-    press(screen.getByRole('menuitem', { name: 'Upload' }));
+    press('More actions');
+    press('Upload', 'menuitem');
 
     expect(upload.onPress).not.toHaveBeenCalled();
   });

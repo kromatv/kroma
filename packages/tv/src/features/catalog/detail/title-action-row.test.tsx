@@ -4,7 +4,7 @@ import { fakeClient } from '@kromatv/client/test';
 import type { Trailer, TrailerList } from '@kromatv/client/trailers';
 import type { ActionOutcome, ContributedAction } from '@kromatv/client/ui';
 import { Focusable } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen, wearsRing } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, press, steer, wearsRing } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { TvClientProvider, TvNavProvider } from '#tv/shared/navigation/router';
@@ -124,14 +124,8 @@ function choose(reaction: string) {
   fireEvent.click(button(reaction));
 }
 
-async function press(key: string) {
-  await act(async () => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
-
 async function stepRight(): Promise<string | undefined> {
-  await press('ArrowRight');
+  await steer('ArrowRight');
   return ['Add to my list', 'Rate', 'More'].find((name) => wearsRing(button(name)));
 }
 
@@ -152,8 +146,8 @@ describe('the title action row under a remote', () => {
   it('names the round that has the focus under it, and only that one', async () => {
     mount({ remote: true });
 
-    await press('ArrowRight');
-    await press('ArrowRight');
+    await steer('ArrowRight');
+    await steer('ArrowRight');
 
     expect(screen.getByText('Rate')).toBeTruthy();
     expect(screen.queryByText('Add to my list')).toBeNull();
@@ -241,7 +235,7 @@ describe('the More round', () => {
     mount();
     open('More');
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Mark as watched' }));
+    press('Mark as watched', 'menuitem');
 
     expect(state.toggleSeen).toHaveBeenCalledWith(DUNE);
   });
@@ -271,7 +265,7 @@ describe('the More round', () => {
     await act(async () => undefined);
     open('More');
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Pin' }));
+    press('Pin', 'menuitem');
     await act(async () => undefined);
 
     expect(run).toHaveBeenCalledWith(PIN, { kind: 'movie', id: DUNE });
@@ -282,7 +276,7 @@ describe('the More round', () => {
     const { onReport } = mount();
     open('More');
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Report a problem' }));
+    press('Report a problem', 'menuitem');
 
     expect(onReport).toHaveBeenCalledOnce();
   });

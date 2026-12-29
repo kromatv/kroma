@@ -1,8 +1,8 @@
 import { signedInUser } from '@kromatv/client/test';
 import type { LibraryTitle } from '@kromatv/client/monitoring';
 import type { CalendarEntry } from '@kromatv/client/requests';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
+import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminTarget } from '#admin/shared/platform/admin-platform';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
@@ -93,10 +93,6 @@ function hub({ search, titles = [DUNE, SHOGUN], calendar = [] }: Hub = {}) {
   return { opened, searched };
 }
 
-function press(element: Element) {
-  fireEvent.click(element);
-}
-
 describe('the library page', () => {
   it('lists every title the library holds', async () => {
     windowWidth(1200);
@@ -119,7 +115,7 @@ describe('the library page', () => {
     const { searched } = hub({ search: { tab: 'titles', view: 'missing' } });
     await screen.findByText('Shogun');
 
-    press(screen.getByRole('radio', { name: 'Requests' }));
+    press('Requests', 'radio');
 
     expect(searched).toEqual([{ tab: 'requests', view: 'missing' }]);
   });
@@ -214,7 +210,7 @@ describe('the library page on a phone', () => {
     hub();
     await screen.findByText('Dune');
 
-    press(screen.getByRole('radio', { name: 'Upcoming' }));
+    press('Upcoming', 'radio');
 
     expect(await screen.findByText('Nothing on the horizon')).toBeTruthy();
   });
@@ -225,9 +221,9 @@ describe('the library page on a phone', () => {
     await screen.findByText('Dune');
 
     expect(screen.queryByRole('combobox', { name: /^Followed/ })).toBeNull();
-    press(screen.getByRole('button', { name: 'Filters' }));
+    press('Filters');
     press(await screen.findByRole('combobox', { name: /^Followed/ }));
-    press(screen.getByRole('option', { name: 'With gaps' }));
+    press('With gaps', 'option');
 
     await waitFor(() => expect(screen.queryByText('Dune')).toBeNull());
     expect(screen.getByText('Shogun')).toBeTruthy();

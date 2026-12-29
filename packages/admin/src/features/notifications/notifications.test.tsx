@@ -1,7 +1,7 @@
 import type { Permission } from '@kromatv/client/accounts';
 import { signedInUser } from '@kromatv/client/test';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, press } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
@@ -63,16 +63,6 @@ function console({ answers = {}, permissions = ['settings.manage'], picked }: St
   return heard;
 }
 
-function tap(element: Element | undefined) {
-  if (element) {
-    fireEvent.click(element);
-  }
-}
-
-function press(name: string | RegExp) {
-  tap(screen.getAllByRole('button', { name }).at(-1));
-}
-
 function type(placeholder: string, value: string) {
   fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } });
 }
@@ -108,7 +98,7 @@ describe('sending a notification from the console', () => {
   it('warns before it writes into every account', () => {
     console();
 
-    tap(screen.getByText('Everyone'));
+    press(screen.getByText('Everyone'));
 
     expect(screen.getByText(/It cannot be unsent/)).toBeTruthy();
   });
@@ -117,8 +107,8 @@ describe('sending a notification from the console', () => {
     console({ answers: { 'POST /admin/notifications': { delivered: 0 } } });
 
     type('Maintenance tonight', 'Quiet');
-    tap(screen.getByRole('combobox', { name: /^Category/ }));
-    tap(screen.getByRole('option', { name: 'New titles' }));
+    press(/^Category/, 'combobox');
+    press('New titles', 'option');
     press('Send');
 
     expect(await screen.findByText(/that category is muted/)).toBeTruthy();
@@ -194,7 +184,7 @@ describe('the pushes already sent', () => {
     const many = Array.from({ length: 10 }, (_, n) => delivery(n + 1));
     console({ answers: { 'GET /admin/notifications/deliveries': { deliveries: many } } });
 
-    tap(await screen.findByText('Show all 10'));
+    press(await screen.findByText('Show all 10'));
 
     expect(await screen.findByText('Phone 10')).toBeTruthy();
   });

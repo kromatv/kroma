@@ -1,7 +1,7 @@
 import { KromaApiError } from '@kromatv/client';
 import type { RuledTitle } from '@kromatv/client/admin';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, press } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -39,13 +39,6 @@ function show(titles: readonly RuledTitle[], onRule?: typeof api.onRule) {
       )}
     </KitProvider>,
   );
-}
-
-function press(name: string) {
-  const last = screen.getAllByRole('button', { name }).at(-1);
-  if (last) {
-    fireEvent.click(last);
-  }
 }
 
 beforeEach(() => {

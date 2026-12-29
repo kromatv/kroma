@@ -1,11 +1,11 @@
-import { User } from '@kromatv/client/accounts';
+import type { Permission } from '@kromatv/client/accounts';
 import { type FlowResult, ProviderId } from '@kromatv/client/sso';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { act, fireEvent, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
+import { act, renderHook, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
+import { answeringClient, ConsoleStage, signedIn } from '#admin/shared/platform/console.fixture';
 import { type TestOutcome, useSignInDraft } from '#admin/features/sign-in/sign-in-draft.hook';
 import type { SignInPreviewProps } from '#admin/features/sign-in/sign-in-preview.component';
 import { emptyProvider } from '#admin/shared/sign-in/sign-in-form';
@@ -52,24 +52,13 @@ const PASSED: FlowResult = {
   report: { subject: 'sub-lea', email: 'lea@id.test', groups: ['family'], admitted: true },
 };
 
-function account(permissions: string[]) {
-  return User.parse({
-    id: 'u-0',
-    email: 'owner@example.test',
-    username: 'owner',
-    permissions,
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
-}
-
 function ListedPreview({ methods }: Readonly<SignInPreviewProps>) {
   return <>{methods.methods.map((method) => `[${method.label ?? method.kind}]`).join(' ')}</>;
 }
 
 interface Stage {
   answers?: Readonly<Record<string, unknown>>;
-  permissions?: string[];
+  permissions?: readonly Permission[];
   width?: number;
   tested?: ProviderId[];
   answered?: () => Promise<FlowResult | null>;
@@ -90,7 +79,7 @@ function signIn({
     return test.answered?.() ?? Promise.resolve(PASSED);
   };
   inputHost.render(
-    <ConsoleStage client={client} user={account(permissions)}>
+    <ConsoleStage client={client} user={signedIn(permissions)}>
       <KitProvider config={KEYBOARD}>
         <SignInScreen testSignIn={testSignIn} arrived={test.arrived} Preview={ListedPreview} />
       </KitProvider>
@@ -110,10 +99,6 @@ function recorder() {
     return {};
   };
   return { sent, answer };
-}
-
-function press(name: string | RegExp) {
-  fireEvent.click(screen.getAllByRole('button', { name }).at(-1) ?? document.body);
 }
 
 describe('the sign-in page', () => {
@@ -139,7 +124,7 @@ describe('the sign-in page', () => {
     signIn({ answers: { 'PUT /admin/sign-in': save.answer } });
     await screen.findByText('Home');
 
-    fireEvent.click(screen.getByRole('switch', { name: 'Passkeys' }));
+    press('Passkeys', 'switch');
     press('Save');
 
     await screen.findByText('Saved');
@@ -157,7 +142,7 @@ describe('the sign-in page', () => {
   it('puts back what the server holds when the changes are cancelled', async () => {
     signIn();
     await screen.findByText('Home');
-    fireEvent.click(screen.getByRole('switch', { name: 'Passkeys' }));
+    press('Passkeys', 'switch');
 
     press('Cancel');
 
@@ -170,7 +155,7 @@ describe('the sign-in page', () => {
   it('says so when the server refuses the changes, and keeps them', async () => {
     signIn({ answers: { 'PUT /admin/sign-in': Response.json({}, { status: 500 }) } });
     await screen.findByText('Home');
-    fireEvent.click(screen.getByRole('switch', { name: 'Passkeys' }));
+    press('Passkeys', 'switch');
 
     press('Save');
 
@@ -368,8 +353,8 @@ describe('what a provider gives the people it creates', () => {
     await screen.findByText('Home');
     press('Home');
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /Library/ }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /Playback/ }));
+    press(/Library/, 'checkbox');
+    press(/Playback/, 'checkbox');
 
     expect(await saved(save)).toEqual([
       {
@@ -383,7 +368,7 @@ describe('what a provider gives the people it creates', () => {
     await screen.findByText('Home');
     press('Home');
 
-    fireEvent.click(screen.getByRole('switch', { name: 'All libraries' }));
+    press('All libraries', 'switch');
 
     expect(await saved(save)).toEqual([
       { methods: [expect.anything(), expect.objectContaining({ libraries: [] })] },

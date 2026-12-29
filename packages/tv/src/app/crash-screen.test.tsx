@@ -1,7 +1,7 @@
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider, PRESS_GUARD_MS } from '@kromatv/ui/kit';
-import { wearsRing } from '@kromatv/ui/testing';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { steer, wearsRing } from '@kromatv/ui/testing';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { CrashScreen } from '#tv/app/crash-screen.component';
 import { EnvProvider } from '#tv/shared/providers/env';
@@ -27,12 +27,6 @@ function remoteBack() {
   Object.defineProperty(event, 'key', { value: undefined });
   Object.defineProperty(event, 'keyCode', { value: 10009 });
   window.dispatchEvent(event);
-}
-
-async function press(key: string) {
-  await act(async () => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
 }
 
 describe('CrashScreen', () => {
@@ -78,7 +72,7 @@ describe('CrashScreen', () => {
   it('walks from Try again to Back with Right', async () => {
     mount(vi.fn());
 
-    await press('ArrowRight');
+    await steer('ArrowRight');
 
     expect(wearsRing(screen.getByLabelText('Back'))).toBe(true);
   });

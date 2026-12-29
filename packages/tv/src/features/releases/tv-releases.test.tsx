@@ -1,7 +1,7 @@
 import type { ReleasesView } from '@kromatv/client/releases';
 import { fakeClient } from '@kromatv/client/test';
-import { createInputTestHost, layout, onScreen } from '@kromatv/ui/testing';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { createInputTestHost, layout, onScreen, pressKey } from '@kromatv/ui/testing';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TvClientProvider, TvNavProvider } from '#tv/shared/navigation/router';
 import { TvReleases } from '#tv/features/releases/tv-releases.component';
@@ -61,12 +61,6 @@ async function openHistory() {
   await waitFor(() => expect(document.activeElement).toBe(screen.getAllByRole('option')[0]));
 }
 
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
-
 const textOf = (name: string) => screen.getByRole('region', { name });
 
 function measureText(name: string, content: number) {
@@ -81,7 +75,7 @@ function measureText(name: string, content: number) {
 
 async function openFixes(content: number) {
   await openHistory();
-  press('ArrowDown');
+  pressKey('ArrowDown');
   measureText('Fixed', content);
 }
 
@@ -115,16 +109,16 @@ describe('the text of a row longer than the screen', () => {
   it.each(['ArrowRight', 'ArrowDown', 'Enter'])('takes the focus on %s', async (key) => {
     await openFixes(1200);
 
-    press(key);
+    pressKey(key);
 
     expect(document.activeElement).toBe(textOf('Fixed'));
   });
 
   it('hands the focus back to its row on Left', async () => {
     await openFixes(1200);
-    press('ArrowRight');
+    pressKey('ArrowRight');
 
-    press('ArrowLeft');
+    pressKey('ArrowLeft');
 
     expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Fixed' }));
   });
@@ -136,7 +130,7 @@ describe('the text of a row that fits the screen', () => {
     async (key) => {
       await openFixes(600);
 
-      press(key);
+      pressKey(key);
 
       expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Fixed' }));
     },

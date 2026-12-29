@@ -2,7 +2,7 @@ import { KromaApiError } from '@kromatv/client';
 import { InviteToken } from '@kromatv/client/accounts';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, press } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { InvitationMailForm } from '#admin/features/users/invitation-mail.component';
@@ -39,10 +39,6 @@ function show(address: string | null = 'lea@kroma.tv') {
       </KitProvider>
     </I18nProvider>,
   );
-}
-
-function press(name: string) {
-  fireEvent.click(screen.getByRole('button', { name }));
 }
 
 const sendButton = () => screen.getByRole('button', { name: 'Send' });

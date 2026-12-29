@@ -1,5 +1,5 @@
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, press } from '@kromatv/ui/testing';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -32,13 +32,6 @@ vi.mock('#admin/shared/access/library-visibility.component', () => ({
 const { render } = createInputTestHost();
 const PLATFORM: AdminPlatform = { ...stagePlatform({}), open: auth.navigate };
 
-function press(name: string) {
-  const last = screen.getAllByRole('button', { name }).at(-1);
-  if (last) {
-    fireEvent.click(last);
-  }
-}
-
 function Providers({ children }: Readonly<{ children?: ReactNode }>) {
   return (
     <AdminPlatformContext value={PLATFORM}>
@@ -57,7 +50,7 @@ function createLeo(): Promise<boolean> {
     answer = KidsModal.call();
   });
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Léo' } });
-  fireEvent.click(screen.getByRole('radio', { name: /7\+/ }));
+  press(/7\+/, 'radio');
   press('Create the profile');
   return answer;
 }
@@ -98,7 +91,7 @@ describe('creating a Kids profile', () => {
 
     await waitFor(() => expect(screen.getAllByText('Switzerland').length).toBeGreaterThan(0));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Léo' } });
-    fireEvent.click(screen.getByRole('radio', { name: /10\+/ }));
+    press(/10\+/, 'radio');
     press('Create the profile');
 
     await waitFor(() => expect(auth.createKids).toHaveBeenCalled());

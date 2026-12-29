@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChangeDetails } from '#ui/lib/control';
 import { act, snapshot } from '#ui/lib/inspect';
-import { onScreen } from '#ui/testing';
+import { onScreen, pressKey } from '#ui/testing';
 import { Command } from './command.component';
 import { LIBRARY } from './command.fixtures';
 import { flatten, sectionsOf } from './command-list';
@@ -31,8 +31,6 @@ function show(given: Palette = {}) {
 
 const type = (text: string) =>
   fireEvent.change(screen.getByLabelText('Search'), { target: { value: text } });
-
-const key = (name: string) => fireEvent.keyDown(document, { key: name });
 
 const palette = () => snapshot().find((control) => control.kind === 'command');
 
@@ -72,24 +70,24 @@ describe('the query of a palette', () => {
   it('starts on the first row again when an earlier query comes back', () => {
     const onSelect = show();
     type('s');
-    key('ArrowDown');
+    pressKey('ArrowDown');
 
     type('sc');
     type('s');
-    key('Enter');
+    pressKey('Enter');
 
     expect(onSelect).toHaveBeenCalledWith(firstFor('s'), undefined);
   });
 
   it('changes under a tool’s call and puts the cursor back on the first row', async () => {
     const onSelect = show();
-    key('ArrowDown');
-    key('ArrowDown');
+    pressKey('ArrowDown');
+    pressKey('ArrowDown');
 
     const ref = palette()?.ref ?? '';
 
     await act({ steps: [{ ref, action: 'setQuery', args: ['s'] }] });
-    key('Enter');
+    pressKey('Enter');
 
     expect(palette()?.state).toEqual({ query: 's' });
     expect(onSelect).toHaveBeenCalledWith(firstFor('s'), undefined);

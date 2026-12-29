@@ -1,5 +1,5 @@
 import { I18nProvider } from '@kromatv/ui';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, pressKey } from '@kromatv/ui/testing';
 import { RouterProvider } from '@tanstack/react-router';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,8 +51,6 @@ async function show(commands: readonly CommandDef[]) {
 
 const type = (text: string) =>
   fireEvent.change(screen.getByRole('textbox'), { target: { value: text } });
-
-const key = (name: string) => fireEvent.keyDown(document, { key: name });
 
 const row = (name: string) => screen.queryByRole('button', { name });
 
@@ -112,7 +110,7 @@ describe('the command palette', () => {
     type('res');
     await waitFor(() => expect(rows()).toEqual(['Réseau']));
 
-    key('Enter');
+    pressKey('Enter');
 
     expect(readCommandUsage('viewer')['More:Réseau']?.queries).toEqual({ res: 1 });
   });
@@ -146,8 +144,8 @@ describe('the command palette', () => {
     const router = await show([HOME, MOVIES]);
     await waitFor(() => expect(row('Films')).not.toBeNull());
 
-    key('ArrowDown');
-    key('Enter');
+    pressKey('ArrowDown');
+    pressKey('Enter');
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/movies'));
   });

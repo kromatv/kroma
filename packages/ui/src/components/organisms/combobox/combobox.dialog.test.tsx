@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import { createInputTestHost } from '#ui/testing-input';
-import { onScreen } from '#ui/testing';
+import { onScreen, press } from '#ui/testing';
 import { Combobox, type ComboboxRootProps } from './combobox.component';
 
 const { render } = createInputTestHost();
@@ -16,10 +16,6 @@ function Actor(props: Readonly<Omit<ComboboxRootProps, 'label'>>) {
       <Combobox.Item value="Tom Hanks" />
     </Combobox.Root>
   );
-}
-
-function press(element: HTMLElement) {
-  fireEvent.click(element);
 }
 
 const stop = () => screen.getByRole('button', { name: /^Actor/ });

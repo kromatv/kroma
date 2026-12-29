@@ -1,9 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { OVERSCAN } from '#ui/components/organisms/virtual/clip';
 import { DirectionContext } from '#ui/lib/language/direction';
-import { contentRoot, declared, layout, onScreen, wearsRing } from '#ui/testing';
+import { contentRoot, declared, layout, onScreen, pressKey, wearsRing } from '#ui/testing';
 import { VirtualRail, type VirtualRailProps } from './virtual-rail.component';
 
 const DATA = Array.from({ length: 24 }, (_, at) => `Tile ${at}`);
@@ -51,14 +51,6 @@ function strip(container: HTMLElement): string | null {
   return moved?.style.transform ?? null;
 }
 
-function press(key: string, times = 1) {
-  for (let done = 0; done < times; done += 1) {
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-    });
-  }
-}
-
 function scrollerOf(container: HTMLElement): Element {
   const scroller = contentRoot(container).firstElementChild;
   if (!scroller) {
@@ -75,9 +67,9 @@ describe('a rail a D-pad walks', () => {
   it('stands still until the ring comes within a tile of its edge, then moves a tile a press', () => {
     const { container } = under('pad');
 
-    press('ArrowRight', 3);
+    pressKey('ArrowRight', 3);
     const still = strip(container);
-    press('ArrowRight', 2);
+    pressKey('ArrowRight', 2);
 
     expect(ringed()).toBe('Tile 5');
     expect(still).toContain('translateX(0px)');
@@ -87,7 +79,7 @@ describe('a rail a D-pad walks', () => {
   it('keeps as many tiles ahead of the ring as it is asked to', () => {
     const { container } = under('pad', { edgeMargin: 0 });
 
-    press('ArrowRight', 5);
+    pressKey('ArrowRight', 5);
 
     expect(strip(container)).toContain(`translateX(-${PITCH}px)`);
   });
@@ -102,8 +94,8 @@ describe('a rail a D-pad walks', () => {
     const onIndexChange = vi.fn();
     under('pad', { onIndexChange });
 
-    press('ArrowRight', 2);
-    press('ArrowLeft');
+    pressKey('ArrowRight', 2);
+    pressKey('ArrowLeft');
 
     expect(onIndexChange.mock.calls).toEqual([[1], [2], [1]]);
   });
@@ -112,9 +104,9 @@ describe('a rail a D-pad walks', () => {
     const onEndReached = vi.fn();
     under('pad', { data: DATA.slice(0, 6), onEndReached });
 
-    press('ArrowRight', 2);
+    pressKey('ArrowRight', 2);
     const early = onEndReached.mock.calls.length;
-    press('ArrowRight');
+    pressKey('ArrowRight');
 
     expect(early).toBe(0);
     expect(onEndReached).toHaveBeenCalledTimes(1);
@@ -134,7 +126,7 @@ describe('a rail a D-pad walks', () => {
 
   it('comes back onto its tiles when their width changes', () => {
     const { container, redraw } = under('pad');
-    press('ArrowRight', 6);
+    pressKey('ArrowRight', 6);
     const before = strip(container);
 
     redraw({ itemWidth: 250 });
@@ -147,7 +139,7 @@ describe('a rail a D-pad walks', () => {
     under('pad');
     const opened = [fade(/previous/i), fade(/next/i)];
 
-    press('ArrowRight', 6);
+    pressKey('ArrowRight', 6);
 
     expect(opened).toEqual(['0', '1']);
     expect([fade(/previous/i), fade(/next/i)]).toEqual(['1', '1']);
@@ -182,7 +174,7 @@ describe('a rail a D-pad walks', () => {
     );
     layout(contentRoot(container), { width: VIEWPORT });
 
-    press('ArrowLeft', 5);
+    pressKey('ArrowLeft', 5);
 
     expect(ringed()).toBe('Tile 5');
     expect(strip(container)).toContain(`translateX(${PITCH * 2}px)`);

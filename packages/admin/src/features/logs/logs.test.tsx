@@ -1,6 +1,6 @@
 import { signedInUser } from '@kromatv/client/test';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
+import { choose, createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
@@ -57,15 +57,6 @@ function logs({ answers = {}, source, onSourceChange }: Stage = {}) {
     </ConsoleStage>,
   );
   return heard;
-}
-
-function press(element: Element) {
-  fireEvent.click(element);
-}
-
-function choose(field: RegExp, name: string) {
-  press(screen.getByRole('combobox', { name: field }));
-  press(screen.getByRole('option', { name }));
 }
 
 describe('the server log', () => {
@@ -175,9 +166,9 @@ describe('the server log on a phone', () => {
     await screen.findByText('Scanned 12 files');
 
     expect(screen.queryByRole('combobox', { name: /^All levels/ })).toBeNull();
-    press(screen.getByRole('button', { name: 'Filters' }));
+    press('Filters');
     press(await screen.findByRole('combobox', { name: /^All levels/ }));
-    press(screen.getByRole('option', { name: 'Errors' }));
+    press('Errors', 'option');
 
     await waitFor(() => expect(screen.queryByText('Scanned 12 files')).toBeNull());
     expect(screen.getByRole('button', { name: 'Filters on: 1' })).toBeTruthy();
@@ -191,11 +182,11 @@ describe('the server log on a phone', () => {
       },
     });
     await screen.findByText('Scanned 12 files');
-    press(screen.getByRole('button', { name: 'Filters' }));
+    press('Filters');
     choose(/^All levels/, 'Errors');
     await waitFor(() => expect(screen.queryByText('Scanned 12 files')).toBeNull());
 
-    press(screen.getByRole('button', { name: 'Reset' }));
+    press('Reset');
 
     expect(await screen.findByText('Scanned 12 files')).toBeTruthy();
   });

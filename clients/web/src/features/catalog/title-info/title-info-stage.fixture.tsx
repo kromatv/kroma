@@ -137,10 +137,6 @@ export function add(label: string, name: string) {
   fireEvent.keyDown(entry, { key: 'Enter' });
 }
 
-export function press(name: string) {
-  fireEvent.click(screen.getByRole('button', { name }));
-}
-
 /** The names the form's tags hold. */
 export const held = () =>
   screen

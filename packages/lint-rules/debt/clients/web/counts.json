@@ -96,7 +96,6 @@
   "typescript/consistent-type-assertions": {
     "clients/web/src/command-menu.test.tsx": 1,
     "clients/web/src/features/accounts/account/avatar-dialog.test.tsx": 3,
-    "clients/web/src/features/accounts/account/security-rows.test.tsx": 1,
     "clients/web/src/features/accounts/account/sessions-card.test.tsx": 1,
     "clients/web/src/features/accounts/account/ui.tsx": 1,
     "clients/web/src/features/admin/use-admin-commands.test.ts": 7,
@@ -180,7 +179,6 @@
   },
   "typescript/no-unsafe-type-assertion": {
     "clients/web/src/features/accounts/account/avatar-dialog.test.tsx": 2,
-    "clients/web/src/features/accounts/account/security-rows.test.tsx": 1,
     "clients/web/src/features/accounts/account/sessions-card.test.tsx": 1,
     "clients/web/src/features/accounts/account/ui.tsx": 1,
     "clients/web/src/features/admin/use-module-actions.test.ts": 2,

@@ -1,7 +1,8 @@
+import { press } from '@kromatv/ui/testing';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, expect, it } from 'vitest';
 import { sizedBy } from '@kromatv/ui/testing';
-import { art, offer, offersOf, openArtwork, press, turnTo } from './artwork-dialog.fixture';
+import { art, offer, offersOf, openArtwork, turnTo } from './artwork-dialog.fixture';
 
 beforeAll(() => sizedBy(() => ({ width: 800, height: 600 })));
 

@@ -1,12 +1,12 @@
-import { User } from '@kromatv/client/accounts';
 import { ConfirmHost, KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, rowHolding, windowWidth } from '@kromatv/ui/testing';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { createInputTestHost, press, rowHolding, windowWidth } from '@kromatv/ui/testing';
+import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   answeringClient,
   ConsoleStage,
   measureEveryBox,
+  signedIn,
 } from '#admin/shared/platform/console.fixture';
 import { StorageScreen } from '#admin/features/storage/storage.component';
 
@@ -14,14 +14,7 @@ beforeEach(() => windowWidth(1280));
 
 const inputHost = createInputTestHost();
 
-const OWNER = User.parse({
-  id: 'u-0',
-  email: 'owner@example.test',
-  username: 'owner',
-  permissions: ['settings.manage'],
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-});
+const OWNER = signedIn(['settings.manage']);
 
 const KEYBOARD = { entry: { physicalKeyboard: true } };
 const GB = 1e9;
@@ -85,12 +78,6 @@ function storage(info: unknown = STORAGE) {
   return heard;
 }
 
-function press(element: Element | undefined) {
-  if (element) {
-    fireEvent.click(element);
-  }
-}
-
 function lastButton(name: string) {
   return screen.getAllByRole('button', { name }).at(-1);
 }
@@ -134,7 +121,7 @@ describe('the storage page', () => {
     const heard = storage();
     await screen.findByText('Media');
 
-    press(screen.getByRole('button', { name: 'Clear now' }));
+    press('Clear now');
 
     await waitFor(() => expect(asked(heard, 'POST /admin/cache/clear')).toBe(1));
     await waitFor(() => expect(asked(heard, 'GET /admin/storage')).toBe(2));
@@ -144,9 +131,9 @@ describe('the storage page', () => {
     const heard = storage();
     await screen.findByText('Media');
 
-    press(screen.getByRole('button', { name: 'Reset' }));
+    press('Reset');
     press(await screen.findByRole('button', { name: 'Cancel' }));
-    press(screen.getByRole('button', { name: 'Reset' }));
+    press('Reset');
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'Reset' })).toHaveLength(2));
     press(lastButton('Reset'));
 
@@ -157,8 +144,8 @@ describe('the storage page', () => {
     const heard = storage();
     await screen.findByText('Media');
 
-    press(screen.getByRole('combobox', { name: /^Image cache limit/ }));
-    press(screen.getByRole('option', { name: /120/ }));
+    press(/^Image cache limit/, 'combobox');
+    press(/120/, 'option');
 
     await waitFor(() => expect(asked(heard, 'PUT /admin/settings')).toBe(1));
   });
