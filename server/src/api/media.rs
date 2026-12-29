@@ -58,9 +58,13 @@ pub async fn list_libraries(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
 ) -> Result<Response, Response> {
-    let mut libs = query(&state.db, move |pool| db::list_libraries(&pool)).await?;
-    libs.retain(|lib| viewer.sees_library(&lib.id));
-    Ok(Json(libs).into_response())
+    let engine = state.clone();
+    let libs = query(&state.db, move |pool| {
+        engine.listings.totals.libraries(&pool)
+    })
+    .await?;
+    let seen = libs.iter().filter(|lib| viewer.sees_library(&lib.id));
+    Ok(Json(seen.collect::<Vec<_>>()).into_response())
 }
 
 /// `GET /api/items` (optional `?library=`) → all playable items (movies + episodes).

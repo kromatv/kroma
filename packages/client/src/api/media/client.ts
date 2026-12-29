@@ -213,7 +213,10 @@ export default function mediaApi(ctx: RequestContext) {
 
     /** Best-known work first. `name` is a display name or the slug of a person's URL. */
     people: (name: string, opts?: { library?: LibraryId }) =>
-      ctx.get('/people', PersonResponse, { query: { name, ...opts }, concurrency: 'latest' }),
+      ctx.get('/people', PersonResponse, {
+        query: { name, view: 'card', ...opts },
+        concurrency: 'latest',
+      }),
 
     person: (name: string) => ctx.get('/people/details', PersonDetailResponse, { query: { name } }),
 

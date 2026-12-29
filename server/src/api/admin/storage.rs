@@ -44,7 +44,7 @@ fn storage_info(state: &AppState, pool: &Pool) -> StorageInfo {
         total_bytes,
         used_bytes,
         available_bytes: total_bytes.saturating_sub(used_bytes),
-        media_bytes: counted(db::total_media_bytes(pool).unwrap_or_default()),
+        media_bytes: counted(state.listings.totals.media_bytes(pool).unwrap_or_default()),
         cache: cache_info(state, pool),
     }
 }
@@ -53,7 +53,7 @@ fn cache_info(state: &AppState, pool: &Pool) -> CacheInfo {
     let measured = state.image_cache.usage();
     let images = measured.unwrap_or_default();
     let transcode_bytes = state.hls.cache_bytes();
-    let (items, shows, embeddings) = db::metadata_counts(pool).unwrap_or_default();
+    let (items, shows, embeddings) = state.listings.totals.described(pool).unwrap_or_default();
     CacheInfo {
         dir: state
             .config

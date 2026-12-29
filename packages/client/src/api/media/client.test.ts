@@ -118,7 +118,7 @@ describe('the media endpoints', () => {
       name: 'people',
       call: (c) => c.media.people('Denis V', { library }),
       method: 'GET',
-      path: '/people?name=Denis+V&library=lib1',
+      path: '/people?name=Denis+V&view=card&library=lib1',
     },
     {
       name: 'person',

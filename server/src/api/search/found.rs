@@ -4,18 +4,25 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 
-use super::Ask;
 use crate::api::dto::SearchHit;
 use crate::db::{self, Pool};
 use crate::model::{MediaItem, show_card};
 use crate::services::search::{Hit, HitKind};
 use crate::state::SharedState;
 
+/// How the titles of a list are told: whole, or as much of each as a poster
+/// draws, and in which language.
+#[derive(Clone, Copy)]
+pub struct Told {
+    pub card: bool,
+    pub locale: &'static str,
+}
+
 /// The title behind each of `hits`, in that order. A card comes out of the
 /// listings while they are held, but for an episode's, which is in none.
-pub(super) fn titles(engine: &SharedState, hits: &[Hit], ask: &Ask) -> Result<Vec<SearchHit>> {
-    let found = if ask.card { cards } else { whole };
-    let mut found: HashMap<String, SearchHit> = found(engine, hits, ask.locale)?
+pub fn titles(engine: &SharedState, hits: &[Hit], told: Told) -> Result<Vec<SearchHit>> {
+    let found = if told.card { cards } else { whole };
+    let mut found: HashMap<String, SearchHit> = found(engine, hits, told.locale)?
         .into_iter()
         .map(|hit| (hit.id().to_string(), hit))
         .collect();

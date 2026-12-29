@@ -1,7 +1,6 @@
 use super::*;
 use crate::db::testing::temp_pool;
 use crate::services::sent_json::Encoding;
-use crate::test_support::tables::{tables_read, unwatched};
 
 fn seed_show(pool: &Pool, id: &str, library: &str) {
     let conn = pool.get().unwrap();
@@ -283,22 +282,4 @@ fn the_generation_moves_with_a_write_to_any_table_a_listing_reads() {
     translate(&pool, "Arrival", "Premier contact");
 
     assert_ne!(list.generation(), start);
-}
-
-#[test]
-fn the_size_of_the_library_is_counted_again_once_a_title_comes() {
-    kroma_perf::install();
-    let pool = crate::db::testing::temp_pool("listings-counts");
-    let listings = Listings::new(&pool);
-    seed_movie(&pool, "one");
-
-    let before = listings.counts(&pool).unwrap();
-    seed_movie(&pool, "two");
-    let after = listings.counts(&pool).unwrap();
-    let read = tables_read(&pool, "listings.test.counts", || {
-        db::counts(&pool).unwrap();
-    });
-
-    assert_eq!((before.1, after.1), (1, 2));
-    assert_eq!(unwatched(&read, db::COUNTED_FROM), [""; 0]);
 }

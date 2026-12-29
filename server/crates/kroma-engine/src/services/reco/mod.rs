@@ -48,7 +48,7 @@ impl CatalogMemo {
     pub fn get(&self, state: &SharedState, pool: &Pool) -> Arc<Catalog> {
         let version = (
             state.events.catalog_version(),
-            state.listings.counts(pool).unwrap_or_default(),
+            state.listings.totals.counts(pool).unwrap_or_default(),
         );
         let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some((at, catalog)) = held.as_ref() {

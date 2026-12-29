@@ -20,9 +20,11 @@ mod cards;
 mod covers;
 mod library;
 mod picked;
+mod totals;
 
 pub use ahead::{keep_listings_ahead, warm_listings};
 pub use cards::ListedFor;
+pub use totals::{Lean, Totals};
 
 /// What `GET /api/shows`, `GET /api/movies?view=card` and
 /// `GET /api/monitoring/library` read that is the same for every viewer, and
@@ -31,12 +33,12 @@ pub struct Listings {
     pub pages: Pages,
     pub favoured: Favoured,
     pub histories: Histories,
+    pub totals: Totals,
     shows: WatchedBy<&'static str, Vec<Show>>,
     show_languages: Watched<HashMap<String, ShowLanguages>>,
     movie_cards: WatchedBy<&'static str, Vec<MediaCard>>,
     movie_lists: WatchedBy<ListedFor, SentJson>,
     library_titles: Watched<Vec<LibraryTitle>>,
-    counts: Watched<(usize, usize, usize)>,
 }
 
 impl Listings {
@@ -47,12 +49,12 @@ impl Listings {
             pages: Pages::new(pool),
             favoured: Favoured::new(pool),
             histories: Histories::new(pool),
+            totals: Totals::new(pool),
             shows: WatchedBy::new(pool, &localized(db::LISTED_SHOWS_FROM)),
             show_languages: Watched::new(pool, db::SHOW_LANGUAGES_FROM),
             movie_cards: WatchedBy::new(pool, &movies),
             movie_lists: WatchedBy::new(pool, &movies),
             library_titles: Watched::new(pool, db::LIBRARY_TITLES_FROM),
-            counts: Watched::new(pool, db::COUNTED_FROM),
         }
     }
 
@@ -96,12 +98,6 @@ impl Listings {
     /// reads was written.
     pub fn library_titles(&self, pool: &Pool) -> Result<Arc<Vec<LibraryTitle>>> {
         self.library_titles.get(pool, library::titles)
-    }
-
-    /// [`db::counts`], answered from memory while none of the tables it reads
-    /// was written.
-    pub fn counts(&self, pool: &Pool) -> Result<(usize, usize, usize)> {
-        self.counts.get(pool, db::counts).map(|counts| *counts)
     }
 
     /// The `sample` of the titles that have a backdrop: from the listings last

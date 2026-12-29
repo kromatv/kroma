@@ -26,7 +26,9 @@ use crate::state::SharedState;
 use axum::routing::get;
 use axum::Router;
 
-mod found;
+pub mod found;
+
+use found::Told;
 
 pub fn routes() -> Router<SharedState> {
     Router::new().route("/search", get(search))
@@ -82,8 +84,7 @@ struct Ask {
     q: String,
     limit: usize,
     library: Option<String>,
-    card: bool,
-    locale: &'static str,
+    told: Told,
 }
 
 impl Ask {
@@ -97,8 +98,10 @@ impl Ask {
                 .collect(),
             limit: p.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT),
             library: p.library,
-            card: matches!(p.view, Some(ListView::Card)),
-            locale,
+            told: Told {
+                card: matches!(p.view, Some(ListView::Card)),
+                locale,
+            },
         }
     }
 
@@ -132,7 +135,7 @@ fn answer(engine: &SharedState, pool: &db::Pool, asked: Asked) -> anyhow::Result
         favoured: engine.listings.favoured.by(pool, &whose).unwrap_or_default(),
     };
     let found = engine.search.answer(&ask.q, ask.limit, &asker);
-    let mut results = one_per_title(found::titles(engine, &found.hits, &ask)?);
+    let mut results = one_per_title(found::titles(engine, &found.hits, ask.told)?);
     if results.len() < THIN && ask.has_a_meaning() {
         let mut near = by_meaning(engine, (pool, &ask), &results).unwrap_or_default();
         near.retain(|entry| visible(library_of(entry)) && viewer.sees_entry(entry));
@@ -150,7 +153,7 @@ fn shown(mut results: Vec<SearchHit>, (viewer, ask): (&Viewer, &Ask)) -> Vec<Sea
     for hit in &mut results {
         viewer.relabel(hit.metadata_mut());
     }
-    if !ask.card {
+    if !ask.told.card {
         return results;
     }
     results.into_iter().map(SearchHit::into_card).collect()
@@ -181,6 +184,6 @@ fn by_meaning(
     near.retain(|(id, score)| *score >= floor && !found.iter().any(|hit| hit.id() == id));
     let ids: Vec<&str> = near.iter().map(|(id, _)| id.as_str()).collect();
     let mut entries = db::entities_by_ids(pool, &ids).ok()?;
-    let _ = db::localize::overlay_section_items(pool, &mut entries, ask.locale);
+    let _ = db::localize::overlay_section_items(pool, &mut entries, ask.told.locale);
     Some(entries)
 }

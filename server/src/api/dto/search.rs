@@ -20,11 +20,31 @@ pub enum SearchHit {
 
 impl SearchHit {
     pub fn id(&self) -> &str {
+        self.id_and_library().0
+    }
+
+    pub fn library(&self) -> &str {
+        self.id_and_library().1
+    }
+
+    fn id_and_library(&self) -> (&str, &str) {
         match self {
-            Self::Movie { item } | Self::Episode { item } => &item.id,
-            Self::MovieCard { item } | Self::EpisodeCard { item } => &item.id,
-            Self::Show { show } => &show.id,
+            Self::Movie { item } | Self::Episode { item } => (&item.id, &item.library),
+            Self::MovieCard { item } | Self::EpisodeCard { item } => (&item.id, &item.library),
+            Self::Show { show } => (&show.id, &show.library),
         }
+    }
+
+    /// The best rated first, and the newest of those rated alike.
+    pub fn best_known_rank(&self) -> (Option<f32>, Option<u32>) {
+        let (metadata, year) = match self {
+            Self::Movie { item } | Self::Episode { item } => (item.metadata.as_ref(), item.year),
+            Self::MovieCard { item } | Self::EpisodeCard { item } => {
+                (item.metadata.as_ref(), item.year)
+            }
+            Self::Show { show } => (show.metadata.as_ref(), show.year),
+        };
+        (metadata.and_then(|known| known.rating), year)
     }
 
     pub fn metadata_mut(&mut self) -> Option<&mut Metadata> {
