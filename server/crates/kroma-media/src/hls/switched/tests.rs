@@ -62,19 +62,12 @@ impl Bench {
             session.extend(file.expect("a file of the session").0);
         }
         sessions.close().await;
-        let at = to.join("session.mp4");
-        std::fs::write(&at, session).expect("the session");
-        let decoded = Command::new("ffmpeg")
-            .args(["-v", "error", "-nostdin"])
-            .args(input::file(&at))
-            .args(["-vn", "-f", "f32le", "-"])
-            .output()
-            .expect("run ffmpeg");
-        let samples = decoded.stdout.as_chunks::<4>().0.iter().map(|four| f32::from_le_bytes(*four));
-        let (count, power) = samples.fold((0f32, 0f32), |(count, power), sample| {
-            (count + 1.0, power + sample * sample)
-        });
-        (power / count).sqrt()
+        loudness_of(&session, &to.join("session.mp4"))
+    }
+
+    fn cut_the_film_in_half(&self) {
+        let whole = std::fs::read(&self.film).expect("the film");
+        std::fs::write(&self.film, &whole[..whole.len() / 2]).expect("half the film");
     }
 
     /// The folders ffmpeg writes in.
@@ -110,6 +103,21 @@ impl Bench {
         assert!(ran.success());
         files_in(&to)
     }
+}
+
+fn loudness_of(session: &[u8], at: &Path) -> f32 {
+    std::fs::write(at, session).expect("the session");
+    let decoded = Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin"])
+        .args(input::file(at))
+        .args(["-vn", "-f", "f32le", "-"])
+        .output()
+        .expect("run ffmpeg");
+    let samples = decoded.stdout.as_chunks::<4>().0.iter().map(|four| f32::from_le_bytes(*four));
+    let (count, power) = samples.fold((0f32, 0f32), |(count, power), sample| {
+        (count + 1.0, power + sample * sample)
+    });
+    (power / count).sqrt()
 }
 
 fn film(dir: &Path) -> PathBuf {
@@ -210,8 +218,7 @@ async fn a_picture_that_is_converted_is_made_by_ffmpeg_whoever_has_kv1() {
 #[tokio::test]
 async fn a_damaged_film_kv1_cannot_read_is_the_very_files_of_ffmpeg() {
     let bench = Bench::new("kv1-on-damaged");
-    let whole = std::fs::read(&bench.film).expect("the film");
-    std::fs::write(&bench.film, &whole[..whole.len() / 2]).expect("half the film");
+    bench.cut_the_film_in_half();
     let theirs = bench.written_by_hand(&["-c:a", "copy"]);
 
     bench.plays(bench.asked(VIEWER, VideoEngine::Kv1)).await;

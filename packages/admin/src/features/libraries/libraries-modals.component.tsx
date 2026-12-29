@@ -18,6 +18,10 @@ import { useState } from 'react';
 import { createCallable } from 'react-call';
 import { FolderField, FolderListEditor } from '#admin/shared/folders/folder-field.component';
 import { type LibKind, normalizeLibKind } from '#admin/features/libraries/library-kind';
+import {
+  type LibraryLanguages,
+  LibraryLanguagesFields,
+} from '#admin/features/libraries/library-languages.component';
 import { LibraryScanButton } from '#admin/features/libraries/library-scan-button.component';
 import { DialogError } from '#admin/shared/dialogs/dialog-error.component';
 
@@ -130,11 +134,19 @@ export const AddLibraryModal = createCallable<void, boolean>(({ call }) => {
   );
 });
 
-function ManageFields({ edit }: Readonly<{ edit: LibraryEdit }>) {
+function ManageFields({
+  edit,
+  offered,
+}: Readonly<{ edit: LibraryEdit; offered: readonly string[] }>) {
   const t = useT();
   return (
     <>
       <NameAndKindFields draft={edit.draft} />
+      <LibraryLanguagesFields
+        value={edit.languages}
+        offered={offered}
+        onChange={edit.setLanguages}
+      />
       <Field.Root label={t('admin.scannedFolders')}>
         <FolderListEditor folders={edit.folders} onChange={edit.setFolders} />
       </Field.Root>
@@ -147,7 +159,11 @@ function useLibraryEdit(lib: AdminLibrary) {
   const draft = useNameAndKind(lib.name, normalizeLibKind(lib.kind));
   const [folders, setFolders] = useState(lib.folders);
   const [autoScan, setAutoScan] = useState(lib.autoScan);
-  return { draft, folders, setFolders, autoScan, setAutoScan };
+  const [languages, setLanguages] = useState<LibraryLanguages>({
+    language: lib.language,
+    secondLanguage: lib.secondLanguage,
+  });
+  return { draft, folders, setFolders, autoScan, setAutoScan, languages, setLanguages };
 }
 
 type LibraryEdit = ReturnType<typeof useLibraryEdit>;
@@ -227,23 +243,29 @@ function DeleteLibrary(props: Readonly<Omit<ManageProps, 'edit'>>) {
 function useLibrarySave({ lib, edit, action, end }: ManageProps) {
   const t = useT();
   const { client } = useAdminHost();
-  const { draft, folders, autoScan } = edit;
+  const { draft, folders, autoScan, languages } = edit;
   const save = async () => {
     await client.library.update(lib.id, {
       name: draft.name.trim(),
       kind: draft.kind,
       folders,
       autoScan,
+      ...languages,
     });
     end(true);
   };
   return () => void action.run(save, (cause) => apiErrorText(cause, t('admin.librarySaveFailed')));
 }
 
-/** Edits a library's name, kind, folders and automatic scan, or deletes it.
- *  Resolves true when the server took a change. */
-export const ManageLibraryModal = createCallable<{ lib: AdminLibrary }, boolean>(
-  ({ call, lib }) => {
+interface ManageCall {
+  lib: AdminLibrary;
+  languages: readonly string[];
+}
+
+/** Edits a library's name, kind, languages, folders and automatic scan, or
+ *  deletes it. Resolves true when the server took a change. */
+export const ManageLibraryModal = createCallable<ManageCall, boolean>(
+  ({ call, lib, languages }) => {
     const t = useT();
     const edit = useLibraryEdit(lib);
     const action = useAsyncAction();
@@ -255,7 +277,7 @@ export const ManageLibraryModal = createCallable<{ lib: AdminLibrary }, boolean>
         width="lg"
         onClose={() => call.end(false)}
       >
-        <ManageFields edit={edit} />
+        <ManageFields edit={edit} offered={languages} />
         <ScanLine lib={lib} />
         <DialogError error={action.error} />
         <ConfirmHost>
