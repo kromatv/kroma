@@ -30,6 +30,16 @@ describe('the light palette', () => {
     expect(contrast(colors.text, colors.bg)).toBeGreaterThan(4.5);
   });
 
+  it.each([
+    ['dark', colors],
+    ['light', lightColors],
+  ])('keeps the quiet text of the %s palette readable on a card', (_, palette) => {
+    for (const ground of [palette.bg, palette.surface1, palette.surface2, palette.surface3]) {
+      expect(contrast(blend(palette.textDim, ground), ground)).toBeGreaterThan(4.5);
+      expect(contrast(blend(palette.textMuted, ground), ground)).toBeGreaterThan(4.5);
+    }
+  });
+
   it('keeps the ink readable on paper it is raised above, and on its own wash', () => {
     const wash = blend(lightColors.accentSoft, lightColors.bg);
 

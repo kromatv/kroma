@@ -42,7 +42,13 @@ function VolumeLine({ volume }: Readonly<{ volume: Volume }>) {
           <VolumeName volume={volume} />
           <VolumeFigures volume={volume} color={color} />
         </Row>
-        <Progress value={pct / 100} color={color} thickness={9} rounded />
+        <Progress
+          label={volume.name || volume.mount}
+          value={pct / 100}
+          color={color}
+          thickness={9}
+          rounded
+        />
       </Box>
     </ListRow.Line>
   );

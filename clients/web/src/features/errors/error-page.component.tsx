@@ -71,7 +71,7 @@ function ErrorScreen({
             <div className={classes(s.numeral)}>{code}</div>
           </EmptyState.Media>
 
-          <Text variant="h2" accessibilityRole="header" textAlign="center">
+          <Text variant="h2" level={1} textAlign="center">
             {t(title)}
           </Text>
           <EmptyState.Hint>{t(body)}</EmptyState.Hint>
