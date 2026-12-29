@@ -121,7 +121,11 @@ export const PosterCard = memo(function PosterCard({
   if (!card.held) {
     return <PosterTile {...tile} />;
   }
-  return <TitleMenu title={card.held}>{(hold) => <PosterTile {...tile} hold={hold} />}</TitleMenu>;
+  return (
+    <TitleMenu title={card.held} lift={labelled ? 'page' : 'bare'}>
+      {(hold) => <PosterTile {...tile} hold={hold} />}
+    </TitleMenu>
+  );
 });
 
 function PosterLabel({ card }: Readonly<{ card: CardModel }>) {
