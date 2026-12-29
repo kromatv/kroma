@@ -86,9 +86,9 @@ pub struct TrendingParams {
 }
 
 /// `GET /api/discover/trending?type=&page=` this week's trending titles. No
-/// `type` is the provider's first page of films and shows together, for the
-/// discover rails; `type=movie|tv` pages through one deep list of a kind,
-/// [`trending_lists::PAGE_SIZE`] titles at a time.
+/// `type` is the provider's own pages of films and shows together, the first of
+/// them held for an hour for the discover rails; `type=movie|tv` pages through
+/// one deep list of a kind, [`trending_lists::PAGE_SIZE`] titles at a time.
 pub async fn trending(
     asked: Asked,
     Query(params): Query<TrendingParams>,
@@ -103,6 +103,11 @@ pub async fn trending(
             .await;
     }
     engine.trending_lists.warm(&source.key, &source.language);
+    if page <= 1 {
+        return asked
+            .flagged(move || engine.trending_lists.first_page(&source))
+            .await;
+    }
     asked
         .flagged(move || {
             source

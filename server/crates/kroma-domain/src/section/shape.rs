@@ -89,6 +89,16 @@ pub enum Lead {
     Person(LeadPerson),
 }
 
+impl Lead {
+    /// The id of the title, when it is one.
+    pub fn title(&self) -> Option<&str> {
+        match self {
+            Self::Title { entry } => Some(entry.id()),
+            Self::Person(_) => None,
+        }
+    }
+}
+
 /// A [`Lead`] as a card draws it.
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "lowercase")]

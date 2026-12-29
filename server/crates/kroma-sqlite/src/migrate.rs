@@ -8,6 +8,9 @@ use std::path::Path;
 use anyhow::{bail, Context, Result};
 use rusqlite::Connection;
 
+#[cfg(not(target_family = "wasm"))]
+use snapshots::copy::Draft;
+
 use crate::Statements;
 
 mod reach;
@@ -147,16 +150,45 @@ pub fn migrate<C: Change>(
     schema: &Schema<'_, C>,
     path: Option<&Path>,
 ) -> Result<Migrated> {
+    migrate_past(conn, schema, |conn, found| {
+        path.map_or(Ok(()), |path| snapshots::snapshot(conn, path, found))
+    })
+}
+
+/// [`migrate`] for a server somebody waits for: the copy of the database at `path`
+/// is made before the upgrade as there, and handed over for the caller to
+/// [keep](Draft::keep) once it answers. An upgrade that older builds could not
+/// read still waits for its copy to be on the disk.
+#[cfg(not(target_family = "wasm"))]
+pub fn migrate_at_once<C: Change>(
+    conn: &mut Connection,
+    schema: &Schema<'_, C>,
+    path: &Path,
+) -> Result<Option<Draft>> {
+    let mut draft = None;
+    migrate_past(conn, schema, |_, found| {
+        let made = snapshots::drafted(path, found)?;
+        if reach::needs_a_copy(schema, found) {
+            return made.keep();
+        }
+        draft = Some(made);
+        Ok(())
+    })?;
+    Ok(draft)
+}
+
+fn migrate_past<C: Change>(
+    conn: &mut Connection,
+    schema: &Schema<'_, C>,
+    copy: impl FnOnce(&Connection, u32) -> Result<()>,
+) -> Result<Migrated> {
     let found = user_version(conn)?;
     match found.cmp(&schema.latest()) {
         Ordering::Equal => Ok(Migrated::Current),
         Ordering::Greater => reach::open_newer(conn, schema, found),
         Ordering::Less if is_new(conn, found)? => start(conn, schema),
         Ordering::Less => {
-            if let Some(path) = path {
-                snapshots::snapshot(conn, path, found)
-                    .or_else(|error| reach::go_on_without_a_copy(schema, found, error))?;
-            }
+            copy(conn, found).or_else(|error| reach::go_on_without_a_copy(schema, found, error))?;
             upgrade(conn, schema, found)
         }
     }

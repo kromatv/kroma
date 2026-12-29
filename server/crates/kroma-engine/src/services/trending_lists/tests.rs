@@ -6,7 +6,9 @@ use anyhow::anyhow;
 use serde_json::json;
 
 use super::read::{self, DEPTH, RETRY_AFTER_MS};
-use super::{slice, DiscoverHit, DiscoverPage, DiscoverScope, Held, List, Source, TrendingLists};
+use super::{
+    slice, DiscoverHit, DiscoverPage, DiscoverScope, Held, Hits, List, Source, TrendingLists,
+};
 use crate::model::RequestKind;
 use crate::test_support::FakeTmdb;
 
@@ -59,24 +61,24 @@ fn two_films() -> serde_json::Value {
         "page": 1,
         "total_pages": 2,
         "results": [
-            { "id": 603, "title": "The Matrix", "poster_path": "/matrix.jpg" },
-            { "id": 604, "title": "The Matrix Reloaded", "poster_path": "/reloaded.jpg" },
+            { "id": 603, "media_type": "movie", "title": "The Matrix", "poster_path": "/matrix.jpg" },
+            { "id": 604, "media_type": "movie", "title": "The Matrix Reloaded", "poster_path": "/reloaded.jpg" },
         ],
     })
 }
 
-fn stale_list(hits: Vec<DiscoverHit>, reading: bool) -> Arc<List> {
+fn stale_list(hits: Vec<DiscoverHit>, reading: bool) -> Arc<List<Hits>> {
     Arc::new(List {
         held: Mutex::new(Some(Held {
-            hits: Arc::new(hits),
+            read: Arc::new(hits),
             until_ms: 0,
         })),
         reading: AtomicBool::new(reading),
     })
 }
 
-fn held_ids(list: &List) -> Vec<u64> {
-    ids(&list.held.lock().unwrap().as_ref().unwrap().hits)
+fn held_ids(list: &List<Hits>) -> Vec<u64> {
+    ids(&list.held.lock().unwrap().as_ref().unwrap().read)
 }
 
 #[test]
@@ -152,14 +154,14 @@ fn the_read_stops_at_twenty_five_pages_however_many_the_provider_claims() {
     let mut asked = asked.into_inner().unwrap();
     asked.sort_unstable();
     assert_eq!(asked, (1..=DEPTH).collect::<Vec<_>>());
-    assert_eq!(ids(&held.hits), (1..=u64::from(DEPTH)).collect::<Vec<_>>());
+    assert_eq!(ids(&held.read), (1..=u64::from(DEPTH)).collect::<Vec<_>>());
 }
 
 #[test]
 fn a_whole_list_is_held_for_an_hour() {
     let held = read::list(&one_film_a_page(3), NOW).unwrap();
 
-    assert_eq!(ids(&held.hits), [1, 2, 3]);
+    assert_eq!(ids(&held.read), [1, 2, 3]);
     assert_eq!(held.until_ms, NOW + 3_600_000);
 }
 
@@ -172,7 +174,7 @@ fn a_page_the_provider_fails_ends_the_list_there_and_it_is_read_again_sooner() {
 
     let held = read::list(&page, NOW).unwrap();
 
-    assert_eq!(ids(&held.hits), [1, 2]);
+    assert_eq!(ids(&held.read), [1, 2]);
     assert_eq!(held.until_ms, NOW + RETRY_AFTER_MS);
 }
 
@@ -194,6 +196,37 @@ fn a_list_is_read_once_and_its_pages_are_answered_from_memory() {
     assert_eq!(tmdb.requests().len(), 2);
     assert_eq!(ids(&first.hits), [603, 604]);
     assert_eq!(ids(&again.hits), [603, 604]);
+}
+
+#[test]
+fn the_first_page_of_films_and_shows_together_is_read_once_and_kept_as_it_is() {
+    let tmdb = FakeTmdb::start_shared(|_| (200, two_films()));
+    let lists = TrendingLists::default();
+    let everything = Source {
+        scope: DiscoverScope::All,
+        ..movies()
+    };
+
+    let first = lists.first_page(&everything).unwrap();
+    let again = lists.first_page(&everything).unwrap();
+
+    assert_eq!(tmdb.requests().len(), 1);
+    assert_eq!((first.page, first.total_pages), (1, 2));
+    assert_eq!(
+        (ids(&first.hits), ids(&again.hits)),
+        (vec![603, 604], vec![603, 604])
+    );
+}
+
+#[test]
+fn a_first_page_the_provider_cannot_give_fails_and_is_asked_again() {
+    let tmdb = FakeTmdb::start_shared(|_| (500, json!({})));
+    let lists = TrendingLists::default();
+
+    let pages = [lists.first_page(&movies()), lists.first_page(&movies())];
+
+    assert!(pages.iter().all(Result::is_err));
+    assert_eq!(tmdb.requests().len(), 2);
 }
 
 #[test]
@@ -250,10 +283,10 @@ fn warming_reads_only_the_lists_nothing_is_held_for() {
     let _tmdb = FakeTmdb::start_shared(|_| (200, two_films()));
     let lists = TrendingLists::default();
     let held = Held {
-        hits: Arc::new(films([1])),
+        read: Arc::new(films([1])),
         until_ms: 0,
     };
-    *lists.list(&movies()).held.lock().unwrap() = Some(held);
+    *super::kept(&lists.lists, &movies()).held.lock().unwrap() = Some(held);
 
     let started = lists.warm("test-key", "fr-FR");
 
@@ -268,7 +301,7 @@ fn warming_reads_only_the_lists_nothing_is_held_for() {
 fn a_stale_list_is_answered_as_it_is() {
     let list = stale_list(films([1, 2]), true);
 
-    let hits = list.hits(&movies()).unwrap();
+    let hits = list.get(&movies(), Source::list).unwrap();
 
     assert_eq!(ids(&hits), [1, 2]);
 }
@@ -278,7 +311,10 @@ fn a_stale_list_is_read_again_in_the_background() {
     let _tmdb = FakeTmdb::start_shared(|_| (200, two_films()));
     let list = stale_list(films([1]), false);
 
-    list.read_again(movies()).unwrap().join().unwrap();
+    list.read_again(movies(), Source::list)
+        .unwrap()
+        .join()
+        .unwrap();
 
     assert_eq!(held_ids(&list), [603, 604]);
     assert!(!list.reading.load(Ordering::Acquire));
@@ -288,7 +324,7 @@ fn a_stale_list_is_read_again_in_the_background() {
 fn a_read_already_under_way_is_not_started_twice() {
     let list = stale_list(films([1]), true);
 
-    let started = list.read_again(movies());
+    let started = list.read_again(movies(), Source::list);
 
     assert!(started.is_none());
 }
@@ -297,7 +333,7 @@ fn a_read_already_under_way_is_not_started_twice() {
 fn a_fresh_read_replaces_the_list() {
     let list = stale_list(films([1]), false);
     let read = Held {
-        hits: Arc::new(films([5, 6])),
+        read: Arc::new(films([5, 6])),
         until_ms: NOW,
     };
 
@@ -312,7 +348,7 @@ fn a_failed_read_keeps_the_stale_list_and_asks_again_a_little_later() {
 
     list.settle(Err(anyhow!("the provider is down")), NOW);
 
-    let held = list.held.lock().unwrap().clone().unwrap();
-    assert_eq!(ids(&held.hits), [1]);
+    let held = list.held.lock().unwrap().take().unwrap();
+    assert_eq!(ids(&held.read), [1]);
     assert_eq!(held.until_ms, NOW + RETRY_AFTER_MS);
 }

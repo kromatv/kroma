@@ -1,10 +1,11 @@
-//! A copy of a database that is whole or absent: made under another name,
-//! flushed to the disk, and only then given its own. Where the file system can
-//! give the blocks of a file a second name, that is the copy; elsewhere it is
-//! written out and read back.
+//! A copy of a database that is whole or absent: written under another name,
+//! flushed to the disk, and only then given its own. Its bytes are read and
+//! written, never handed to the file system to share: a database that lived on
+//! btrfs is in thousands of pieces, and sharing them reads and writes the disk
+//! for each one, seconds on hard disks, where the bytes are in memory already.
 
 use std::fs::File;
-use std::io;
+use std::io::{self, Read, Write};
 use std::mem::ManuallyDrop;
 use std::path::{Path, PathBuf};
 
@@ -13,29 +14,99 @@ use rusqlite::{Connection, OpenFlags};
 
 use super::prune_snapshots;
 use crate::migrate::user_version;
-use crate::Statements;
+use crate::{journal_of, Statements, JOURNALS};
+
+const CHUNK: usize = 1024 * 1024;
 
 /// Copies the database at `source`, which `original` has open, to `copy` in the
 /// same folder, then keeps the newest [`KEPT_SNAPSHOTS`](crate::KEPT_SNAPSHOTS) of
 /// its pre-upgrade copies. A copy that fails leaves nothing behind, and a file
 /// already at `copy` as it was.
 pub fn copy_database(original: &Connection, source: &Path, copy: &Path) -> Result<()> {
-    copy_with(share_blocks, original, (source, copy))
+    Draft::of(original, source, copy)?.keep()
 }
 
-type Share = fn(&File, &File) -> io::Result<()>;
+/// A copy that holds the whole database and may not be on the disk yet: it goes by
+/// a name of its own until [`keep`](Self::keep) flushed it.
+#[must_use = "a draft is not a copy until it is kept"]
+#[derive(Debug)]
+pub struct Draft {
+    source: PathBuf,
+    file: PathBuf,
+    copy: PathBuf,
+    version: u32,
+}
 
-fn copy_with(share: Share, original: &Connection, (source, copy): (&Path, &Path)) -> Result<()> {
-    let draft = draft_of(source);
-    let made = make(share, original, (source, &draft));
-    let copied = made.and_then(|()| Ok(std::fs::rename(&draft, copy)?));
-    if copied.is_err() {
-        let _ = std::fs::remove_file(&draft);
-        return copied.with_context(|| format!("{} could not be copied", source.display()));
+impl Draft {
+    pub(super) fn of(original: &Connection, source: &Path, copy: &Path) -> Result<Self> {
+        let draft = Self {
+            source: source.to_path_buf(),
+            file: draft_of(source),
+            copy: copy.to_path_buf(),
+            version: user_version(original)?,
+        };
+        draft.discard();
+        draft.or_nothing(draft.written_from(original))?;
+        Ok(draft)
     }
-    flush_folder_of(copy);
-    prune_snapshots(source);
-    Ok(())
+
+    /// Flushes the copy to the disk and gives it its name, then keeps the newest
+    /// [`KEPT_SNAPSHOTS`](crate::KEPT_SNAPSHOTS) of the database. A copy that fails
+    /// leaves nothing behind.
+    pub fn keep(self) -> Result<()> {
+        let named = self
+            .flushed()
+            .and_then(|()| Ok(std::fs::rename(&self.file, &self.copy)?));
+        self.or_nothing(named)?;
+        flush_folder_of(&self.copy);
+        prune_snapshots(&self.source);
+        Ok(())
+    }
+
+    // While the write lock is held the log is never started again, so the file and the log are the
+    // database as it stands, even where the log is being folded into the file meanwhile.
+    fn written_from(&self, original: &Connection) -> Result<()> {
+        original.execute_batch("BEGIN IMMEDIATE")?;
+        let written = self.written();
+        original.execute_batch("ROLLBACK")?;
+        Ok(written?)
+    }
+
+    // Never closed: a process that closes any handle on a file loses the locks SQLite holds on it.
+    fn written(&self) -> io::Result<()> {
+        let source = ManuallyDrop::new(File::open(&self.source)?);
+        write_out(&source, &self.file)?;
+        match File::open(journal_of(&self.source, "-wal")) {
+            Ok(log) => write_out(&log, &journal_of(&self.file, "-wal")),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(error),
+        }
+    }
+
+    // A database that keeps a log puts one beside itself each time it is read, where only its
+    // copies belong.
+    fn flushed(&self) -> Result<()> {
+        let copy = Connection::open_with_flags(&self.file, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+        let mode: String = copy.value("PRAGMA journal_mode = DELETE", [])?;
+        let whole = mode == "delete" && user_version(&copy)? == self.version;
+        ensure!(whole, "the copy is not the database it was taken from");
+        drop(copy);
+        Ok(File::open(&self.file)?.sync_all()?)
+    }
+
+    fn or_nothing(&self, made: Result<()>) -> Result<()> {
+        if made.is_err() {
+            self.discard();
+        }
+        made.with_context(|| format!("{} could not be copied", self.source.display()))
+    }
+
+    fn discard(&self) {
+        let journals = JOURNALS.iter().map(|suffix| journal_of(&self.file, suffix));
+        for file in journals.chain([self.file.clone()]) {
+            let _ = std::fs::remove_file(file);
+        }
+    }
 }
 
 fn draft_of(source: &Path) -> PathBuf {
@@ -44,79 +115,16 @@ fn draft_of(source: &Path) -> PathBuf {
     source.with_file_name(name)
 }
 
-fn make(share: Share, original: &Connection, (source, draft): (&Path, &Path)) -> Result<()> {
-    let _ = std::fs::remove_file(draft);
-    let empty = File::create_new(draft)?;
-    crate::private::restrict(draft);
-    if shared(share, original, (source, &empty)) {
-        stands_alone(original, draft)?;
-    } else {
-        empty.set_len(0)?;
-        original.execute("VACUUM INTO ?1", [draft.to_string_lossy()])?;
-        reads_back(original, draft)?;
+fn write_out(mut from: &File, to: &Path) -> io::Result<()> {
+    let mut copy = File::create_new(to)?;
+    crate::private::restrict(to);
+    let mut chunk = vec![0; CHUNK];
+    loop {
+        match from.read(&mut chunk)? {
+            0 => return Ok(()),
+            read => copy.write_all(&chunk[..read])?,
+        }
     }
-    Ok(File::open(draft)?.sync_all()?)
-}
-
-// The log is folded into the file first, and the write lock is held until the file is shared, so
-// the file alone is the database as it stands.
-fn shared(share: Share, original: &Connection, (source, draft): (&Path, &File)) -> bool {
-    let held = original
-        .execute_batch("PRAGMA wal_checkpoint(TRUNCATE); BEGIN IMMEDIATE;")
-        .is_ok();
-    let same = held && has_no_log(source) && share_file(share, source, draft).unwrap_or(false);
-    held && original.execute_batch("ROLLBACK").is_ok() && same
-}
-
-fn has_no_log(source: &Path) -> bool {
-    std::fs::metadata(crate::journal_of(source, "-wal")).map_or(true, |log| log.len() == 0)
-}
-
-// Never closed: a process that closes any handle on a file loses the locks SQLite holds on it.
-fn share_file(share: Share, source: &Path, draft: &File) -> io::Result<bool> {
-    let source = ManuallyDrop::new(File::open(source)?);
-    share(&source, draft)?;
-    Ok(draft.metadata()?.len() == source.metadata()?.len())
-}
-
-#[cfg(target_os = "linux")]
-fn share_blocks(from: &File, to: &File) -> io::Result<()> {
-    Ok(rustix::fs::ioctl_ficlone(to, from)?)
-}
-
-#[cfg(not(target_os = "linux"))]
-fn share_blocks(_from: &File, _to: &File) -> io::Result<()> {
-    Err(io::ErrorKind::Unsupported.into())
-}
-
-// A database that keeps a log puts one beside itself each time it is read, where only its copies
-// belong.
-fn stands_alone(original: &Connection, draft: &Path) -> Result<()> {
-    let copy = opened(draft)?;
-    copy.execute_batch("PRAGMA journal_mode = DELETE")?;
-    same_version(original, &copy)
-}
-
-fn reads_back(original: &Connection, draft: &Path) -> Result<()> {
-    let copy = opened(draft)?;
-    let verdict = checked(&copy)?;
-    let whole = verdict == "ok" || verdict == checked(original)?;
-    ensure!(whole, "the copy does not read back whole: {verdict}");
-    same_version(original, &copy)
-}
-
-fn opened(draft: &Path) -> Result<Connection> {
-    Ok(Connection::open_with_flags(draft, OpenFlags::SQLITE_OPEN_READ_WRITE)?)
-}
-
-fn same_version(original: &Connection, copy: &Connection) -> Result<()> {
-    let as_it_was = user_version(copy)? == user_version(original)?;
-    ensure!(as_it_was, "the copy is not at the version it was taken from");
-    Ok(())
-}
-
-fn checked(conn: &Connection) -> Result<String> {
-    Ok(conn.value("PRAGMA quick_check(1)", [])?)
 }
 
 #[cfg(unix)]

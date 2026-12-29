@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use rusqlite::Connection;
 
+use super::super::snapshots::snapshot_path;
 use super::super::tests::{ADD_PINNED, BASELINE, SCHEMA};
 use super::super::*;
 
@@ -28,6 +29,22 @@ fn upgraded_by(newer: &Schema<'_>) -> Connection {
     let mut conn = Connection::open_in_memory().unwrap();
     migrate(&mut conn, newer, None).unwrap();
     conn
+}
+
+fn read_by_newer_ones_only() -> [Schema<'static>; 2] {
+    [Some(3), None].map(|readable_from| Schema {
+        readable_from,
+        ..NEWER_BUILD
+    })
+}
+
+fn left_at_its_first_version(name: &str) -> (kroma_testing::TempDir, PathBuf, Connection) {
+    let dir = kroma_testing::temp_dir(name);
+    let path = dir.path().join("notes.db");
+    let conn = Connection::open(&path).unwrap();
+    conn.execute_batch(BASELINE).unwrap();
+    conn.pragma_update(None, "user_version", 1).unwrap();
+    (dir, path, conn)
 }
 
 fn upgrade_without_room_for_a_copy(schema: &Schema<'_>) -> (Connection, Result<Migrated>) {
@@ -83,22 +100,49 @@ fn an_upgrade_older_builds_still_read_goes_on_without_a_copy() {
 
 #[test]
 fn an_upgrade_that_cannot_be_undone_is_refused_without_a_copy() {
-    let breaking = [
-        Schema {
-            readable_from: Some(3),
-            ..NEWER_BUILD
-        },
-        Schema {
-            readable_from: None,
-            ..NEWER_BUILD
-        },
-    ];
-
-    for schema in &breaking {
+    for schema in &read_by_newer_ones_only() {
         let (conn, migrated) = upgrade_without_room_for_a_copy(schema);
 
         let err = migrated.unwrap_err();
         assert!(format!("{err:#}").contains("free some space"), "{err:#}");
         assert_eq!(user_version(&conn).unwrap(), 1);
     }
+}
+
+#[test]
+fn an_upgrade_older_builds_still_read_answers_before_its_copy_is_kept() {
+    let (_dir, path, mut conn) = left_at_its_first_version("reach-at-once");
+    let copy = snapshot_path(&path, 1);
+
+    let draft = migrate_at_once(&mut conn, &NEWER_BUILD, &path).unwrap();
+    let kept_early = copy.exists();
+    draft.expect("a copy to keep").keep().unwrap();
+
+    assert!(!kept_early);
+    assert_eq!(user_version(&conn).unwrap(), 3);
+    assert_eq!(user_version(&Connection::open(&copy).unwrap()).unwrap(), 1);
+}
+
+#[test]
+fn an_upgrade_that_cannot_be_undone_waits_for_its_copy() {
+    for schema in &read_by_newer_ones_only() {
+        let (_dir, path, mut conn) = left_at_its_first_version("reach-kept-first");
+
+        let draft = migrate_at_once(&mut conn, schema, &path).unwrap();
+
+        assert!(draft.is_none());
+        assert_eq!(user_version(&conn).unwrap(), 3);
+        assert!(snapshot_path(&path, 1).is_file());
+    }
+}
+
+#[test]
+fn a_database_already_there_has_no_copy_to_keep() {
+    let (_dir, path, mut conn) = left_at_its_first_version("reach-current");
+    migrate(&mut conn, &NEWER_BUILD, None).unwrap();
+
+    let draft = migrate_at_once(&mut conn, &NEWER_BUILD, &path).unwrap();
+
+    assert!(draft.is_none());
+    assert!(!snapshot_path(&path, 3).exists());
 }
