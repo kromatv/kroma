@@ -3,7 +3,7 @@
 use super::channel::Channel;
 use super::mantissas::HALVED;
 use super::noise::Noise;
-use super::vectors::*;
+use super::vectors::{VECTORS1, VECTORS2, VECTORS3, VECTORS4, VECTORS5, VECTORS6, VECTORS7};
 use crate::bits::Bits;
 
 // How many bits each depth has.
