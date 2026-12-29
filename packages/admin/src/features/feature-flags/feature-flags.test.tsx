@@ -1,7 +1,7 @@
 import { UserId } from '@kromatv/client/accounts';
 import type { FlagAudience, FlagStage } from '@kromatv/client/flags';
-import { createInputTestHost } from '@kromatv/ui/testing';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { createInputTestHost, press } from '@kromatv/ui/testing';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { FeaturesScreen } from './feature-flags.component';
@@ -45,8 +45,8 @@ function page(flags: unknown[], permissions: string[] = ['settings.manage']) {
 const menu = (name: string) => screen.findByRole('combobox', { name: new RegExp(name) });
 
 async function pick(feature: string, entry: string) {
-  fireEvent.click(await menu(feature));
-  fireEvent.click(await screen.findByRole('option', { name: entry }));
+  press(await menu(feature));
+  press(await screen.findByRole('option', { name: entry }));
 }
 
 describe('the features of a server', () => {
@@ -82,8 +82,8 @@ describe('the features of a server', () => {
     const dialog = await screen.findByRole('dialog');
     const save = within(dialog).getByRole('button', { name: 'Save' });
     const closed = save.getAttribute('aria-disabled');
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: /Ben/ }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    press(/Ben/, 'checkbox');
+    press('Save');
 
     await waitFor(() => expect(sent).toEqual([{ to: 'accounts', accounts: [BEN.id] }]));
     expect(closed).toBe('true');
@@ -102,7 +102,7 @@ describe('the features of a server', () => {
     const dialog = await screen.findByRole('dialog');
     const ana = within(dialog).getByRole('checkbox', { name: /Ana/ });
     const checked = ana.getAttribute('aria-checked');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    press('Cancel');
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(checked).toBe('true');
