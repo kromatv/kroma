@@ -5,7 +5,7 @@ use super::naming::session_dir;
 use super::retime::testing::decode_times;
 use super::session::testing::{registry, LIVE, PLAYLIST};
 use super::*;
-use crate::input;
+use crate::{VideoEngine, input};
 
 const COPY: StreamMode = StreamMode::new(VideoMode::Copy, AudioMode::Copy);
 
@@ -22,6 +22,7 @@ fn asked<'a>(input: &'a Path, anchor: u64) -> Asked<'a> {
         mode: COPY,
         anchor,
         source: Some((320, 180)),
+        engine: VideoEngine::Ffmpeg,
     }
 }
 
@@ -633,7 +634,7 @@ async fn written_in(engine: &HlsEngine, anchor: u64) -> PathBuf {
         .serving_session(&key)
         .await
         .expect("a session");
-    session.dir.clone()
+    session.shelf.folder().expect("ffmpeg's folder").to_path_buf()
 }
 
 async fn first_frame_on_disk(engine: &HlsEngine, anchor: u64) -> f64 {

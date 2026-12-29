@@ -18,7 +18,8 @@ use super::hwaccel::Pipeline;
 use super::key::program_of;
 use super::naming::seg_index;
 use super::session::Sessions;
-use super::{progress, AudioMode, StreamMode, VideoMode};
+use super::shelf::Shelf;
+use super::{AudioMode, StreamMode, VideoMode};
 
 /// How one session was started. Carried on the session so a report never has to
 /// re-derive it from the key.
@@ -65,7 +66,7 @@ impl Plan {
 
 /// One live remux: what it is producing, what it is producing it on, and whether
 /// it is keeping ahead of the player.
-#[derive(Clone, Serialize)]
+#[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Transcode {
     pub id: String,
@@ -118,7 +119,7 @@ impl Sessions {
             for session in map.values() {
                 plans.push((
                     session.plan.clone(),
-                    session.dir.clone(),
+                    session.shelf.clone(),
                     !session.finished().await,
                     session.start.secs(),
                     session.rest.share_at_work(session.opened_at),
@@ -128,8 +129,8 @@ impl Sessions {
         let mut out: Vec<Transcode> = tokio::task::spawn_blocking(move || {
             plans
                 .into_iter()
-                .map(|(plan, dir, running, start, at_work)| {
-                    let mut told = report(&plan, &dir, running, start);
+                .map(|(plan, shelf, running, start, at_work)| {
+                    let mut told = report(&plan, &shelf, running, start);
                     told.speed /= at_work;
                     told
                 })
@@ -142,9 +143,27 @@ impl Sessions {
     }
 }
 
-fn report(plan: &Plan, dir: &Path, running: bool, start_secs: f64) -> Transcode {
-    let p = progress::read(dir).unwrap_or_default();
-    let (segments, bytes) = dir_stats(dir);
+fn report(plan: &Plan, shelf: &Shelf, running: bool, start_secs: f64) -> Transcode {
+    let p = shelf.progress();
+    let (segments, bytes) = match shelf.folder() {
+        Some(dir) => dir_stats(dir),
+        None => shelf.given(),
+    };
+    Transcode {
+        start_secs,
+        speed: p.speed,
+        fps: p.fps,
+        frames: p.frames,
+        dropped: p.dropped,
+        out_time_ms: p.out_time_ms,
+        segments,
+        bytes,
+        running: running && !p.ended,
+        ..planned(plan)
+    }
+}
+
+fn planned(plan: &Plan) -> Transcode {
     let (target_width, target_height) = split(plan.mode.video.box_size());
     let (source_width, source_height) = split(plan.source);
     Transcode {
@@ -164,16 +183,8 @@ fn report(plan: &Plan, dir: &Path, running: bool, start_secs: f64) -> Transcode 
         target_width,
         target_height,
         anchor_secs: plan.anchor_secs,
-        start_secs,
         started_at: plan.started_at,
-        speed: p.speed,
-        fps: p.fps,
-        frames: p.frames,
-        dropped: p.dropped,
-        out_time_ms: p.out_time_ms,
-        segments,
-        bytes,
-        running: running && !p.ended,
+        ..Transcode::default()
     }
 }
 

@@ -54,7 +54,7 @@ export function CinematicCopy({ entry, note, progress, position }: Readonly<Copy
   const synopsis = synopsisLead(entryMetadata(entry)?.overview, SYNOPSIS_BUDGET);
 
   return (
-    <Box style={s.copy} accessibilityLabel={position} aria-roledescription="slide">
+    <Box style={s.copy} accessibilityLabel={position} role="group" aria-roledescription="slide">
       {note ? (
         <Text variant="overline" color="accent" mb={12}>
           {note}

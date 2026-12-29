@@ -149,8 +149,12 @@ kroma-i18n = { path = "crates/kroma-i18n" }
 # Reading and re-encoding one media input, below the engine. No database, so a
 # module links it without the core's forty tables.
 kroma-media = { path = "crates/kroma-media" }
+# A film repackaged in this process, with no ffmpeg and no file written.
+kv1 = { path = "crates/kv1" }
 # The sound of a film as stereo AAC, made in this process with no ffmpeg.
 kv1-sound = { path = "crates/kv1-sound" }
+# What a film says in writing, as WebVTT or as small pictures.
+kv1-subtitles = { path = "crates/kv1-subtitles" }
 kroma-db = { path = "crates/kroma-db" }
 kroma-http = { path = "crates/kroma-http" }
 kroma-egress = { path = "crates/kroma-egress" }
@@ -346,6 +350,7 @@ cranelift-frontend.opt-level = 3
 cranelift-native.opt-level = 3
 gimli.opt-level = 3
 kroma-copy.opt-level = 3
+kv1-sound.opt-level = 3
 libsqlite3-sys.opt-level = 3
 object.opt-level = 3
 realfft.opt-level = 3

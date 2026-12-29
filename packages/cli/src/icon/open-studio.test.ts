@@ -1,19 +1,17 @@
 import { expect, it, vi } from 'vitest';
-import { manifestOf } from '../module-files.fixture';
+import { looseIcon } from './icon-subject';
 import { openStudio } from './open-studio';
 
 const files = vi.hoisted(() => ({ tabler: vi.fn(), page: vi.fn(), close: vi.fn() }));
 
 vi.mock('./studio-files', () => ({ studioFiles: () => files }));
 
-const project = { dir: '/modules/notes', manifest: manifestOf(), server: null, ui: null };
-
 it('opens on its usual port, for this machine alone', async () => {
   const stop = vi.fn();
   const serve = vi.fn(({ port }: { port: number }) => ({ port, stop }));
   vi.stubGlobal('Bun', { serve });
 
-  const studio = openStudio(project, null);
+  const studio = openStudio(looseIcon(), null);
   await studio.close();
 
   expect(studio.url).toBe('http://localhost:4141');
@@ -31,5 +29,5 @@ it('takes a free port when another studio has the usual one', () => {
   });
   vi.stubGlobal('Bun', { serve });
 
-  expect(openStudio(project, null).url).toBe('http://localhost:50123');
+  expect(openStudio(looseIcon(), null).url).toBe('http://localhost:50123');
 });

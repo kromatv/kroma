@@ -1,4 +1,6 @@
-use super::tables::*;
+use super::tables::{
+    BOOK1, BOOK2, BOOK3, BOOK4, BOOK5, BOOK6, BOOK7, BOOK8, BOOK9, BOOK10, BOOK11, STEPS,
+};
 use super::writer::Writer;
 
 /// How many books there are, the one for silence included.

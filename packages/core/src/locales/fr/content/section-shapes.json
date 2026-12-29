@@ -1,0 +1,11 @@
+{
+  "content.dayToday": "Aujourd'hui",
+  "content.dayYesterday": "Hier",
+  "content.endsIfNow": "L'heure de fin si vous lancez la lecture maintenant",
+  "content.heldAndSeen": "Vous en avez vu {seen} sur {held} ici",
+  "content.pickUp": "Reprendre là où vous en étiez",
+  "content.starring": "Avec",
+  "content.timeLeft": "Encore {time}",
+  "content.youMayLike": "Ça devrait vous plaire",
+  "content.youWatched": "Vous avez vu"
+}

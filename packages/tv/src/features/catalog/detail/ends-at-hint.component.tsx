@@ -1,7 +1,6 @@
 import { type TitleLength, titleLengthMs } from '@kromatv/core';
-import { useT } from '@kromatv/ui';
+import { useEndsAt, useT } from '@kromatv/ui';
 import { Box, Icon, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
-import { useEndsAt } from '#tv/shared/ui';
 
 /** "Se termine à 21h32 si vous lancez maintenant", only when the title's length is known. */
 export function EndsAtHint({ title }: Readonly<{ title?: TitleLength | null }>) {

@@ -16,6 +16,7 @@ fn library(id: &str, name: &str, root: &std::path::Path) -> LibraryDef {
         kind: "movies".into(),
         folders: vec![root.to_string_lossy().into_owned()],
         auto_scan: true,
+        languages: Default::default(),
     }
 }
 

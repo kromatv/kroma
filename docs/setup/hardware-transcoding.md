@@ -150,3 +150,17 @@ most machines, and is slow for 4K. Two things help more than any setting:
 - Keep the number of conversions at once low with `KROMA_MAX_TRANSCODES`. A
   request past the limit is refused, so the screen says so instead of
   stuttering.
+
+## KV1, for films that keep their picture (beta)
+
+Most films a screen cannot open as they are keep their picture. Only the file
+around it changes, or the sound. ffmpeg does that work, and KV1, KROMA's own
+video engine, can do it instead: it makes each piece of the film when the
+player asks for it, and writes nothing to the disk. On a Synology with an
+Intel Celeron J3455, one minute of a 4K film with its sound converted takes
+0.9 seconds of the processor instead of 2.8.
+
+It is off until you turn it on under **Server** > **Features**, for yourself
+first or for everyone. It reads MKV and MP4 files with AAC, Dolby, DTS, TrueHD,
+FLAC or Opus sound. Any other file plays as before, and a picture that has to be
+converted still is on the hardware above.

@@ -45,6 +45,7 @@
   "connect.tooManyAttempts": "Muitas tentativas. Espere alguns minutos antes de aprovar outro código.",
   "connect.tooManyPending": "Há muitos dispositivos esperando para conectar. Tente novamente daqui a pouco.",
   "connect.unreachable": "Nenhum servidor respondeu neste endereço",
+  "connect.unreachableOnWifi": "Nenhum servidor respondeu neste endereço. Talvez esta rede Wi-Fi o bloqueie: tente com os dados móveis ou em outra rede.",
   "connect.waitingApproval": "Aguardando aprovação em outro dispositivo…",
   "connect.willConnectSoon": "A TV fica pronta em instantes.",
   "connect.yourServers": "Seus servidores"

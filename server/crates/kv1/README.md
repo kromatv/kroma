@@ -1,0 +1,141 @@
+# KV1
+
+A film as a player wants it, made in this process when somebody asks for it.
+Matroska and MP4 come in, and fragmented MP4 goes out: the picture as it is, the
+sound kept or made into stereo AAC. No program is started, and nothing is written
+to disk.
+
+| In a film | Read here |
+| --- | --- |
+| Files | Matroska, WebM, MP4, MOV, with their index |
+| Pictures | H.264, H.265, AV1, VP9, with their HDR and Dolby Vision |
+| Sounds | AAC, AC-3, E-AC-3, DTS, FLAC, Opus, TrueHD |
+| Subtitles | SubRip, ASS and WebVTT, those of a Blu-ray and of a DVD |
+
+Anything else is an [`Unread`], said before the first piece, so whoever asks can
+turn to another program.
+
+## A film in pieces
+
+A [`Film`] is opened with the tracks of sound a player is given. A [`Showing`] is
+that film from one moment on, in pieces of about two seconds, each of which can be
+asked for in any order.
+
+```rust
+use kv1::{Film, Showing, Unread, Wanted};
+
+fn playlist(film: &std::path::Path, secs: f64) -> Result<String, Unread> {
+    let film = Film::open(film, &[(0, Wanted::Kept)])?;
+    let showing = film.from(secs)?;
+    let first = showing.piece(0)?;
+    assert!(first.is_some());
+    Ok(Showing::playlist("init.mp4", showing.lasting(), |index| format!("{index}.m4s")))
+}
+# let made = kroma_testing::temp_dir("readme");
+# let playlist = playlist(&kroma_testing::clip(made.path()), 2.0)?;
+# assert!(playlist.contains("0.m4s"));
+# Ok::<(), Unread>(())
+```
+
+A piece is read from its own place in the file, so one from the middle of a film
+costs what the first one does. `Wanted::Aac` makes stereo AAC of a sound the
+player has no decoder for. It goes on from piece to piece without a seam, and in a
+piece asked for out of order it begins as if the one before had been made.
+
+## A film as one file
+
+A [`Whole`] is the file a device keeps of a film. How long it is is known before
+any of it is read, where the film says what its tracks come to, and any part of it
+is made again byte for byte, so a download stopped in the middle goes on from
+there.
+
+```rust
+use kv1::{Film, Text, Unread, Wanted, Whole};
+
+fn rest(film: &std::path::Path, at: u64) -> Result<Vec<u8>, Unread> {
+    let film = Film::open(film, &[(0, Wanted::Kept)])?;
+    let whole = Whole::new(film, vec![Text::default()], &[]);
+    let (mut parts, before) = whole.from(at)?;
+    let mut bytes = Vec::new();
+    while let Some(part) = parts.read()? {
+        bytes.extend(part.made());
+    }
+    bytes.extend(whole.end()?);
+    assert_eq!(whole.bytes(), Some(at + bytes.len() as u64 - before));
+    Ok(bytes.split_off(before as usize))
+}
+# let made = kroma_testing::temp_dir("readme");
+# let film = kroma_testing::clip(made.path());
+# assert_eq!(rest(&film, 9000)?, rest(&film, 0)?[9000..]);
+# Ok::<(), Unread>(())
+```
+
+## Its subtitles
+
+[`Captions`] goes from one subtitle to the next by the index of the file, and
+reads a few kilobytes of a film of many gigabytes. [`subtitles`] makes WebVTT and
+PNG files of what it finds.
+
+```rust
+use std::ops::ControlFlow;
+
+use kv1::subtitles::{Script, Vtt};
+use kv1::{Captions, Unread};
+
+fn vtt(film: &std::path::Path, track: usize) -> Result<Option<String>, Unread> {
+    let captions = Captions::open(film)?;
+    let codec = captions.codecs().nth(track).unwrap_or_default().to_owned();
+    let Some(script) = Script::of(&codec, captions.config(track)) else {
+        return Ok(None);
+    };
+    let mut vtt = Vtt::default();
+    captions.read(&[track], 0..i64::MAX, |caption| {
+        vtt.add((caption.from, caption.until), script.said(&caption.bytes));
+        ControlFlow::Continue(())
+    })?;
+    Ok(vtt.finish())
+}
+```
+
+## Damaged files
+
+A file that says something wrong of itself is refused, or read as far as it can
+be. It stops nothing: `tests/films/damaged.rs` changes bytes where a film tells
+what it holds, and cuts films anywhere. A longer run, with other damage:
+
+```sh
+KV1_DAMAGED=5000 KV1_CHANCE=77 cargo test --release -p kv1 --test films damaged
+```
+
+## What it costs
+
+`cargo bench -p kv1` measures every part beside what ffmpeg takes for the same
+work, and prints this:
+
+A film of 2 minutes, 233 MB, on an Intel Xeon at 2.3 GHz. Milliseconds of
+processor, then megabytes of memory. ffmpeg is 6.1.1, by its own count, which
+leaves out what it takes to start.
+
+| Work | Here | ffmpeg | Less processor | Read here |
+| --- | ---: | ---: | ---: | ---: |
+| The first piece of a film | 4.6 ms, 11 MB | 6.0 ms, 55 MB | 1.3 times | 4.9 MB |
+| A piece from the middle | 5.1 ms, 11 MB | 13 ms, 56 MB | 2.5 times | 4.9 MB |
+| A whole film in pieces | 86 ms, 18 MB | 376 ms, 59 MB | 4.4 times | 235.4 MB |
+| A whole film as one file | 92 ms, 15 MB | 283 ms, 51 MB | 3.1 times | 237.2 MB |
+| Its Dolby Digital Plus sound made AAC | 392 ms, 19 MB | 2737 ms, 63 MB | 7.0 times | 235.4 MB |
+| Its Dolby Digital sound made AAC | 387 ms, 19 MB | 2719 ms, 63 MB | 7.0 times | 235.4 MB |
+| Its DTS sound made AAC | 436 ms, 19 MB | 3373 ms, 63 MB | 7.7 times | 248.5 MB |
+| Its TrueHD sound made AAC | 560 ms, 15 MB | 9319 ms, 63 MB | 17 times | 258.3 MB |
+| Its FLAC sound made AAC | 593 ms, 21 MB | 2868 ms, 66 MB | 4.8 times | 330.9 MB |
+| Its Opus sound made AAC | 1205 ms, 19 MB | 3322 ms, 64 MB | 2.8 times | 233.3 MB |
+| All its lines of subtitles | 1.9 ms, 4 MB | 37 ms, 54 MB | 20 times | 1.6 MB |
+| One track of subtitles | 1.8 ms, 4 MB | 35 ms, 54 MB | 19 times | 1.6 MB |
+| A minute of picture subtitles | 10 ms, 4 MB | none |  | 2.3 MB |
+| All its picture subtitles | 18 ms, 4 MB | none |  | 3.5 MB |
+
+## How it is checked
+
+- What a player is given is held against the film by ffmpeg, sample by sample:
+  the same bytes, shown at the same time.
+- The rest of a file is the same bytes wherever it is taken up, and so is a piece
+  whose sound is kept, whatever was asked for before it.

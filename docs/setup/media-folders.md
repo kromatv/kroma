@@ -233,6 +233,24 @@ Series/
   info** comes before the file.
 - KROMA reads a file you add or change at the next library scan.
 
+### Show a library in one language
+
+Each person reads names and summaries in the language of their own app. To
+show a library in the same language to everyone, such as an anime library in
+Japanese:
+
+1. Under **Server** > **Sources**, select **Manage** on the library.
+2. In **Language of titles**, choose the language.
+3. In **Second choice**, choose the language for a title that has no text in the
+   first one. English comes after it.
+4. Press **Save**.
+
+The library changes at once, on every device. KROMA already keeps the text of
+each title in the languages it offers, so it downloads nothing again and scans
+no folder. What you wrote yourself, and what a `.nfo` file says, stays in front.
+
+To go back, choose **Each viewer's own**.
+
 ### File types
 
 KROMA scans `.mkv`, `.mp4`, `.m4v`, `.mov`, `.webm`, `.avi` and `.ts` files.

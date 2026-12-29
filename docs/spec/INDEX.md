@@ -510,6 +510,10 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-132** (AGREED) - A clip is seen only by a viewer who may open the title it comes from. <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-133** (AGREED) - The sound of a clip keeps one level from shot to shot and passes <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-134** (AGREED) - A viewer hears the clip in the audio language of their profile, in the <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-135** (SHIPPED) - The shapes of one kind of section, and the opening below, are a beta an <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-136** (SHIPPED) - With the beta, the home opens on the hero's titles as a slideshow of <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-137** (SHIPPED) - With the beta, what the viewer left part way comes first: the last <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-138** (SHIPPED) - Where the text of the device is large enough that it would not stand on <sub>[README.md](browse/README.md)</sub>
 
 ## DISC - [discovery](discovery/)
 
@@ -631,7 +635,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **LIB-79** (AGREED) - A file belongs to one source. A source whose folder holds a folder of <sub>[README.md](library/README.md)</sub>
 - **LIB-80** (SHIPPED) - In a show source, a name the `SxxEyy` and `NxNN` forms miss still <sub>[README.md](library/README.md)</sub>
 - **LIB-81** (SHIPPED) - In a show source, a file whose name carries no episode number is left <sub>[README.md](library/README.md)</sub>
-- **LIB-82** (SHIPPED) - A title's text is shown in the reader's language one field at a time. <sub>[README.md](library/README.md)</sub>
+- **LIB-82** (SHIPPED) - A title's text is shown in the reader's language one field at a time, <sub>[README.md](library/README.md)</sub>
 - **LIB-83** (SHIPPED) - A person who manages the library can write a film's or a show's name, <sub>[README.md](library/README.md)</sub>
 - **LIB-84** (SHIPPED) - A film or a show takes its name, summary, year and genres from the <sub>[README.md](library/README.md)</sub>
 - **LIB-85** (SHIPPED) - **A match named in the `.nfo` file.** A film's or a show's `.nfo` file <sub>[README.md](library/README.md)</sub>
@@ -678,6 +682,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **LIB-126** (SHIPPED) - A show's `tvshow.nfo` file (LIB-84) names its seasons in <sub>[README.md](library/README.md)</sub>
 - **LIB-127** (SHIPPED) - A film or a show shows the crew a person writes, its directors aside <sub>[README.md](library/README.md)</sub>
 - **LIB-128** (SHIPPED) - A title's page names the people behind it in one row, on every device: <sub>[README.md](library/README.md)</sub>
+- **LIB-129** (SHIPPED) - A person who manages the library can give each library a language, and <sub>[README.md](library/README.md)</sub>
+- **LIB-130** (SHIPPED) - A change to a library's languages shows at once. It fetches nothing <sub>[README.md](library/README.md)</sub>
 
 ## MEDIA - [media](media/)
 
@@ -1068,6 +1074,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-168** (AGREED) - Where the picture is too narrow for its title and every button of the <sub>[together.md](playback/together.md)</sub>
 - **PLAY-169** (SHIPPED) - On a phone, a title opens on the audio track and the subtitle the person <sub>[README.md](playback/README.md)</sub>
 - **PLAY-170** (SHIPPED) - Someone watching can also share a link. Whoever opens it, with an account <sub>[together.md](playback/together.md)</sub>
+- **PLAY-171** (SHIPPED) - KV1, KROMA's own video engine, does rungs 2 and 3 for the accounts the <sub>[README.md](playback/README.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 

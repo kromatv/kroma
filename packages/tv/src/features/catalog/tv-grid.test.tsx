@@ -74,14 +74,14 @@ describe('a browse section', () => {
   it('holds the films, the last added first', async () => {
     await open('films');
 
-    expect(tiles()).toEqual(['Up', 'Alien']);
+    expect(tiles()).toEqual(['Up, Movie', 'Alien, Movie']);
     expect(screen.getByText('Movies').textContent).toBe('Movies · 2');
   });
 
   it('holds the series', async () => {
     await open('series');
 
-    expect(tiles()).toEqual(['Silo']);
+    expect(tiles()).toEqual(['Silo, Series']);
     expect(screen.getByText('Series').textContent).toBe('Series · 1');
   });
 
@@ -90,7 +90,7 @@ describe('a browse section', () => {
 
     await open('mylist');
 
-    expect(tiles()).toEqual(['Alien', 'Silo']);
+    expect(tiles()).toEqual(['Alien, Movie', 'Silo, Series']);
   });
 
   it('says how to fill a list that is empty', async () => {
@@ -105,7 +105,7 @@ describe('a browse section', () => {
 
     await pick('Title (A-Z)');
 
-    expect(tiles()).toEqual(['Alien', 'Up']);
+    expect(tiles()).toEqual(['Alien, Movie', 'Up, Movie']);
   });
 
   it('keeps the titles of the genre picked', async () => {
@@ -114,7 +114,7 @@ describe('a browse section', () => {
     await pick('Genres');
     await pick('Horror, 1 title');
 
-    expect(tiles()).toEqual(['Alien']);
+    expect(tiles()).toEqual(['Alien, Movie']);
   });
 
   it('shows every genre again in the next section', async () => {
@@ -124,13 +124,13 @@ describe('a browse section', () => {
 
     await go(() => nav().swap('grid', { kind: 'series' }));
 
-    expect(tiles()).toEqual(['Silo']);
+    expect(tiles()).toEqual(['Silo, Series']);
   });
 
   it('opens the title picked', async () => {
     const { nav } = await open('series');
 
-    await pick('Silo');
+    await pick('Silo, Series');
 
     expect(nav().route).toEqual({ name: 'show', params: { show: SILO } });
   });
@@ -140,12 +140,12 @@ describe('a browse section under a remote', () => {
   it('echoes the title the focus is on above the grid', async () => {
     await open('films');
 
-    expect(focused()).toBe('Up');
+    expect(focused()).toBe('Up, Movie');
     expect(screen.getByText('2009 · Comedy')).toBeTruthy();
 
     await remote('ArrowRight');
 
-    expect(focused()).toBe('Alien');
+    expect(focused()).toBe('Alien, Movie');
     expect(screen.getByText('1979 · Horror')).toBeTruthy();
     expect(screen.getByText('8.2★')).toBeTruthy();
   });
@@ -175,6 +175,6 @@ describe('a browse section under a remote', () => {
     await remote('Escape');
 
     expect(offered).toBeTruthy();
-    expect(tiles()).toEqual(['Up', 'Alien']);
+    expect(tiles()).toEqual(['Up, Movie', 'Alien, Movie']);
   });
 });

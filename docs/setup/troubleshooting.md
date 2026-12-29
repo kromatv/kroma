@@ -154,6 +154,25 @@ fails, open the same address in a browser on that network to check that the
 server can be reached from there. To reach KROMA from outside your home, see
 [HTTPS, reverse proxies and remote access](network.md).
 
+## KROMA works on mobile data, but not on one Wi-Fi
+
+Many offices, schools and hotels filter the internet. Their firewall often
+blocks an address it has never seen, and the address of your server is one that
+few people visit. The app then says that the server is out of reach, and a
+browser on that Wi-Fi shows a page from the firewall or warns about the
+certificate. Do not go past that warning: what answers is the firewall, not your
+server.
+
+1. Turn off Wi-Fi on your phone and open KROMA on mobile data. If it works, the
+   Wi-Fi blocks the address.
+2. Keep using mobile data, or share it with your computer or tablet.
+3. If you use that network every day, ask the people who run it to allow your
+   server's address. With KROMA+, it ends with `kroma.direct`. If you attached a
+   domain of your own, give them both.
+
+A film you [downloaded to your phone](mobile.md#have-something-to-watch-before-a-flight)
+plays on any network.
+
 ## A film does not play, or stops to load
 
 A screen that cannot play a file asks the server to convert it. Without a

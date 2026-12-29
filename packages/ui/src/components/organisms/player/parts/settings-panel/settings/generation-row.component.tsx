@@ -53,26 +53,41 @@ function Failure({ generation: { error, stage } }: Readonly<GenerationProps>) {
   );
 }
 
+function Stage({ running, progress }: Readonly<{ running: string; progress: number }>) {
+  const text = usePanelText();
+
+  return (
+    <Box row align="center" between mt={8}>
+      <Box row align="center" gap={8}>
+        <Box w={6} h={6} radius="circle" bg="aiIndicator" />
+        <Text style={text.note} color={RUNNING_INK}>
+          {running}
+        </Text>
+      </Box>
+      <Text tabular style={text.note} color="aiText">
+        {`${Math.round(progress * 100)} %`}
+      </Text>
+    </Box>
+  );
+}
+
 function Advance({ generation: { mode, stage, progress, etaSec } }: Readonly<GenerationProps>) {
   const text = usePanelText();
   const t = useT();
   const engine = mode === 'translate' ? t('player.subAiBadge') : 'Whisper';
+  const running = `${engine} · ${t(subtitleStageKey(stage))}`;
 
   return (
     <>
-      <Box row align="center" between mt={8}>
-        <Box row align="center" gap={8}>
-          <Box w={6} h={6} radius="circle" bg="aiIndicator" />
-          <Text style={text.note} color={RUNNING_INK}>
-            {`${engine} · ${t(subtitleStageKey(stage))}`}
-          </Text>
-        </Box>
-        <Text tabular style={text.note} color="aiText">
-          {`${Math.round(progress * 100)} %`}
-        </Text>
-      </Box>
+      <Stage running={running} progress={progress} />
       <Box mt={6}>
-        <Progress value={progress} color="aiProgress" trackColor="white/10" rounded />
+        <Progress
+          label={running}
+          value={progress}
+          color="aiProgress"
+          trackColor="white/10"
+          rounded
+        />
       </Box>
       {etaSec === null ? null : (
         <Text style={[text.note, s.eta]} color="white/40">

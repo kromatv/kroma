@@ -1,7 +1,14 @@
 import { ItemId, type MediaItem, ShowId } from '@kromatv/client/media';
 import { mediaItem, metadata, resumeAt } from '@kromatv/client/test';
 import { describe, expect, it } from 'vitest';
-import { continueLabel, watchedFraction, watchNextEntries } from './continue-item';
+import { createTranslator } from '../i18n/i18n';
+import {
+  continueLabel,
+  leftToWatch,
+  resumeLine,
+  watchedFraction,
+  watchNextEntries,
+} from './continue-item';
 
 const film = (over: Partial<MediaItem> = {}) => mediaItem('itm_1', { title: 'heat.1995', ...over });
 
@@ -26,6 +33,23 @@ describe('how much of a title the viewer has watched', () => {
 
   it('stops at the end when the position runs past it', () => {
     expect(watchedFraction(resume(9_000_000, 7_200_000))).toBe(1);
+  });
+});
+
+describe('what is left of a title', () => {
+  const t = createTranslator('en');
+
+  it('is counted from where the viewer stopped, and never less than nothing', () => {
+    expect(leftToWatch(resume(1_800_000, 7_200_000))).toBe(5_400_000);
+    expect(leftToWatch(resume(1_800_000, null, film({ durationMs: 3_600_000 })))).toBe(1_800_000);
+    expect(leftToWatch(resume(9_000_000, 7_200_000))).toBe(0);
+    expect(leftToWatch(resume(1_800_000, null))).toBe(0);
+  });
+
+  it('is said after the episode, once it is started', () => {
+    expect(resumeLine(t, resume(900_000, 3_600_000, episode()))).toBe('S01E02 · 45min left');
+    expect(resumeLine(t, resume(0, 3_600_000, episode()))).toBe('S01E02 · 1h00');
+    expect(resumeLine(t, resume(900_000, null))).toBe('');
   });
 });
 
