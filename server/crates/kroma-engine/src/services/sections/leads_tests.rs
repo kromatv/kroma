@@ -2,7 +2,7 @@ use time::Weekday;
 
 use super::context::{Context, PartOfDay};
 use super::fixtures::{film, finish, ids_of, row, seed, seed_many, viewer, Film};
-use super::{build_home, page, Grounds};
+use super::{build_home, page, ArrangedHome, Grounds};
 use crate::model::{Layout, Lead, LeadPerson, Section};
 use crate::services::reco::genre::{COMEDY, HORROR};
 use crate::state::SharedState;
@@ -91,7 +91,7 @@ fn a_page_never_draws_one_shape_twice_but_a_rail() {
     let (state, user) = home_of_a_fan();
     let grounds = on_a_tuesday_evening(Grounds::read(&state, &state.db, &user));
 
-    let sections = page::compose(&grounds.board(&state, &state.db, "en"), true);
+    let sections = page::compose(&grounds.board(&state, &state.db, "en"), &ArrangedHome::default());
 
     let mut shapes: Vec<Layout> = sections.iter().map(|section| section.layout).collect();
     shapes.retain(|shape| *shape != Layout::Rail);

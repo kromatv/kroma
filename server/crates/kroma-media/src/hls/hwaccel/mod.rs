@@ -15,6 +15,7 @@
 
 mod device;
 pub(super) mod devices;
+mod light;
 mod probe;
 mod render_node;
 mod video_node;
@@ -24,6 +25,7 @@ use std::fmt;
 use super::software::Effort;
 use device::{Decode, Device, Scale};
 
+pub use light::{Light, LightCodec};
 pub use probe::{choose, detect, detected, pinned_by_env, prime, usable_labels, Detection};
 
 /// What one re-encode runs on: the device that encodes the picture and how hard

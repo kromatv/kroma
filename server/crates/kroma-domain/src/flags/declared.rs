@@ -6,6 +6,7 @@ use super::Stage;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Flag {
     Kv1,
+    LightDownloads,
     NewLayouts,
     PreviewClips,
     WatchTogether,
@@ -14,6 +15,7 @@ pub enum Flag {
 impl Flag {
     pub const ALL: &[Flag] = &[
         Flag::Kv1,
+        Flag::LightDownloads,
         Flag::NewLayouts,
         Flag::PreviewClips,
         Flag::WatchTogether,
@@ -22,6 +24,7 @@ impl Flag {
     pub(super) fn declared(self) -> (&'static str, Stage) {
         match self {
             Flag::Kv1 => ("kv1", Stage::Beta),
+            Flag::LightDownloads => ("lightDownloads", Stage::Beta),
             Flag::NewLayouts => ("newLayouts", Stage::Beta),
             Flag::PreviewClips => ("previewClips", Stage::Beta),
             Flag::WatchTogether => ("watchTogether", Stage::Released),

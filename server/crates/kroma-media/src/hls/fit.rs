@@ -124,7 +124,8 @@ fn declared_as(codec: &str, bit_depth: Option<u32>) -> &str {
     }
 }
 
-fn declares(client_set: &str, token: &str) -> bool {
+/// Whether the comma-separated `client_set` a client sent names `token`.
+pub fn declares(client_set: &str, token: &str) -> bool {
     client_set
         .split(',')
         .any(|declared| declared.trim().eq_ignore_ascii_case(token))

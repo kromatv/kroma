@@ -358,7 +358,6 @@
   "admin.setupLineModules": "Die Module auswählen, die dieser Server ausführt.",
   "admin.setupLinePeople": "Familie und Freunde einladen.",
   "admin.setupLinePrivacy": "Festlegen, ob dieser Server anonyme Statistiken sendet.",
-  "admin.showRecentHome": "Neu hinzugefügte Titel auf der Startseite anzeigen",
   "admin.statAudioTrack": "Tonspur",
   "admin.statBitrate": "Bitrate",
   "admin.statInvites": "Einladungen",

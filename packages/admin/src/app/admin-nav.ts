@@ -77,6 +77,13 @@ export const NAV_GROUPS: AdminNavGroup[] = [
         icon: 'library',
       },
       {
+        to: '/admin/home',
+        labelKey: 'admin.navHomePage',
+        cap: 'settings.manage',
+        icon: 'layout-list',
+        keywords: 'rows order hide recommendations accueil rangées ordre masquer',
+      },
+      {
         to: '/admin/import',
         labelKey: 'admin.navImport',
         cap: 'settings.manage',

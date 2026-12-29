@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 
 use crate::api::test_support::{demo_library_ids, grant_libraries, test_app};
 
+mod arranged;
 mod rows;
 
 fn entries(home: &Value) -> Vec<&Value> {

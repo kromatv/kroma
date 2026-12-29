@@ -176,6 +176,13 @@ describe('drawsClientMyList', () => {
     expect(drawsClientMyList(sections)).toBe(false);
   });
 
+  it('draws no saved titles at all once the admin hid them, which a bare section says', () => {
+    const sections = [section('recent', [movie('a')]), section('my-list', [])];
+
+    expect(drawsClientMyList(sections)).toBe(false);
+    expect(planHome(sections, null).rows.map((row) => row.id)).toEqual(['recent']);
+  });
+
   it('assembles the saved titles itself for a server that sends none', () => {
     expect(drawsClientMyList([section('recent', [movie('a')])])).toBe(true);
   });

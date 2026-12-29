@@ -29,6 +29,14 @@ describe('the admin console endpoints', () => {
       path: '/admin/server/restart',
     },
     { name: 'status', call: (c) => c.admin.status(), method: 'GET', path: '/status' },
+    { name: 'homeRows', call: (c) => c.admin.homeRows(), method: 'GET', path: '/admin/home/rows' },
+    {
+      name: 'arrangeHome',
+      call: (c) => c.admin.arrangeHome({ order: ['recent'], hidden: ['genre'] }),
+      method: 'PUT',
+      path: '/admin/home/rows',
+      body: { order: ['recent'], hidden: ['genre'] },
+    },
     { name: 'sessions', call: (c) => c.admin.sessions(), method: 'GET', path: '/admin/sessions' },
     {
       name: 'terminateSession falls back to no message at all',

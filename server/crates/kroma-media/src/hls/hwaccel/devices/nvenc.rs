@@ -12,8 +12,16 @@ impl Device for Nvenc {
         "h264_nvenc"
     }
 
+    fn hevc_encoder(&self) -> Option<&'static str> {
+        Some("hevc_nvenc")
+    }
+
     fn rate_control(&self, _effort: Effort) -> &'static [&'static str] {
         &["-preset", "p4", "-rc", "vbr", "-cq", "23"]
+    }
+
+    fn bitrate_args(&self) -> &'static [&'static str] {
+        &["-preset", "p4", "-rc", "vbr"]
     }
 
     fn decode(&self) -> Decode {

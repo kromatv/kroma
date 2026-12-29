@@ -37,6 +37,14 @@ impl Audio {
         }
     }
 
+    /// How many tracks that makes.
+    pub(super) fn count(&self) -> u64 {
+        match self {
+            Self::First(_) => 1,
+            Self::Tracks(tracks) => tracks.len() as u64,
+        }
+    }
+
     /// The tracks as they are asked of a film read here.
     pub(super) fn wanted(&self) -> Vec<(usize, Wanted)> {
         match self {
