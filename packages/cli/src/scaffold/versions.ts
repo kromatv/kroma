@@ -56,7 +56,7 @@ export function versions(cwd: string, own = ownVersion()): Versions {
   return {
     sdk,
     server: server ?? sdk,
-    rustChannel: channel ?? '1.100.0',
+    rustChannel: channel ?? '1.101.0',
   };
 }
 

@@ -196,7 +196,7 @@ impl Scope {
         matches!(*self.rule, Rule::OwnFile)
     }
 
-    pub(crate) fn install(&self, conn: &Connection) -> Result<()> {
+    pub(crate) fn install(&self, conn: &mut Connection) -> Result<()> {
         let module_id = self.module_id.clone();
         let rule = Arc::clone(&self.rule);
         conn.authorizer(Some(move |asked: AuthContext<'_>| {

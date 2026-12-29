@@ -304,7 +304,7 @@ version of them. Two keys can sign them:
 
 | Key | Public key | Where the private key is |
 |---|---|---|
-| in use | `ed25519-KKj8i90NDydYovdZDn4A1khsK8VizqZE11f5JNg4Mnk=` | the `modules` environment of the repository, which only a run on `main` can read ([CI](ci.md#secrets-only-main-can-read-them)), and a copy the maintainer keeps |
+| in use | `ed25519-KKj8i90NDydYovdZDn4A1khsK8VizqZE11f5JNg4Mnk=` | the `modules` environment of kromatv/modules, which only a run on `main` can read, and a copy the maintainer keeps |
 | spare | `ed25519-CiC5YX/4u5OlflZDsO+dXWj3zPMgdBR3+f7RMeKzXXc=` | the maintainer. It signs nothing until the first one is lost or stolen |
 
 An official module signed by any other key is not one of KROMA's, and a server
@@ -314,10 +314,9 @@ from `modules.kroma.tv`: an address of the operator's own is held to no key.
 The two keys count as one author, so a module pinned to the first takes a
 version signed by the spare.
 
-The versions released before there was a key are signed too, all at once, by a
-manual run of `modules.yml` with `sign_published`. That run signs the checksums
-the history records, so each one is first compared with the digest GitHub keeps
-of the file.
+The versions released before there was a key were signed too, all at once, by a
+run of `kroma release --sign-published`. That run signed the checksums the history
+records, each one first compared with the digest GitHub keeps of the file.
 
 ### Where the reference registry gets its modules
 
@@ -340,10 +339,9 @@ Three sources, and the split matters:
 
 The history is append-only. Every run of the release train folds the catalog it
 writes into the history it read (`kroma release --published-history`), and a
-version, once in, keeps the record it was first written with. Before that,
-`bun run ci modules-history` adds every release the history does not describe
-yet, reading the `module.json` its tag packed. The first run builds the history
-from every release; a later run finds nothing missing, or restores what was lost.
+version, once in, keeps the record it was first written with. It holds the
+versions released from kromatv/kroma before the modules had a repository of
+their own, and their bundles keep their address there.
 
 Its `releasedAt` says when each version was released, by `<id>@<version>`:
 `kroma release` dates a version by the run that publishes it. The page of a

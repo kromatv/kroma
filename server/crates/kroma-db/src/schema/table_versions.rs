@@ -64,7 +64,7 @@ fn touched_table(action: AuthAction<'_>) -> Option<(&str, Option<&str>)> {
     }
 }
 
-fn run_watched(conn: &Connection, step: &kroma_sqlite::Step) -> Vec<Touch> {
+fn run_watched(conn: &mut Connection, step: &kroma_sqlite::Step) -> Vec<Touch> {
     let seen = Arc::new(Mutex::new(Vec::new()));
     let sink = seen.clone();
     conn.authorizer(Some(move |ctx: AuthContext<'_>| {
@@ -162,7 +162,7 @@ fn created_at(conn: &Connection, version: u32) -> BTreeMap<String, Versions> {
 }
 
 fn derive(schema: &Schema<'_>, code_steps: &CodeSteps) -> History {
-    let conn = Connection::open_in_memory().unwrap();
+    let mut conn = Connection::open_in_memory().unwrap();
     conn.execute_batch(schema.baseline).unwrap();
     let base = schema.baseline_version;
     let mut tables = created_at(&conn, base);
@@ -170,7 +170,7 @@ fn derive(schema: &Schema<'_>, code_steps: &CodeSteps) -> History {
     for (at, step) in schema.steps.iter().enumerate() {
         let version = base + at as u32 + 1;
         let before = describe(&conn);
-        let touches = run_watched(&conn, step);
+        let touches = run_watched(&mut conn, step);
         let after = describe(&conn);
         let rewritten = rewritten_by(code_steps, step.name);
         for (table, broke) in changes(&before, &after, &touches, rewritten) {

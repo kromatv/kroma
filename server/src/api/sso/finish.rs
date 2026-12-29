@@ -108,8 +108,8 @@ async fn signed_in(
     })
     .await?;
     let user = user.ok_or_else(|| lapsed(loc))?;
-    let session = Box::new(auth_result(state, user, device).await?);
-    Ok(FlowResult::SignedIn { session, is_new })
+    let session = auth_result(state, user, device).await?;
+    Ok(FlowResult::SignedIn { session: Box::new(session), is_new })
 }
 
 async fn linked(

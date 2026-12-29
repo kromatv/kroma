@@ -27,8 +27,6 @@ const COMMANDS = {
   npm: async (args: string[]) => (await import('./npm/npm-command')).main(args),
   embeds: async () => (await import('./lanes/embeds-command')).main(),
   schema: async (args: string[]) => (await import('./schema/schema-command')).main(args),
-  'modules-history': async (args: string[]) =>
-    (await import('./release/modules-history-command')).main(args),
 };
 
 type Command = keyof typeof COMMANDS;
