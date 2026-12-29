@@ -77,6 +77,7 @@ pub mod upgrade_tasks;
 pub mod video_engine;
 pub mod viewer;
 pub mod watched;
+pub mod web_builds;
 pub mod vocab;
 
 pub use kroma_requests::lifecycle as requests;

@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{demo_item_id, demo_show_id, test_app, test_app_with_tmdb};
+use crate::api::test_support::{demo_item_id, demo_show_id, test_app, test_app_with_tmdb, test_app_with_web};
 
 #[tokio::test]
 async fn content_routes_reject_anonymous_callers() {
@@ -42,7 +42,10 @@ async fn module_proxy_404s_an_unknown_module() {
 
 #[tokio::test]
 async fn spa_cache_headers_tag_hashed_assets_immutable() {
-    let t = test_app();
+    let t = test_app_with_web(&[
+        ("_shell.html", "<!doctype html><title>KROMA</title>"),
+        ("assets/index-DXQwrN_7.js", "console.log(1)"),
+    ]);
 
     let (_s, headers, _) = t.signed_out().get_with("/some-spa-route", &[]).await;
     assert_eq!(

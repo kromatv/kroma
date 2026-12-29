@@ -1,10 +1,20 @@
+use axum::extract::Request;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use kroma_config::Config;
+use tower::ServiceExt;
+use tower_http::services::ServeFile;
+
+use crate::services::web_builds;
+
 // Vite content-hashes every built asset, so hashed files are immutable (cache
 // a year) while the shell and unhashed files revalidate. Without this the TV
 // re-downloads the whole bundle on every app launch. `/api/*` is left untouched.
+// A file that is not there is no answer to keep: the next build may have it.
 pub(super) async fn spa_cache_headers(
-    req: axum::extract::Request,
+    req: Request,
     next: axum::middleware::Next,
-) -> axum::response::Response {
+) -> Response {
     use axum::http::{HeaderValue, header};
 
     let path = req.uri().path().to_string();
@@ -12,7 +22,8 @@ pub(super) async fn spa_cache_headers(
     if path.starts_with("/api/") || res.headers().contains_key(header::CACHE_CONTROL) {
         return res;
     }
-    let policy = if is_hashed_asset(&path) {
+    let is_there = !res.status().is_client_error() && !res.status().is_server_error();
+    let policy = if is_there && is_hashed_asset(&path) {
         "public, max-age=31536000, immutable"
     } else {
         "no-cache"
@@ -20,6 +31,19 @@ pub(super) async fn spa_cache_headers(
     res.headers_mut()
         .insert(header::CACHE_CONTROL, HeaderValue::from_static(policy));
     res
+}
+
+/// The part of the web client `req` asks for, from the earlier build that had it.
+pub(super) async fn earlier_part(config: &Config, req: Request) -> Response {
+    let Some(name) = req.uri().path().strip_prefix("/assets/").map(String::from) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let data = config.data_dir.clone();
+    let found = tokio::task::spawn_blocking(move || web_builds::file(&data, &name)).await;
+    match found.ok().flatten() {
+        Some(file) => ServeFile::new(file).oneshot(req).await.into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 pub(super) fn accepts_html(headers: &axum::http::HeaderMap) -> bool {
@@ -54,13 +78,12 @@ fn is_hashed_asset(path: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use axum::http::StatusCode;
     use axum::http::header::{
         ACCESS_CONTROL_ALLOW_ORIGIN, ACCESS_CONTROL_EXPOSE_HEADERS, CACHE_CONTROL, CONTENT_TYPE, VARY,
     };
 
     use super::*;
-    use crate::api::test_support::test_app_with_web;
+    use crate::api::test_support::{fetch, test_app_with_web};
 
     const NAVIGATION: &[(&str, &str)] = &[("accept", "text/html,application/xhtml+xml,*/*;q=0.8")];
 
@@ -103,9 +126,33 @@ mod tests {
             "/.well-known/ard.json",
             "/assets/gone-DXQwrN_7.js",
         ] {
-            let (status, _, _) = t.signed_out().get_with(path, &[("accept", "*/*")]).await;
+            let (status, headers, _) = t.signed_out().get_with(path, &[("accept", "*/*")]).await;
 
             assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+            assert_eq!(headers[CACHE_CONTROL], "no-cache", "{path}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_tab_open_on_an_earlier_build_still_gets_the_parts_an_update_replaced() {
+        let t = test_app_with_web(&[
+            ("_shell.html", "<!doctype html><title>KROMA</title>"),
+            ("assets/films-DXQwrN_7.js", "now"),
+        ]);
+        let before = t.state.config.data_dir.join("web-builds/1798000000-before");
+        std::fs::create_dir_all(&before).unwrap();
+        for file in ["films-DXQwrN_7.js", "films-BKMFTghM.js"] {
+            std::fs::write(before.join(file), "before").unwrap();
+        }
+
+        for (file, build) in [("films-DXQwrN_7.js", "now"), ("films-BKMFTghM.js", "before")] {
+            let path = format!("/assets/{file}");
+            let (status, headers, body) = fetch(&t.app, &path, None, &[]).await;
+
+            assert_eq!(status, StatusCode::OK, "{path}");
+            assert_eq!(body, build.as_bytes(), "{path}");
+            assert_eq!(headers[CONTENT_TYPE], "text/javascript", "{path}");
+            assert_eq!(headers[CACHE_CONTROL], "public, max-age=31536000, immutable", "{path}");
         }
     }
 
