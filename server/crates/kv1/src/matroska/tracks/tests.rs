@@ -160,3 +160,25 @@ fn a_dolby_vision_record_goes_on_under_its_own_name() {
 
     assert_eq!(track.described, b"\0\0\0\x0bdvcC\x01\0\x10");
 }
+
+#[test]
+fn a_rate_is_read_in_either_of_its_sizes_and_in_no_other() {
+    let told = |rate: &[u8]| {
+        one(sound(
+            b"A_AC3",
+            &[element(0xE1, &[&element(0xB5, &[rate])])],
+        ))
+    };
+
+    assert_eq!(told(&44_100_f32.to_be_bytes()).rate, 44_100);
+    assert_eq!(told(&44_100_f64.to_be_bytes()).rate, 44_100);
+    assert_eq!(told(&[1, 2, 3]).rate, 0);
+}
+
+#[test]
+fn a_language_that_is_no_code_is_none() {
+    let of = |said: &[u8]| one(sound(b"A_AC3", &[element(0x22_B59C, &[said])])).language;
+
+    assert_eq!(of(b"fre"), *b"fre");
+    assert_eq!((of(b"F"), of(b"FRE")), (NO_LANGUAGE, NO_LANGUAGE));
+}

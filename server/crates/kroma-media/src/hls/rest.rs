@@ -51,19 +51,19 @@ impl Rest {
         }
     }
 
-    fn begin(&self, child: &Child) {
+    fn begin(&self, child: Option<&Child>) {
         let mut spells = self.spells();
-        if spells.since.is_none() && child.id().is_some_and(process::pause) {
+        if spells.since.is_none() && child.is_none_or(paused) {
             spells.since = Some(Instant::now());
         }
     }
 
-    fn end(&self, child: &Child) {
+    fn end(&self, child: Option<&Child>) {
         let mut spells = self.spells();
         spells.awaits_play = false;
         if let Some(since) = spells.since.take() {
             spells.before += since.elapsed();
-            child.id().map(process::resume);
+            child.and_then(Child::id).map(process::resume);
         }
     }
 
@@ -72,11 +72,23 @@ impl Rest {
     }
 }
 
+fn paused(child: &Child) -> bool {
+    child.id().is_some_and(process::pause)
+}
+
 impl Session {
+    // `None` for a session no ffmpeg is at work for.
+    pub(super) async fn child(&self) -> Option<tokio::sync::MutexGuard<'_, Child>> {
+        match &self.child {
+            Some(child) => Some(child.lock().await),
+            None => None,
+        }
+    }
+
     pub(super) async fn touch(&self) {
         *self.last_access.lock().await = Instant::now();
         self.keep();
-        self.rest.end(&*self.child.lock().await);
+        self.rest.end(self.child().await.as_deref());
     }
 
     pub(super) async fn is_being_played(&self, now: Instant) -> bool {
@@ -84,17 +96,17 @@ impl Session {
     }
 
     async fn rest_until_played(&self) {
-        let child = self.child.lock().await;
+        let child = self.child().await;
         if *self.last_access.lock().await == self.opened_at {
             self.rest.spells().awaits_play = true;
-            self.rest.begin(&child);
+            self.rest.begin(child.as_deref());
         }
     }
 
     async fn rest_unless_read_since(&self, moment: Instant) {
-        let child = self.child.lock().await;
+        let child = self.child().await;
         if *self.last_access.lock().await <= moment {
-            self.rest.begin(&child);
+            self.rest.begin(child.as_deref());
         }
     }
 }

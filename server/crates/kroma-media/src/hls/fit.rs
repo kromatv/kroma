@@ -65,6 +65,17 @@ impl StreamMode {
             ..self
         })
     }
+
+    /// The mode whose picture this host has time for. One the client cannot
+    /// decode is made again whatever its size, and above 1080p that is four times
+    /// the work for a picture no machine without a decoder for the source draws
+    /// better, so it is made at 1080p.
+    pub fn within_reach(self, source: Option<(u32, u32)>) -> Self {
+        match self.video {
+            VideoMode::H264 => self.for_client_frame(source, Some(Rung::P1080.box_size())),
+            _ => self,
+        }
+    }
 }
 
 // An unprobed stream is assumed playable: with no codec there is nothing honest

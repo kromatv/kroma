@@ -74,3 +74,13 @@ fn a_sample_past_the_end_of_the_file_is_an_error() {
 fn nothing_asked_for_reads_nothing() {
     assert_eq!(read(&[]), Vec::<Vec<u8>>::new());
 }
+
+#[test]
+fn samples_are_read_over_those_read_before() {
+    let mut buf = vec![9; 64];
+
+    let samples = gather(&file(), &[wanted(40, 5)], &mut buf).expect("read");
+
+    assert_eq!(buf[samples[0].range()], bytes(40..45));
+    assert_eq!(buf.len(), 64);
+}

@@ -1,30 +1,30 @@
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use super::covered::Answer;
 use super::delay::{Delays, delayed, undelayed};
 use super::leading::opened;
-use super::naming::seg_name;
+use super::naming::INIT;
 use super::params::{Config, Sets};
 use super::restate::{carried, restated};
 use super::retime::retimed;
+use super::shelf::Shelf;
 
 const LOOK_BACK: u64 = 9;
 
-/// The files ffmpeg writes in one folder, and what each of its segments leaves
+/// The files of one shelf, and what each of its segments leaves
 /// for the next.
 pub(super) struct Carried {
-    pub(super) dir: PathBuf,
+    pub(super) shelf: Shelf,
     config: OnceLock<Option<Config>>,
     delays: OnceLock<Delays>,
     after: Mutex<BTreeMap<u64, Sets>>,
 }
 
 impl Carried {
-    pub(super) fn in_dir(dir: PathBuf) -> Self {
+    pub(super) fn on(shelf: Shelf) -> Self {
         Self {
-            dir,
+            shelf,
             config: OnceLock::new(),
             delays: OnceLock::new(),
             after: Mutex::default(),
@@ -66,7 +66,7 @@ impl Carried {
         if let Some(delays) = self.delays.get() {
             return delays.clone();
         }
-        let Ok(init) = tokio::fs::read(self.dir.join("init.mp4")).await else {
+        let Some(init) = self.shelf.read(INIT).await else {
             return Delays::default();
         };
         self.delays.get_or_init(|| Delays::read(&init)).clone()
@@ -86,14 +86,17 @@ impl Carried {
         if let Some(config) = self.config.get() {
             return config.as_ref();
         }
-        let init = tokio::fs::read(self.dir.join("init.mp4")).await.ok()?;
+        let init = self.shelf.read(INIT).await?;
         self.config.get_or_init(|| Config::read(&init)).as_ref()
     }
 
     async fn carried_into(&self, idx: u64, config: &Config) -> Sets {
         let (from, mut sets) = self.nearest(idx);
+        if from < idx && !self.shelf.leans_back(idx).await {
+            return sets;
+        }
         for seen in from..idx {
-            let Ok(segment) = tokio::fs::read(self.dir.join(seg_name(seen))).await else {
+            let Some(segment) = self.shelf.pictures(seen).await else {
                 break;
             };
             sets = carried(&segment, config, sets);

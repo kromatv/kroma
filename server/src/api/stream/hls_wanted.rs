@@ -10,7 +10,7 @@ use axum::response::{IntoResponse, Response};
 
 use kroma_media::hls::StreamMode;
 use kroma_media::program::{Program, Session, Wanted};
-use kroma_media::Credential;
+use kroma_media::{Credential, VideoEngine};
 
 use crate::api::error::json_error;
 use crate::api::google_cast::Watching;
@@ -18,6 +18,7 @@ use crate::api::media_ticket::{opener, MediaViewer};
 use crate::api::visibility::item_in_scope;
 use crate::infra::metrics::ByteSink;
 use crate::model::MediaItem;
+use crate::services::video_engine;
 use crate::state::SharedState;
 
 use super::hls_query::HlsQuery;
@@ -32,6 +33,7 @@ pub struct HlsWanted {
     pub tv: Option<Watching>,
     asked: Session,
     opener: Option<String>,
+    engine: VideoEngine,
 }
 
 impl HlsWanted {
@@ -41,6 +43,7 @@ impl HlsWanted {
             video: self.item.video.as_ref(),
             audio_tracks: &self.item.audio_tracks,
             duration_ms: self.item.duration_ms,
+            engine: self.engine,
         }
     }
 
@@ -89,6 +92,7 @@ impl FromRequestParts<SharedState> for HlsWanted {
             .map_err(IntoResponse::into_response)?;
         let asked = session_of(&mode, (anchor, audio), query.subtitle.as_deref())?;
         let item = item_in_scope(state, &viewer, id).await?;
+        let engine = video_engine::given_to(state, &viewer.user);
         let tv = Watching::asked_by((&parts.headers, addr), viewer, &item.id);
         Ok(Self {
             item,
@@ -96,6 +100,7 @@ impl FromRequestParts<SharedState> for HlsWanted {
             sink: byte_sink(state, &parts.headers, &addr),
             tv,
             asked,
+            engine,
             opener: opener(&state.media_ticket_key, &parts.headers, &query.ticket)
                 .map(|device| player_of(device, query.cast)),
             query,

@@ -1,7 +1,8 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::super::delay::testing::dubbed;
 use super::super::leading::testing::{carrying, key, shown};
+use super::super::naming::seg_name;
 use super::super::params::testing::{idr, init, pps, sample, sps};
 use super::super::retime::testing::{AUDIO, VIDEO, decode_times, segment};
 use super::*;
@@ -21,7 +22,7 @@ fn leaning() -> Vec<u8> {
 fn written_in(dir: &Path) -> Carried {
     std::fs::write(dir.join("init.mp4"), init(&[sps(1), pps(20)])).expect("write the init");
     std::fs::write(dir.join(seg_name(0)), opening()).expect("write the first segment");
-    Carried::in_dir(dir.to_path_buf())
+    Carried::on(Shelf::Folder(dir.to_path_buf()))
 }
 
 fn first_picture(segment: &[u8]) -> Vec<u8> {
@@ -106,7 +107,7 @@ async fn the_init_of_a_sound_track_that_starts_late_holds_no_empty_edit() {
 
 #[test]
 fn a_segment_is_read_on_from_the_one_after_the_last_whose_sets_are_known() {
-    let carried = Carried::in_dir(PathBuf::new());
+    let carried = Carried::on(Shelf::Folder(PathBuf::new()));
     carried.remember(5, Sets::default());
 
     let from = [5, 6, 9].map(|idx| carried.nearest(idx).0);

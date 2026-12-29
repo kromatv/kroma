@@ -26,8 +26,7 @@ impl Sessions {
     pub(super) async fn starts_at(&self, key: &str, name: &str) -> Option<f64> {
         let first = seg_name(*seg_span(name)?.start());
         let (session, _) = self.serving_session(key).await?;
-        let written = tokio::fs::read_to_string(session.dir.join(PLAYLIST)).await;
-        let written = written.ok()?;
+        let written = session.shelf.text(PLAYLIST).await?;
         let segments = segments_of(&written);
         let asked = segments.iter().find(|segment| segment.name == first)?;
         Some(session.start.secs() + asked.starts_at())
@@ -50,11 +49,22 @@ impl Session {
         let Some(part) = rest.or_else(|| Part::of_name(name)) else {
             return self.whole(name, answer).await;
         };
+        self.shelf.taken_apart(part.segment, part.is_last());
         let mut segment = self.joined(part.segment..=part.segment, answer).await?;
         if rest.is_some() {
-            segment = self.prelude.as_ref()?.rest_of(segment).await;
+            segment = self.past_the_prelude(part, segment).await?;
         }
         Some(part.out_of(&segment))
+    }
+
+    // Nobody is given the prelude any more once the last of what follows it is.
+    async fn past_the_prelude(&self, part: Part, segment: Vec<u8>) -> Option<Vec<u8>> {
+        let prelude = self.prelude.as_ref()?;
+        let rest = prelude.rest_of(segment).await;
+        if part.is_last() {
+            prelude.written.shelf.forget();
+        }
+        Some(rest)
     }
 
     async fn whole(&self, name: &str, answer: Option<&Answer>) -> Option<Vec<u8>> {

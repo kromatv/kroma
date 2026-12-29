@@ -203,3 +203,25 @@ fn a_file_is_taken_up_midway_by_one_that_never_made_its_start() {
     assert!(rest == all[middle..]);
     assert!(whole.fits());
 }
+
+#[test]
+fn a_line_shown_all_through_a_part_begins_in_none_of_it() {
+    let made = film("film.mp4", &TWO_SOUNDS);
+    let film = Film::open(&made.at, &[(0, Wanted::Kept)]).expect("a film read here");
+    let long = Line {
+        from: 0,
+        to: 12_000,
+        text: "Always.".to_owned(),
+        styles: Vec::new(),
+    };
+    let text = Text {
+        language: None,
+        lines: vec![long],
+    };
+    let whole = Whole::new(film, vec![text], &[]);
+
+    let kept = written(&made, &bytes_from(&whole, 0));
+
+    assert_eq!(packets(&kept, "s:0").len(), 1);
+    is_the_same(&packets(&kept, PICTURE), &packets(&made.at, PICTURE));
+}
