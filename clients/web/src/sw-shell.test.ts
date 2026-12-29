@@ -64,3 +64,18 @@ it('leaves what the server answers for the account to the browser', async () => 
 
   expect(await sw.ask({ mode: 'cors', url: `${ORIGIN}/api/home` })).toBeUndefined();
 });
+
+it('sends the browser to ask by itself for a page it can neither fetch nor find here', async () => {
+  const sw = load();
+  sw.setFetch(down);
+
+  const answer = await sw.ask(HOME);
+
+  expect(answer?.headers.get('location')).toBe(`${ORIGIN}/?direct=1`);
+});
+
+it('stays out of the way of a page the browser asks for by itself', async () => {
+  const sw = await installed();
+
+  expect(await sw.ask({ mode: 'navigate', url: `${ORIGIN}/?direct=1` })).toBeUndefined();
+});

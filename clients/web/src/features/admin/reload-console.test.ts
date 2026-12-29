@@ -1,5 +1,9 @@
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { reloadConsole } from '#web/features/admin/reload-console';
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', async () => new Response('newest'));
+});
 
 it('reloads this server, even on a path that starts with two slashes', async () => {
   const assign = vi.fn();
