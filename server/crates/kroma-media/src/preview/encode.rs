@@ -14,6 +14,14 @@ use crate::{input, page_cache};
 
 const LONGEST: Duration = Duration::from_secs(600);
 const ONE_KEYFRAME_A_SHOT: &str = "240";
+const PICTURE_ALONE: [&str; 6] = [
+    "-map_metadata",
+    "-1",
+    "-map_chapters",
+    "-1",
+    "-write_tmcd",
+    "0",
+];
 const TO_SDR: &str = ":out_primaries=bt709:out_transfer=bt709:out_color_matrix=bt709:out_range=tv";
 
 /// What a preview is encoded in.
@@ -88,6 +96,7 @@ impl Format {
         args.push(self.scale(film.video.as_ref()).into());
         args.extend(words(&["-c:v", self.encoder]));
         args.extend(words(self.settings));
+        args.extend(words(&PICTURE_ALONE));
         args.extend(words(&["-g", ONE_KEYFRAME_A_SHOT, "-f", "mp4"]));
         args
     }

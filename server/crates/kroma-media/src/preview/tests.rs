@@ -62,6 +62,20 @@ impl Studio {
         Film { input, ..picture }
     }
 
+    fn film_with_its_clock_and_chapters(&self) -> Film {
+        let picture = self.film("testsrc=size=160x90:rate=24:duration=30", 30);
+        let (chapters, input) = (self.at("chapters.txt"), self.at("clocked.mp4"));
+        let named = "[CHAPTER]\nTIMEBASE=1/1\nSTART=0\nEND=30\ntitle=One\n";
+        std::fs::write(&chapters, format!(";FFMETADATA1\n{named}")).unwrap();
+        let mut args = input::file(&picture.input).map(|arg| arg.into_string().unwrap()).to_vec();
+        args.extend(["-f", "ffmetadata"].map(String::from));
+        args.extend(input::file(&chapters).map(|arg| arg.into_string().unwrap()));
+        args.extend(["-map_chapters", "1", "-c", "copy", "-timecode", "10:00:00:00"].map(String::from));
+        args.push(input.to_string_lossy().into_owned());
+        ffmpeg(&args);
+        Film { input, ..picture }
+    }
+
     fn sheet(&self, plan: Plan) -> PathBuf {
         let (png, sheet) = (self.at("sheet.png"), self.at("sheet.jpg"));
         let graph = format!(
@@ -126,6 +140,19 @@ fn a_preview_is_fifteen_seconds_whose_index_comes_first() {
     let bytes = std::fs::read(&out).unwrap();
     let place = |name: &[u8]| bytes.windows(4).position(|four| four == name).unwrap();
     assert!(place(b"moov") < place(b"mdat"));
+}
+
+#[test]
+fn a_preview_holds_its_picture_and_nothing_else_of_the_film() {
+    let studio = Studio::new();
+    let film = studio.film_with_its_clock_and_chapters();
+    let out = studio.at("out.mp4");
+    assert_eq!(read(&film.input, "stream=codec_type"), "video\nsubtitle\ndata");
+
+    write(cut(&[4.0, 12.0], Format::H264), &studio.desk(&film), &out).unwrap();
+
+    assert_eq!(read(&out, "stream=codec_type"), "video");
+    assert_eq!(read(&out, "stream_tags=timecode:chapter=id"), "");
 }
 
 #[test]
