@@ -1,18 +1,18 @@
 import { usePreviewClips, useT } from '@kromatv/ui';
-import { IconButton } from '@kromatv/ui/kit';
+import { IconButton, type IconButtonProps } from '@kromatv/ui/kit';
 
-interface ClipSoundButtonProps {
+interface ClipSoundButtonProps extends Pick<IconButtonProps, 'variant'> {
   diameter?: number;
 }
 
 /** Gives the preview clips their sound, or takes it away, from now on. Drawn over
  *  a clip, while it plays. */
-export function ClipSoundButton({ diameter }: Readonly<ClipSoundButtonProps>) {
+export function ClipSoundButton({ variant = 'scrim', diameter }: Readonly<ClipSoundButtonProps>) {
   const t = useT();
   const { sound, choose } = usePreviewClips();
   return (
     <IconButton
-      variant="scrim"
+      variant={variant}
       diameter={diameter}
       icon={sound ? 'volume' : 'volume-off'}
       label={t(sound ? 'content.muteClip' : 'content.unmuteClip')}

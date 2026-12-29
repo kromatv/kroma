@@ -1,3 +1,4 @@
+import type { HomeEntry } from '@kromatv/core';
 import {
   Box,
   Slideshow,
@@ -34,6 +35,8 @@ interface TitleSlidesProps extends Omit<SlideshowRootProps, 'count' | 'children'
   level?: TextProps['level'];
   /** What keeps words and controls off the sides of the screen. */
   inset: StyleProp<ViewStyle>;
+  /** What plays on the picture of a title, under the shade. */
+  renderClip?: (entry: HomeEntry, index: number) => ReactNode;
   /** The ramps that keep the words readable and melt the pictures into the page. */
   shade: string;
   /** The controls, which stay in place while the pictures turn. */
@@ -42,51 +45,58 @@ interface TitleSlidesProps extends Omit<SlideshowRootProps, 'count' | 'children'
   children?: ReactNode;
 }
 
-type DrawnProps = Pick<
-  TitleSlidesProps,
-  'entries' | 'reason' | 'size' | 'level' | 'inset' | 'shade' | 'page'
->;
+type PicturesProps = Pick<TitleSlidesProps, 'entries' | 'page' | 'renderClip'>;
 
-function Drawn({ entries, reason, size, level, inset, shade, page }: Readonly<DrawnProps>) {
+function Pictures({ entries, page, renderClip }: Readonly<PicturesProps>) {
   const { openTitle } = useAppPlatform();
   const shown = entries[page];
-  const of = (index: number, draw: (row: RowEntry) => ReactNode) => {
-    const row = entries[index];
-    return row ? draw(row) : null;
-  };
 
   return (
-    <>
-      <Slideshow.Pictures onPress={() => shown && openTitle(titleTarget(shown.entry))}>
-        {(index) => of(index, ({ entry }) => <OpeningPicture entry={entry} />)}
-      </Slideshow.Pictures>
-      <Veil ramp={shade} />
-      <Slideshow.Words style={[s[size], inset]}>
-        {(index) =>
-          of(index, ({ entry, note }) => (
-            <OpeningWords entry={entry} note={note ?? reason} size={size} level={level} />
-          ))
-        }
-      </Slideshow.Words>
-    </>
+    <Slideshow.Pictures onPress={() => shown && openTitle(titleTarget(shown.entry))}>
+      {(index) => {
+        const entry = entries[index]?.entry;
+        return entry ? (
+          <>
+            <OpeningPicture entry={entry} />
+            {renderClip?.(entry, index)}
+          </>
+        ) : null;
+      }}
+    </Slideshow.Pictures>
+  );
+}
+
+type WordsProps = Pick<TitleSlidesProps, 'entries' | 'reason' | 'size' | 'level' | 'inset'>;
+
+function Words({ entries, reason, size, level, inset }: Readonly<WordsProps>) {
+  return (
+    <Slideshow.Words style={[s[size], inset]}>
+      {(index) => {
+        const row = entries[index];
+        return row ? (
+          <OpeningWords entry={row.entry} note={row.note ?? reason} size={size} level={level} />
+        ) : null;
+      }}
+    </Slideshow.Words>
   );
 }
 
 /** Titles as full pictures that turn into one another, each with its words ahead of it. */
 export function TitleSlides(props: Readonly<TitleSlidesProps>) {
-  const { entries, title, reason, size, level, inset, shade, foot, children, page, ...root } =
+  const { entries, title, reason, size, level, inset, shade, renderClip, foot, children, ...root } =
     props;
 
   return (
     <Slideshow.Root
       {...root}
       count={entries.length}
-      page={page}
       accessibilityLabel={title}
       role="group"
       aria-roledescription="carousel"
     >
-      <Drawn {...{ entries, reason, size, level, inset, shade, page }} />
+      <Pictures entries={entries} page={root.page} renderClip={renderClip} />
+      <Veil ramp={shade} />
+      <Words {...{ entries, reason, size, level, inset }} />
       {children}
       <Box
         style={[s.foot, size === 'wide' ? s.footWide : s.footNarrow, inset]}
