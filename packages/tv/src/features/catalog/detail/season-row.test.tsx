@@ -32,8 +32,8 @@ describe('SeasonRow', () => {
 
     const first = screen.getByRole('button', { name: 'Season 1' });
     const second = screen.getByRole('button', { name: 'Season 2' });
-    expect(first.getAttribute('aria-selected')).toBe('false');
-    expect(second.getAttribute('aria-selected')).toBe('true');
+    expect(first.getAttribute('aria-pressed')).toBe('false');
+    expect(second.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('opens the season pressed', () => {

@@ -133,7 +133,8 @@ interface FocusableProps<R extends AnySv = AnySv> {
   current?: FocusCurrent;
   /** `role="switch" | "checkbox" | "radio"` state, announced as `aria-checked`. */
   checked?: boolean | 'mixed';
-  /** `role="tab"`/listbox-option state, announced as `aria-selected`. */
+  /** `role="tab"`/listbox-option state, announced as `aria-selected`, and as `aria-pressed` on
+   *  a button. */
   selected?: boolean;
   /** A disclosure trigger's open state, announced as `aria-expanded`. */
   expanded?: boolean;
