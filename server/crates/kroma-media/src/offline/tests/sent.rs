@@ -165,26 +165,37 @@ async fn a_film_whose_lines_cannot_be_read_out_is_made_into_a_file() {
     assert!(subtitle_tracks(&path).is_empty());
 }
 
-#[tokio::test]
-async fn a_film_that_holds_more_than_it_says_breaks_once_and_is_told_anew() {
-    let dir = kroma_testing::temp_dir("offline-sent-more");
-    let large = [&DOLBY[..], &["-s", "640x360", "-crf", "1"]].concat();
-    let made = film(dir.path(), "film.mkv", &large);
+/// `made` again, at `to`, whose picture is said to weigh a twentieth less than it does.
+fn say_less(made: &Path, to: &Path) {
     let sum = |stream| {
-        let sizes = sizes(&made, stream);
+        let sizes = sizes(made, stream);
         let bytes = sizes.iter().filter_map(|line| line.split(',').nth(1)?.parse::<u64>().ok());
         (sizes.len(), bytes.sum::<u64>())
     };
     let (pictures, sounds) = (sum("v"), sum("a"));
-    let source = dir.path().join("lies.mkv");
     let mut cmd = Command::new("ffmpeg");
-    cmd.args(["-v", "error", "-nostdin", "-y"]).args(input::file(&made));
+    cmd.args(["-v", "error", "-nostdin", "-y"]).args(input::file(made));
     cmd.args(["-c", "copy"]);
     for (stream, (count, bytes)) in [("v", (pictures.0, pictures.1 * 19 / 20)), ("a", sounds)] {
         cmd.arg(format!("-metadata:s:{stream}")).arg(format!("NUMBER_OF_FRAMES={count}"));
         cmd.arg(format!("-metadata:s:{stream}")).arg(format!("NUMBER_OF_BYTES={bytes}"));
     }
-    assert!(cmd.arg(&source).status().unwrap().success());
+    assert!(cmd.arg(to).status().unwrap().success());
+}
+
+pub(super) fn cut_in_half(film: &Path) {
+    let file = std::fs::File::options().write(true).open(film).unwrap();
+    let whole = file.metadata().unwrap().len();
+    file.set_len(whole / 2).unwrap();
+}
+
+#[tokio::test]
+async fn a_film_that_holds_more_than_it_says_breaks_once_and_is_told_anew() {
+    let dir = kroma_testing::temp_dir("offline-sent-more");
+    let large = [&DOLBY[..], &["-s", "640x360", "-crf", "1"]].concat();
+    let made = film(dir.path(), "film.mkv", &large);
+    let source = dir.path().join("lies.mkv");
+    say_less(&made, &source);
     let prepared = Prepared::open(dir.path().join("offline"));
     let wanted = keeping(&source, Sound::Copied);
 
@@ -205,8 +216,7 @@ async fn a_film_that_cannot_be_read_to_its_end_is_left_to_ffmpeg() {
     let wanted = keeping(&source, Sound::Copied);
     let key = shelf::key(&wanted).unwrap();
     let made = prepared.ready(wanted.clone()).await.expect("a download");
-    let len = std::fs::metadata(&source).unwrap().len();
-    std::fs::File::options().write(true).open(&source).unwrap().set_len(len / 2).unwrap();
+    cut_in_half(&source);
 
     let body = made.stream(&HeaderMap::new(), Unmetered).await.into_body();
     let body = to_bytes(body, usize::MAX).await;
