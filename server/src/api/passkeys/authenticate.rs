@@ -11,7 +11,7 @@ use webauthn_rs::prelude::{
 use webauthn_rs::Webauthn;
 
 use super::ceremony::{
-    allowed_origins, parse_passkeys, relying_party, stash, take, user_uuid, Ceremony,
+    allowed_origins, parse_passkeys, refused, relying_party, stash, take, user_uuid, Ceremony,
 };
 use crate::api::accounts::{auth_result, ThisDevice};
 use crate::api::dto::AuthResult;
@@ -32,9 +32,8 @@ pub async fn authenticate_start(
 ) -> Result<Response, Response> {
     super::require_passkeys_on(&state, loc)?;
     let webauthn = relying_party(&headers, loc, &allowed_origins(&state))?;
-    let (options, auth) = webauthn
-        .start_discoverable_authentication()
-        .map_err(|_| lerr(loc, StatusCode::BAD_REQUEST, "passkey.startFailed"))?;
+    let started = webauthn.start_discoverable_authentication();
+    let (options, auth) = started.map_err(|_| refused(loc, "passkey.startFailed"))?;
     let ceremony_id = stash(Ceremony::Discover { auth });
     Ok(Json(json!({ "ceremonyId": ceremony_id, "options": options })).into_response())
 }
@@ -47,10 +46,8 @@ pub struct AuthFinishBody {
 }
 
 async fn account_for_handle(state: &SharedState, handle: Uuid) -> Option<String> {
-    let ids = query(&state.db, |pool| db::passkey_user_ids(&pool))
-        .await
-        .ok()?;
-    ids.into_iter().find(|id| user_uuid(id) == handle)
+    let ids = query(&state.db, |pool| db::passkey_user_ids(&pool)).await;
+    ids.ok()?.into_iter().find(|id| user_uuid(id) == handle)
 }
 
 /// `POST /api/auth/passkeys/authenticate/finish` `{ ceremonyId, credential }` →
@@ -65,11 +62,7 @@ pub async fn authenticate_finish(
     super::require_passkeys_on(&state, loc)?;
     let webauthn = relying_party(&headers, loc, &allowed_origins(&state))?;
     let Some(Ceremony::Discover { auth }) = take(&body.ceremony_id) else {
-        return Err(lerr(
-            loc,
-            StatusCode::BAD_REQUEST,
-            "passkey.ceremonyExpired",
-        ));
+        return Err(refused(loc, "passkey.ceremonyExpired"));
     };
     let holder = holder_of(&state, (webauthn, auth), &body.credential).await?;
     let user = holder.ok_or_else(|| lerr(loc, StatusCode::UNAUTHORIZED, "passkey.authFailed"))?;
@@ -109,7 +102,8 @@ async fn record_use(
     proof: &AuthenticationResult,
 ) {
     let used = hex::encode(proof.cred_id());
-    let Some((id, mut passkey)) = passkeys.into_iter().find(|(id, _)| *id == used) else {
+    let known = passkeys.into_iter().find(|(id, _)| *id == used);
+    let Some((id, mut passkey)) = known else {
         return;
     };
     passkey.update_credential(proof);

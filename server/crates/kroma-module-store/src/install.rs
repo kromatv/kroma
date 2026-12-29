@@ -36,16 +36,10 @@ pub async fn install_with_deps(
         held: offered.earlier,
         rewinds_data: wanted.rewinds_data,
     };
-    match run_plan(sup, &op, &planner.plan, Asked::For(chosen)).await {
-        Ok(installed) => {
-            op.finish(None);
-            Ok(json!({ "op": op.id(), "requested": wanted.id, "installed": installed }))
-        }
-        Err(e) => {
-            op.finish(Some(&format!("{e:#}")));
-            Err(e)
-        }
-    }
+    let installed = run_plan(sup, &op, &planner.plan, Asked::For(chosen)).await;
+    let failure = installed.as_ref().err().map(|e| format!("{e:#}"));
+    op.finish(failure.as_deref());
+    Ok(json!({ "op": op.id(), "requested": wanted.id, "installed": installed? }))
 }
 
 // The module an operator asked for, which the rest of its plan came along with.
@@ -137,7 +131,7 @@ async fn install_verified(
     terms: Terms,
 ) -> Result<Value> {
     let sup = sup.clone();
-    tokio::task::spawn_blocking(move || {
+    let installing = tokio::task::spawn_blocking(move || {
         let manifest = sup.install(
             &verified.bytes,
             Some(&verified.id),
@@ -154,9 +148,8 @@ async fn install_verified(
             },
         )?;
         Ok(installed_row(&manifest, verified.signer.as_deref()))
-    })
-    .await
-    .map_err(|_| anyhow!("install task panicked"))?
+    });
+    installing.await.map_err(|_| anyhow!("install task panicked"))?
 }
 
 pub(super) async fn run_unattended(sup: &Arc<Supervisor>, op: &Op, plan: &[Planned<'_>]) -> Result<()> {
@@ -231,9 +224,8 @@ pub async fn reinstall(state: &SharedState, sup: &Arc<Supervisor>, id: &str) -> 
         held: origin.held,
         ..Asked::ByNobody.terms(id)
     };
-    install_verified(sup, verified, terms)
-        .await
-        .map_err(|e| anyhow!("reinstalling '{id}' failed: {e:#}"))
+    let again = install_verified(sup, verified, terms).await;
+    again.map_err(|e| anyhow!("reinstalling '{id}' failed: {e:#}"))
 }
 
 fn may_reinstall(entry: &CatalogModule, current: &str, origin: &Origin) -> Result<()> {

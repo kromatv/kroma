@@ -1,8 +1,8 @@
 //! Integration tests for the read-only catalogue query surface: library-scoped
 //! browse + pagination on `media.rs` and `search.rs`, the themed recommendation
 //! rows (`recommend.rs`), the TMDB-gated metadata handler (`metadata.rs`), and
-//! the public theme-song endpoint (`themes.rs`). No network, ffmpeg, or disk
-//! assets are reached.
+//! the public theme-song endpoint (`themes.rs`). No network is reached; the
+//! storyboard draws a real clip with ffmpeg.
 
 use axum::http::StatusCode;
 use kroma_requests::testing::FakeTmdb;
@@ -14,6 +14,7 @@ use crate::api::test_support::{
 use crate::db;
 
 mod bearer;
+mod storyboard;
 mod ticket;
 
 async fn movies_library_id(t: &crate::api::test_support::TestApp) -> String {
