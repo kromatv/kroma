@@ -79,6 +79,19 @@ fn nothing_is_installed_unattended_after_a_check_that_failed() {
 }
 
 #[test]
+fn a_build_taken_back_since_the_last_check_is_not_installed() {
+    let build = Arc::new(AtomicU64::new(3_600_000));
+    let state = updater_on(&stable_feed_at(build.clone()));
+    enable_automatic(&state);
+    check(&state).unwrap();
+    left_at(&state, "complete");
+    build.store(0, Ordering::SeqCst);
+
+    assert!(!offered_to(&state));
+    assert_eq!(phase_and_message(&state).0, "complete");
+}
+
+#[test]
 fn a_build_numbered_zero_is_no_build_and_one_is() {
     let numbered = |build| {
         let feed = stable_feed_at(Arc::new(AtomicU64::new(build)));
