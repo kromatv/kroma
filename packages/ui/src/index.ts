@@ -28,6 +28,15 @@ export { useCastPosition } from './services/cast-position.hook';
 export type { DirectConnectionView, DirectPlatform } from './services/direct-connection.hook';
 export { useDirectConnection } from './services/direct-connection.hook';
 export { type Format, useFormat } from './services/format.hook';
+export type { ClipMode, PreviewClips, PreviewedTitle } from './services/preview-clips';
+export {
+  CLIP_MODE_LABEL,
+  CLIP_MODES,
+  PreviewClipsProvider,
+  previewedTitle,
+  usePreviewClip,
+  usePreviewClips,
+} from './services/preview-clips';
 export type { I18nProviderProps } from './services/i18n';
 export {
   I18nProvider,

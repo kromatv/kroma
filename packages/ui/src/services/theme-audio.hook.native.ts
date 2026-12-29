@@ -1,9 +1,8 @@
+import { type VideoPlayer, useVideoPlayer } from 'expo-video';
+import { useEffect, useMemo, useState } from 'react';
+import { isClipHeard } from '#ui/lib/clip/clip-voice';
+import { useOnClipVoice } from '#ui/lib/clip/on-clip-voice.hook';
 import { useDeviceStore } from '#ui/lib/device/device-store';
-// Detail-page theme playback on native. expo-video rather than expo-audio: its
-// pod is already linked in, so a theme needs no extra native module.
-
-import { useVideoPlayer, type VideoPlayer } from 'expo-video';
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import {
   FADE_IN_MS,
   FADE_OUT_MS,
@@ -14,91 +13,93 @@ import {
 import type { ThemeAudio } from './theme-audio.hook';
 import { fadeVolume } from './volume-fade';
 
-// Every touch of the player lives in these module-level helpers, for two
-// reasons at once: expo-video releases the native object with the screen and a
-// call after that throws out of the Swift bridge (React Native turns it into
-// SIGABRT), and the React Compiler refuses a hook that mutates a value another
-// hook returned.
+// Detail-page theme playback on native. expo-video rather than expo-audio: its
+// pod is already linked in, so a theme needs no extra native module.
 
-function setLevel(player: VideoPlayer, level: RefObject<number>, value: number): void {
-  level.current = value;
-  try {
-    player.volume = value;
-  } catch {
-    // Released with the screen; the fade that is running will stop itself.
-  }
-}
+const MUTE_MS = 250;
+const UNMUTE_MS = 400;
 
-function pauseQuietly(player: VideoPlayer): void {
-  try {
-    player.pause();
-  } catch {
-    // Already gone.
-  }
-}
+const nothing = () => undefined;
 
-function playQuietly(player: VideoPlayer): boolean {
+function quietly(call: () => void): boolean {
   try {
-    player.play();
+    call();
     return true;
   } catch {
     return false;
   }
 }
 
-function fadeOut(player: VideoPlayer, level: RefObject<number>, ms: number): () => void {
-  return fadeVolume(
-    { from: level.current, to: 0, ms },
-    (next) => setLevel(player, level, next),
-    () => pauseQuietly(player),
-  );
+function write(player: VideoPlayer, volume: number): void {
+  player.volume = volume;
 }
 
-function fadeIn(player: VideoPlayer, level: RefObject<number>, ms: number): () => void {
-  return fadeVolume({ from: level.current, to: TARGET_VOLUME, ms }, (next) =>
-    setLevel(player, level, next),
-  );
+/** One theme on a native player. expo-video releases the native object with the
+ *  screen and a call after that throws out of the Swift bridge, which React
+ *  Native turns into SIGABRT: so every call is guarded, and the level is kept
+ *  here because even READING it from a released player throws. */
+function themeOn(player: VideoPlayer) {
+  let level = 0;
+  let stopFade: () => void = nothing;
+
+  const set = (next: number) => {
+    level = next;
+    quietly(() => write(player, next));
+  };
+  const fadeTo = (to: number, ms: number, onEnd?: () => void) => {
+    stopFade();
+    stopFade = fadeVolume({ from: level, to, ms }, set, onEnd);
+  };
+
+  return {
+    silence: () => set(0),
+    leave: (ms: number) => fadeTo(0, ms, () => quietly(() => player.pause())),
+    enter: (ms: number) => {
+      if (!isClipHeard() && quietly(() => player.play())) {
+        fadeTo(TARGET_VOLUME, ms);
+      }
+    },
+  };
+}
+
+function useThemeOf(themeUrl: string | null | undefined) {
+  const player = useVideoPlayer(themeUrl ?? null, (p) => {
+    p.loop = true;
+    p.volume = 0;
+  });
+  return useMemo(() => themeOn(player), [player]);
 }
 
 /** Loops `themeUrl` quietly, fading in once it can play and out on the way out. */
 export function useThemeAudio(themeUrl: string | null | undefined): ThemeAudio {
   const storage = useDeviceStore();
   const [muted, setMuted] = useState(() => readThemeMuted(storage));
-  const stopFade = useRef(() => {});
-  // Nothing here may READ from the player (see the helpers above).
-  const level = useRef(0);
+  const theme = useThemeOf(themeUrl);
 
-  const player = useVideoPlayer(themeUrl ?? null, (p) => {
-    p.loop = true;
-    p.volume = 0;
-  });
-
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- keyed on the theme and its player only: another reason to run again would restart the film's theme from the top.
   useEffect(() => {
     if (!themeUrl || readThemeMuted(storage)) {
       return undefined;
     }
-    setLevel(player, level, 0);
-    if (!playQuietly(player)) {
-      return undefined;
-    }
-    stopFade.current();
-    stopFade.current = fadeIn(player, level, FADE_IN_MS);
-    return () => {
-      stopFade.current();
-      fadeOut(player, level, FADE_OUT_MS);
-    };
-  }, [themeUrl, player]);
+    theme.silence();
+    theme.enter(FADE_IN_MS);
+    return () => theme.leave(FADE_OUT_MS);
+  }, [themeUrl, theme, storage]);
 
-  const toggle = useCallback(() => {
+  const settle = () => {
+    if (themeUrl && !readThemeMuted(storage) && !isClipHeard()) {
+      theme.enter(UNMUTE_MS);
+    } else {
+      theme.leave(MUTE_MS);
+    }
+  };
+  useOnClipVoice(settle);
+
+  const toggle = () => {
     const next = !readThemeMuted(storage);
     writeThemeMuted(next, storage);
     setMuted(next);
-    if (next || playQuietly(player)) {
-      stopFade.current();
-      stopFade.current = next ? fadeOut(player, level, 250) : fadeIn(player, level, 400);
-    }
-  }, [player, storage]);
+    settle();
+  };
 
   return { active: Boolean(themeUrl), muted, toggle };
 }

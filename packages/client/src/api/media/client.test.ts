@@ -273,6 +273,8 @@ describe('the URL builders, which make no request', () => {
     ['streamUrl', client.media.streamUrl(spaced), '/items/i%201/stream'],
     ['subtitleUrl', client.media.subtitleUrl(spaced, 3), '/items/i%201/subtitles/3.vtt'],
     ['storyboardUrl', client.media.storyboardUrl(spaced), '/items/i%201/storyboard'],
+    ['previewUrl', client.media.previewUrl(spaced), '/items/i%201/preview'],
+    ['showPreviewUrl', client.media.showPreviewUrl(show), '/shows/s1/preview'],
     ['posterUrl', client.media.artwork.posterUrl(spaced), '/items/i%201/poster'],
     ['showPosterUrl', client.media.artwork.showPosterUrl(show), '/shows/s1/poster'],
     ['logsUrl', client.media.logsUrl(), '/logs?tail=200'],
@@ -309,6 +311,9 @@ describe('the URLs a player fetches for itself', () => {
     );
     expect(client.media.storyboardUrl(item)).toBe(
       'http://kroma.test/api/items/i1/storyboard?t=dev.999.sig',
+    );
+    expect(client.media.previewUrl(item, { av1: true, audio: 'fr-CA' })).toBe(
+      'http://kroma.test/api/items/i1/preview?av1=true&audio=fr-CA&t=dev.999.sig',
     );
     expect(client.media.hlsMasterUrl(item, false, 0, 0, { copyCodecs: ['aac'] })).toBe(
       'http://kroma.test/api/items/i1/hls/copy/0/0/index.m3u8?copy=aac&t=dev.999.sig',

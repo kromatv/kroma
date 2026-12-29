@@ -1,4 +1,6 @@
-import { useDeviceStore } from '#ui/lib/device/device-store';
+import { isClipHeard } from '#ui/lib/clip/clip-voice';
+import { useOnClipVoice } from '#ui/lib/clip/on-clip-voice.hook';
+import { type DeviceStore, useDeviceStore } from '#ui/lib/device/device-store';
 // Detail-page theme playback, web (Tizen / webOS / desktop / browser).
 //
 // Built on `new Audio()`, which is the whole reason this file exists separately:
@@ -25,6 +27,8 @@ function onFirstGesture(run: () => void): () => void {
     document.removeEventListener('keydown', run);
   };
 }
+
+const mayPlay = (storage: DeviceStore | null) => !readThemeMuted(storage) && !isClipHeard();
 
 /** Same shape as the native half, so callers need no platform branch. */
 export interface ThemeAudio {
@@ -61,7 +65,7 @@ export function useThemeAudio(themeUrl: string | null | undefined): ThemeAudio {
     const theme = new ThemeElement(new Audio(themeUrl));
     playing.current = theme;
     const start = () => {
-      if (theme.paused && !readThemeMuted(storage)) {
+      if (theme.paused && mayPlay(storage)) {
         theme.start();
       }
     };
@@ -74,15 +78,20 @@ export function useThemeAudio(themeUrl: string | null | undefined): ThemeAudio {
     };
   }, [themeUrl, storage]);
 
+  const settle = () => {
+    if (mayPlay(storage)) {
+      playing.current?.unmute();
+    } else {
+      playing.current?.mute();
+    }
+  };
+  useOnClipVoice(settle);
+
   const toggle = () => {
     const next = !readThemeMuted(storage);
     writeThemeMuted(next, storage);
     setMuted(next);
-    if (next) {
-      playing.current?.mute();
-    } else {
-      playing.current?.unmute();
-    }
+    settle();
   };
 
   return { active: Boolean(themeUrl), muted, toggle };

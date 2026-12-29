@@ -1,3 +1,5 @@
+import type { FlagValues } from '@kromatv/client/flags';
+import { FlagsProvider } from '@kromatv/core/react';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { fireEvent, screen } from '@testing-library/react';
@@ -107,6 +109,24 @@ describe('SettingsRows', () => {
     expect(toggle.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(toggle);
     expect(setToggle).toHaveBeenCalledWith(true);
+  });
+
+  it('leaves out the setting of a feature the account does not have', () => {
+    const clips = { ...perfHudToggle('clips', true), flag: 'previewClips' as const };
+    const seenWith = (flags: FlagValues) => {
+      const { unmount } = render(
+        <FlagsProvider value={flags}>
+          <I18nProvider locale="en">
+            <SettingsRows items={[clips]} />
+          </I18nProvider>
+        </FlagsProvider>,
+      );
+      const rows = screen.queryAllByRole('switch').length;
+      unmount();
+      return rows;
+    };
+
+    expect([seenWith({ previewClips: false }), seenWith({ previewClips: true })]).toEqual([0, 1]);
   });
 
   it('skips unavailable items and falsy inline entries', () => {

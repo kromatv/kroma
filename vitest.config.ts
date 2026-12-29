@@ -77,6 +77,10 @@ const alias = [
     replacement: dir('./clients/mobile/src/lib/reanimated.fixture.ts'),
   },
   {
+    find: /^react-native-worklets$/,
+    replacement: dir('./clients/mobile/src/lib/worklets.fixture.ts'),
+  },
+  {
     find: /^@gorhom\/bottom-sheet$/,
     replacement: dir('./clients/mobile/src/components/ui/drawer.fixture.tsx'),
   },

@@ -1,6 +1,6 @@
 export * from './artwork-scale';
 export type { ArtSlot } from './chosen-art';
-export type { BandAsk, BandPage, HlsMasterDeclaration } from './client';
+export type { BandAsk, BandPage, HlsMasterDeclaration, PreviewChoice } from './client';
 export * from './credits';
 export { homeCardsPath } from './home-query';
 export * from './ids';

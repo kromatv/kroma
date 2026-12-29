@@ -21,6 +21,8 @@ interface Mocks {
   kids: boolean;
   blur: boolean;
   setBlur: Mock;
+  clips: boolean;
+  chooseClips: Mock;
   blocker: string | null;
   subscribed: boolean;
   setSubscribed: Mock;
@@ -33,6 +35,8 @@ const mocks: Mocks = vi.hoisted(() => ({
   kids: false,
   blur: true,
   setBlur: vi.fn(),
+  clips: false,
+  chooseClips: vi.fn(),
   blocker: null,
   subscribed: false,
   setSubscribed: vi.fn(),
@@ -40,9 +44,11 @@ const mocks: Mocks = vi.hoisted(() => ({
   choose: vi.fn(),
   asked: [],
 }));
-vi.mock('@kromatv/ui', () => ({
+vi.mock('@kromatv/ui', async (original) => ({
+  ...(await original<typeof import('@kromatv/ui')>()),
   useT: () => (key: string) => key,
   useLocale: () => 'en',
+  usePreviewClips: () => ({ offered: mocks.clips, mode: 'silent', choose: mocks.chooseClips }),
 }));
 vi.mock('#web/features/accounts/use-language-preferences.hook', () => ({
   useLanguagePreferences: () => ({
@@ -86,6 +92,7 @@ const listOf = (label: string) => (row(label)?.items ?? []).flatMap((one) => (on
 
 beforeEach(() => {
   mocks.kids = false;
+  mocks.clips = false;
   mocks.blocker = null;
   mocks.subscribed = false;
   mocks.ratings = { country: null, household: 'CH', countries: ['DE'] };
@@ -150,6 +157,18 @@ describe('the preferences in the command menu', () => {
     void row('settings.blur')?.run?.();
 
     expect(mocks.setBlur).toHaveBeenCalledWith(false);
+  });
+
+  it('choose how the preview clips play, once the account has them', () => {
+    mocks.clips = true;
+    renderHook(() => usePreferenceCommands());
+
+    void listOf('settings.previewClips')
+      .find((value) => value.label === 'settings.previewClipsWithSound')
+      ?.run?.();
+
+    expect(row('settings.previewClips')?.meta).toBe('settings.previewClipsWithoutSound');
+    expect(mocks.chooseClips).toHaveBeenCalledWith('sound');
   });
 
   it.each([
