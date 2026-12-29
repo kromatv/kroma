@@ -1,4 +1,6 @@
 {
+  "flags.previewClips": "مقاطع المعاينة",
+  "flags.previewClipsHint": "تُعرض بضع ثوانٍ من العمل عند التوقف عليه. يصنع الخادم هذه المقاطع عندما لا يستخدم أحد KROMA.",
   "flags.watchTogether": "المشاهدة معًا",
   "flags.watchTogetherHint": "يشاهد عدة أشخاص العمل نفسه في الوقت نفسه، كل منهم على شاشته."
 }

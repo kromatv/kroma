@@ -21,7 +21,7 @@
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",
     "@kromatv/seal": "workspace:*",
-    "hono": "^4.13.27",
+    "hono": "^4.13.28",
     "zod": "^4.6.7"
   },
   "devDependencies": {

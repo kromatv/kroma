@@ -28,7 +28,8 @@ export interface NodeConfig {
   rect?: () => Rect | null | undefined;
   /** A focusable answering true is where a move into its parent lands, from
    *  wherever the move comes and whatever the parent was left on: the selected
-   *  tab of a tablist. */
+   *  tab of a tablist. A slot that holds nothing else counts as the focusable
+   *  itself. */
   preferred?: () => boolean;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -161,6 +162,13 @@ export class FocusTree {
     for (const parent of this.ancestorsOf(node)) {
       parent.activeChild = child.id;
       child = parent;
+    }
+  }
+
+  /** Has `node` and every container under it entered as they first were. */
+  forget(node: TreeNode): void {
+    for (const left of this.subtree(node)) {
+      left.activeChild = null;
     }
   }
 

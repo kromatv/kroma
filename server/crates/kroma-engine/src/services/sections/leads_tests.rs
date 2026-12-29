@@ -1,3 +1,6 @@
+use time::Weekday;
+
+use super::context::{Context, PartOfDay};
 use super::fixtures::{film, finish, ids_of, row, seed, seed_many, viewer, Film};
 use super::{build_home, page, Grounds};
 use crate::model::{Layout, Lead, LeadPerson, Section};
@@ -21,6 +24,16 @@ fn home_of_a_fan() -> (SharedState, String) {
         finish(&state, &user, id);
     }
     (state, user)
+}
+
+fn on_a_tuesday_evening(grounds: Grounds) -> Grounds {
+    let ctx = Context {
+        month: 3,
+        weekday: Weekday::Tuesday,
+        part_of_day: PartOfDay::Evening,
+        in_progress: Vec::new(),
+    };
+    Grounds { ctx, ..grounds }
 }
 
 fn starting<'a>(sections: &'a [Section], kind: &str) -> &'a Section {
@@ -76,8 +89,9 @@ fn a_row_about_a_director_says_how_many_of_their_films_are_here_and_seen() {
 #[test]
 fn a_page_never_draws_one_shape_twice_but_a_rail() {
     let (state, user) = home_of_a_fan();
+    let grounds = on_a_tuesday_evening(Grounds::read(&state, &state.db, &user));
 
-    let sections = build_home(&state, &state.db, "en", &user);
+    let sections = page::compose(&grounds.board(&state, &state.db, "en"), true);
 
     let mut shapes: Vec<Layout> = sections.iter().map(|section| section.layout).collect();
     shapes.retain(|shape| *shape != Layout::Rail);

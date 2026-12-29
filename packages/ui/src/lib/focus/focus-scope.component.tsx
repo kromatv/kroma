@@ -4,8 +4,13 @@ import { InputGateProvider, useInputGate } from '../input/input-gate';
 import { InputSourceProvider, useInputSourceParent } from '../input/input-source';
 
 import type { Direction } from '@kromatv/spatial-nav';
-import { NavigatorView, RemoteProvider, useLockNavigator } from '@kromatv/spatial-nav/react';
-import { type ReactNode, useEffect, useState } from 'react';
+import {
+  NavigatorView,
+  type NodeHandle,
+  RemoteProvider,
+  useLockNavigator,
+} from '@kromatv/spatial-nav/react';
+import { type ReactNode, type Ref, useEffect, useState } from 'react';
 import { type StyleProp, View, type ViewStyle } from 'react-native';
 import { useDirection } from '../language/direction';
 import { createFocusEntry, FocusEntryProvider } from './focus-entry';
@@ -47,6 +52,10 @@ interface ScreenScopeProps extends FocusScopeProps {
 interface FocusGroupProps extends FocusScopeProps {
   /** A remote press while the focus is inside this group, before the navigator moves: return true to keep it. */
   onKey?: (direction: Direction) => boolean;
+}
+
+interface FocusRegionProps extends FocusGroupProps {
+  ref?: Ref<NodeHandle>;
 }
 
 interface FocusColumnProps extends FocusGroupProps {
@@ -144,7 +153,7 @@ function useLockFocusBehind(active: boolean): void {
  * inside a group horizontally; nothing measures anything, the shape comes
  * from the tree.
  */
-function FocusRegion({ children, style, onKey }: Readonly<FocusGroupProps>) {
+function FocusRegion({ children, style, onKey, ref }: Readonly<FocusRegionProps>) {
   const rightToLeft = useDirection() === 'rtl';
   // Without a navigator there is none to register with, and asking throws: the row is a plain
   // view, so a dialog's actions render in an app with no spatial navigation.
@@ -157,6 +166,7 @@ function FocusRegion({ children, style, onKey }: Readonly<FocusGroupProps>) {
         // Rows are separate stacking contexts, so the row lifts itself. No wrapper: one would
         // collapse the row.
         <NavigatorView
+          ref={ref}
           direction="horizontal"
           rightToLeft={rightToLeft}
           onKey={onKey}

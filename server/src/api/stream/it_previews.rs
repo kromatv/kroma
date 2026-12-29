@@ -7,13 +7,14 @@ use std::process::Command;
 use axum::http::header::{CACHE_CONTROL, CONTENT_LENGTH, CONTENT_TYPE};
 use axum::http::{HeaderValue, StatusCode};
 use kroma_media::preview::joined;
-use serde_json::json;
 
 use crate::api::test_support::{
     demo_item_id, demo_show_id, fetch, household_where_the_viewer_only_sees_films, raw, test_app,
     ticketed, TestApp,
 };
 use crate::db;
+use crate::model::flags::{Audience, Flag};
+use crate::services::flags::choose;
 
 const VIDEO: HeaderValue = HeaderValue::from_static("video/mp4");
 
@@ -41,10 +42,8 @@ fn recorded(file: &Path, graph: &str) -> Vec<u8> {
 }
 
 fn turn(t: &TestApp, on: bool) {
-    t.state
-        .settings
-        .set_internal(&t.state.db, "previewClips", json!(on))
-        .unwrap();
+    let audience = if on { Audience::Everyone } else { Audience::Nobody };
+    choose(&t.state, Flag::PreviewClips, &audience);
 }
 
 async fn weight(t: &TestApp, token: &str, uri: &str) -> (StatusCode, String) {

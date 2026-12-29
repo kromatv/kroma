@@ -76,7 +76,7 @@ function MemberSince({ user }: Readonly<AccountProps>) {
 function Identity({ user }: Readonly<AccountProps>) {
   return (
     <Box flex minW={200} pb={4}>
-      <Text variant="heading" lines={1}>
+      <Text variant="heading" level={1} lines={1}>
         {user.username}
       </Text>
       <Text variant="body" color="textMuted" lines={1} mt={2}>

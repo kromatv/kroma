@@ -1,5 +1,13 @@
-import { NavigatorNode } from '@kromatv/spatial-nav/react';
-import { type Context, type ReactNode, type RefObject, useContext, useRef } from 'react';
+import { NavigatorNode, type NodeHandle } from '@kromatv/spatial-nav/react';
+import {
+  Activity,
+  type Context,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  useRef,
+  useState,
+} from 'react';
 import type { StyleProp, View, ViewStyle } from 'react-native';
 import { FocusLiftView } from '#ui/lib/focus/focus-lift';
 import { ringRoom } from '#ui/lib/focus-ring/scroll-ring-room';
@@ -11,10 +19,13 @@ import {
   RailScrollContext,
   RowContext,
 } from '#ui/lib/scroll/reveal-contexts';
+import { usePageTurn } from '#ui/lib/scroll/page-turn.hook';
+import { createPageTurns, PageTurnsContext } from '#ui/lib/scroll/page-turns';
 import { QUIET_SCROLLER } from '#ui/lib/scroll/quiet-scroller';
 import type { Reveal } from '#ui/lib/scroll/reveal-offset';
 import { ScrollPositionContext } from '#ui/lib/scroll/scroll-position';
 import { ScrolledReport } from '#ui/lib/scroll/scrolled-report';
+import { useScrolledReport } from '#ui/lib/scroll/scrolled-report.hook';
 import type { ScrollAxis } from '#ui/lib/scroll/use-scroll-extent.hook';
 import { flat } from '#ui/lib/style/flat-style';
 
@@ -100,19 +111,23 @@ function AxisScroll({
   );
 }
 
-function FocusScroll(props: Readonly<FocusScrollProps>) {
-  const report = useContext(ScrolledReport);
+interface FocusPageProps extends FocusScrollProps {
+  /** About how tall the first row is, in px, 400 when left out: a row it keeps off the screen waits
+   *  until the page has come in. */
+  opening?: number;
+}
+
+function FocusScroll({ opening, ...props }: Readonly<FocusPageProps>) {
+  const report = useScrolledReport(props.onScrolledChange);
+  const [turns] = useState(() => createPageTurns({ lead: props.offsetFromStart ?? 0, opening }));
   return (
     <ScrolledReport value={null}>
-      <AxisScroll
-        {...props}
-        onScrolledChange={props.onScrolledChange ?? report ?? undefined}
-        axis="y"
-        context={PageScrollContext}
-      >
-        {/* Rails scroll on their own, so the tile under the focus is the one that shows. */}
-        <NavigatorNode spatial>{props.children}</NavigatorNode>
-      </AxisScroll>
+      <PageTurnsContext value={turns}>
+        <AxisScroll {...props} onScrolledChange={report} axis="y" context={PageScrollContext}>
+          {/* Rails scroll on their own, so the tile under the focus is the one that shows. */}
+          <NavigatorNode spatial>{props.children}</NavigatorNode>
+        </AxisScroll>
+      </PageTurnsContext>
     </ScrolledReport>
   );
 }
@@ -125,19 +140,40 @@ function FocusRail(props: Readonly<FocusScrollProps>) {
   return <AxisScroll {...props} axis="x" context={RailScrollContext} />;
 }
 
+interface FocusSlotProps {
+  children: ReactNode;
+  /** Its place in the page, from 0 at the top: a row told its own is drawn after those in view
+   *  while its `<FocusScreen>` comes in. */
+  at?: number;
+  onActive?: () => void;
+  ref?: Ref<NodeHandle>;
+}
+
 /**
  * One row of a page: a place in the navigator's order fixed at first render
  * (rows mount out of visual order), and what the page scrolls to.
  */
-function FocusSlot({
-  children,
-  onActive,
-}: Readonly<{ children: ReactNode; onActive?: () => void }>) {
+function FocusSlot({ children, at, onActive, ref }: Readonly<FocusSlotProps>) {
   const row = useRef<View>(null);
+  const { drawn, made, height, reach, onLayout } = usePageTurn(at);
+  const active = () => {
+    reach();
+    onActive?.();
+  };
   return (
-    <NavigatorNode onActive={onActive}>
+    <NavigatorNode ref={ref} onActive={active}>
       <RowContext value={row}>
-        <FocusLiftView ref={row}>{children}</FocusLiftView>
+        <FocusLiftView
+          ref={row}
+          onLayout={onLayout}
+          style={drawn ? undefined : { minHeight: height }}
+        >
+          {at === undefined ? (
+            children
+          ) : (
+            <Activity mode={drawn ? 'visible' : 'hidden'}>{made ? children : null}</Activity>
+          )}
+        </FocusLiftView>
       </RowContext>
     </NavigatorNode>
   );
@@ -161,5 +197,5 @@ function FocusLine({
   );
 }
 
-export type { FocusScrollProps };
+export type { FocusScrollProps, FocusSlotProps };
 export { FocusLine, FocusRail, FocusScroll, FocusSlot };

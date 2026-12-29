@@ -51,6 +51,21 @@ const sized = (sizes: string): Declared => ({
   },
 });
 
+const picksIcons = (names: string): Declared => ({
+  kit: [
+    "import type { IconName } from './lib/icons/glyphs';",
+    'interface Row { icon?: IconName }',
+    'export declare function Menu(props: { rows: Row[]; onPick: (row: Row) => void }): string;',
+  ].join('\n'),
+  files: {
+    'types/ui/src/lib/icons/glyphs.d.ts': [
+      `type IconExport = ${names};`,
+      'type IconName = IconExport extends `Icon${infer Rest}` ? Lowercase<Rest> : never;',
+      'export type { IconName };',
+    ].join('\n'),
+  },
+});
+
 describe('breaksBetween', () => {
   it('finds nothing between an SDK and itself', async () => {
     const same: Declared = {
@@ -109,6 +124,20 @@ describe('breaksBetween', () => {
 
     expect(found).toEqual([
       `@kromatv/ui/kit | Chip | tone | Type '"blue"' is not assignable to type '"red"'.`,
+    ]);
+  });
+
+  it('lets an icon come, even in what a part hands back to the page', async () => {
+    const found = await lost(picksIcons("'IconHome'"), picksIcons("'IconHome' | 'IconFlame'"));
+
+    expect(found).toEqual([]);
+  });
+
+  it('finds an icon that is gone', async () => {
+    const found = await lost(picksIcons("'IconHome' | 'IconFlame'"), picksIcons("'IconHome'"));
+
+    expect(found).toEqual([
+      `@kromatv/ui/kit | Menu | icon | Type '"flame"' is not assignable to type '"home"'.`,
     ]);
   });
 
