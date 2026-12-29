@@ -57,20 +57,22 @@ async fn a_port_another_program_holds_is_named_in_the_refusal() {
     assert_eq!(refused.to_string(), format!("failed to bind {taken}"));
 }
 
-#[tokio::test]
-async fn a_server_that_cannot_take_its_port_starts_no_module() {
+#[tokio::test(flavor = "multi_thread")]
+async fn a_call_made_while_the_server_still_starts_is_answered_once_it_has() {
+    let listener = listen("127.0.0.1:0".parse().unwrap()).await.unwrap();
+    let health = format!("http://{}/api/health", listener.local_addr().unwrap());
+    let early = tokio::spawn(status_of(health));
     let t = quiet_app();
-    let holding = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let (stop, asked) = oneshot::channel::<()>();
 
-    let ran = run(
-        t.state.clone(),
-        t.supervisor.clone(),
-        holding.local_addr().unwrap(),
-    )
-    .await;
+    let served = tokio::spawn(serving(&t).until(listener, async move {
+        let _ = asked.await;
+    }));
+    let answered = early.await.unwrap();
+    stop.send(()).unwrap();
 
-    assert!(ran.is_err());
-    assert!(!t.supervisor.host_socket().exists());
+    assert_eq!(answered.unwrap(), 200);
+    assert!(served.await.unwrap().is_ok());
 }
 
 #[tokio::test(flavor = "multi_thread")]

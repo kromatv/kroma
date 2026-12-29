@@ -57,11 +57,13 @@ const ANNOUNCED_EVERY: usize = 25;
 /// clients fill in codec/HDR badges. Returns immediately; work runs on a small
 /// pool of detached threads. A no-op when there are no unprobed files.
 pub fn spawn_probe_pass(probing: Probing, activity: Activity) {
+    thread::spawn(move || probe_what_is_left(&probing, &activity));
+}
+
+pub(super) fn probe_what_is_left(probing: &Probing, activity: &Activity) {
     match db::unprobed_files(&probing.pool) {
         Ok(files) if files.is_empty() => info!("phase-2 probe: nothing to probe (mtime cache hit)"),
-        Ok(files) => {
-            thread::spawn(move || run_probe_pass(&probing, &activity, &files));
-        }
+        Ok(files) => run_probe_pass(probing, activity, &files),
         Err(e) => warn!(error = %e, "failed to list unprobed files; skipping probe pass"),
     }
 }

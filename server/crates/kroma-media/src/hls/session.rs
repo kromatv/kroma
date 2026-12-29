@@ -129,8 +129,7 @@ pub struct Sessions {
 
 impl Sessions {
     pub fn new(root: PathBuf, cap: usize, budget: u64) -> Self {
-        let _ = std::fs::remove_dir_all(&root);
-        let _ = std::fs::create_dir_all(&root);
+        super::reclaim::empty(&root);
         let cap = cap.max(1);
         Sessions {
             root,

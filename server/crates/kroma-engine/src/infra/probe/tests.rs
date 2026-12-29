@@ -1,5 +1,6 @@
 use serde_json::json;
 
+use super::pass::probe_what_is_left;
 use super::{probe_one, spawn_probe_pass, Probing};
 use crate::db;
 use crate::infra::image::test_support::scoped_dir;
@@ -70,7 +71,7 @@ fn a_pass_that_cannot_list_the_files_does_not_start() {
     seed_movie(&state, "m1");
     state.sql("ALTER TABLE files RENAME COLUMN probed TO hidden");
 
-    spawn_probe_pass(Probing::of(&state), state.activity.clone());
+    probe_what_is_left(&Probing::of(&state), &state.activity);
 
     assert_eq!(activity::snapshot(&state.activity).phase, "idle");
 }

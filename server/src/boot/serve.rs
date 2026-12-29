@@ -28,19 +28,20 @@ use super::wiring::enabled_in;
 use crate::api;
 use crate::api::host_events::{deliver, Subscriptions};
 
-/// Serve until a shutdown signal, then stop the jobs and every module.
-/// Takes ownership of both: nothing outlives this call.
+/// Serve on `listener` until a shutdown signal, then stop the jobs and every
+/// module. Takes ownership of all three: nothing outlives this call.
 pub async fn run(
     state: SharedState,
     supervisor: Arc<Supervisor>,
-    addr: SocketAddr,
+    listener: TcpListener,
 ) -> anyhow::Result<()> {
     let serving = Serving::ready(state, supervisor);
-    let listener = listen(addr).await?;
     serving.until(listener, shutdown::signalled()).await
 }
 
-async fn listen(addr: SocketAddr) -> anyhow::Result<TcpListener> {
+/// Opens the port at `addr`. Whoever calls from here on waits for the answer
+/// [`run`] gives, instead of being refused while the server starts.
+pub async fn listen(addr: SocketAddr) -> anyhow::Result<TcpListener> {
     TcpListener::bind(addr)
         .await
         .with_context(|| format!("failed to bind {addr}"))
@@ -90,8 +91,8 @@ impl Serving {
         info!("KROMA listening on http://{}  ({role})", listener.local_addr()?);
         rule_module_traffic(&self.state, &self.supervisor);
         let seam = open_seam(&self.state, &self.supervisor, self.subscriptions);
-        start_modules(&self.state, &self.supervisor);
         let beside = WaysBeside::open(&self.state, self.app.clone(), self.https);
+        start_modules(&self.state, &self.supervisor);
         let (state, supervisor) = (self.state.clone(), self.supervisor);
         let work_ended = async move {
             stop.await;
