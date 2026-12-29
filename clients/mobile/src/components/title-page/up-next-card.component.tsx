@@ -10,6 +10,10 @@ import { radius, type } from '#mobile/lib/theme';
 import { episodeName } from './episode-lines';
 import { WatchedBar } from './watched-bar.component';
 
+const PAD = 8;
+const THUMB = 68;
+const ROOM = THUMB + 2 * PAD;
+
 type UpNextCardProps = Readonly<{ next: MediaItem; progress: ProgressEntry | undefined }>;
 
 function UpNextArt({ next, progress }: UpNextCardProps) {
@@ -48,17 +52,23 @@ export function UpNextCard({ next, progress }: UpNextCardProps) {
   );
 }
 
+/** Where the card comes, while the server is asked for the episode. */
+export function UpNextRoom() {
+  return <Box style={s.room} />;
+}
+
 const s = styles({
+  room: { h: ROOM, bg: 'surface1', radius: radius.md },
   card: {
     row: true,
     align: 'center',
     gap: 12,
-    p: 8,
+    p: PAD,
     pe: 16,
     bg: 'surface1',
     radius: radius.md,
   },
-  thumb: { w: 120, h: 68 },
+  thumb: { w: 120, h: THUMB },
   text: { flex: true, gap: 2 },
   label: { ...type.small, color: 'accentText', fontWeight: '700' },
   title: { ...type.body, fontWeight: '600' },

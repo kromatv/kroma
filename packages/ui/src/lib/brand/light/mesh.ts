@@ -35,11 +35,12 @@ function trianglesOf(longs: readonly number[]): Uint16Array {
   return index;
 }
 
+const sizeOf = (layout: Layout) => layout.reduce((sum, [, n]) => sum + n, 0);
+
 /** All bands of a kind in one body. */
 export function bandsOf<Step>(layout: Layout, bands: readonly Band<Step>[]): FilmBody {
-  const size = layout.reduce((sum, [, n]) => sum + n, 0);
   const longs = bands.map(({ steps }) => steps.length);
-  const points = new Float32Array(longs.reduce((sum, long) => sum + long * 2, 0) * size);
+  const points = new Float32Array(longs.reduce((sum, long) => sum + long * 2, 0) * sizeOf(layout));
   const write = writer(points);
   for (const { steps, at, own } of bands) {
     for (const step of steps) {
@@ -51,6 +52,13 @@ export function bandsOf<Step>(layout: Layout, bands: readonly Band<Step>[]): Fil
   }
   return { layout, points, index: trianglesOf(longs) };
 }
+
+/** In the place of a body that no moment of a film shows: one triangle without a size. */
+export const unseen = (layout: Layout): FilmBody => ({
+  layout,
+  points: new Float32Array(sizeOf(layout) * 3),
+  index: Uint16Array.of(0, 1, 2),
+});
 
 /** The whole picture, or the box of something: two triangles. */
 export const FLAT: FilmBody = {

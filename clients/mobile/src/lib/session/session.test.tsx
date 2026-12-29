@@ -94,6 +94,12 @@ beforeEach(() => {
   resetKeychain();
 });
 
+const signedIn = (session: Awaited<ReturnType<typeof phone>>) =>
+  waitFor(() => expect(session.current.client?.hasAuth).toBe(true));
+
+const signedOut = (session: Awaited<ReturnType<typeof phone>>) =>
+  waitFor(() => expect(session.current.status).toBe('signedOut'));
+
 describe('a session', () => {
   it('is only there inside its provider', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -108,28 +114,112 @@ describe('a session', () => {
       'useClient before sign-in',
     );
   });
+});
 
-  it('opens on the profile used last when the app starts', async () => {
+describe('starting the app', () => {
+  beforeEach(async () => {
     await saveAccounts([account(leo), account(mia)]);
     await saveActive({ serverUrl: ATTIC, userId: 'mia' });
-    serve(`POST ${ATTIC}/auth/token`, { json: { token: 'fresh', user: mia } });
-
-    const session = await phone();
-
-    expect(session.current.status).toBe('signedIn');
-    expect(session.current.user?.username).toBe('mia');
-    expect(session.current.client?.sessionToken).toBe('fresh');
   });
 
-  it('opens on what the phone kept of the profile while the server is out of reach', async () => {
-    await saveAccounts([account(mia)]);
-    await saveActive({ serverUrl: ATTIC, userId: 'mia' });
+  it('opens on the profile used last before its server signed it in', async () => {
+    const answer = holdBack(`POST ${ATTIC}/auth/token`);
 
     const session = await phone();
+    const { status, user, client } = session.current;
+    const hadAuth = client?.hasAuth;
+    await act(async () => answer({ json: { token: 'fresh', user: mia } }));
+    await signedIn(session);
+
+    expect({ status, name: user?.username, hadAuth }).toEqual({
+      status: 'signedIn',
+      name: 'mia',
+      hadAuth: false,
+    });
+    expect(session.current.client).toBe(client);
+    expect(client?.sessionToken).toBe('fresh');
+  });
+
+  it('asks nothing without a bearer before the server signed it in', async () => {
+    serve(`GET ${ATTIC}/auth/me`, { json: { user: mia } });
+    const answer = holdBack(`POST ${ATTIC}/auth/token`);
+    const session = await phone();
+
+    const page = session.current.client?.accounts.me();
+    await act(async () => {
+      answer({ json: { token: 'fresh', user: mia } });
+      await page;
+    });
+
+    expect(asked.filter(({ call }) => call === `GET ${ATTIC}/auth/me`)).toMatchObject([
+      { authorization: 'Bearer fresh' },
+    ]);
+  });
+
+  it('shows and remembers who the server says they are now', async () => {
+    const renamed = person('mia', { username: 'Mia the second' });
+    serve(`POST ${ATTIC}/auth/token`, { json: { token: 'fresh', user: renamed } });
+
+    const session = await phone();
+
+    await waitFor(() => expect(session.current.user?.username).toBe('Mia the second'));
+    expect(names(session.current.accounts)).toEqual(['Mia the second', 'leo']);
+  });
+
+  it('stays on what the phone kept while the server is out of reach', async () => {
+    const session = await phone();
+    await waitFor(() => expect(sentTo(`POST ${ATTIC}/auth/token`)).toHaveLength(1));
 
     expect(session.current.status).toBe('signedIn');
     expect(session.current.user?.username).toBe('mia');
     expect(session.current.client?.hasAuth).toBe(false);
+  });
+
+  it.each([429, 502])('stays open when the server answers %i', async (status) => {
+    serve(`POST ${ATTIC}/auth/token`, { status });
+
+    const session = await phone();
+    await act(async () => {
+      await session.current.client?.session.exchangeUnderway();
+    });
+
+    expect(session.current.status).toBe('signedIn');
+    expect(names(session.current.accounts)).toEqual(['mia', 'leo']);
+  });
+
+  it('forgets a profile whose credential the server ended, and says whose', async () => {
+    serve(`POST ${ATTIC}/auth/token`, { status: 401, json: { tokenInvalid: true } });
+
+    const session = await phone();
+    await signedOut(session);
+
+    expect(names(session.current.accounts)).toEqual(['leo']);
+    expect(session.current.expired?.username).toBe('mia');
+    expect(session.current.serverUrl).toBe(ATTIC);
+    expect(await loadActive()).toBeNull();
+  });
+
+  it('has nobody expired any more once somebody came in', async () => {
+    serve(`POST ${ATTIC}/auth/token`, { status: 401, json: { tokenInvalid: true } });
+    const session = await phone();
+    await signedOut(session);
+
+    act(() => session.current.adopt(ATTIC, signInOf(leo)));
+
+    expect(session.current.expired).toBeNull();
+  });
+
+  it('goes back to the profiles when this one got a PIN, and remembers it has one', async () => {
+    serve(`POST ${ATTIC}/auth/token`, { status: 401, json: { pinRequired: true } });
+
+    const session = await phone();
+    await signedOut(session);
+
+    expect(session.current.expired).toBeNull();
+    expect(session.current.accounts.map(({ user }) => [user.username, user.hasPin])).toEqual([
+      ['mia', true],
+      ['leo', false],
+    ]);
   });
 });
 
@@ -257,22 +347,39 @@ describe('opening another remembered profile', () => {
     expect(session.current.status).toBe('signedIn');
   });
 
-  it('opens it with the server out of reach, then spends the PIN once the server answers', async () => {
+  it('opens it at once with the PIN the phone checked, and spends that PIN meanwhile', async () => {
+    const answer = holdBack(`POST ${ATTIC}/auth/token`);
     const session = await phone();
-    await act(() => session.current.enterOffline(account(mia), '1234'));
-    const openedAs = session.current.user;
-    serve(`GET ${ATTIC}/auth/me`, { status: 401 });
-    serve(`POST ${ATTIC}/auth/token`, { json: { token: 'fresh', user: mia } });
 
-    await act(async () => {
-      await session.current.client?.refreshSession();
-    });
+    await act(() => session.current.openKept(account(mia), '1234'));
+    const openedAs = session.current.user;
+    await act(async () => answer({ json: { token: 'fresh', user: mia } }));
 
     expect(openedAs?.username).toBe('mia');
     expect(sentTo(`POST ${ATTIC}/auth/token`)).toEqual([
       { accessToken: 'mia-access', pin: '1234' },
     ]);
-    expect(session.current.client?.sessionToken).toBe('fresh');
+    await waitFor(() => expect(session.current.client?.sessionToken).toBe('fresh'));
+  });
+
+  it('forgets a PIN the server turns down, and goes back to the profiles', async () => {
+    const owner = { serverUrl: ATTIC, userId: 'mia' };
+    await keepOfflinePin(owner, '1234');
+    await savePinBehindBiometrics(ATTIC, 'mia', '1234');
+    serve(`POST ${ATTIC}/auth/token`, { status: 401, json: { error: 'Wrong PIN' } });
+    const session = await phoneOf(leo);
+    act(() => session.current.adopt(ATTIC, signInOf(mia)));
+
+    await act(() => session.current.openKept(account(mia), '1234'));
+
+    await waitFor(() => expect(session.current.status).toBe('signedOut'));
+    await waitFor(async () => expect(await knowsOfflinePin(owner)).toBe(false));
+    expect([...keychain.entries.values()]).not.toContain('1234');
+    expect(session.current.expired).toBeNull();
+    expect(session.current.accounts.map(({ user }) => [user.username, user.hasPin])).toEqual([
+      ['mia', true],
+      ['leo', false],
+    ]);
   });
 
   it('locks a profile again on its server', async () => {
@@ -282,6 +389,23 @@ describe('opening another remembered profile', () => {
     await act(() => session.current.relockAccount(account(leo)));
 
     expect(sentTo(`POST ${ATTIC}/auth/relock`)).toEqual([{ accessToken: 'leo-access' }]);
+  });
+
+  it('spends no credential before every lock sent for it has answered', async () => {
+    const answer = holdBack(`POST ${ATTIC}/auth/relock`);
+    serve(`POST ${ATTIC}/auth/token`, { json: { token: 'fresh', user: mia } });
+    const session = await phoneOf(mia);
+    act(() => session.current.switchProfile());
+    serve(`POST ${ATTIC}/auth/relock`, { status: 204 });
+
+    await act(() => session.current.relockAccount(account(mia)));
+    await act(() => session.current.openKept(account(mia)));
+    const spentEarly = sentTo(`POST ${ATTIC}/auth/token`);
+    await act(async () => answer({ status: 204 }));
+
+    await waitFor(() => expect(session.current.client?.sessionToken).toBe('fresh'));
+    expect(spentEarly).toEqual([]);
+    expect(sentTo(`POST ${ATTIC}/auth/token`)).toHaveLength(1);
   });
 });
 

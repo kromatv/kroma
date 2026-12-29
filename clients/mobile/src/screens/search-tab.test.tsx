@@ -35,7 +35,9 @@ vi.mock('#mobile/components/poster-grid.component', () => ({
     <>
       {header}
       {cards.map((card) => (
-        <p key={card.key}>{card.title}</p>
+        <p key={card.key} data-drawn="">
+          {card.title}
+        </p>
       ))}
       {footer}
     </>
@@ -66,6 +68,19 @@ const beyond = (title: string, inLibrary: string | null) => ({
 
 const found = (results: unknown[], people: unknown[] = []) => {
   signedInPhone.answers['/search?q=heat&view=card&limit=60'] = { query: 'heat', results, people };
+};
+
+const drawn = () =>
+  [...document.querySelectorAll('[data-drawn]')].map((title) => title.textContent);
+
+const crime = (title: string) => {
+  const card = filmCard(title, title, title);
+  return { ...card, metadata: { ...card.metadata, tmdbId: title.length, genres: ['Crime'] } };
+};
+
+const holdsOnThePhone = (...titles: string[]) => {
+  signedInPhone.answers['/movies?view=card'] = titles.map(crime);
+  signedInPhone.answers['/shows?view=card'] = [];
 };
 
 const type = (query: string) =>
@@ -132,13 +147,7 @@ describe('the search tab before a query', () => {
   });
 
   it('offers the genres of the library', async () => {
-    signedInPhone.answers['/movies?view=card'] = [
-      {
-        ...filmCard('f1', 'Heat', 'Heat'),
-        metadata: { ...filmCard('f1', 'Heat', 'Heat').metadata, genres: ['Crime'] },
-      },
-    ];
-    signedInPhone.answers['/shows?view=card'] = [];
+    holdsOnThePhone('Heat');
 
     openScreen(<Search />);
 
@@ -275,6 +284,79 @@ describe('the search tab once two letters are typed', () => {
 
     expect(await screen.findByText('Heat')).toBeTruthy();
     expect(screen.queryByText('common.loading')).toBeNull();
+  });
+
+  it('lists what the phone holds at each letter, before the server is asked', async () => {
+    holdsOnThePhone('Heat', 'Heathers', 'Dune');
+    openScreen(<Search />);
+    await screen.findByText('search.browseGenres');
+
+    type('hea');
+    const first = drawn();
+    type('heath');
+
+    expect(first).toEqual(['Heat', 'Heathers']);
+    expect(drawn()).toEqual(['Heathers']);
+    expect(signedInPhone.asked.some((path) => path.startsWith('/search'))).toBe(false);
+  });
+
+  it('leaves in place what it drew when the server answers', async () => {
+    holdsOnThePhone('Heat', 'Heathers');
+    found(
+      [
+        { type: 'show', show: seriesCard('s1', 'The Heat of the Night') },
+        { type: 'movie', item: crime('Heathers') },
+      ],
+      [{ name: 'Heather Graham', titles: 2 }],
+    );
+    openScreen(<Search />);
+    await screen.findByText('search.browseGenres');
+
+    type('heat');
+    const person = await screen.findByText('Heather Graham');
+
+    expect(drawn()).toEqual(['Heat', 'Heathers', 'The Heat of the Night']);
+    expect(
+      screen.getByText('The Heat of the Night').compareDocumentPosition(person) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('drops what the server found for a word once another one is typed', async () => {
+    holdsOnThePhone('Heat', 'Ronin');
+    found([{ type: 'show', show: seriesCard('s1', 'The Heat of the Night') }]);
+    openScreen(<Search />);
+    await screen.findByText('search.browseGenres');
+    type('heat');
+    await screen.findByText('The Heat of the Night');
+
+    type('hea');
+    const shorter = drawn();
+    type('ronin');
+
+    expect(shorter).toEqual(['Heat', 'The Heat of the Night']);
+    expect(drawn()).toEqual(['Ronin']);
+  });
+
+  it('puts the people first when no title the phone holds has the name', async () => {
+    found([{ type: 'movie', item: HEAT }], [{ name: 'Heather Graham', titles: 2 }]);
+
+    searchFor('heat');
+    const person = await screen.findByText('Heather Graham');
+
+    expect(
+      person.compareDocumentPosition(screen.getByText('Heat')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('does not say that nothing matches before the server was asked', async () => {
+    found([{ type: 'movie', item: HEAT }]);
+
+    searchFor('heat');
+
+    expect(screen.getByText('common.loading')).toBeTruthy();
+    expect(screen.queryByText('search.noResults')).toBeNull();
+    expect(await screen.findByText('Heat')).toBeTruthy();
   });
 
   it('searches what the phone kept while the server is out of reach', async () => {

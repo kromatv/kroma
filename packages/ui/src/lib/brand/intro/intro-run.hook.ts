@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { LENGTH, OPENS, RESTS } from '#ui/lib/brand/light/score';
 import { useReducedMotion } from '#ui/lib/motion/reduced-motion.hook';
 import { useAfter } from './after.hook';
+import type { Heard } from './intro-sound';
 import { useIntroSound } from './intro-sound.hook';
 import { usePageShown } from './page-shown.hook';
 
@@ -29,6 +30,10 @@ export interface IntroRunParams {
   isAppReady: boolean;
   /** The splash is gone, and the film is being made ready. */
   isAlone: boolean;
+  /** All of the film is there, and not only its end. */
+  isWhole: boolean;
+  /** All of it began. */
+  onWhole: () => void;
   onDone: () => void;
 }
 
@@ -58,33 +63,43 @@ function useOnce(run: () => void): () => void {
   };
 }
 
-/** When the film began: as soon as its sound is heard, or without it if it is not. */
-function useBeginning({ isLoaded }: { isLoaded: boolean }) {
+const begunFor = (seconds: number) => Date.now() - seconds * 1000;
+
+/** When the film began: as soon as its sound is heard, or without it if it is not. Its end alone has no sound. */
+function useBeginning({
+  isLoaded,
+  isWhole,
+  onWhole,
+}: Pick<IntroRunParams, 'isWhole' | 'onWhole'> & { isLoaded: boolean }) {
   const [begun, setBegun] = useState<number | null>(null);
-  const sound = useIntroSound((seconds, seek) => {
+  const hear: Heard = (seconds, seek) => {
     if (begun === null) {
-      setBegun(Date.now() - seconds * 1000);
+      setBegun(begunFor(seconds));
     } else if (Math.abs(secondsSince(begun) - seconds) > APART) {
       seek(secondsSince(begun));
     }
-  });
+  };
+  const sound = useIntroSound(hear, { isSilent: !isWhole });
   const play = useEffectEvent(sound.play);
+  const [waits, from] = isWhole ? [DEAF_MS, 0] : [0, RESTS];
   useEffect(() => {
-    if (isLoaded) {
+    if (isLoaded && isWhole) {
       play();
     }
-  }, [isLoaded]);
-  useAfter({ ms: DEAF_MS, while: isLoaded && begun === null }, () => setBegun(Date.now()));
+  }, [isLoaded, isWhole]);
+  useAfter({ ms: waits, while: isLoaded && begun === null }, () => setBegun(begunFor(from)));
+  useAfter({ ms: 0, while: begun !== null && isWhole }, onWhole);
   return { begun, setBegun, sound };
 }
 
 /** Plays the intro once, from when its film is there to when the app is. */
-export function useIntroRun({ isAppReady, isAlone, onDone }: IntroRunParams): IntroRun {
+export function useIntroRun(params: IntroRunParams): IntroRun {
+  const { isAppReady, isAlone, onDone } = params;
   const [isThere, setIsThere] = useState(false);
   const [isSeen, setIsSeen] = useState(false);
   const [mayEnd, setMayEnd] = useState(false);
   const isShown = usePageShown();
-  const { begun, setBegun, sound } = useBeginning({ isLoaded: isThere && isShown });
+  const { begun, setBegun, sound } = useBeginning({ ...params, isLoaded: isThere && isShown });
   const done = useOnce(onDone);
   const letEnd = () => setMayEnd(true);
   const hasBegun = begun !== null;
@@ -94,16 +109,16 @@ export function useIntroRun({ isAppReady, isAlone, onDone }: IntroRunParams): In
   useAfter({ ms: GIVE_UP_MS, while: !isAlone }, done);
   useAfter({ ms: GIVE_UP_MS, while: isAlone && !isThere }, done);
   useAfter({ ms: HIDDEN_MS, while: !isShown }, done);
-  useAfter({ ms: SETTLE_MS, while: isAppReady && hasBegun }, letEnd);
+  useAfter({ ms: SETTLE_MS, while: isAppReady }, letEnd);
   useAfter({ ms: PATIENCE_MS, while: hasBegun }, letEnd);
-  useAfter({ ms: LENGTH * 1000 + SLACK_MS, while: mayEnd }, done);
+  useAfter({ ms: LENGTH * 1000 + SLACK_MS, while: mayEnd && hasBegun }, done);
 
   const skip = () => {
     if (begun === null) {
       done();
     } else if (secondsSince(begun) < RESTS) {
       sound.fade();
-      setBegun(Date.now() - OPENS * 1000);
+      setBegun(begunFor(OPENS));
     }
   };
   const press = sound.isRefused ? sound.play : skip;

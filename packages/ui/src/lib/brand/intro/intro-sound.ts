@@ -6,6 +6,10 @@ export interface IntroSound {
   isRefused: boolean;
 }
 
+export interface IntroSoundOptions {
+  isSilent: boolean;
+}
+
 /** Told the second the sound is at when it is heard, and how to move it to another one. */
 export type Heard = (seconds: number, seek: (seconds: number) => void) => void;
 

@@ -22,6 +22,7 @@ export function openingCore(opening: Opening): EngineCore {
     terminal: false,
     sourceUri: '',
     mode: opensDirect(opening) ? 'direct' : 'master',
+    wasReady: false,
     baseSec: 0,
     elSec: 0,
     bufSec: 0,
