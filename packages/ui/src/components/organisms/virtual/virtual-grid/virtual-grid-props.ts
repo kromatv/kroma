@@ -1,5 +1,10 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, Ref } from 'react';
 import type { ViewStyle } from 'react-native';
+
+export interface GridHandle {
+  /** Brings the grid back to its first row. The focus is left where it is. */
+  toStart: () => void;
+}
 
 /** What <VirtualGrid> takes. */
 export interface VirtualGridProps<T> {
@@ -47,4 +52,5 @@ export interface VirtualGridProps<T> {
   initialIndex?: number;
   /** Called when the grid leaves or returns to its first row. */
   onScrolledChange?: (scrolled: boolean) => void;
+  ref?: Ref<GridHandle>;
 }

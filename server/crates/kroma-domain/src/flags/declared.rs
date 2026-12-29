@@ -6,18 +6,21 @@ use super::Stage;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Flag {
     Kv1,
+    PreviewClips,
     WatchTogether,
 }
 
 impl Flag {
     pub const ALL: &[Flag] = &[
         Flag::Kv1,
+        Flag::PreviewClips,
         Flag::WatchTogether,
     ];
 
     pub(super) fn declared(self) -> (&'static str, Stage) {
         match self {
             Flag::Kv1 => ("kv1", Stage::Beta),
+            Flag::PreviewClips => ("previewClips", Stage::Beta),
             Flag::WatchTogether => ("watchTogether", Stage::Released),
         }
     }

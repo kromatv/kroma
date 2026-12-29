@@ -25,7 +25,7 @@
     "@kromatv/site-meta": "workspace:*",
     "@kromatv/status-watch": "workspace:*",
     "@kromatv/ui": "workspace:*",
-    "@tabler/icons-react": "^3.49.0",
+    "@tabler/icons-react": "^3.62.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

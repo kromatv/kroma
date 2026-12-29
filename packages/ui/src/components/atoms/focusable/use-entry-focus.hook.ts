@@ -13,11 +13,14 @@ function useEntryFocus(autoFocus: boolean | undefined, press: () => void) {
   // `<DefaultFocus>` decides when the tree is first built, too early for a control that arrives
   // with its data.
   const entry = useRef<NodeHandle>(null);
+  const opened = useRef(false);
   useEffect(() => {
-    if (isEntry) {
+    // Again when a row of a page that is kept is drawn again, with the focus elsewhere by then.
+    if (isEntry && !(opened.current && focusSettled())) {
+      opened.current = true;
       entry.current?.focus();
     }
-  }, [isEntry]);
+  }, [isEntry, focusSettled]);
 
   // Moves the ring first, or the next arrow press carries on from where the remote left it.
   const pointerPress = () => {

@@ -1,10 +1,24 @@
 import type { FocusTree, TreeNode } from './focus-tree';
 
-/** The focusable child that asks to be where `node` is entered, if any. */
+/** The focusable `node` is, or the one it holds when it holds nothing else, as the slot of a row
+ *  holds its tile. */
+function heldBy(tree: FocusTree, node: TreeNode): TreeNode | null {
+  if (node.focusable) {
+    return node;
+  }
+  const [only, ...others] = tree.childrenOf(node.id);
+  return only && others.length === 0 ? heldBy(tree, only) : null;
+}
+
+/** The focusable child that asks to be where `node` is entered, if any, whether or not each child
+ *  stands in a slot of its own. */
 export function preferredIn(tree: FocusTree, node: TreeNode): TreeNode | undefined {
-  return tree
-    .childrenOf(node.id)
-    .find((child) => child.focusable && child.config.preferred?.() === true);
+  return (
+    tree
+      .childrenOf(node.id)
+      .map((child) => heldBy(tree, child))
+      .find((child) => child?.config.preferred?.() === true) ?? undefined
+  );
 }
 
 /** The focusable node `node` stands for: itself when it is focusable, else its

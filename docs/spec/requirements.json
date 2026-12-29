@@ -4905,7 +4905,7 @@
     "space": "browse",
     "number": 128,
     "status": "AGREED",
-    "text": "The owner decides whether the server has clips at all. They are off",
+    "text": "The owner decides whether the server has clips at all, and for whom,",
     "file": "docs/spec/browse/preview-clips.md",
     "line": 43
   },
@@ -4917,7 +4917,7 @@
     "status": "AGREED",
     "text": "A clip starts about a second after a viewer stops on a title and",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 48
+    "line": 49
   },
   {
     "id": "BROWSE-130",
@@ -4927,7 +4927,7 @@
     "status": "AGREED",
     "text": "One clip plays at a time on a page. A page whose picture changes by",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 51
+    "line": 52
   },
   {
     "id": "BROWSE-131",
@@ -4937,7 +4937,7 @@
     "status": "AGREED",
     "text": "A viewer whose device asks for less motion sees the still picture only.",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 54
+    "line": 55
   },
   {
     "id": "BROWSE-132",
@@ -4947,7 +4947,7 @@
     "status": "AGREED",
     "text": "A clip is seen only by a viewer who may open the title it comes from.",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 57
+    "line": 58
   },
   {
     "id": "BROWSE-133",
@@ -4957,7 +4957,7 @@
     "status": "AGREED",
     "text": "The sound of a clip keeps one level from shot to shot and passes",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 59
+    "line": 60
   },
   {
     "id": "BROWSE-134",
@@ -4967,7 +4967,7 @@
     "status": "AGREED",
     "text": "A viewer hears the clip in the audio language of their profile, in the",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 63
+    "line": 64
   },
   {
     "id": "DISC-1",

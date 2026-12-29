@@ -1,4 +1,6 @@
 use super::*;
+use crate::model::flags::{Audience, Flag};
+use crate::services::flags;
 
 #[test]
 fn a_stage_retried_twice_waits_once() {
@@ -130,8 +132,7 @@ fn a_show_makes_the_clip_of_its_opening_episode_again_and_a_short_film_makes_non
 
     requeue_stage(&state, ("show", "sh1"), "preview").unwrap();
     assert_eq!(pending(&state, "preview"), 0, "clips are off");
-    let on = serde_json::json!(true);
-    state.settings.set_internal(&state.db, "previewClips", on).unwrap();
+    flags::choose(&state, Flag::PreviewClips, &Audience::Everyone);
     requeue_stage(&state, ("show", "sh1"), "preview").unwrap();
     requeue_stage(&state, ("item", "short"), "preview").unwrap();
 

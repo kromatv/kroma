@@ -1,6 +1,8 @@
 {
   "flags.kv1": "Motor de vídeo KV1",
   "flags.kv1Hint": "Os filmes começam mais rápido e dão menos trabalho ao servidor. Um arquivo que ele não consegue ler é reproduzido como antes.",
+  "flags.previewClips": "Clipes dos títulos",
+  "flags.previewClipsHint": "Ao parar em um título, alguns segundos dele tocam. O servidor cria esses clipes quando ninguém está usando o KROMA.",
   "flags.watchTogether": "Assistir junto",
   "flags.watchTogetherHint": "Várias pessoas assistem ao mesmo título ao mesmo tempo, cada uma na sua tela."
 }

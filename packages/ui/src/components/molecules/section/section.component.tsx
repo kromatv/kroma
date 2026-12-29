@@ -49,10 +49,6 @@ function Header({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-// Level 2, because a header given no level renders as an <h1>, which is the screen's. `aria-level`
-// is react-native-web's prop.
-const BAND_HEADING = { accessibilityRole: 'header', 'aria-level': 2 } as TextProps;
-
 interface SectionTitleProps {
   /** `shelf` is the larger title of a shelf in a storefront. Defaults to
    *  `band`, the overline. */
@@ -68,7 +64,7 @@ const TITLE_LOOK = {
 /** The line naming the band, and the band's heading to assistive tech. */
 function Title({ size = 'band', children }: Readonly<SectionTitleProps>) {
   return (
-    <Text {...BAND_HEADING} {...TITLE_LOOK[size]}>
+    <Text level={2} {...TITLE_LOOK[size]}>
       {children}
     </Text>
   );

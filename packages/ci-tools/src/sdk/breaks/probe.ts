@@ -7,6 +7,8 @@ export const RELEASED = '@released/';
 
 const OURS = '@kromatv/';
 const I18N = `${OURS}i18n`;
+const ICONS = join('ui', 'src', 'lib', 'icons', 'glyphs.d.ts');
+const NEW_ICONS = '../../../../../../now/types/ui/src/lib/icons/glyphs';
 
 /** What a caller of `T` may write, looked at one level down for a set of parts
  *  such as `Dialog.Root`: `Takes` for the values, `Props` for the names. Neither
@@ -51,6 +53,13 @@ function renamed(text: string): string {
   return text.replaceAll(OURS, RELEASED).replaceAll(`${RELEASED}i18n`, I18N);
 }
 
+function withNewIcons(text: string): string {
+  return text.replace(
+    /^type IconName = (.+);$/m,
+    `type IconName = import('${NEW_ICONS}').IconName | ($1);`,
+  );
+}
+
 // The declarations name each other through the package's own `imports`, so it comes along.
 function copyTypes(sdk: string, to: string): void {
   cpSync(join(sdk, 'types'), join(to, 'types'), { recursive: true });
@@ -61,8 +70,10 @@ function rename(types: string): void {
   const files = readdirSync(types, { recursive: true, encoding: 'utf8' }).filter(
     (file) => file.endsWith('.d.ts') && !file.startsWith('react-native'),
   );
-  for (const path of files.map((file) => join(types, file))) {
-    writeFileSync(path, renamed(readFileSync(path, 'utf8')));
+  for (const file of files) {
+    const path = join(types, file);
+    const text = renamed(readFileSync(path, 'utf8'));
+    writeFileSync(path, file === ICONS ? withNewIcons(text) : text);
   }
 }
 

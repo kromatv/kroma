@@ -1,0 +1,41 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { PeekDemo } from './peek.fixtures';
+
+export const story = defineStory({
+  group: 'Overlays',
+  aka: ['Preview', 'Long press', 'Quick look'],
+  component: PeekDemo,
+});
+
+A look at one thing over the whole screen, opened from the control that shows it: a held OK on a television, as a rule. **Ground** hides the screen behind with a wide picture. **Picture** leaves the control for its place here, and goes back to it when the peek closes. Each **Rise** brings words or controls up beside it, one after the other.
+
+```tsx
+<Peek.Root open={open} onClose={close} title="The Lighthouse">
+  <Peek.Ground>
+    <Img src={backdrop} fill />
+  </Peek.Ground>
+  <Peek.Picture width={220}>
+    <Img src={poster} style={s.poster} />
+  </Peek.Picture>
+  <Peek.Rise>
+    <Text variant="title" onArt>The Lighthouse</Text>
+  </Peek.Rise>
+  <Peek.Rise turn={1}>
+    <Button variant="primary" autoFocus label="Play" onPress={play} />
+  </Peek.Rise>
+</Peek.Root>
+```
+
+It holds the focus and closes on Back, on Escape and on a press beside its content, as a **Dialog** does. The picture starts from the control that holds the focus. With no control in focus, or with Reduce Motion on, everything fades in where it stands.
+
+`width` is how wide the picture is here. The peek reads its size on the control from it, so the two stay the same picture on the way.
+
+<Do>
+- Put the first thing people want on the control that takes the focus: Play, not Close.
+- Keep it to one title and a handful of actions.
+</Do>
+
+<Dont>
+- Open it on a tap or a click. A tap opens the page of the title.
+- Scroll in it. What does not fit belongs on the page of the title.
+</Dont>
