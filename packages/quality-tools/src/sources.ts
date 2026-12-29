@@ -7,7 +7,7 @@ const NOT_AUTHORED = [/^\.(?:github|claude)\//, /\.d\.ts$/, /\.gen\.tsx?$/];
 const TEST_FILE = [
   /\.(?:test|spec|bench)\.(?:ts|tsx|js|jsx|mjs|cjs)$/,
   /\.fixtures?\.tsx?$/,
-  /(?:^|\/)(?:tests?|__tests__|fixtures?)\//,
+  /(?:^|\/)(?:tests?|benches|__tests__|fixtures?)\//,
   /(?:^|\/)it_[^/]*\.rs$/,
   /(?:^|\/)tests?\.rs$/,
   /_tests?\.rs$/,

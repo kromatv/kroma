@@ -1,0 +1,133 @@
+use std::io;
+use std::sync::Arc;
+
+use super::Whole;
+use super::marks::Mark;
+use crate::cut::Tail;
+use crate::piece::{Heard, Piece};
+
+/// The parts of a file one after the other, but for what it ends with. Each is
+/// read from the film in turn, and made once it was read, which may be done of
+/// several at the same time.
+pub struct Parts {
+    whole: Arc<Whole>,
+    next: Option<usize>,
+    tails: Vec<(usize, Tail)>,
+}
+
+/// One part of a file, read and not made yet.
+pub struct Part {
+    whole: Arc<Whole>,
+    // `None` for what comes before the film.
+    read: Option<Read>,
+}
+
+struct Read {
+    index: usize,
+    piece: Piece,
+    // How each sound that is made ended in the part before it.
+    before: Vec<(usize, Tail)>,
+}
+
+impl Parts {
+    /// From what a player reads before the film.
+    pub(super) fn all(whole: &Arc<Whole>) -> Self {
+        Self {
+            whole: whole.clone(),
+            next: None,
+            tails: Vec::new(),
+        }
+    }
+
+    /// From the part of the film at `index` on.
+    pub(super) fn after(whole: &Arc<Whole>, index: usize) -> io::Result<Self> {
+        let is_made = whole.makes_sound();
+        let before = index
+            .checked_sub(1)
+            .filter(|_| is_made && index < whole.spans.len());
+        let before = before.and_then(|before| whole.spans.get(before));
+        let before = before.map(|span| whole.film.piece(*span)).transpose()?;
+        Ok(Self {
+            whole: whole.clone(),
+            next: Some(index),
+            tails: before.map_or_else(Vec::new, |piece| tails(whole, &piece)),
+        })
+    }
+
+    /// Reads the next one. `None` once the film is at its end.
+    pub fn read(&mut self) -> io::Result<Option<Part>> {
+        let whole = self.whole.clone();
+        let Some(index) = self.next else {
+            self.next = Some(0);
+            return Ok(Some(Part { whole, read: None }));
+        };
+        let Some(span) = whole.spans.get(index) else {
+            return Ok(None);
+        };
+        self.next = Some(index + 1);
+        let piece = whole.film.piece(*span)?;
+        let before = std::mem::replace(&mut self.tails, tails(&whole, &piece));
+        Ok(Some(Part {
+            whole,
+            read: Some(Read {
+                index,
+                piece,
+                before,
+            }),
+        }))
+    }
+}
+
+impl Part {
+    /// The bytes of it.
+    pub fn made(self) -> Vec<u8> {
+        match self.read {
+            Some(read) => read.made(&self.whole),
+            None => self.whole.init.clone(),
+        }
+    }
+}
+
+impl Read {
+    fn made(mut self, whole: &Whole) -> Vec<u8> {
+        self.convert(whole);
+        let edges = whole.edges(self.index);
+        let texts: Vec<_> = whole.texts.iter().map(|text| text.run(edges)).collect();
+        let told = (self.index as u32 + 1, &self.piece.all(), &texts[..]);
+        let mut made = Vec::new();
+        self.piece.write(&whole.film, told, &mut made);
+        let begins = |sound: &Heard| (!sound.places.is_empty()).then_some(sound.from);
+        let mark = Mark {
+            len: made.len() as u32,
+            heard: self.piece.sounds.iter().map(begins).collect(),
+        };
+        whole.marks().note(self.index, mark);
+        made
+    }
+
+    fn convert(&mut self, whole: &Whole) {
+        let ends = self.index + 1 == whole.spans.len();
+        for sound in whole.film.made() {
+            let tail = self.before.iter().find(|(nth, _)| *nth == sound.nth);
+            let mut converter = match tail {
+                Some((_, tail)) => tail.converter(sound),
+                None => sound.converter(
+                    self.piece
+                        .sounds
+                        .get(sound.nth)
+                        .map_or(0, |heard| heard.from),
+                ),
+            };
+            self.piece.convert((sound.nth, ends), &mut converter);
+        }
+    }
+}
+
+// The end of each sound that is made, by its number.
+fn tails(whole: &Whole, piece: &Piece) -> Vec<(usize, Tail)> {
+    whole
+        .film
+        .made()
+        .filter_map(|sound| Some((sound.nth, piece.tail(sound)?)))
+        .collect()
+}

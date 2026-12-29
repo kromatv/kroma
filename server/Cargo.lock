@@ -2961,8 +2961,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "kv1"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "kroma-testing",
+ "kv1-sound",
+ "kv1-subtitles",
+]
+
+[[package]]
 name = "kv1-sound"
 version = "0.1.0"
+
+[[package]]
+name = "kv1-subtitles"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+]
 
 [[package]]
 name = "lazy_static"

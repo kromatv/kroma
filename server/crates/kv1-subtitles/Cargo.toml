@@ -1,0 +1,10 @@
+[package]
+name = "kv1-subtitles"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "What a film says in writing, made into what a player draws: lines into WebVTT, the pictures of a Blu-ray or a DVD into small PNG files"
+license.workspace = true
+
+[dependencies]
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
