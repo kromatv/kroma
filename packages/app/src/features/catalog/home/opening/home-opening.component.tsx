@@ -173,6 +173,7 @@ function Opening(props: Readonly<OpeningProps>) {
           page={page}
           onPageChange={turnTo}
           accessibilityLabel={title}
+          role="group"
           aria-roledescription="carousel"
           style={frame}
         >

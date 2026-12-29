@@ -135,7 +135,7 @@ export function CinematicHero({
   }
 
   return (
-    <Stage {...turns.stage} accessibilityLabel={title} aria-roledescription="carousel">
+    <Stage {...turns.stage} accessibilityLabel={title} role="group" aria-roledescription="carousel">
       <StageArt entry={row.entry} />
       <CinematicCopy
         key={entryId(row.entry)}
