@@ -5,5 +5,5 @@
 --enable-cuda-llvm
 --enable-nvenc
 --enable-nvdec
---enable-encoder=h264_vaapi,h264_qsv,h264_nvenc
+--enable-encoder=h264_vaapi,h264_qsv,h264_nvenc,hevc_vaapi,hevc_qsv,hevc_nvenc
 --enable-filter=scale_vaapi,scale_qsv,scale_cuda

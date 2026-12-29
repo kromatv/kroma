@@ -1,6 +1,6 @@
-//! Taking sessions away: the concurrency cap, the superseded-sibling sweep, the
-//! on-disk byte budget, and the periodic reaper that also advances each live
-//! session's retention window.
+//! Taking sessions away: the superseded-sibling sweep, and the periodic reaper
+//! that also advances each live session's retention window. What there is room
+//! for is said in [`super::room`].
 
 use std::collections::HashMap;
 use std::ffi::OsStr;
@@ -26,27 +26,6 @@ pub(super) const BUDGET_GRACE: Duration = Duration::from_secs(45);
 const GONE: &str = ".gone-";
 
 impl Sessions {
-    // The routes are anonymous, so a session being read looks like one that was left: only one
-    // that has gone quiet is taken.
-    pub(super) async fn make_room(&self, map: &mut HashMap<String, Arc<Session>>) -> bool {
-        while map.len() >= self.cap {
-            let Some(oldest) = quietest(map).await else {
-                break;
-            };
-            self.evict(map, &oldest).await;
-        }
-        self.trim(map, self.excess()).await;
-        map.len() < self.cap
-    }
-
-    // An unlimited budget must not pay for a walk of the whole cache.
-    fn excess(&self) -> u64 {
-        match self.budget.load(Ordering::Relaxed) {
-            0 => 0,
-            budget => self.bytes().saturating_sub(budget),
-        }
-    }
-
     // One that `opener` opened is the anchor they just left, so it goes now. Anyone else's goes
     // once quiet; one still read is marked, and its next request clears the mark.
     pub(super) async fn reap_superseded(
@@ -75,20 +54,10 @@ impl Sessions {
         marked_a_transcode
     }
 
-    async fn trim(&self, map: &mut HashMap<String, Arc<Session>>, mut excess: u64) {
-        while excess > 0 && map.len() > 1 {
-            let Some(oldest) = quietest(map).await else {
-                break;
-            };
-            excess = excess.saturating_sub(dir_bytes(&map[&oldest].dir));
-            self.evict(map, &oldest).await;
-        }
-    }
-
     pub(super) async fn evict(&self, map: &mut HashMap<String, Arc<Session>>, key: &str) {
         if let Some(session) = map.remove(key) {
-            let _ = session.child.lock().await.start_kill();
-            discard_dir(&session.dir);
+            session.end().await;
+            session.shelf.folder().map(discard_dir);
         }
     }
 
@@ -96,7 +65,7 @@ impl Sessions {
     // to be deleted.
     pub(super) async fn close(&self) {
         for (_, session) in self.inner.lock().await.drain() {
-            let _ = session.child.lock().await.start_kill();
+            session.end().await;
         }
     }
 
@@ -162,10 +131,19 @@ impl Session {
     // The mark moves before the files go, so a request never waits for one that
     // is being taken away.
     fn prune_behind(&self, floor: u64) {
-        let playlist = std::fs::read_to_string(self.dir.join("index.m3u8")).unwrap_or_default();
+        self.shelf.forget();
+        self.prelude.iter().for_each(|prelude| prelude.written.shelf.forget());
+        let Some(dir) = self.shelf.folder() else { return };
+        let playlist = std::fs::read_to_string(dir.join("index.m3u8")).unwrap_or_default();
         if let Some(cutoff) = kept_from(&playlist, floor) {
             self.window.prune(cutoff);
-            prune_dir(&self.dir, cutoff);
+            prune_dir(dir, cutoff);
+        }
+    }
+
+    async fn end(&self) {
+        if let Some(child) = &self.child {
+            let _ = child.lock().await.start_kill();
         }
     }
 
@@ -195,16 +173,6 @@ impl Session {
 
 pub(super) fn is_quiet(last_access: Instant, now: Instant) -> bool {
     now.duration_since(last_access) >= BUDGET_GRACE
-}
-
-async fn quietest(map: &HashMap<String, Arc<Session>>) -> Option<String> {
-    let mut oldest = None;
-    for (key, session) in map {
-        let read = (*session.last_access.lock().await, key);
-        oldest = Some(oldest.map_or(read, |older| read.min(older)));
-    }
-    let (last_access, key) = oldest?;
-    is_quiet(last_access, Instant::now()).then(|| key.clone())
 }
 
 // A rename is one operation, so the name is free at once; the recursive delete goes to a blocking

@@ -45,6 +45,18 @@ pub(super) fn movie_cards_in(pool: &Pool, locale: &'static str) -> Result<Vec<Me
     Ok(cards)
 }
 
+/// The cards of the films `ids` names, in no order. Each names the languages of
+/// its own files alone, without those of a subtitle kept beside them.
+pub(super) fn cards_by_id(
+    pool: &Pool,
+    locale: &'static str,
+    ids: &[String],
+) -> Result<Vec<MediaCard>> {
+    let mut movies = db::get_items_by_ids(pool, ids)?;
+    db::localize::overlay_items(pool, &mut movies, locale)?;
+    Ok(movies.into_iter().map(MediaCard::from).collect())
+}
+
 pub(super) fn listed_json(cards: &[MediaCard], listed: &ListedFor) -> Result<Vec<u8>> {
     if listed.reader == listed.server {
         return Ok(serde_json::to_vec(cards)?);

@@ -151,3 +151,6 @@ pub(super) fn write_change(out: &mut Writer, change: i32) {
     let (width, code) = STEPS[(change + 60) as usize];
     out.put(code, u32::from(width));
 }
+
+#[cfg(test)]
+mod tests;

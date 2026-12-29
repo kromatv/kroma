@@ -8,34 +8,37 @@
 //! download need not wait for the pass to end: it can follow the file as it is
 //! written, under the same `ETag` the finished file has, so that one that breaks
 //! before the end goes on from the finished file.
+//!
+//! A film [`kv1`] reads needs no file: its download is made as it is sent, and is
+//! ready at once.
 
+mod audio;
 mod follow;
+mod here;
 mod job;
 mod made;
 mod recipe;
 mod shelf;
 pub mod small;
+mod store;
+mod transfer;
+mod webvtt;
 
-use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, Instant};
 
-use kroma_primitives::now_ms;
-use tracing::{info, warn};
-
+pub use audio::{Audio, Sound};
 pub use follow::Follow;
 pub use made::Made;
 pub use recipe::{Recipe, Subtitle, Video};
 
-const RETRY_AFTER: Duration = Duration::from_secs(10 * 60);
+use store::Store;
 
 /// Where one download stands.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Readiness {
-    /// The file is whole and can be served.
-    Ready { path: PathBuf, bytes: u64 },
+    /// The whole of it can be served.
+    Ready { bytes: u64 },
     /// It is being made or waits its turn. `progress` runs from 0 to 1 once the
     /// encoder has said how far it got; `follow` once the file has begun, so a
     /// download can take it as it is written ([`Prepared::follow`]).
@@ -49,35 +52,11 @@ pub enum Readiness {
 #[derive(Clone)]
 pub struct Prepared(Arc<Store>);
 
-struct Store {
-    root: PathBuf,
-    jobs: Mutex<HashMap<String, Job>>,
-    used: Mutex<HashMap<String, Instant>>,
-    turn: Mutex<()>,
-    passes: AtomicU64,
-}
-
-enum Job {
-    Running {
-        duration_ms: Option<u64>,
-        pass: Option<u64>,
-    },
-    Failed(Instant),
-}
-
 impl Prepared {
     /// The store under `root`, created where missing, with whatever an
     /// interrupted run left half-made cleared away.
     pub fn open(root: PathBuf) -> Self {
-        let _ = std::fs::create_dir_all(&root);
-        shelf::clear_work(&root);
-        Self(Arc::new(Store {
-            root,
-            jobs: Mutex::default(),
-            used: Mutex::default(),
-            turn: Mutex::new(()),
-            passes: AtomicU64::new(now_ms().unsigned_abs()),
-        }))
+        Self(Arc::new(Store::open(root)))
     }
 
     /// The small pictures kept beside these downloads.
@@ -85,7 +64,7 @@ impl Prepared {
         small::Small(self.0.clone())
     }
 
-    /// The finished file for `recipe`, or None while it is not made.
+    /// The download `recipe` describes, or None while it is not made.
     #[tracing::instrument(level = "trace", skip_all)]
     pub async fn ready(&self, recipe: Recipe) -> Option<Made> {
         self.off_the_reactor(move |store| store.ready(&recipe))
@@ -113,7 +92,7 @@ impl Prepared {
             .flatten()
     }
 
-    /// Deletes the finished file for `recipe`, which whoever asked for it now
+    /// Deletes what is kept for `recipe`, which whoever asked for it now
     /// has. A transfer that is still reading it goes on to its end.
     #[tracing::instrument(level = "trace", skip_all)]
     pub async fn discard(&self, recipe: Recipe) {
@@ -135,106 +114,6 @@ impl Prepared {
     {
         let store = self.0.clone();
         tokio::task::spawn_blocking(move || work(&store)).await.ok()
-    }
-}
-
-impl Store {
-    fn ready(&self, recipe: &Recipe) -> Option<Made> {
-        let key = shelf::key(recipe)?;
-        let path = shelf::finished(&self.root, &key);
-        let tag = shelf::tag(&key, shelf::pass_of(&path)?);
-        self.mark_used(&key);
-        Some(Made { path, tag })
-    }
-
-    fn discard(&self, recipe: &Recipe) {
-        let Some(key) = shelf::key(recipe) else { return };
-        shelf::remove(&shelf::finished(&self.root, &key));
-        lock(&self.used).remove(&key);
-    }
-
-    fn clear_idle(&self) -> usize {
-        let idle = self.doomed(0, 0);
-        idle.iter().for_each(|path| shelf::remove(path));
-        idle.len()
-    }
-
-    fn prepare(self: Arc<Self>, recipe: Recipe, budget: u64) -> Readiness {
-        let Some(key) = shelf::key(&recipe) else {
-            return Readiness::StreamOnly;
-        };
-        let mut jobs = lock(&self.jobs);
-        if let Some(standing) = self.standing(&jobs, &key) {
-            return standing;
-        }
-        let room = std::fs::metadata(&recipe.input).map_or(0, |meta| meta.len());
-        if room > shelf::cap(budget) {
-            return Readiness::StreamOnly;
-        }
-        shelf::set_aside(self.doomed(room, budget), &shelf::leaving(&self.root, &key));
-        let duration_ms = recipe.duration_ms;
-        let pass = None;
-        jobs.insert(key.clone(), Job::Running { duration_ms, pass });
-        drop(jobs);
-        job::start(self, key, recipe);
-        Readiness::Preparing {
-            progress: None,
-            follow: false,
-        }
-    }
-
-    fn begin_pass(&self, key: &str) -> u64 {
-        let pass = self.passes.fetch_add(1, Ordering::Relaxed);
-        if let Some(Job::Running { pass: current, .. }) = lock(&self.jobs).get_mut(key) {
-            *current = Some(pass);
-        }
-        pass
-    }
-
-    fn standing(&self, jobs: &HashMap<String, Job>, key: &str) -> Option<Readiness> {
-        let path = shelf::finished(&self.root, key);
-        if let Ok(meta) = std::fs::metadata(&path) {
-            self.mark_used(key);
-            let bytes = meta.len();
-            return Some(Readiness::Ready { path, bytes });
-        }
-        match jobs.get(key)? {
-            Job::Running { duration_ms, pass } => Some(Readiness::Preparing {
-                progress: self.progress(key, *duration_ms),
-                follow: pass.is_some_and(|pass| shelf::written(&self.root, key, pass).is_file()),
-            }),
-            Job::Failed(at) => (at.elapsed() < RETRY_AFTER).then_some(Readiness::StreamOnly),
-        }
-    }
-
-    fn progress(&self, key: &str, duration_ms: Option<u64>) -> Option<f64> {
-        let written = crate::hls::progress::read(&shelf::work(&self.root, key))?;
-        let total = duration_ms.filter(|ms| *ms > 0)?;
-        Some((written.out_time_ms as f64 / total as f64).clamp(0.0, 1.0))
-    }
-
-    fn doomed(&self, room: u64, budget: u64) -> Vec<PathBuf> {
-        let kept = shelf::kept(&self.root, &lock(&self.used));
-        shelf::doomed(kept, room, budget)
-    }
-
-    fn mark_used(&self, key: &str) {
-        lock(&self.used).insert(key.to_owned(), Instant::now());
-    }
-
-    fn finish(&self, key: &str, outcome: Result<(), String>) {
-        let mut jobs = lock(&self.jobs);
-        match outcome {
-            Ok(()) => {
-                info!(key, "a download is ready to be fetched");
-                jobs.remove(key);
-                self.mark_used(key);
-            }
-            Err(error) => {
-                warn!(key, %error, "a download could not be made ahead; it streams instead");
-                jobs.insert(key.to_owned(), Job::Failed(Instant::now()));
-            }
-        }
     }
 }
 

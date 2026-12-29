@@ -77,3 +77,13 @@ fn a_note_cut_short_gives_the_whole_marks_in_it() {
 
     assert_eq!(other.known(), 1);
 }
+
+#[test]
+fn a_part_the_film_does_not_have_is_not_noted() {
+    let mut marks = marks(&[5]);
+
+    marks.note(4, mark(9));
+
+    assert_eq!((marks.known(), marks.len()), (1, 5));
+    assert_eq!(marks.each().count(), 1);
+}

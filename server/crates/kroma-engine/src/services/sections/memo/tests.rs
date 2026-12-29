@@ -2,6 +2,7 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 
 use super::*;
+use crate::model::Section;
 use crate::services::sections::context::PartOfDay;
 use crate::test_support::{seed_movie, test_state};
 use crate::{db, infra::events::ServerEvent};
@@ -347,7 +348,7 @@ fn someone_else_played(state: &SharedState) {
         .unwrap();
 }
 
-fn built_behind(state: &SharedState, user_id: &str, held: &Arc<Vec<Section>>) -> Arc<Vec<Section>> {
+fn built_behind(state: &SharedState, user_id: &str, held: &Arc<Served>) -> Arc<Served> {
     for _ in 0..500 {
         let next = home(state, &state.db, "en", user_id);
         if !Arc::ptr_eq(&next, held) {
@@ -358,7 +359,7 @@ fn built_behind(state: &SharedState, user_id: &str, held: &Arc<Vec<Section>>) ->
     panic!("no home was built behind the one held");
 }
 
-fn built_behind_with(state: &SharedState, user_id: &str, title: &str) -> Arc<Vec<Section>> {
+fn built_behind_with(state: &SharedState, user_id: &str, title: &str) -> Arc<Served> {
     for _ in 0..500 {
         let next = home(state, &state.db, "en", user_id);
         if titles(&next).iter().any(|shown| shown == title) {

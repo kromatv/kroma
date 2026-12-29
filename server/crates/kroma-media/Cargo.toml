@@ -12,6 +12,8 @@ kroma-module-wire = { workspace = true }
 # `short_hash` names a session's directory, `random_token` the doomed one a
 # reclaim sweep renames before deleting.
 kroma-primitives = { workspace = true }
+# A film cut up for a player in this process, without ffmpeg.
+kv1 = { workspace = true }
 
 axum = { workspace = true }
 # The body a download takes while its file is still being written.

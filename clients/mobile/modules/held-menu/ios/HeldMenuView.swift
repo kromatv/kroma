@@ -6,6 +6,7 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
   let onOpenChange = EventDispatcher()
   var fill = UIColor.clear
   var corner = 0.0
+  var rim = 0.0
   var look = UIUserInterfaceStyle.unspecified
   weak var items: HeldMenuItemsView? {
     didSet { answer() }
@@ -90,7 +91,8 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
     }
     let shape = UIPreviewParameters()
     shape.backgroundColor = fill
-    shape.visiblePath = UIBezierPath(roundedRect: bounds, cornerRadius: corner)
+    shape.visiblePath = UIBezierPath(
+      roundedRect: bounds.insetBy(dx: -rim, dy: -rim), cornerRadius: corner)
     if fill.cgColor.alpha == 0 {
       shape.shadowPath = UIBezierPath()
     }

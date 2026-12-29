@@ -173,7 +173,64 @@ fn it_can_be_turned_off_and_is_never_there_in_a_plain_frame() {
 fn a_span_that_ends_before_it_begins_cannot_be_read() {
     let bytes = frame(&[ON, (0, 2), (7, 3), (0, 3), (0, 1)], 16);
 
-    let read = Extension::default().read(&mut Bits::at(&bytes, 0), (&single(), true));
+    let mut extension = Extension::default();
 
-    assert_eq!(read, None);
+    let read = extension.read(&mut Bits::at(&bytes, 0), (&single(), true));
+
+    assert_eq!((read, extension.start()), (None, None));
+}
+
+#[test]
+fn a_band_longer_than_what_is_copied_begins_again_within() {
+    const ONE_BAND: [(u32, u32); 6] = [(0, 2), (0, 3), (0, 3), (1, 1), (1, 1), (1, 1)];
+    let extension = made(&[&[ON], &ONE_BAND, &NO_NOISE, &AS_LOUD[..2]]);
+    let mut made = lines();
+
+    extension.make(SINGLE, &mut made, (None, &mut Noise::default()));
+
+    let copied = (0..36).map(|line| (25 + line % 24) as f32);
+    assert_eq!(extension.bands.sizes(), [36]);
+    assert_eq!(made[49..85], copied.collect::<Vec<f32>>());
+}
+
+#[test]
+fn a_channel_is_told_its_loudness_once_its_lines_are_made() {
+    let stereo = Frame {
+        layout: 2,
+        ..single()
+    };
+    let loudness = [&NO_NOISE[..], &AS_LOUD].concat();
+    let one = [&[ON, (1, 1), (0, 1)][..], &SPAN, &loudness].concat();
+    let both = [
+        &[(1, 1), ON, (1, 1), (1, 1)][..],
+        &SPAN,
+        &[(0, 1)],
+        &loudness,
+    ]
+    .concat();
+    let mut extension = Extension::default();
+    let mut taken = |told: &[(u32, u32)], is_first| {
+        let bytes = frame(told, 64);
+        let mut bits = Bits::at(&bytes, 0);
+        let read = extension.read(&mut bits, (&stereo, is_first));
+        read.map(|()| (bits.passed(), extension.is_made[2]))
+    };
+
+    assert_eq!(taken(&one, true), Some((3 + 11 + 25, false)));
+    assert_eq!(taken(&both, false), Some((4 + 11 + 1 + 25, true)));
+}
+
+#[test]
+fn a_band_is_partly_noise_and_partly_a_copy() {
+    const TWICE_AS_LOUD: (u32, u32) = (3 << 2, 6);
+    let extension = made(&[&[ON], &SPAN, &[(16, 5), (0, 2)], &[TWICE_AS_LOUD; 3]]);
+
+    let noise = 55.0 / 85.0 - 0.5f32;
+    let expected = [2.0 * (3.0 * noise).sqrt(), 2.0 * (1.0 - noise).sqrt()];
+    let told = [&extension.noise, &extension.copied].map(|all| all[SINGLE][0]);
+    let mut both = told.iter().zip(expected);
+    assert!(
+        both.all(|(told, expected)| (told - expected).abs() < 1e-6),
+        "{told:?}"
+    );
 }

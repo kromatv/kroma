@@ -3,6 +3,8 @@ use std::path::PathBuf;
 
 use kroma_primitives::language::three_letter_code;
 
+use super::audio::Audio;
+use crate::VideoEngine;
 use crate::ffmpeg_gate::Footprint;
 use crate::hls::Pipeline;
 use crate::input;
@@ -36,12 +38,28 @@ pub enum Video {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Subtitle {
     /// The source's own subtitle stream, by its subtitle-relative index.
-    Stream(usize),
+    Stream {
+        index: usize,
+        language: Option<String>,
+        /// Where its WebVTT is once it was read out of the source.
+        webvtt: PathBuf,
+    },
     /// A WebVTT file, tagged with its language where one is known.
     File {
         path: PathBuf,
         language: Option<String>,
     },
+}
+
+impl Subtitle {
+    fn token(&self) -> String {
+        match self {
+            Self::Stream { index, .. } => format!("Stream({index})"),
+            Self::File { path, language } => {
+                format!("File {{ path: {path:?}, language: {language:?} }}")
+            }
+        }
+    }
 }
 
 /// One download, as the ffmpeg that makes it: a fragmented MP4 of the first
@@ -50,14 +68,14 @@ pub enum Subtitle {
 pub struct Recipe {
     pub input: PathBuf,
     pub video: Video,
-    /// The `-map` and `-c:a` arguments that choose and convert the audio.
-    pub audio: Vec<String>,
+    pub audio: Audio,
     /// Written as `mov_text` tracks in this order.
     pub subtitles: Vec<Subtitle>,
     /// The title's length, which turns the encoder's position into progress.
     pub duration_ms: Option<u64>,
     /// What the pass holds in memory, weighed before it may start.
     pub footprint: Footprint,
+    pub engine: VideoEngine,
 }
 
 impl Recipe {
@@ -79,7 +97,7 @@ impl Recipe {
         args.push("-map".into());
         args.push(self.picture_stream().into());
         args.extend(self.picture().into_iter().map(OsString::from));
-        args.extend(self.audio.iter().map(OsString::from));
+        args.extend(self.audio.args().into_iter().map(OsString::from));
         args.extend(self.subtitle_tracks().into_iter().map(OsString::from));
         args.extend(words(&TRAILER));
         args
@@ -116,17 +134,18 @@ impl Recipe {
             Video::Reencode(_) => "h264",
             Video::Small(_) => "small",
         };
-        let audio = self.audio.join(" ");
+        let audio = self.audio.args().join(" ");
         if self.subtitles.is_empty() {
             return format!("{video}|{audio}");
         }
-        format!("{video}|{audio}|{:?}", self.subtitles)
+        let subtitles: Vec<String> = self.subtitles.iter().map(Subtitle::token).collect();
+        format!("{video}|{audio}|[{}]", subtitles.join(", "))
     }
 
     fn subtitle_files(&self) -> impl Iterator<Item = &PathBuf> {
         self.subtitles.iter().filter_map(|subtitle| match subtitle {
             Subtitle::File { path, .. } => Some(path),
-            Subtitle::Stream(_) => None,
+            Subtitle::Stream { .. } => None,
         })
     }
 
@@ -138,7 +157,7 @@ impl Recipe {
         let mut args = Vec::new();
         for (track, subtitle) in self.subtitles.iter().enumerate() {
             match subtitle {
-                Subtitle::Stream(index) => {
+                Subtitle::Stream { index, .. } => {
                     args.extend(["-map".to_owned(), format!("0:s:{index}?")])
                 }
                 Subtitle::File { language, .. } => {

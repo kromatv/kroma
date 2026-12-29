@@ -11,7 +11,7 @@ import { useCommandQuery, useCommands } from '#web/shared/lib/commands/command-m
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { useWatched } from '#web/shared/lib/providers/watched';
 
-const DEBOUNCE_MS = 180;
+const DEBOUNCE_MS = 40;
 const MIN_LENGTH = 2;
 const LIMIT = 6;
 

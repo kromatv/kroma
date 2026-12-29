@@ -11,7 +11,7 @@ use serde_json::json;
 use crate::hls::{Asked, Beginning, File, HlsEngine, Refusal, StreamMode};
 use crate::json_error::json_error;
 use crate::stream::metered_body;
-use crate::{playlist, ByteMeter, Credential};
+use crate::{playlist, ByteMeter, Credential, VideoEngine};
 
 /// What a client says its decoder takes, read off the query of every request for
 /// a program. `copy` names the audio codecs it can decode or pass through, so
@@ -71,6 +71,7 @@ pub struct Program<'a> {
     pub video: Option<&'a VideoStream>,
     pub audio_tracks: &'a [AudioStream],
     pub duration_ms: Option<u64>,
+    pub engine: VideoEngine,
 }
 
 impl Program<'_> {
@@ -92,13 +93,18 @@ impl Program<'_> {
             .iter()
             .find(|t| t.index == audio)
             .map(|t| t.codec.as_str());
-        mode.for_client_audio(selected_codec, declared.copy.as_deref())
+        let played = mode
+            .for_client_audio(selected_codec, declared.copy.as_deref())
             .for_client_video(
                 self.video.map(|v| v.codec.as_str()),
                 self.video.and_then(|v| v.bit_depth),
                 declared.video.as_deref(),
             )
-            .for_client_frame(self.frame(), declared.maxw.zip(declared.maxh))
+            .for_client_frame(self.frame(), declared.maxw.zip(declared.maxh));
+        match self.engine {
+            VideoEngine::Ffmpeg => played,
+            VideoEngine::Kv1 => played.within_reach(self.frame()),
+        }
     }
 
     /// The media playlist of what is `wanted`, starting it over the file when none
@@ -165,7 +171,7 @@ impl Program<'_> {
         }];
         all.extend(files);
         let answer = uncached(BEGINNING, packed(&all), meter);
-        Ok(timed(answer, start, self.length(engine, wanted.input).await))
+        Ok(self.told(engine, wanted, (answer, start)).await)
     }
 
     async fn answer<M: ByteMeter>(
@@ -176,7 +182,21 @@ impl Program<'_> {
     ) -> Response {
         let playlist = playlist::with_credential(&playlist, wanted.credential);
         let answer = uncached(PLAYLIST, playlist.into_bytes(), meter);
-        timed(answer, start, self.length(engine, wanted.input).await)
+        self.told(engine, wanted, (answer, start)).await
+    }
+
+    // `X-Hls-Whole` tells a player that a seek needs no new anchor.
+    async fn told(
+        &self,
+        engine: &HlsEngine,
+        wanted: &Wanted<'_>,
+        (answer, start): (Response, f64),
+    ) -> Response {
+        let mut answer = timed(answer, start, self.length(engine, wanted.input).await);
+        if engine.is_whole(&self.asked(wanted)).await {
+            answer.headers_mut().insert("X-Hls-Whole", HeaderValue::from_static("1"));
+        }
+        answer
     }
 
     /// `wanted` as the engine takes it.
@@ -194,6 +214,7 @@ impl Program<'_> {
             mode,
             anchor,
             source: self.frame(),
+            engine: self.engine,
         }
     }
 

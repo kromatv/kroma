@@ -12,6 +12,7 @@ import {
 import type { QueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { listen } from '#web/shared/lib/device/listen';
+import { justStarted } from '#web/shared/lib/device/start-again';
 
 const CACHE = 'kroma-kept-reads';
 const MOST_KEPT = 200;
@@ -25,7 +26,8 @@ const KeptRecord = z.array(
  *  before the server has answered. */
 export interface KeptReads {
   /** True once the reads of the remembered account are back in the cache, false
-   *  when this browser kept none. */
+   *  when this browser kept none, or when the app started again because something
+   *  was out of date. */
   restored: Promise<boolean>;
   /** Forgets what was kept for every account no longer remembered here. */
   sweep(): Promise<void>;
@@ -88,6 +90,9 @@ async function sweep(build: string): Promise<void> {
 }
 
 async function restore(queryClient: QueryClient, build: string): Promise<boolean> {
+  if (justStarted()) {
+    return false;
+  }
   const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), RESTORE_WAIT_MS));
   const kept = await Promise.race([read(build).catch(() => null), late]);
   if (!kept) {

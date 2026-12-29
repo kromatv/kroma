@@ -9,6 +9,7 @@ use kroma_engine::point::Point;
 use kroma_engine::services::direct::FROM_OUTSIDE_KEY;
 use kroma_engine::services::jobs::{JobContext, JobKey};
 use kroma_media::hls::{Asked, AudioMode, StreamMode, VideoMode};
+use kroma_media::VideoEngine;
 use kroma_testing::TempDir;
 use serde_json::json;
 use tokio::sync::{oneshot, Notify};
@@ -27,7 +28,7 @@ fn quiet_app() -> TestApp {
 }
 
 fn serving(t: &TestApp) -> Serving {
-    Serving::ready(t.state.clone(), t.supervisor.clone())
+    Serving::ready(t.state.clone(), t.supervisor.clone(), FirstPass::read())
 }
 
 async fn status_of(url: String) -> anyhow::Result<u16> {
@@ -146,6 +147,7 @@ async fn opened_film(t: &TestApp) -> TempDir {
         mode: StreamMode::new(VideoMode::Copy, AudioMode::Copy),
         anchor: 0,
         source: None,
+        engine: VideoEngine::Ffmpeg,
     };
     t.state.hls.master(asked).await.unwrap();
     folder
@@ -199,7 +201,7 @@ async fn a_server_that_starts_learns_its_public_address_before_anyone_asks() {
         house.holds("203.0.113.7")
     };
 
-    start_modules(&t.state, &t.supervisor);
+    start_after(FirstPass::read(), t.state.clone(), t.supervisor.clone()).await;
     let learned = tokio::time::timeout(Duration::from_secs(10), async {
         while !at_home() {
             tokio::time::sleep(Duration::from_millis(10)).await;

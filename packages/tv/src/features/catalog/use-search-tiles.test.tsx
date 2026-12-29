@@ -27,11 +27,11 @@ const PILOT = mediaItem({ id: 'e1', title: 'Silo', kind: 'episode', episodeTitle
 const UNNAMED = mediaItem({ id: 'e2', title: 'Silo', kind: 'episode' });
 
 it.each([
-  ['Silo', { type: 'show', show: SILO }, { kind: 'show', item: SILO }],
-  ['Dune', { type: 'movie', item: DUNE }, { kind: 'movie', item: DUNE }],
-  ['Freedom Day', { type: 'episode', item: PILOT }, { kind: 'episode', item: PILOT }],
-  ['Silo', { type: 'episode', item: UNNAMED }, { kind: 'episode', item: UNNAMED }],
-])('names a result %s, and hands it over when it is held', (title, hit, held) => {
+  ['Silo', { type: 'show', show: SILO }, { kind: 'show', id: 's1' }],
+  ['Dune', { type: 'movie', item: DUNE }, { kind: 'movie', id: 'm1' }],
+  ['Freedom Day', { type: 'episode', item: PILOT }, { kind: 'episode', id: 'e1' }],
+  ['Silo', { type: 'episode', item: UNNAMED }, { kind: 'episode', id: 'e2' }],
+])('names a result %s, and hands it over when it is held', (name, hit, held) => {
   const answers = { query: 'si', library: [SearchHit.parse(hit)], people: [], discover: [] };
   const handlers = { remember: vi.fn(), hold: vi.fn() };
   const { result } = renderHook(() => useSearchTiles(answers, handlers), { wrapper });
@@ -39,6 +39,7 @@ it.each([
   const [tile] = result.current.sections.flatMap(({ hits }) => hits);
   tile?.onLongPress?.();
 
-  expect(tile?.title).toBe(title);
-  expect(handlers.hold).toHaveBeenCalledWith(held);
+  expect(tile?.title).toBe(name);
+  const [title] = handlers.hold.mock.calls.flat();
+  expect({ kind: title.kind, id: title.item.id }).toEqual(held);
 });

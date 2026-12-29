@@ -4,6 +4,7 @@ use super::Stale;
 use crate::db;
 use crate::model::{Section, SectionItem};
 use crate::services::sections::memo::store_tests::stamp;
+use crate::services::sections::Served;
 use crate::state::SharedState;
 use crate::test_support::{seed_movie, seed_show_episode, test_state};
 
@@ -20,6 +21,10 @@ fn row(state: &SharedState, id: &str, titles: &[&str]) -> Section {
         notes,
         ..Section::rail(id, id.into(), None, items)
     }
+}
+
+fn page(rows: Vec<Section>) -> Arc<Served> {
+    Arc::new(Served::from(rows))
 }
 
 fn stale<V>(value: V) -> Stale<V> {
@@ -53,7 +58,7 @@ fn a_film_begun_leaves_the_recommendations_with_its_note_and_stays_among_the_fac
     seed_movie(&state, "m1");
     let ann = viewer(&state);
     let rows = ["for-you", "recent", "trending", "my-list", "watch-again"];
-    let page = Arc::new(rows.map(|id| row(&state, id, &["m0", "m1"])).to_vec());
+    let page = page(rows.map(|id| row(&state, id, &["m0", "m1"])).to_vec());
 
     db::upsert_progress(&state.db, &ann, "m0", 60_000, Some(600_000)).unwrap();
     let caught_up = stale(page).caught_up(&state.db, &ann).unwrap();
@@ -78,7 +83,7 @@ fn a_film_finished_leaves_the_viewer_s_list_and_a_row_it_was_alone_in_goes() {
     seed_movie(&state, "m0");
     seed_movie(&state, "m1");
     let ann = viewer(&state);
-    let page = Arc::new(vec![
+    let page = page(vec![
         row(&state, "spotlight", &["m0"]),
         row(&state, "recent", &["m0"]),
         row(&state, "my-list", &["m0", "m1"]),
@@ -99,7 +104,7 @@ fn a_show_whose_episode_was_finished_says_how_far_the_viewer_is() {
     seed_show_episode(&state, "s0", "s0e1");
     seed_show_episode(&state, "s1", "s1e1");
     let ann = viewer(&state);
-    let page = Arc::new(vec![
+    let page = page(vec![
         row(&state, "new-episodes", &["s0"]),
         row(&state, "recent-shows", &["s1"]),
         row(&state, "for-you", &["s0", "s1"]),
@@ -118,7 +123,7 @@ fn a_page_nothing_was_watched_past_is_served_as_it_was_built() {
     let state = test_state();
     seed_movie(&state, "m0");
     let ann = viewer(&state);
-    let page = Arc::new(vec![row(&state, "for-you", &["m0"])]);
+    let page = page(vec![row(&state, "for-you", &["m0"])]);
     db::mark_watched(&state.db, &ann, "m0").unwrap();
     let lagging = Stale {
         value: Arc::clone(&page),
@@ -152,7 +157,7 @@ fn a_page_is_not_served_when_what_was_watched_cannot_be_read() {
     let state = test_state();
     seed_movie(&state, "m0");
     let ann = viewer(&state);
-    let page = Arc::new(vec![row(&state, "recent", &["m0"])]);
+    let page = page(vec![row(&state, "recent", &["m0"])]);
     state.sql("DROP TABLE watched");
 
     assert!(stale(page).caught_up(&state.db, &ann).is_none());

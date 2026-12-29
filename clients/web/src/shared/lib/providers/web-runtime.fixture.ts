@@ -25,6 +25,7 @@ export function createWebTestRuntime(client: object, queryCache?: () => QueryCli
   return {
     client: owned,
     app: undefined,
+    asks: { fetch: globalThis.fetch, askFor: () => {} },
     get queryClient() {
       const value = queryCache?.() ?? cache;
       if (!value) {

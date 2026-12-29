@@ -54,9 +54,7 @@ impl Writer {
 
     /// Writes `value` over the four bytes at `at`.
     pub(crate) fn replace(&mut self, at: usize, value: u32) {
-        if let Some(field) = self.0.get_mut(at..at + 4) {
-            field.copy_from_slice(&value.to_be_bytes());
-        }
+        self.0[at..at + 4].copy_from_slice(&value.to_be_bytes());
     }
 
     pub(crate) fn into_bytes(self) -> Vec<u8> {

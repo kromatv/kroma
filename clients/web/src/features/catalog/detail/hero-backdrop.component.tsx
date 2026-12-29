@@ -1,5 +1,5 @@
-import { sizedImageUrl } from '@kromatv/core';
 import { Box, styles, useBreakpoint } from '@kromatv/ui/kit';
+import { heroBackdropUrl } from '#web/features/catalog/detail/hero/hero-art';
 import { Image } from '#web/shared/ui';
 
 // On a phone the rem stops alone would cover the whole viewport.
@@ -66,9 +66,9 @@ export function HeroBackdrop({
   gradient: art,
 }: Readonly<{ backdrop: string | null; gradient: string }>) {
   const wide = useBreakpoint() !== 'base';
-
-  const sized = sizedImageUrl(backdrop, typeof window !== 'undefined' ? window.innerWidth : 960);
-  const image = <Image src={sized} fit="cover" background={art} fill priority />;
+  const image = (
+    <Image src={heroBackdropUrl(backdrop)} fit="cover" background={art} fill priority />
+  );
   if (!wide) {
     return (
       <Box style={s.band}>

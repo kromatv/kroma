@@ -70,6 +70,7 @@ fn module_keys(m: &mut Declared) {
     // One key for the whole blob: `{ "<id>": { "enabled": bool, "config": {..} } }`.
     m.core_only("moduleStates", json!({}));
     m.core_only(crate::modules::PLACES_KEY, json!({}));
+    m.minted(crate::services::sections::SAID_KEY);
     registry_keys(m);
 }
 

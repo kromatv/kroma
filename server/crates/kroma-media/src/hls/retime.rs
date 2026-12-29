@@ -1,9 +1,7 @@
-use std::path::Path;
-
-use tokio::io::AsyncReadExt;
-
 use super::boxes::{Child, children, first, read_time, read_u32, reduce, top};
 use super::delay::Delays;
+use super::naming::INIT;
+use super::shelf::Shelf;
 
 const HEAD_BYTES: u64 = 256 * 1024;
 
@@ -30,17 +28,13 @@ impl Shift {
     }
 }
 
-pub(super) async fn shift_of(dir: &Path, first_segment: &str) -> Option<Shift> {
-    let (init, head) = opening_of(dir, first_segment).await?;
+pub(super) async fn shift_of(shelf: &Shelf, first_segment: &str) -> Option<Shift> {
+    let (init, head) = opening_of(shelf, first_segment).await?;
     shift(&init, &head)
 }
 
-pub(super) async fn opening_of(dir: &Path, first_segment: &str) -> Option<(Vec<u8>, Vec<u8>)> {
-    let init = tokio::fs::read(dir.join("init.mp4")).await.ok()?;
-    let segment = tokio::fs::File::open(dir.join(first_segment)).await.ok()?;
-    let mut head = Vec::new();
-    segment.take(HEAD_BYTES).read_to_end(&mut head).await.ok()?;
-    Some((init, head))
+pub(super) async fn opening_of(shelf: &Shelf, first_segment: &str) -> Option<(Vec<u8>, Vec<u8>)> {
+    Some((shelf.read(INIT).await?, shelf.head(first_segment, HEAD_BYTES).await?))
 }
 
 pub(super) fn shift(init: &[u8], first_segment: &[u8]) -> Option<Shift> {

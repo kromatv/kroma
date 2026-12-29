@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use kroma_media::subtitles::{extract_vtt, is_text_codec, timeout_for};
+use kroma_media::subtitles::{Reading, is_text_codec};
 
 use crate::domain::media::SubtitleTrack;
 
@@ -33,10 +33,9 @@ fn file_lock(abs: &str) -> Arc<Mutex<()>> {
 /// the one entry point the endpoint, the playback pre-warm and the pipeline
 /// stage all share. Blocking; run it on a blocking thread.
 pub fn extract_pending_locked(
-    data_dir: &Path,
-    abs: &str,
+    (data_dir, abs): (&Path, &str),
     subs: &[SubtitleTrack],
-    cancel: &dyn Fn() -> bool,
+    reading: &Reading<'_>,
 ) -> Result<(), String> {
     // Offline mount / moved file: one stat instead of an ffmpeg spawn per caller.
     if !Path::new(abs).exists() {
@@ -45,7 +44,7 @@ pub fn extract_pending_locked(
     let lock = file_lock(abs);
     let _guard = lock.lock().unwrap_or_else(PoisonError::into_inner);
     let pending = pending_text_tracks(data_dir, abs, subs);
-    extract_vtt(abs, &pending, timeout_for(abs), cancel).map(drop)
+    reading.write(abs, &pending).map(drop)
 }
 
 /// The WebVTT of the subtitle file at `source`, or `None` when it would not

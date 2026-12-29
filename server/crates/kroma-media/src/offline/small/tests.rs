@@ -3,8 +3,10 @@ use std::time::SystemTime;
 
 use kroma_testing::{temp_dir, TempDir};
 
-use super::super::{Prepared, Readiness, Recipe, Subtitle, Video};
+use super::super::tests::{file_of, own};
+use super::super::{Audio, Prepared, Recipe, Sound, Subtitle, Video};
 use super::*;
+use crate::VideoEngine;
 use crate::input;
 
 mod offers;
@@ -118,20 +120,11 @@ fn small_recipe(bench: &Bench, film: &Source) -> Recipe {
     Recipe {
         input: film.input.clone(),
         video: Video::Small(bench.small().picture(&film.input).unwrap()),
-        audio: vec!["-map".into(), "0:a:0".into(), "-c:a".into(), "copy".into()],
+        audio: Audio::Tracks(vec![(0, Sound::Copied)]),
         subtitles: Vec::new(),
         duration_ms: None,
         footprint: Footprint::LIGHT,
-    }
-}
-
-async fn downloaded(bench: &Bench, recipe: &Recipe) -> PathBuf {
-    loop {
-        match bench.store.prepare(recipe.clone(), 0).await {
-            Readiness::Ready { path, .. } => return path,
-            Readiness::StreamOnly => panic!("the download could not be made"),
-            Readiness::Preparing { .. } => tokio::time::sleep(Duration::from_millis(50)).await,
-        }
+        engine: VideoEngine::Ffmpeg,
     }
 }
 
@@ -141,7 +134,7 @@ async fn a_film_made_small_keeps_every_frame_where_its_sound_has_it() {
     let film = bench.film(130);
 
     let outcome = bench.small().make(&film, 0, &never);
-    let download = downloaded(&bench, &small_recipe(&bench, &film)).await;
+    let download = file_of(&bench.store, &small_recipe(&bench, &film)).await;
 
     let codecs = probed(&download, "v:0", "stream=codec_name");
     assert_eq!(outcome, Outcome::Made);
@@ -161,10 +154,11 @@ fn a_small_picture_comes_after_the_subtitles_beside_the_film() {
     let recipe = Recipe {
         input: "film.mkv".into(),
         video: Video::Small("key.picture".into()),
-        audio: Vec::new(),
-        subtitles: vec![Subtitle::Stream(0), beside],
+        audio: Audio::Tracks(Vec::new()),
+        subtitles: vec![own(0), beside],
         duration_ms: None,
         footprint: Footprint::LIGHT,
+        engine: VideoEngine::Ffmpeg,
     };
 
     let args = recipe.args();

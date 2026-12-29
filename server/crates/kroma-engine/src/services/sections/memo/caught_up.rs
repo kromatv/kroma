@@ -10,6 +10,7 @@ use anyhow::Result;
 
 use crate::db::{self, Pool};
 use crate::model::{Section, SectionItem};
+use crate::services::sections::Served;
 use crate::services::sections::shelves::still_shows;
 
 use super::Inputs;
@@ -73,16 +74,16 @@ pub(super) trait CatchUp: Sized {
     fn caught_up(&self, watched: &WatchedOn) -> Option<Self>;
 }
 
-impl CatchUp for Arc<Vec<Section>> {
+impl CatchUp for Arc<Served> {
     fn caught_up(&self, watched: &WatchedOn) -> Option<Self> {
-        let mut sections = Vec::clone(self);
+        let mut sections: Vec<Section> = self.to_vec();
         sections.retain_mut(|section| {
             let row = section.id.clone();
             let stands = section.keep(|entry| !watched.leaves(&row, entry));
             section.items.iter_mut().for_each(|entry| watched.dress(entry));
             stands
         });
-        Some(Arc::new(sections))
+        Some(Arc::new(sections.into()))
     }
 }
 
