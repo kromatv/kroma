@@ -78,7 +78,12 @@ function CompactCarousel({ inFront, ...pages }: Readonly<LayoutProps>) {
   useAutoTurn({ count, page: pager.page, running, turnTo: pager.turnTo });
 
   return (
-    <Box {...hold.box} accessibilityLabel={pages.title} aria-roledescription="carousel">
+    <Box
+      {...hold.box}
+      accessibilityLabel={pages.title}
+      role="group"
+      aria-roledescription="carousel"
+    >
       <HeroPages {...pages} pager={pager} hold={hold.scroll} />
       {count > 1 ? (
         <Box style={s.turns}>

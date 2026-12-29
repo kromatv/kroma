@@ -31,6 +31,7 @@ interface EpisodeStillProps {
 /** An episode's picture with its number, its runtime and how far the viewer is
  * in it. Its play disc lights up while the row's play button has the focus. */
 export function EpisodeStill({ episode, still, seen, playLit }: Readonly<EpisodeStillProps>) {
+  const t = useT();
   const percent = percentUnderWay(seen);
   return (
     <Box w={STILL_W} aspect={16 / 9} center radius="lg" overflow="hidden" bg="surface2" shrink={0}>
@@ -48,7 +49,11 @@ export function EpisodeStill({ episode, still, seen, playLit }: Readonly<Episode
       {seen.watched ? <WatchedBadge corner="top-end" /> : null}
       {percent === null ? null : (
         <Box absolute start={0} end={0} bottom={0}>
-          <Progress value={percent / 100} rounded={false} />
+          <Progress
+            label={t('content.progressWatched', { percent })}
+            value={percent / 100}
+            rounded={false}
+          />
         </Box>
       )}
     </Box>

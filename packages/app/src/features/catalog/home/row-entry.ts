@@ -1,4 +1,4 @@
-import type { CardSection } from '@kromatv/client/media';
+import type { CardSection, SectionArrival, SectionLead } from '@kromatv/client/media';
 import { entryId, entryTitle, type HomeEntry } from '@kromatv/core';
 import type { HeldTitle, TitleTarget } from '#app/shared/platform/app-platform';
 
@@ -7,6 +7,16 @@ export interface RowEntry {
   entry: HomeEntry;
   rank: number;
   note: string | null;
+  /** The episodes a show gained, in a section of new ones. */
+  arrival?: SectionArrival;
+}
+
+/** A section as a shape draws it: `lead` is the title or the person it starts from. */
+export interface ShapedSection {
+  title: string;
+  reason: string | null;
+  lead: SectionLead | null;
+  entries: readonly RowEntry[];
 }
 
 /** Every title of `section` in the server's order, each with its rank and note. */
@@ -15,6 +25,7 @@ export function sectionRows(section: CardSection): RowEntry[] {
     entry,
     rank: index + 1,
     note: section.notes[entryId(entry)] ?? null,
+    arrival: section.arrivals[entryId(entry)],
   }));
 }
 

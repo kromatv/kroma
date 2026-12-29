@@ -10,7 +10,7 @@ describe('AgeRating', () => {
   it("shows the reader's own label alone and names it as a rating", () => {
     render(onScreen(<AgeRating rating={{ label: '12', country: 'FR', borrowed: false }} />));
 
-    expect(screen.getByLabelText('Rated 12').textContent).toBe('12');
+    expect(screen.getByRole('img', { name: 'Rated 12' }).textContent).toBe('12');
   });
 
   it('names the country a borrowed label comes from, on screen and aloud', () => {
