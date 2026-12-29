@@ -40,15 +40,15 @@ fn database_name(path: &Path) -> Option<String> {
     }
 }
 
-/// Applies the owner's choice, opens `<data>/perf.db` behind the start, rolls the
-/// buckets over on a timer and reads the memory once a minute.
+/// Applies the owner's choice and reads the memory once a minute.
 pub fn start(state: &SharedState, supervisor: &Arc<Supervisor>) {
     kroma_perf::profiler().set_enabled(wanted(&state.settings));
-    tokio::spawn(keep_history(state.config.data_dir.join("perf.db")));
     super::memory_timeline::spawn(Arc::clone(supervisor));
 }
 
-async fn keep_history(path: PathBuf) {
+/// Opens the history at `path`, `<data>/perf.db`, then rolls the buckets over on
+/// a timer.
+pub async fn keep_history(path: PathBuf) {
     let attached = move || open_store(&path).map(|store| kroma_perf::profiler().attach(store));
     let _ = tokio::task::spawn_blocking(attached).await;
     let mut every = tokio::time::interval(TICK);

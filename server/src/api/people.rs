@@ -5,12 +5,14 @@ use axum::Json;
 use serde::Deserialize;
 
 use crate::api::dto::{one_per_title, PersonDetailResponse, PersonResponse, SearchHit};
+use crate::api::media::ListView;
+use crate::api::search::found::{self, Told};
 use crate::api::util::query;
 use crate::api::visibility::{AuthViewer, ShowRatings, Viewer};
 use crate::db;
 use crate::i18n::{AskedLocale, ContentLocale};
 use crate::infra::metadata::person::{kept_page, PersonAsk, PersonPage};
-use crate::model::{MediaItem, Metadata, Show};
+use crate::services::search::{Hit, HitKind};
 use crate::services::settings;
 use crate::state::SharedState;
 use axum::routing::get;
@@ -26,37 +28,44 @@ pub fn routes() -> Router<SharedState> {
 pub struct PersonParams {
     pub name: Option<String>,
     pub library: Option<String>,
+    pub view: Option<ListView>,
 }
 
-/// `GET /api/people?name=&library=` → [`PersonResponse`]. `name` is a person
-/// id, a slug or a display name.
+/// `GET /api/people?name=&library=&view=` → [`PersonResponse`]. `name` is a
+/// person id, a slug or a display name. With `view=card` every title is slimmed
+/// to what a poster draws.
 pub async fn person(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
     ContentLocale(locale): ContentLocale,
     Query(p): Query<PersonParams>,
 ) -> Result<Response, Response> {
-    let lookup = p.name.unwrap_or_default().trim().to_string();
-    let library = p.library;
+    let engine = state.clone();
+    let found = query(&state.db, move |_| credited(&engine, (p, locale), &viewer)).await?;
+    Ok(Json(found).into_response())
+}
 
-    let shared = state.clone();
-    let resp = query(&state.db, move |pool| {
-        let credits = shared.people.get(&pool, db::Credits::read)?;
-        let Some(found) = credits.resolve(&lookup) else {
-            return Ok(nobody(lookup));
-        };
-        warn_namesakes(&found.name, &found.namesakes);
-        let mut movies = db::get_items_by_ids(&pool, &found.movie_ids)?;
-        let mut shows = db::get_shows_by_ids(&pool, &found.show_ids)?;
-        db::localize::overlay_items(&pool, &mut movies, locale)?;
-        db::localize::overlay_shows(&pool, &mut shows, locale)?;
-        Ok(PersonResponse {
-            name: found.name,
-            results: hits_best_known_first(movies, shows, library.as_deref(), &viewer),
-        })
+fn credited(
+    engine: &SharedState,
+    (asked, locale): (PersonParams, &'static str),
+    viewer: &Viewer,
+) -> anyhow::Result<PersonResponse> {
+    let lookup = asked.name.unwrap_or_default().trim().to_string();
+    let credits = engine.people.get(&engine.db, db::Credits::read)?;
+    let Some(person) = credits.resolve(&lookup) else {
+        return Ok(nobody(lookup));
+    };
+    warn_namesakes(&person.name, &person.namesakes);
+    let told = Told {
+        card: matches!(asked.view, Some(ListView::Card)),
+        locale,
+    };
+    let hits = hits_of(&person.movie_ids, &person.show_ids);
+    let titles = found::titles(engine, &hits, told)?;
+    Ok(PersonResponse {
+        name: person.name,
+        results: best_known_first(titles, asked.library.as_deref(), viewer),
     })
-    .await?;
-    Ok(Json(resp).into_response())
 }
 
 fn nobody(name: String) -> PersonResponse {
@@ -156,34 +165,45 @@ async fn credited_person(
     }))
 }
 
-fn hits_best_known_first(
-    movies: Vec<MediaItem>,
-    shows: Vec<Show>,
+fn hits_of(films: &[String], shows: &[String]) -> Vec<Hit> {
+    let films = films.iter().map(|id| (id, HitKind::Movie));
+    let shows = shows.iter().map(|id| (id, HitKind::Show));
+    films
+        .chain(shows)
+        .map(|(id, kind)| Hit {
+            id: id.clone(),
+            kind,
+            show_id: None,
+        })
+        .collect()
+}
+
+fn best_known_first(
+    titles: Vec<SearchHit>,
     library: Option<&str>,
     viewer: &Viewer,
 ) -> Vec<SearchHit> {
-    let in_library = |lib: &str| library.is_none_or(|want| lib == want);
-    let films = ShowRatings::new();
-
-    let mut rows = Vec::new();
-    for mut m in movies {
-        if in_library(&m.library) && viewer.sees_item(&m, &films) {
-            viewer.relabel(m.metadata.as_mut());
-            let key = best_known_rank(m.metadata.as_ref(), m.year);
-            rows.push((key, SearchHit::Movie { item: m }));
-        }
+    let mut seen: Vec<SearchHit> = titles
+        .into_iter()
+        .filter(|title| library.is_none_or(|want| title.library() == want))
+        .filter(|title| sees(viewer, title))
+        .collect();
+    for title in &mut seen {
+        viewer.relabel(title.metadata_mut());
     }
-    for mut s in shows {
-        if in_library(&s.library) && viewer.sees_show(&s) {
-            viewer.relabel(s.metadata.as_mut());
-            let key = best_known_rank(s.metadata.as_ref(), s.year);
-            rows.push((key, SearchHit::Show { show: s }));
-        }
-    }
-    rows.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-    one_per_title(rows.into_iter().map(|(_, hit)| hit).collect())
+    seen.sort_by(|a, b| {
+        let known = b.best_known_rank().partial_cmp(&a.best_known_rank());
+        known.unwrap_or(std::cmp::Ordering::Equal)
+    });
+    one_per_title(seen)
 }
 
-fn best_known_rank(meta: Option<&Metadata>, year: Option<u32>) -> (Option<f32>, Option<u32>) {
-    (meta.and_then(|m| m.rating), year)
+fn sees(viewer: &Viewer, title: &SearchHit) -> bool {
+    match title {
+        SearchHit::Movie { item } | SearchHit::Episode { item } => {
+            viewer.sees_item(item, &ShowRatings::new())
+        }
+        SearchHit::MovieCard { item } | SearchHit::EpisodeCard { item } => viewer.sees_film(item),
+        SearchHit::Show { show } => viewer.sees_show(show),
+    }
 }

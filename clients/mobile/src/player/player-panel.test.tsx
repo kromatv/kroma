@@ -108,6 +108,13 @@ describe('leaving the panel', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it('has one button that closes it, for a reader who hears the page', () => {
+    openPanel();
+
+    expect(backdrop().getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
   it('closes on the way back', () => {
     const onClose = openPanel();
 

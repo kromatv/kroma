@@ -33,9 +33,11 @@ fn noise_is_always_the_same_from_a_restart_on() {
         ..stereo()
     };
     let layer = Layer::begin(&written(&[begun(&restart), vec![(0, 7)]].concat()));
+    let mut layer = layer.expect("a layer");
     let mut channels = [vec![0; 2], vec![0; 2], vec![7; 2]];
 
-    layer.expect("a layer").add_noise(&mut channels);
+    layer.add_noise(&mut channels[..1]);
+    layer.add_noise(&mut channels);
 
     assert_eq!(channels, [vec![72, -182], vec![208, 164], vec![7; 2]]);
 }

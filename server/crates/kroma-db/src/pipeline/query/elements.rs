@@ -35,6 +35,9 @@ pub struct RawShow {
     pub genre: Option<String>,
 }
 
+/// Every table [`raw_items`] and [`raw_shows`] read.
+pub const LEAN_FROM: &[&str] = &["items", "shows"];
+
 /// All items, lean (no full-metadata parse). One query.
 pub fn raw_items(pool: &Pool) -> Result<Vec<RawItem>> {
     pool.query_map(

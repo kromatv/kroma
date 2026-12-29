@@ -28,12 +28,12 @@ describe('rollingReleases', () => {
       vi.fn().mockImplementation(() => Promise.resolve(Response.json(release))),
     );
     const releases = await rollingReleases({});
-    expect(releases).toHaveLength(2);
+    expect(releases).toHaveLength(3);
     expect(releases[0]?.body).toBeUndefined();
     expect(releases[0]?.assets.map((asset) => asset.name)).toEqual(['KROMA_0.1.40_aarch64.dmg']);
   });
 
-  it('accepts a missing rolling tag without failing the other one', async () => {
+  it('accepts a missing rolling tag without failing the others', async () => {
     vi.stubGlobal(
       'fetch',
       vi
@@ -44,10 +44,10 @@ describe('rollingReleases', () => {
           ),
         ),
     );
-    expect(await rollingReleases({})).toHaveLength(1);
+    expect(await rollingReleases({})).toHaveLength(2);
   });
 
-  it('returns no releases when neither tag exists', async () => {
+  it('returns no releases when no tag exists', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation(() => Promise.resolve(new Response(null, { status: 404 }))),

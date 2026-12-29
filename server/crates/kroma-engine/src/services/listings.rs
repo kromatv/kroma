@@ -9,6 +9,9 @@ use anyhow::Result;
 
 use crate::db::{self, Pool};
 use crate::model::{LibraryTitle, MediaCard, Show, ShowLanguages, SplashEntry, SplashSample};
+use crate::services::pages::Pages;
+use crate::services::reco::Histories;
+use crate::services::search::Favoured;
 use crate::services::sent_json::SentJson;
 use crate::services::watched::{Watched, WatchedBy};
 
@@ -16,13 +19,21 @@ mod ahead;
 mod cards;
 mod covers;
 mod library;
+mod picked;
+mod totals;
 
 pub use ahead::{keep_listings_ahead, warm_listings};
 pub use cards::ListedFor;
+pub use totals::{Lean, Totals};
 
 /// What `GET /api/shows`, `GET /api/movies?view=card` and
-/// `GET /api/monitoring/library` read that is the same for every viewer.
+/// `GET /api/monitoring/library` read that is the same for every viewer, and
+/// what is read of each account beside it.
 pub struct Listings {
+    pub pages: Pages,
+    pub favoured: Favoured,
+    pub histories: Histories,
+    pub totals: Totals,
     shows: WatchedBy<&'static str, Vec<Show>>,
     show_languages: Watched<HashMap<String, ShowLanguages>>,
     movie_cards: WatchedBy<&'static str, Vec<MediaCard>>,
@@ -35,6 +46,10 @@ impl Listings {
         let localized = |tables: &[&'static str]| [tables, db::localize::LOCALIZED_FROM].concat();
         let movies = localized(&[db::MOVIE_CARDS_FROM, db::SUBTITLE_FILES_FROM].concat());
         Self {
+            pages: Pages::new(pool),
+            favoured: Favoured::new(pool),
+            histories: Histories::new(pool),
+            totals: Totals::new(pool),
             shows: WatchedBy::new(pool, &localized(db::LISTED_SHOWS_FROM)),
             show_languages: Watched::new(pool, db::SHOW_LANGUAGES_FROM),
             movie_cards: WatchedBy::new(pool, &movies),

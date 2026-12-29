@@ -1,4 +1,5 @@
 import type { MatchCandidate, MatchCandidates } from '@kromatv/client/media';
+import { pressBesidePanel } from '@kromatv/ui/testing';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { createCallable } from 'react-call';
@@ -228,13 +229,12 @@ describe('RematchDialog', () => {
   });
 
   it.each([
-    ['its button', -1],
-    ['a press beside it', 0],
-  ])('says it was dismissed when closed by %s', async (_, at) => {
+    ['its button', () => press('Close')],
+    ['a press beside it', () => Promise.resolve(pressBesidePanel())],
+  ])('says it was dismissed when closed by %s', async (_, leave) => {
     const { ended } = await open({ [CANDIDATES]: found() });
 
-    const close = screen.getAllByRole('button', { name: 'Close', hidden: true }).at(at);
-    fireEvent.click(close ?? document.body);
+    await leave();
 
     await expect(ended).resolves.toBe('dismissed');
   });

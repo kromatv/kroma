@@ -19,6 +19,10 @@ ran, so a slow route says what it spent its time on.
 | `http` | one outbound call (TMDB, a registry, a relay) | the host | the egress sink every `kroma_http::Fetch` call already reports to |
 | `point` | one call the core makes to a module through a point, named `<point>/<method>` (`embedder/embed`) | the module answering | `Point`, around each call it sends over the wire |
 
+The time a request waits for the rest of its own body to arrive is left out of
+its scope. It is the caller's network: a phone on the other side of the world
+sends the body of a small request a whole round trip after its headers.
+
 A statement is named by the text it was prepared from, as one line, with every
 list of placeholders collapsed to `?…`. No parameter value is ever recorded. Its
 time runs from its first step to its reset, so it includes the rows being read

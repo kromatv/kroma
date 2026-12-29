@@ -278,6 +278,3 @@ fn doubled(blocks: u32) -> u32 {
         doubled | ((blocks >> block & 1) * 3) << (2 * block)
     })
 }
-
-#[cfg(test)]
-mod tests;

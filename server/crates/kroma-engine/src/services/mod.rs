@@ -37,6 +37,7 @@ pub mod media_ticket;
 pub mod network;
 pub mod notify;
 pub mod offline;
+pub mod pages;
 pub mod pairing;
 pub mod people;
 pub mod people_found;
@@ -77,6 +78,7 @@ pub mod upgrade_tasks;
 pub mod video_engine;
 pub mod viewer;
 pub mod watched;
+pub mod web_builds;
 pub mod vocab;
 
 pub use kroma_requests::lifecycle as requests;

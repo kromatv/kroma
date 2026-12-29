@@ -61,7 +61,7 @@ function PanelWindow({
       behavior={onIos() ? 'padding' : undefined}
       style={dock === 'side' ? s.overlayRow : s.overlayColumn}
     >
-      <Pressable style={s.backdrop} onPress={onClose} />
+      <Pressable aria-hidden style={s.backdrop} onPress={onClose} />
       <Box style={usePanelStyle(dock)}>
         <PanelGlass dock={dock} />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>

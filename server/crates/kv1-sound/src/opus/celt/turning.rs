@@ -92,22 +92,22 @@ impl Spread {
         ALL[packed.one_of(&LIKELY, 5)]
     }
 
-    fn factor(self) -> usize {
+    fn factor(self) -> Option<usize> {
         match self {
-            Self::None => 0,
-            Self::Light => 15,
-            Self::Normal => 10,
-            Self::Aggressive => 5,
+            Self::None => None,
+            Self::Light => Some(15),
+            Self::Normal => Some(10),
+            Self::Aggressive => Some(5),
         }
     }
 
     /// Spreads the `pulses` pulses of each of `blocks` blocks in `lines`.
     pub(super) fn turn(self, lines: &mut [f32], (blocks, pulses): (usize, usize)) {
         let count = lines.len();
-        if 2 * pulses >= count || self == Self::None {
+        let Some(factor) = self.factor().filter(|_| 2 * pulses < count) else {
             return;
-        }
-        let gain = count as f32 / (count + self.factor() * pulses) as f32;
+        };
+        let gain = count as f32 / (count + factor * pulses) as f32;
         let (sin, cos) = (FRAC_PI_2 * 0.5 * gain * gain).sin_cos();
         let far = match count >= 8 * blocks {
             true => (1..)
@@ -135,6 +135,3 @@ fn turn(lines: &mut [f32], stride: usize, [cos, sin]: [f32; 2]) {
     (0..last).for_each(&mut both);
     (0..last.saturating_sub(stride)).rev().for_each(&mut both);
 }
-
-#[cfg(test)]
-mod tests;

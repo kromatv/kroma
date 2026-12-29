@@ -13,6 +13,7 @@ use tantivy::query::{
 use tantivy::schema::{Field, IndexRecordOption};
 use tantivy::{Searcher, Term};
 
+use super::closeness::typos_in;
 use super::parse::{Locator, Parsed, Role, Token};
 use super::schema::Fields;
 
@@ -42,15 +43,12 @@ fn weights(f: &Fields) -> [(Field, f32, Fuzzy); 8] {
 // "rival", so only a long token, where two edits are a small fraction of it,
 // gets the full budget. tantivy caps fuzzy distance at 2.
 fn distance(token: &str) -> u8 {
-    match token.chars().count() {
-        0..=3 => 0,
-        4..=8 => 1,
-        _ => 2,
-    }
+    typos_in(token, SPELLED_EXACTLY)
 }
 
 type Clause = (Occur, Box<dyn Query>);
 
+const SPELLED_EXACTLY: usize = 3;
 const EXACT_BONUS: f32 = 1.5;
 const PREFIX_PENALTY: f32 = 0.5;
 

@@ -162,3 +162,17 @@ fn the_bass_knows_nothing_above_its_last_band() {
     assert_eq!(depths(&exponents), depths(&[10; LINES]));
     assert!(depths(&exponents)[..7].iter().all(|depth| *depth > 0));
 }
+
+#[test]
+fn another_offset_changes_how_finely_lines_are_coded_and_nothing_else() {
+    let finer = depths(|allocation| allocation.set_offset(200), PLAINLY);
+    let again = depths(
+        |allocation| {
+            allocation.work_out((&SPAN, &self::allocation().1), &model(), PLAINLY);
+            allocation.set_offset(200);
+        },
+        PLAINLY,
+    );
+
+    assert_eq!(again, finer);
+}

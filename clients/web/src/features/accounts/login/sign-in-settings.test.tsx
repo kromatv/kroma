@@ -1,6 +1,7 @@
 import type { Locale } from '@kromatv/i18n';
 import { I18nProvider } from '@kromatv/ui';
-import { fireEvent, screen } from '@testing-library/react';
+import { pressBesidePanel } from '@kromatv/ui/testing';
+import { screen } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { press } from '#web/shared/lib/providers/page-stage.fixture';
@@ -103,7 +104,7 @@ describe("the gate's settings", () => {
     expect(screen.queryByText('Interface language')).toBeNull();
 
     await press('Settings');
-    fireEvent.click(screen.getAllByLabelText('Close')[0] ?? document.body);
+    pressBesidePanel();
     expect(screen.queryByText('Interface language')).toBeNull();
   });
 

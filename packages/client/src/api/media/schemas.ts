@@ -200,7 +200,8 @@ const TrackLanguages = z.object({
 
 /** A movie as a list draws it (`GET /api/movies?view=card`): what a grid sorts,
  * filters and paints, without the files, tracks, cast and crew only its own page
- * reads. Every `MediaItem` is one. `showId` is present only on an episode. */
+ * reads. Every `MediaItem` is one. `showId` and what follows it are present only on
+ * an episode. */
 export const MediaCard = MediaItem.pick({
   id: true,
   title: true,
@@ -212,7 +213,14 @@ export const MediaCard = MediaItem.pick({
   addedAt: true,
   metadata: true,
 })
-  .extend({ showId: ShowId.nullish() })
+  .extend({
+    showId: ShowId.nullish(),
+    showTitle: z.string().nullish(),
+    season: z.number().nullish(),
+    episode: z.number().nullish(),
+    episodeEnd: z.number().nullish(),
+    episodeTitle: z.string().nullish(),
+  })
   .extend(TrackLanguages.shape);
 export type MediaCard = z.infer<typeof MediaCard>;
 
@@ -302,7 +310,6 @@ export type UpNext = z.infer<typeof UpNext>;
 
 export const MovieHit = z.object({ type: z.literal('movie'), item: MediaItem });
 export const ShowHit = z.object({ type: z.literal('show'), show: Show });
-export const EpisodeHit = z.object({ type: z.literal('episode'), item: MediaItem });
 
 /** `GET /api/health`. */
 export const Health = z.object({

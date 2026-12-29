@@ -99,7 +99,9 @@ async fn a_profile_held_to_a_ceiling_still_gets_its_own_cards_compressed() {
     let t = test_app();
     let (kid_id, kid) = t.member("kid");
     hold_at(&t.state.db, &kid_id, MaturityLevel::Seven);
-    rate_item(&t.state.db, &demo_item_id("Spirited Away"), &[("US", "G")]);
+    for film in ["Spirited Away", "Big Buck Bunny", "Sintel", "Dune Part Two"] {
+        rate_item(&t.state.db, &demo_item_id(film), &[("US", "G")]);
+    }
     let whole: Value = serde_json::from_slice(&as_it_is(&t, &t.token).await).unwrap();
 
     let accepting = [("accept-encoding", "br")];

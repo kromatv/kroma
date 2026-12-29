@@ -14,7 +14,8 @@ pub struct Watched<T>(WatchedBy<(), T>);
 
 impl<T> Watched<T> {
     /// Held until one of `tables` is written through `pool`. Writes through
-    /// another pool go unseen, as [`crate::db::PoolInner::watch`] says.
+    /// another pool go unseen, as [`crate::db::PoolInner::watch`] says, and so
+    /// does every write to a table `WITHOUT ROWID`.
     pub fn new(pool: &Pool, tables: &[&str]) -> Self {
         Self(WatchedBy::new(pool, tables))
     }
@@ -86,6 +87,15 @@ impl<K: Eq + Hash + Clone, T> WatchedBy<K, T> {
         Ok(value)
     }
 
+    /// The value held for `key`, when no watched table moved since it was read.
+    /// It neither reads nor waits for a caller that does.
+    pub fn current(&self, key: &K) -> Option<Arc<T>> {
+        let at = self.changes.current();
+        let held = self.held();
+        let kept = held.get(key).filter(|kept| kept.at == at)?;
+        Some(Arc::clone(&kept.value))
+    }
+
     /// The value last read for `key`, though a watched table may have moved
     /// since. It neither reads nor waits for a caller that does.
     pub fn last(&self, key: &K) -> Option<Arc<T>> {
@@ -119,13 +129,6 @@ impl<K: Eq + Hash + Clone, T> WatchedBy<K, T> {
 
     fn asked(&self) -> Vec<K> {
         self.held().keys().cloned().collect()
-    }
-
-    fn current(&self, key: &K) -> Option<Arc<T>> {
-        let at = self.changes.current();
-        let held = self.held();
-        let kept = held.get(key).filter(|kept| kept.at == at)?;
-        Some(Arc::clone(&kept.value))
     }
 
     fn held(&self) -> MutexGuard<'_, HashMap<K, Held<T>>> {

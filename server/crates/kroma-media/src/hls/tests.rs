@@ -757,3 +757,33 @@ async fn a_finished_remux_still_tells_the_player_to_start_at_its_anchor() {
     );
     assert!(playlist.contains("#EXT-X-ENDLIST"), "{playlist}");
 }
+
+#[tokio::test]
+async fn a_film_nobody_asked_for_is_not_whole() {
+    let dir = kroma_testing::temp_dir("hls-not-asked-for");
+    let engine = engine(dir.path());
+
+    assert!(!engine.is_whole(&asked(dir.path(), 0)).await);
+}
+
+#[tokio::test]
+async fn what_follows_the_opening_of_a_film_is_given_in_as_many_parts_as_are_asked_for() {
+    let dir = kroma_testing::temp_dir("hls-rest-in-parts");
+    let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
+    let engine = engine(dir.path());
+    let (parts, _) = engine.parts(asked(&input, 0)).await.expect("a playlist");
+    let after = parts.lines().find(|line| line.ends_with(".rest.m4s")).expect("the rest");
+    let (segment, _) = after.split_once('.').expect("the segment it is of");
+
+    let mut pictures = Vec::new();
+    for half in ["0of2", "1of2"] {
+        let name = format!("{segment}.{half}.rest.m4s");
+        let (bytes, _) = engine.file("it1", COPY, 0, 0, &name).await.expect("half of the rest");
+        pictures.push(shown(&bytes).len());
+    }
+
+    let whole = format!("{segment}.0of1.rest.m4s");
+    let (whole, _) = engine.file("it1", COPY, 0, 0, &whole).await.expect("the rest");
+    assert!(pictures.iter().all(|count| *count > 0), "{pictures:?}");
+    assert_eq!(pictures.iter().sum::<usize>(), shown(&whole).len());
+}

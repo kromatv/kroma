@@ -55,8 +55,9 @@ l'application.
 | Android TV, Google TV, NVIDIA Shield | [Android TV](android-tv.md) | bêta Google Play, ou un fichier `.apk` |
 | Amazon Fire TV, vidéoprojecteurs sans Google Play | [Android TV](android-tv.md#installer-sans-google-play) | un fichier `.apk` |
 | Apple TV | [Apple TV](apple-tv.md) | TestFlight |
+| Steam Deck | [Steam Deck](steam-deck.md) | un fichier qui s'installe seul, dans le canal canary |
 | iPhone, iPad, téléphone ou tablette Android | [Téléphones et tablettes](mobile.md) | TestFlight, ou la bêta Google Play |
-| Mac à puce Apple, Windows, Linux, Steam Deck | [Ordinateurs](desktop.md) | un programme d'installation |
+| Mac à puce Apple, Windows, Linux | [Ordinateurs](desktop.md) | un programme d'installation |
 | N'importe quel navigateur web | rien à installer | ouvrez `http://SERVER_IP:4040` |
 
 Au démarrage, chaque application cherche le serveur sur votre réseau. Si elle ne
@@ -82,6 +83,7 @@ Installer les applications :
 - [Téléviseur LG](lg-tv.md)
 - [Android TV, Google TV et Fire TV](android-tv.md)
 - [Apple TV](apple-tv.md)
+- [Steam Deck](steam-deck.md)
 - [Téléphones et tablettes](mobile.md)
 - [Ordinateurs](desktop.md)
 

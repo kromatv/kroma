@@ -11,7 +11,7 @@ import { useHeldSheet } from '#tv/shared/sheet-back.hook';
 export type HeldTitle =
   | { kind: 'movie'; item: MediaCard }
   | { kind: 'show'; item: Show }
-  | { kind: 'episode'; item: MediaItem }
+  | { kind: 'episode'; item: MediaCard }
   | { kind: 'resume'; item: MediaItem; progress: number };
 
 interface TitleMenuProps {
