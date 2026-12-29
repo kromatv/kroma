@@ -40,6 +40,9 @@ export interface PlayerFlags {
   /** The glow the picture casts into the stage it leaves empty, and its setting.
    *  Drawn only over an in-page `<video>`, the one surface the page can read. */
   ambient?: boolean;
+  /** Mounts the picture before the controls, which come as soon as the device
+   *  has time, so the film is asked for first. On for a slow television. */
+  pictureFirst?: boolean;
 }
 
 export const WEB_FLAGS: PlayerFlags = {
@@ -56,6 +59,7 @@ export const TV_FLAGS: PlayerFlags = {
   fullscreen: false,
   pointer: false,
   arrowSeek: false,
+  pictureFirst: true,
 };
 
 /** Why the player asked to be closed: `close` is the chrome's own back control,

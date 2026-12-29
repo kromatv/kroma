@@ -8,7 +8,9 @@ import { beforeEach, expect, it, vi } from 'vitest';
 const H = vi.hoisted(() => {
   const item = vi.fn();
   const go = vi.fn();
-  return { item, go, client: { media: { item } }, nav: { go } };
+  const itemProgress = vi.fn();
+  const client = { hasAuth: false, media: { item }, playback: { itemProgress } };
+  return { item, go, itemProgress, client, nav: { go } };
 });
 vi.mock('#tv/shared/navigation/router', () => ({ useClient: () => H.client, useNav: () => H.nav }));
 
@@ -18,6 +20,7 @@ const CARD = { id: 'm1', title: 'Dune', kind: 'movie' } as MediaCard;
 const DUNE = { ...CARD, files: [{ id: 'f1' }] } as unknown as MediaItem;
 
 beforeEach(() => {
+  H.client.hasAuth = false;
   H.item.mockResolvedValue(DUNE);
 });
 
@@ -70,6 +73,29 @@ it('plays a card once its item has been fetched', async () => {
   result.current(CARD);
 
   await waitFor(() => expect(H.go).toHaveBeenCalledWith('player', { item: DUNE }));
+});
+
+it('plays a title from where the viewer left it, asked while the item is fetched', async () => {
+  H.client.hasAuth = true;
+  H.itemProgress.mockResolvedValue({ positionMs: 90_000, durationMs: 360_000 });
+  const { result } = renderHook(() => usePlayTitle());
+
+  result.current(CARD);
+
+  expect(H.itemProgress).toHaveBeenCalledWith('m1');
+  await waitFor(() => expect(H.go).toHaveBeenCalledWith('player', { item: DUNE, startSec: 90 }));
+});
+
+it('opens one player for a Play pressed twice before the server answers', async () => {
+  const { result } = renderHook(() => usePlayTitle());
+
+  result.current(CARD);
+  result.current(CARD);
+  await waitFor(() => expect(H.go).toHaveBeenCalled());
+  result.current(CARD);
+
+  await waitFor(() => expect(H.go).toHaveBeenCalledTimes(2));
+  expect(H.item).toHaveBeenCalledTimes(2);
 });
 
 it('opens no player when the item cannot be fetched', async () => {

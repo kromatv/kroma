@@ -144,12 +144,12 @@ describe('TvHome', () => {
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('50');
   });
 
-  it('resumes a title from continue watching in the player', () => {
+  it('resumes a title from continue watching in the player', async () => {
     const resumed = mediaItem({ id: 'e1', title: 'Pilot' });
     home.resuming = [{ item: resumed, positionMs: 30, durationMs: null, updatedAt: '' }];
     const { nav } = mount();
 
-    press('Pilot');
+    await act(async () => press('Pilot'));
 
     expect(nav().route).toEqual({ name: 'player', params: { item: resumed } });
   });
@@ -207,9 +207,9 @@ describe('TvHome', () => {
     const { nav } = mount(<TvOutlet />, stubScreens({ home: TvHome }));
     act(() => nav().home());
 
-    act(() => vi.advanceTimersByTime(1000));
+    act(() => void vi.advanceTimersByTime(1000));
     const early = screen.queryByText('screen:grid');
-    act(() => vi.advanceTimersByTime(1000));
+    act(() => void vi.advanceTimersByTime(1000));
 
     expect(early).toBeNull();
     expect(screen.getByText('screen:grid')).toBeTruthy();
@@ -223,7 +223,7 @@ describe('TvHome', () => {
     act(() => nav().home());
 
     await steer('ArrowDown');
-    act(() => vi.advanceTimersByTime(400));
+    act(() => void vi.advanceTimersByTime(400));
 
     expect(screen.getByText('screen:movie')).toBeTruthy();
     expect(inFront('screen:movie')).toBeNull();

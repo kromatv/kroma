@@ -13,7 +13,6 @@ import {
   startTransition,
   use,
   useContext,
-  useEffect,
   useMemo,
   useState,
 } from 'react';
@@ -22,10 +21,9 @@ import { loadDevStack, useDevStackMirror } from './dev-stack';
 import { useDevicePreferences } from '#tv/shared/settings/device-preferences';
 import { PlayerDockProvider, PlayerSlot } from '#tv/shared/playback/player-dock';
 import type { Playing } from '#tv/shared/playback/playing';
-import { type Ahead, createAhead } from './ahead';
+import type { Ahead } from './ahead';
 import { EntryNavCtx, type NavMoves, NavMovesCtx, navAt } from './entry-nav.component';
 import {
-  madeAhead,
   mounted,
   type NavStack,
   popped,
@@ -35,6 +33,7 @@ import {
   stackOf,
   swapped,
 } from './nav-stack';
+import { useAhead } from './use-ahead.hook';
 import { groupsOf, ScreenScope } from './screen-scope.component';
 
 export interface TvRoutes {
@@ -167,15 +166,11 @@ export function TvNavProvider({
   children: ReactNode;
 }>) {
   const [stack, setStack] = useState(() => stackOf(loadDevStack(screens) ?? [PROFILES]));
-  const { top } = stack;
-  const [ahead] = useState(() =>
-    createAhead((route) => startTransition(() => setStack((held) => madeAhead(held, route)))),
-  );
+  const ahead = useAhead(setStack, stack.top.key);
   const moves = useMemo(() => navMoves(setStack, ahead, onExit), [ahead, onExit]);
-  const nav = useMemo(() => navAt(top, moves), [top, moves]);
+  const nav = useMemo(() => navAt(stack.top, moves), [stack.top, moves]);
 
   useDevStackMirror(stack);
-  useEffect(() => ahead.forget(), [ahead, top.key]);
 
   return (
     <NavMovesCtx.Provider value={moves}>

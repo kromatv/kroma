@@ -1,12 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { type ReactNode, useEffect } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import { declared, windowWidth, writtenSize } from '#ui/testing';
 import { Player } from './player.component';
 import { fakeController } from './player.fixture';
 import { UP_NEXT } from './player.fixtures';
 import { media, type PlayerSetup, player } from './player-screen.fixture';
+import { TV_FLAGS } from './types';
 
 const SMALLEST_READ_ACROSS_A_ROOM = 23;
 
@@ -24,6 +25,7 @@ const television = (children: ReactNode, over: PlayerSetup = {}) => (
   <KitProvider config={{ formFactor: 'tv' }}>{player(children, over)}</KitProvider>
 );
 
+const settings = () => screen.queryByRole('button', { name: 'Settings' });
 const button = (name: string) => screen.getByRole('button', { name });
 
 const holdsWords = (el: Element) =>
@@ -88,5 +90,23 @@ describe('the player on a television', () => {
 
     expect(button('Resume')).toBeTruthy();
     expect(dimmed(button('Settings'))).not.toContain('0.4');
+  });
+
+  it('puts its picture up before its controls, so the film is asked for first', async () => {
+    const besideTheFilm = vi.fn<(control: HTMLElement | null) => void>();
+    const Film = () => {
+      useEffect(() => besideTheFilm(settings()), []);
+      return null;
+    };
+    const film = (
+      <Player.Media key="media">
+        <Film />
+      </Player.Media>
+    );
+
+    render(television([film], { flags: TV_FLAGS }));
+
+    await waitFor(() => expect(settings()).not.toBeNull());
+    expect(besideTheFilm.mock.calls).toEqual([[null]]);
   });
 });

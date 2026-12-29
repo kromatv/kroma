@@ -248,14 +248,14 @@ describe('a section opened again', () => {
   });
 });
 
-describe('a screen made ahead', () => {
-  const rest = (look: () => void) => {
-    vi.useFakeTimers();
-    act(look);
-    act(() => vi.advanceTimersByTime(400));
-    vi.useRealTimers();
-  };
+const rest = (look: () => void) => {
+  vi.useFakeTimers();
+  act(look);
+  act(() => void vi.advanceTimersByTime(400));
+  vi.useRealTimers();
+};
 
+describe('a screen made ahead', () => {
   it('is drawn unseen while the one on screen keeps the focus', () => {
     mount();
     press('ArrowDown', 'ArrowRight');

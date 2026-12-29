@@ -1,12 +1,17 @@
 import type { KromaClient } from '@kromatv/client';
 import { fakeClient } from '@kromatv/client/test';
-import { act, renderHook, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
+import { type ReactNode, useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { useResolvedStart } from '#tv/features/playback/player/use-resolved-start.hook';
+import {
+  type ResolvedStart,
+  useResolvedStart,
+} from '#tv/features/playback/player/use-resolved-start.hook';
 import { type PlayerRoom, PlayerRoomContext } from '#tv/features/playback/room/player-room';
 import { pendingAnswer } from '#tv/shared/pending-answer.fixture';
 import { movie } from '#tv/shared/playback/engine.fixture';
+import { PlayerDockProvider, PlayerSlot, usePlayerSlot } from '#tv/shared/playback/player-dock';
+import type { Playing } from '#tv/shared/playback/playing';
 
 const ITEM = movie('m1');
 const LEFT_AT = {
@@ -27,6 +32,24 @@ function start(client: KromaClient, room: PlayerRoom | null = null) {
     <PlayerRoomContext value={room}>{children}</PlayerRoomContext>
   );
   return renderHook(() => useResolvedStart(client, ITEM), { wrapper });
+}
+
+function startIn(playing: Playing, client: KromaClient, room: PlayerRoom | null = null) {
+  const seen = vi.fn<(start: ResolvedStart) => void>();
+  const Screen = () => {
+    const opened = useResolvedStart(client, usePlayerSlot().item);
+    useEffect(() => seen(opened));
+    return null;
+  };
+  const slot = (top: Playing) => (
+    <PlayerRoomContext value={room}>
+      <PlayerDockProvider>
+        <PlayerSlot top={top} Screen={Screen} />
+      </PlayerDockProvider>
+    </PlayerRoomContext>
+  );
+  const { rerender } = render(slot(playing));
+  return { seen: () => seen.mock.lastCall?.[0], play: (next: Playing) => rerender(slot(next)) };
 }
 
 describe('useResolvedStart', () => {
@@ -74,6 +97,33 @@ describe('useResolvedStart', () => {
 
     expect(result.current).toMatchObject({ startSec: 42, resumedAt: null });
     expect(itemProgress).not.toHaveBeenCalled();
+  });
+
+  it('opens where the screen before the player was told, without asking again', () => {
+    const itemProgress = vi.fn<ItemProgress>(async () => LEFT_AT);
+
+    const player = startIn({ item: ITEM, startSec: 42 }, signedIn(itemProgress));
+
+    expect(player.seen()).toMatchObject({ startSec: 42, resumedAt: 42 });
+    expect(itemProgress).not.toHaveBeenCalled();
+  });
+
+  it('keeps where it opened once the way it was opened no longer says', () => {
+    const itemProgress = vi.fn<ItemProgress>(async () => LEFT_AT);
+    const player = startIn({ item: ITEM, startSec: 42 }, signedIn(itemProgress));
+
+    player.play({ item: ITEM });
+
+    expect(player.seen()).toMatchObject({ startSec: 42 });
+    expect(itemProgress).not.toHaveBeenCalled();
+  });
+
+  it('opens where the room is, whatever the screen before the player was told', () => {
+    const room = { session: null, startSec: 7, see: vi.fn() };
+
+    const player = startIn({ item: ITEM, startSec: 42 }, signedIn(vi.fn()), room);
+
+    expect(player.seen()).toMatchObject({ startSec: 7, resumedAt: null });
   });
 
   it('opens a rebuilt stream where it is told to', () => {

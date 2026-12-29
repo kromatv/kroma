@@ -63,4 +63,17 @@ describe('the screen a viewer may open next', () => {
 
     expect(make.mock.calls).toEqual([[DUNE]]);
   });
+
+  it('is not made for a control the ring crossed as another screen came in front', () => {
+    const ahead = createAhead(make);
+    ahead.front('home#0');
+
+    ahead.expect(FILMS);
+    ahead.front('home#0');
+    vi.advanceTimersByTime(399);
+    ahead.front('movie:a#1');
+    vi.runAllTimers();
+
+    expect(make).not.toHaveBeenCalled();
+  });
 });

@@ -11,7 +11,7 @@ import {
   stackOf,
   swapped,
 } from '#tv/shared/navigation/nav-stack';
-import { mediaItem, show as series } from '#tv/shared/media.fixtures';
+import { mediaItem, show as tvShow } from '#tv/shared/media.fixtures';
 import type { TvRoute } from '#tv/shared/navigation/router';
 
 const HOME: TvRoute = { name: 'home', params: undefined };
@@ -22,7 +22,7 @@ const REPORT: TvRoute = { name: 'report', params: { kind: 'movie', id: 'a', titl
 const grid = (kind: 'films' | 'series'): TvRoute => ({ name: 'grid', params: { kind } });
 const item = (id: string) => mediaItem({ id, title: id });
 const movie = (id: string): TvRoute => ({ name: 'movie', params: { item: item(id) } });
-const show = (id: string): TvRoute => ({ name: 'show', params: { show: series({ id }) } });
+const show = (id: string): TvRoute => ({ name: 'show', params: { show: tvShow({ id }) } });
 const player = (id: string): TvRoute => ({ name: 'player', params: { item: item(id) } });
 
 const names = (stack: NavStack) => routesOf(stack).map((route) => route.name);
