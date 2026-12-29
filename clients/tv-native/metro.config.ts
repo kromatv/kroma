@@ -4,10 +4,24 @@
 
 import path from 'node:path';
 import { expoWorkspaceConfig } from '../expo-build/metro-workspace.ts';
+import { CONSOLE_WORDS } from './src/lib/console-words.ts';
 
-export default expoWorkspaceConfig(import.meta.dirname, {
+const config = expoWorkspaceConfig(import.meta.dirname, {
   '#tv/shared/playback/vlc-plane': path.resolve(import.meta.dirname, 'src/lib/vlc-plane.ts'),
   '#tv/shared/device/client-hardware': path.resolve(import.meta.dirname, 'src/hardware.ts'),
   '#tv/shared/device/client-build': path.resolve(import.meta.dirname, 'src/build-info.ts'),
   '#tv': path.resolve(import.meta.dirname, '../../packages/tv/src'),
 });
+
+config.resolver.blockList = [config.resolver.blockList ?? [], CONSOLE_WORDS].flat();
+
+config.transformer.getTransformOptions = () =>
+  Promise.resolve({
+    transform: {
+      experimentalImportSupport: true,
+      inlineRequires: true,
+      unstable_memoizeInlineRequires: true,
+    },
+  });
+
+export default config;

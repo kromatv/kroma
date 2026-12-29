@@ -11,6 +11,7 @@ import { titleStory } from '#tv/features/catalog/detail/title-story';
 import { TvAiSuggestRow } from '#tv/features/catalog/detail/tv-ai-suggest-row.component';
 import { usePopupBack } from '#tv/features/catalog/detail/use-popup-back.hook';
 import { useFullItem, usePlayTitle } from '#tv/features/catalog/full-item';
+import { OnceOpen } from '#tv/shared/navigation/once-open.component';
 import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
 import { FilmAhead } from '#tv/shared/playback/film-ahead.component';
 import { STAGE_W } from '#tv/shared/stage';
@@ -45,6 +46,14 @@ function FilmActions({ item, full, onPopupChange }: Readonly<FilmActionsProps>) 
   );
 }
 
+function FilmCast({ full }: Readonly<Pick<FilmActionsProps, 'full'>>) {
+  return (
+    <OnceOpen>
+      <CastRow cast={full?.metadata?.cast} crew={full?.metadata?.crew} />
+    </OnceOpen>
+  );
+}
+
 /** The page of a film, or of an episode opened on its own. It draws from the
  * catalogue card at once; the cast arrives with the full item. */
 export function TvMovieDetail() {
@@ -69,7 +78,7 @@ export function TvMovieDetail() {
       <FilmAhead item={full} />
       <EndsAtHint title={item} />
       <FocusSlot>
-        <CastRow cast={full?.metadata?.cast} crew={full?.metadata?.crew} />
+        <FilmCast full={full} />
       </FocusSlot>
       <FocusSlot>
         <TvAiSuggestRow id={item.id} />

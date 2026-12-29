@@ -4,6 +4,7 @@ import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TvClientProvider, TvNavProvider, TvOutlet, useNav } from '#tv/shared/navigation/router';
+import { mediaItem } from '#tv/shared/media.fixtures';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { type HeldTitle, useTitleMenu } from '#tv/features/catalog/title-menu.hook';
 
@@ -42,14 +43,7 @@ vi.mock('#tv/shared/providers/connection', () => ({
   useConnection: () => ({ shows: [SILO] }),
 }));
 
-const DUNE = {
-  id: 'm1',
-  title: 'Dune',
-  kind: 'movie',
-  showId: null,
-  season: null,
-  episode: null,
-} as unknown as MediaItem;
+const DUNE = mediaItem({ id: 'm1', title: 'Dune' });
 const SILO = vi.hoisted(() => ({ id: 's1', title: 'Silo' })) as unknown as Show;
 const EPISODE = {
   id: 'e1',
@@ -59,13 +53,7 @@ const EPISODE = {
   season: null,
   episode: null,
 } as unknown as MediaItem;
-const NEXT = {
-  id: 'e2',
-  title: 'Holston',
-  kind: 'episode',
-  season: 1,
-  episode: 2,
-} as unknown as MediaItem;
+const NEXT = mediaItem({ id: 'e2', title: 'Holston', kind: 'episode', season: 1, episode: 2 });
 
 afterEach(() => {
   state.listed.clear();

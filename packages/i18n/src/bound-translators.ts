@@ -57,10 +57,10 @@ function bind<L extends string>(bindings: Bindings<L>, locale: L, scope?: string
   const inspector = activeKeyInspector();
   if (!inspector) {
     return (key, vars) =>
-      translateChain(store.chain(locale, scope), key, vars, plural) ?? missed(key);
+      translateChain(store.chain(key, locale, scope), key, vars, plural) ?? missed(key);
   }
   return (key, vars) => {
-    const { from, text } = resolveInChain(store.chain(locale, scope), key, vars, plural);
+    const { from, text } = resolveInChain(store.chain(key, locale, scope), key, vars, plural);
     return inspector({ key, from, locale, text: text ?? missed(key), vars });
   };
 }

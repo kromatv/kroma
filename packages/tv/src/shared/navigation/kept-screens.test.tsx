@@ -2,7 +2,7 @@ import { Focusable, FocusRegion, Text, useFocusNav } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { useEffect, useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mediaItem } from '#tv/shared/media.fixtures';
 import {
   type TvChrome,
@@ -74,10 +74,12 @@ function Movie() {
 }
 
 function Bar() {
-  const { route, canGoBack } = useNav();
+  const { route, canGoBack, expect: expects } = useNav();
   return (
     <>
-      <Tile name="films" />
+      <Focusable label="films" onFocus={() => expects('grid', { kind: 'series' })}>
+        <Text>films</Text>
+      </Focusable>
       <Text>{`${route.name} ${canGoBack ? 'under' : 'root'}`}</Text>
     </>
   );
@@ -243,5 +245,60 @@ describe('a section opened again', () => {
     act(() => nav.reset('grid', { kind: 'films' }));
 
     expect(inFront('on a0')).toBeTruthy();
+  });
+});
+
+const rest = (look: () => void) => {
+  vi.useFakeTimers();
+  act(look);
+  act(() => void vi.advanceTimersByTime(400));
+  vi.useRealTimers();
+};
+
+describe('a screen made ahead', () => {
+  it('is drawn unseen while the one on screen keeps the focus', () => {
+    mount();
+    press('ArrowDown', 'ArrowRight');
+
+    rest(() => nav.expect('movie', { item: film('m') }));
+
+    expect(drawn).toContain('movie m');
+    expect(running).not.toContain('movie m');
+    expect(inFront('on b1')).toBeTruthy();
+    expect(inFront('grid under')).toBeTruthy();
+  });
+
+  it('opens as it stands, and Back returns to the tile', () => {
+    mount();
+    press('ArrowDown', 'ArrowRight');
+    rest(() => nav.expect('movie', { item: film('m') }));
+    drawn.length = 0;
+
+    open('m');
+
+    expect(drawn).toEqual([]);
+    expect(running).toContain('movie m');
+    expect(inFront('on play m')).toBeTruthy();
+    press('Escape');
+    expect(inFront('on b1')).toBeTruthy();
+  });
+
+  it('is not made for a viewer who went elsewhere', () => {
+    mount();
+
+    rest(() => {
+      nav.expect('movie', { item: film('m') });
+      nav.go('search');
+    });
+
+    expect(drawn).not.toContain('movie m');
+  });
+
+  it('is not made for a control the ring crosses as the screen changes', () => {
+    mount();
+
+    rest(() => nav.go('movie', { item: film('m') }));
+
+    expect(drawn).not.toContain('grid series');
   });
 });

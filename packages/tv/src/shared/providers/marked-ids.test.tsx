@@ -107,12 +107,13 @@ describe('the marks a viewer puts on titles', () => {
     expect(mark).not.toHaveBeenCalled();
   });
 
-  it('are asked again on refresh', async () => {
+  it('are asked again when a screen opens later', async () => {
     const { result } = mount();
     await waitFor(() => expect(load).toHaveBeenCalledOnce());
     held = [DUNE];
 
-    act(() => result.current.refresh());
+    vi.setSystemTime(Date.now() + 2000);
+    act(() => result.current.revisit());
 
     await waitFor(() => expect(result.current.has(DUNE)).toBe(true));
   });

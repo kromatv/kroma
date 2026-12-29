@@ -2,7 +2,8 @@ import type { ContinueItem } from '@kromatv/client/media';
 import { continueLabel, posterColors, watchedFraction } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { MediaCard, Rail } from '@kromatv/ui/kit';
-import { useClient, useNav } from '#tv/shared/navigation/router';
+import { useClient } from '#tv/shared/navigation/router';
+import { usePlayTitle } from '#tv/features/catalog/full-item';
 import { HomeRow } from '#tv/features/catalog/home/home-row.component';
 import { ROW_TILE, TILE_ART_W } from '#tv/features/catalog/home/tile-metrics';
 import type { HeldTitle } from '#tv/features/catalog/title-menu.hook';
@@ -14,7 +15,7 @@ interface ContinueTileProps {
 
 function ContinueTile({ entry, onHold }: Readonly<ContinueTileProps>) {
   const client = useClient();
-  const { go } = useNav();
+  const play = usePlayTitle();
   const t = useT();
   const { item } = entry;
   const { title, detail } = continueLabel(item);
@@ -30,7 +31,7 @@ function ContinueTile({ entry, onHold }: Readonly<ContinueTileProps>) {
       }
       tint={posterColors(item.id)}
       progress={progress}
-      onPress={() => go('player', { item })}
+      onPress={() => play(item)}
       onLongPress={() => onHold({ kind: 'resume', item, progress })}
     />
   );

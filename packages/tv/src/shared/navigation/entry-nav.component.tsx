@@ -1,10 +1,14 @@
 import { useRequiredContext } from '@kromatv/ui/kit';
 import { createContext, type ReactNode, useMemo } from 'react';
 import type { StackEntry } from './nav-stack';
-import type { TvNav } from './router';
+import type { RouteName, TvNav, TvRoutes } from './router';
 
 /** The moves of the router, the same functions for as long as it is mounted. */
-export interface NavMoves extends Pick<TvNav, 'go' | 'reset' | 'replace' | 'swap' | 'home'> {
+export interface NavMoves extends Pick<
+  TvNav,
+  'go' | 'reset' | 'replace' | 'swap' | 'home' | 'expect'
+> {
+  goFrom: <K extends RouteName>(key: string, name: K, params?: TvRoutes[K]) => void;
   pop: () => void;
   leave: () => void;
   canExit: boolean;
@@ -17,9 +21,16 @@ export const NavMovesCtx = createContext<NavMoves | null>(null);
 export const EntryNavCtx = createContext<TvNav | null>(null);
 
 /** The router as `entry` sees it: its own route, and Back from its own depth. */
-export function navAt({ route, depth }: StackEntry, moves: NavMoves): TvNav {
-  const { pop, leave, ...rest } = moves;
-  return { ...rest, route, depth, canGoBack: depth > 1, back: depth > 1 ? pop : leave };
+export function navAt({ key, route, depth }: StackEntry, moves: NavMoves): TvNav {
+  const { pop, leave, goFrom, ...rest } = moves;
+  return {
+    ...rest,
+    route,
+    depth,
+    goFromHere: (name, params?) => goFrom(key, name, params),
+    canGoBack: depth > 1,
+    back: depth > 1 ? pop : leave,
+  };
 }
 
 /** Gives a screen the router as it was when the screen was on top, so one kept

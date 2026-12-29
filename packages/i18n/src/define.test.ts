@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { drainAnnouncements } from './announce';
 import { defineI18n } from './define';
+import type { AnyI18n } from './i18n';
 
 vi.mock('./announce', () => ({ drainAnnouncements: vi.fn() }));
 
@@ -115,17 +116,25 @@ describe('a catalog that is in the bundle but read on demand', () => {
       fr: vi.fn(() => ({ 'nav.home': 'Accueil', 'nav.more': 'Plus' })),
       en: vi.fn(() => ({ 'nav.home': 'Home' })),
       de: vi.fn(() => ({ 'nav.home': 'Start' })),
+      about: vi.fn(() => ({ 'about.title': 'About' })),
+      quote: vi.fn(() => ({ 'quote.home': 'Go to $t(nav.home)' })),
     };
     const defined = defineI18n({
       catalogs: {
         fr: { 'lang.fr': 'Français' },
         en: { 'lang.en': 'English' },
         de: { 'lang.de': 'Deutsch' },
+        ja: { 'lang.ja': '日本語' },
       },
-      deferred: read,
+      deferred: {
+        fr: { nav: read.fr },
+        en: { nav: read.en, about: read.about, quote: read.quote },
+        de: { nav: read.de },
+      },
       project: PROJECT,
     });
-    return { ...defined, read };
+    const bundled: AnyI18n = defined.i18n;
+    return { ...defined, read, reader: (locale: string) => bundled.translator(locale) };
   }
 
   it('is not read until its language is rendered', () => {
@@ -136,12 +145,45 @@ describe('a catalog that is in the bundle but read on demand', () => {
   });
 
   it('is read once, with the languages it falls back to and no other', () => {
-    const { i18n, read } = bundle();
-    const t = i18n.translator('en' as never) as (key: string) => string;
+    const { reader, read } = bundle();
+    const t = reader('en');
 
     const said = [t('nav.home'), t('nav.more'), t('nav.home')];
 
     expect(said).toEqual(['Home', 'Plus', 'Home']);
     expect([read.fr, read.en, read.de].map((fn) => fn.mock.calls.length)).toEqual([1, 1, 0]);
+  });
+
+  it('is read a namespace at a time, when one of its keys is asked', () => {
+    const { reader, read } = bundle();
+    const t = reader('en');
+
+    const said = [t('about.title'), t('about.title')];
+
+    expect(said).toEqual(['About', 'About']);
+    expect([read.about, read.en].map((fn) => fn.mock.calls.length)).toEqual([1, 0]);
+  });
+
+  it('brings the namespace its messages quote', () => {
+    const { reader } = bundle();
+    const t = reader('en');
+
+    const said = [t('quote.home'), t('nav.more')];
+
+    expect(said).toEqual(['Go to Home', 'Plus']);
+  });
+
+  it('reads the fallback of a language that has nothing in the bundle', () => {
+    const { reader } = bundle();
+    const t = reader('ja');
+
+    expect(t('nav.home')).toBe('Home');
+  });
+
+  it('says the key of a namespace nobody ships', () => {
+    const { reader } = bundle();
+    const t = reader('en');
+
+    expect(t('nowhere.title')).toBe('nowhere.title');
   });
 });

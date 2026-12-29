@@ -5,6 +5,7 @@ import {
   type CatalogEntry,
   entryPoster,
 } from '#tv/features/catalog/home/ambient-backdrop.component';
+import { expectFilm } from '#tv/features/catalog/full-item';
 import type { GridCard } from '#tv/features/catalog/home/poster-grid.component';
 
 export interface EntryCardHandlers {
@@ -26,6 +27,13 @@ export function entryCard(e: CatalogEntry, on: EntryCardHandlers): GridCard {
         ? on.nav.go('movie', { item: e.item })
         : on.nav.go('show', { show: e.item }),
     onLongPress: () => on.openMenu(e),
-    onFocus: () => on.focus(e.item.id),
+    onFocus: () => {
+      on.focus(e.item.id);
+      if (e.kind === 'movie') {
+        expectFilm(on.nav, on.client, e.item);
+      } else {
+        on.nav.expect('show', { show: e.item });
+      }
+    },
   };
 }
