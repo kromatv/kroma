@@ -1,7 +1,7 @@
 import type { TitleEdit } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, press } from '@kromatv/ui/testing';
+import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { createCallable } from 'react-call';
