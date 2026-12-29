@@ -48,8 +48,10 @@ function bundled(): Bundled {
       shipped[at.locale] = context(key);
       continue;
     }
-    const namespaces = (files[at.locale] ??= {});
-    (namespaces[at.namespace] ??= []).push(key);
+    const namespaces = files[at.locale] ?? {};
+    const keys = namespaces[at.namespace] ?? [];
+    keys.push(key);
+    files[at.locale] = { ...namespaces, [at.namespace]: keys };
   }
   const read = (keys: string[]) => () => Object.assign({}, ...keys.map((key) => context(key)));
   const deferred = mapValues(files, (namespaces) => mapValues(namespaces, read));
