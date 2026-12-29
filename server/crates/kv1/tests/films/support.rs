@@ -4,9 +4,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use kroma_testing::{TempDir, temp_dir};
-use kv1::Showing;
+use kv1::{Film, Showing, Wanted};
 
 pub const PICTURE: &str = "v:0";
+pub const SOUND: &str = "a:0";
 // Sound that begins a little before the film is moved to begin with it.
 const AS_GOOD_AS_TOGETHER: f64 = 0.0071;
 
@@ -112,6 +113,11 @@ pub fn packets(at: &Path, stream: &str) -> Vec<Packet> {
         Some((time.parse().ok()?, hash.trim_end_matches(',').to_owned()))
     };
     told.lines().filter_map(packet).collect()
+}
+
+pub fn showing(made: &Made, (wanted, secs): (Wanted, f64)) -> Showing {
+    let film = Film::open(&made.at, &[(0, wanted)]).expect("a film read here");
+    film.from(secs).expect("a showing of it")
 }
 
 /// All a player is given of `showing`, in one file.

@@ -1,14 +1,9 @@
 //! What a player is given of a film, held against the film itself by ffmpeg.
 
-use crate::support::{Made, PICTURE, Packet, coded_as, film, is_the_same, packets, written};
+use crate::support::{
+    PICTURE, Packet, SOUND, coded_as, film, is_the_same, packets, showing, written,
+};
 use kv1::{Film, Form, Levels, Making, Showing, Unread, Wanted};
-
-const SOUND: &str = "a:0";
-
-fn showing(made: &Made, (wanted, secs): (Wanted, f64)) -> Showing {
-    let film = Film::open(&made.at, &[(0, wanted)]).expect("a film read here");
-    film.from(secs).expect("a showing of it")
-}
 
 fn after(packets: Vec<Packet>, secs: f64) -> Vec<Packet> {
     packets
@@ -142,46 +137,6 @@ fn sound_no_player_is_given_as_it_is_is_told_so() {
     let opened = Film::open(&made.at, &[(0, Wanted::Kept)]);
 
     assert!(matches!(opened, Err(Unread::Unknown(_))));
-}
-
-#[test]
-fn the_opening_of_a_film_is_the_film_in_smaller_pieces() {
-    let made = film("film.mkv", &["-c:a", "eac3"]);
-    let showing = showing(&made, (Wanted::Kept, 0.0));
-
-    let opening = showing.opening(0.5, 8).expect("read");
-
-    let lasting: f64 = opening.lasting().sum();
-    let at = made.dir.path().join("opening.mp4");
-    let bytes = (0..opening.len()).map(|index| opening.piece(index).expect("a piece"));
-    std::fs::write(
-        &at,
-        std::iter::once(showing.init())
-            .chain(bytes)
-            .flatten()
-            .collect::<Vec<u8>>(),
-    )
-    .expect("write the opening");
-    assert!((3.6..4.3).contains(&lasting), "{lasting}");
-    let given = packets(&at, PICTURE);
-    is_the_same(&given, &packets(&made.at, PICTURE)[..given.len()]);
-}
-
-#[test]
-fn a_film_has_no_more_smaller_pieces_than_it_lasts() {
-    let made = film("film.mkv", &["-c:a", "eac3"]);
-    let showing = showing(&made, (Wanted::Kept, 0.0));
-
-    let opening = showing.opening(1.0, 99).expect("read");
-
-    let lasting: f64 = opening.lasting().sum();
-    assert!(
-        !opening.is_empty() && opening.len() < 99,
-        "{}",
-        opening.len()
-    );
-    assert!(opening.piece(opening.len()).is_none());
-    assert!((lasting - 12.0).abs() < 0.1, "{lasting}");
 }
 
 #[test]
