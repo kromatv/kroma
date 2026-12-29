@@ -51,7 +51,11 @@ pub fn start(state: &SharedState, supervisor: &Arc<Supervisor>) {
 pub async fn keep_history(path: PathBuf) {
     let attached = move || open_store(&path).map(|store| kroma_perf::profiler().attach(store));
     let _ = tokio::task::spawn_blocking(attached).await;
-    roll_over().await;
+    let mut every = tokio::time::interval(TICK);
+    loop {
+        every.tick().await;
+        let _ = tokio::task::spawn_blocking(|| kroma_perf::profiler().tick()).await;
+    }
 }
 
 fn open_store(path: &Path) -> Option<kroma_perf::Store> {
@@ -62,14 +66,6 @@ fn open_store(path: &Path) -> Option<kroma_perf::Store> {
         .ok()?;
     keep_private(path);
     Some(store)
-}
-
-async fn roll_over() {
-    let mut every = tokio::time::interval(TICK);
-    loop {
-        every.tick().await;
-        let _ = tokio::task::spawn_blocking(|| kroma_perf::profiler().tick()).await;
-    }
 }
 
 /// Whether profiling should run: the owner's setting, unless the environment

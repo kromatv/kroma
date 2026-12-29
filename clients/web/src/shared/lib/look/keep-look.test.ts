@@ -57,6 +57,19 @@ describe('keepLook', () => {
     expect(drawnBy.join('')).toContain('.r-1');
   });
 
+  it('keeps the address of a style sheet of ours, and leaves out any other', async () => {
+    for (const address of [location.origin + SHEET, 'https://elsewhere.test/a.css']) {
+      const { sheet } = document.body.appendChild(document.createElement('style'));
+      Object.defineProperty(sheet ?? {}, 'href', { value: address });
+    }
+    page.routes.innerHTML = '<h1>Home</h1>';
+
+    const kept = await keptPage();
+
+    const linked = [...kept.querySelectorAll('link')].map((link) => link.getAttribute('href'));
+    expect(linked).toEqual([SHEET]);
+  });
+
   it('shows the pictures that were still on their way', async () => {
     page.routes.innerHTML =
       '<div data-kroma-wait=""><img data-kroma-reveal="wait" src="/api/images/1.webp"></div>';

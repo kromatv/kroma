@@ -17,9 +17,8 @@ const REPLACED: &str = ".replaced-";
 /// its files after.
 pub fn step_aside(config: &Config) {
     let server = std::env::current_exe().ok();
-    if let (Some(dir), Some(server)) = (&config.self_update_dir, server) {
-        hide(&server, dir);
-    }
+    let Some((server, dir)) = server.zip(config.self_update_dir.as_deref()) else { return };
+    hide(&server, dir);
 }
 
 pub(super) fn hide(server: &Path, dir: &Path) {

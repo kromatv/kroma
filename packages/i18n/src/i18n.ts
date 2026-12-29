@@ -62,6 +62,15 @@ export interface I18n<L extends string, M> {
   /** What a view suspends on for `locale`, never null: what {@link pending}
    *  returns, or an already-settled promise `use()` reads without suspending. */
   ready(locale: L): Promise<void>;
+  /** A page is about to be drawn: a view waits for every catalog in flight or
+   *  registered until {@link drawn}, which is how an instance starts. */
+  opening(): void;
+  /** The page is on the screen: from here on a catalog registered by code fetched
+   *  ahead holds no view back. */
+  drawn(): void;
+  /** `load`, for code fetched while a page is on the screen: what it gives comes
+   *  once the catalogs that code registered have landed. */
+  withWords<T>(load: () => Promise<T>): () => Promise<T>;
   /** A snapshot that changes whenever a scope is added or removed, or a
    *  locale's fetches have all landed. */
   version(): number;
@@ -165,6 +174,13 @@ export function createI18n<
     warm: (locale) => namespaces.warm(locale),
     pending: (locale) => namespaces.pending(locale),
     ready: (locale) => namespaces.ready(locale),
+    opening: () => namespaces.opening(),
+    drawn: () => namespaces.drawn(),
+    withWords: (load) => async () => {
+      const code = await load();
+      await namespaces.landing();
+      return code;
+    },
     version,
     subscribe: (listener) => {
       const stopStore = store.subscribe(listener);
