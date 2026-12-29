@@ -5507,7 +5507,7 @@
     "status": "SHIPPED",
     "text": "A newly matched item fetches its metadata once.",
     "file": "docs/spec/library/README.md",
-    "line": 402
+    "line": 414
   },
   {
     "id": "LIB-42",
@@ -5517,7 +5517,7 @@
     "status": "AGREED",
     "text": "Running series are re-checked on a slow cadence, so a new episode's air",
     "file": "docs/spec/library/README.md",
-    "line": 404
+    "line": 416
   },
   {
     "id": "LIB-43",
@@ -5527,7 +5527,7 @@
     "status": "AGREED",
     "text": "A \"Refresh metadata\" action on any title, season or whole source",
     "file": "docs/spec/library/README.md",
-    "line": 408
+    "line": 420
   },
   {
     "id": "LIB-44",
@@ -5537,7 +5537,7 @@
     "status": "AGREED",
     "text": "A forced refresh **never** discards a manual match or user-chosen",
     "file": "docs/spec/library/README.md",
-    "line": 412
+    "line": 424
   },
   {
     "id": "LIB-45",
@@ -5547,7 +5547,7 @@
     "status": "SHIPPED",
     "text": "When a file disappears from a source, its title is **marked absent**:",
     "file": "docs/spec/library/README.md",
-    "line": 434
+    "line": 446
   },
   {
     "id": "LIB-46",
@@ -5557,7 +5557,7 @@
     "status": "SHIPPED",
     "text": "Content that reappears, because a NAS remounts or a file is moved back",
     "file": "docs/spec/library/README.md",
-    "line": 439
+    "line": 451
   },
   {
     "id": "LIB-47",
@@ -5567,7 +5567,7 @@
     "status": "SHIPPED",
     "text": "A **move** is therefore not a special case. It is an absent path plus a",
     "file": "docs/spec/library/README.md",
-    "line": 443
+    "line": 455
   },
   {
     "id": "LIB-48",
@@ -5577,7 +5577,7 @@
     "status": "SHIPPED",
     "text": "A rescan **only ever marks absent**. It never deletes user data.",
     "file": "docs/spec/library/README.md",
-    "line": 452
+    "line": 464
   },
   {
     "id": "LIB-49",
@@ -5587,7 +5587,7 @@
     "status": "AGREED",
     "text": "Permanently deleting a title's history is an explicit, person-initiated",
     "file": "docs/spec/library/README.md",
-    "line": 458
+    "line": 470
   },
   {
     "id": "LIB-50",
@@ -5597,7 +5597,7 @@
     "status": "SHIPPED",
     "text": "Refreshing metadata and re-running identification are two actions, and",
     "file": "docs/spec/library/README.md",
-    "line": 416
+    "line": 428
   },
   {
     "id": "LIB-51",
@@ -6085,7 +6085,7 @@
     "space": "library",
     "number": 99,
     "status": "SHIPPED",
-    "text": "An actor or a director written for a film or a show, by a person or in",
+    "text": "An actor, a director or a person of the crew written for a film or a show,",
     "file": "docs/spec/library/README.md",
     "line": 343
   },
@@ -6105,7 +6105,7 @@
     "space": "library",
     "number": 101,
     "status": "SHIPPED",
-    "text": "While a person writes a title's directors, cast or studios, the form",
+    "text": "While a person writes a title's directors, cast, crew or studios, the form",
     "file": "docs/spec/library/README.md",
     "line": 356
   },
@@ -6307,7 +6307,7 @@
     "status": "SHIPPED",
     "text": "When a new version of KROMA reads another title in the name of a file",
     "file": "docs/spec/library/README.md",
-    "line": 447
+    "line": 459
   },
   {
     "id": "LIB-122",
@@ -6358,6 +6358,26 @@
     "text": "A show's `tvshow.nfo` file (LIB-84) names its seasons in",
     "file": "docs/spec/library/README.md",
     "line": 389
+  },
+  {
+    "id": "LIB-127",
+    "domain": "LIB",
+    "space": "library",
+    "number": 127,
+    "status": "SHIPPED",
+    "text": "A film or a show shows the crew a person writes, its directors aside",
+    "file": "docs/spec/library/README.md",
+    "line": 395
+  },
+  {
+    "id": "LIB-128",
+    "domain": "LIB",
+    "space": "library",
+    "number": 128,
+    "status": "SHIPPED",
+    "text": "A title's page names the people behind it in one row, on every device:",
+    "file": "docs/spec/library/README.md",
+    "line": 402
   },
   {
     "id": "MEDIA-1",
@@ -6697,7 +6717,7 @@
     "status": "AGREED",
     "text": "KROMA derives a fixed set of sizes per image, a small grid",
     "file": "docs/spec/media/README.md",
-    "line": 258
+    "line": 270
   },
   {
     "id": "MEDIA-35",
@@ -6707,7 +6727,7 @@
     "status": "AGREED",
     "text": "Derived sizes are cached and served without re-deriving, and a",
     "file": "docs/spec/media/README.md",
-    "line": 261
+    "line": 273
   },
   {
     "id": "MEDIA-36",
@@ -6717,7 +6737,7 @@
     "status": "AGREED",
     "text": "Artwork is never a reason a title fails to appear. A title with no",
     "file": "docs/spec/media/README.md",
-    "line": 263
+    "line": 275
   },
   {
     "id": "MEDIA-37",
@@ -6727,7 +6747,7 @@
     "status": "SHIPPED",
     "text": "KROMA learns a file's streams by **probing** it once, when the",
     "file": "docs/spec/media/README.md",
-    "line": 270
+    "line": 282
   },
   {
     "id": "MEDIA-38",
@@ -6737,7 +6757,7 @@
     "status": "AGREED",
     "text": "A probe is the authoritative stream truth until the file's bytes",
     "file": "docs/spec/media/README.md",
-    "line": 280
+    "line": 292
   },
   {
     "id": "MEDIA-39",
@@ -6747,7 +6767,7 @@
     "status": "AGREED",
     "text": "When a direct play fails in a way that implicates the stream",
     "file": "docs/spec/media/README.md",
-    "line": 283
+    "line": 295
   },
   {
     "id": "MEDIA-40",
@@ -6757,7 +6777,7 @@
     "status": "AGREED",
     "text": "Trust is per-file and durable: a corrected probe is written back,",
     "file": "docs/spec/media/README.md",
-    "line": 288
+    "line": 300
   },
   {
     "id": "MEDIA-41",
@@ -6767,7 +6787,7 @@
     "status": "AGREED",
     "text": "A file whose container opens and whose streams enumerate, but which",
     "file": "docs/spec/media/README.md",
-    "line": 302
+    "line": 314
   },
   {
     "id": "MEDIA-42",
@@ -6777,7 +6797,7 @@
     "status": "AGREED",
     "text": "The title **appears** in the library with whatever *is* known. A",
     "file": "docs/spec/media/README.md",
-    "line": 306
+    "line": 318
   },
   {
     "id": "MEDIA-43",
@@ -6787,7 +6807,7 @@
     "status": "AGREED",
     "text": "The unknown stream is marked **undescribed** and carries its raw",
     "file": "docs/spec/media/README.md",
-    "line": 309
+    "line": 321
   },
   {
     "id": "MEDIA-44",
@@ -6797,7 +6817,7 @@
     "status": "SHIPPED",
     "text": "An undescribed stream is *not direct-playable*, because KROMA will",
     "file": "docs/spec/media/README.md",
-    "line": 311
+    "line": 323
   },
   {
     "id": "MEDIA-45",
@@ -6807,7 +6827,7 @@
     "status": "SHIPPED",
     "text": "A file that will not open at all, a truncated or corrupt container,",
     "file": "docs/spec/media/README.md",
-    "line": 314
+    "line": 326
   },
   {
     "id": "MEDIA-46",
@@ -6817,7 +6837,7 @@
     "status": "AGREED",
     "text": "Undescribed and unreadable are distinct states. The first is \"we",
     "file": "docs/spec/media/README.md",
-    "line": 317
+    "line": 329
   },
   {
     "id": "MEDIA-47",
@@ -6968,6 +6988,36 @@
     "text": "A person who manages the library sees, for each picture they can",
     "file": "docs/spec/media/README.md",
     "line": 252
+  },
+  {
+    "id": "MEDIA-62",
+    "domain": "MEDIA",
+    "space": "media",
+    "number": 62,
+    "status": "SHIPPED",
+    "text": "A series can have a **banner**, a picture about five times as",
+    "file": "docs/spec/media/README.md",
+    "line": 258
+  },
+  {
+    "id": "MEDIA-63",
+    "domain": "MEDIA",
+    "space": "media",
+    "number": 63,
+    "status": "SHIPPED",
+    "text": "The banner of a show is a picture named `banner` in the show's",
+    "file": "docs/spec/media/README.md",
+    "line": 261
+  },
+  {
+    "id": "MEDIA-64",
+    "domain": "MEDIA",
+    "space": "media",
+    "number": 64,
+    "status": "SHIPPED",
+    "text": "A person who manages the library can upload a banner for a show,",
+    "file": "docs/spec/media/README.md",
+    "line": 266
   },
   {
     "id": "MOD-1",

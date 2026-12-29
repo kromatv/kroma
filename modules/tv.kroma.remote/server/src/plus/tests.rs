@@ -370,7 +370,7 @@ async fn a_purchase_opens_a_page_and_its_licence_arrives_by_itself() {
     let bought: Value = answer.expect(200).json();
     let (ctx, plus) = (ctx(app.host().clone()), plus_of(app.host()));
     let is_due = plus.is_due();
-    plus.refresh(&ctx).await.unwrap();
+    plus.refresh(&ctx).await;
     let view: Value = app.get("/plus").await.expect(200).json();
 
     let act = asked(&service.requests()[0]);
@@ -443,8 +443,8 @@ async fn a_purchase_turns_the_direct_way_in_on_once_when_its_licence_arrives() {
     app.post("/plus/purchase", wanted).await.expect(200);
     let before = turned_direct_on(app.host());
     let (ctx, plus) = (ctx(app.host().clone()), plus_of(app.host()));
-    plus.refresh(&ctx).await.unwrap();
-    plus.refresh(&ctx).await.unwrap();
+    plus.refresh(&ctx).await;
+    plus.refresh(&ctx).await;
 
     assert_eq!(before, 0);
     assert_eq!(turned_direct_on(app.host()), 1);
@@ -456,7 +456,7 @@ async fn a_licence_that_ended_does_not_end_the_wait_for_the_next_one() {
     let (ctx, plus) = started(&service, licensed(server(), "ended"));
     plus.is_bought();
 
-    plus.refresh(&ctx).await.unwrap();
+    plus.refresh(&ctx).await;
 
     assert!(plus.view(&**ctx).is_buying);
 }
@@ -531,13 +531,13 @@ async fn a_service_out_of_reach_leaves_the_licence_and_the_relay_alone() {
     let host = licensed(server(), "active");
     let (ctx, plus) = started(&service, host.clone());
 
-    plus.refresh(&ctx).await.unwrap();
+    plus.refresh(&ctx).await;
 
     let view = plus.view(&**ctx);
     assert_eq!(view.problem, Some(Problem::Unreachable));
     assert!(view.licence.is_some());
     assert!(host.settings_written().is_empty());
-    assert!(!plus.is_due());
+    assert!(plus.known().clock.failed && !plus.is_due());
 }
 
 #[kroma::test]
@@ -546,7 +546,7 @@ async fn a_licence_another_server_took_closes_the_relay_here() {
     let host = licensed(server(), "active");
     let (ctx, plus) = started(&service, host.clone());
 
-    plus.refresh(&ctx).await.unwrap();
+    plus.refresh(&ctx).await;
 
     assert!(plus.view(&**ctx).licence.is_none());
     assert_eq!(relays_written(&host), [Value::Null]);
@@ -573,13 +573,23 @@ async fn a_running_module_reads_its_licence_and_closes_the_relay_when_it_stops()
     assert_eq!(relays_written(&host), [relay(), Value::Null]);
 }
 
+#[kroma::test]
+async fn a_running_module_without_a_licence_asks_nobody() {
+    let (ctx, plus) = started(&answering(|_| admitted()), server());
+
+    plus.watch(ctx);
+    tokio::task::yield_now().await;
+
+    assert_eq!(plus.known().clock.asked, 0);
+}
+
 async fn stopped_with(relay: &Value) -> StubHost {
     let answer = json!({ "relay": relay, "licence": licence("active") });
     let service = answering(move |_| answer.clone());
     let host = licensed(server(), "active");
     let (ctx, plus) = started(&service, host.clone());
 
-    plus.refresh(&ctx).await.unwrap();
+    plus.refresh(&ctx).await;
     host
 }
 

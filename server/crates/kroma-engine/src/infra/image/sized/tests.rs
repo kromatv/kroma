@@ -67,6 +67,23 @@ fn a_rendition_already_on_disk_is_answered_without_cutting_it() {
 }
 
 #[tokio::test]
+async fn a_cut_with_its_rendition_on_the_disk_or_its_master_gone_encodes_nothing() {
+    let dir = scoped_dir();
+    put_image(dir.path(), "there.webp", "900");
+    let kept = put_image(dir.path(), "there.webp.w400.jpg", "kept");
+
+    cut_behind(dir.path(), "there.webp", 400).await;
+    cut_behind(dir.path(), "gone.webp", 400).await;
+
+    let held = |name| held_sized_rendition(dir.path(), name, 400);
+    assert_eq!(
+        held("there.webp"),
+        Some(SizedRendition::Made(kept, "image/jpeg"))
+    );
+    assert_eq!(held("gone.webp"), None);
+}
+
+#[tokio::test]
 async fn one_name_at_one_width_is_cut_by_one_task_at_a_time() {
     let dir = scoped_dir();
     put_image(dir.path(), "once.webp", "900");

@@ -1,9 +1,11 @@
 import { RankedRail, sectionRows, WideRail } from '@kromatv/app';
 import { entryId } from '@kromatv/core';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { memo } from 'react';
 import { SectionPoster } from '#web/features/catalog/cards.component';
 import type { HomeSection } from '#web/features/catalog/home/entries';
 import { SectionHeading } from '#web/shared/ui/page/section-heading.component';
+import { useSectionsInSteps } from '#web/features/catalog/home/use-sections-in-steps.hook';
 import { Spotlight } from '#web/features/catalog/home/spotlight.component';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { PosterRail, RailSkeleton } from '#web/shared/ui';
@@ -50,14 +52,18 @@ export function HomeSectionView({ section }: Readonly<{ section: HomeSection }>)
   );
 }
 
+const KeptSection = memo(HomeSectionView);
+
 /** Every section the server sent but the hero, in its order. */
 export function HomeSections() {
   const { data: sections } = useSuspenseQuery(useWebRuntime().queries.userQueries.home());
+  const under = sections.filter(({ layout }) => layout !== 'hero');
+  const { frame, drawn, minHeight } = useSectionsInSteps(under.length);
   return (
-    <>
-      {sections.map((section) => (
-        <HomeSectionView key={section.id} section={section} />
+    <div ref={frame} style={{ minHeight }}>
+      {under.slice(0, drawn).map((section) => (
+        <KeptSection key={section.id} section={section} />
       ))}
-    </>
+    </div>
   );
 }

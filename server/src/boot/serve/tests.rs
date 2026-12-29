@@ -1,13 +1,17 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Barrier;
+use std::time::Duration;
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
+use kroma_engine::model::Category;
 use kroma_engine::point::Point;
 use kroma_engine::services::direct::FROM_OUTSIDE_KEY;
+use kroma_engine::services::jobs::{JobContext, JobKey};
 use kroma_media::hls::{Asked, AudioMode, StreamMode, VideoMode};
 use kroma_testing::TempDir;
 use serde_json::json;
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, Notify};
 use tower::ServiceExt;
 
 use super::*;
@@ -92,6 +96,40 @@ async fn the_api_answers_until_the_stop_is_asked_for_and_the_port_closes() {
     assert!(ended.is_ok());
     assert!(status_of(health).await.is_err());
     assert!(!t.supervisor.host_socket().exists());
+}
+
+fn until_cancelled(job: &JobContext) {
+    while !job.cancelled() {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_api_answers_until_the_last_job_has_ended() {
+    let t = quiet_app();
+    let (cut_short, last_line) = (Arc::new(Notify::new()), Arc::new(Barrier::new(2)));
+    let (told, held) = (cut_short.clone(), last_line.clone());
+    let slow = move |job: &JobContext| {
+        until_cancelled(job);
+        told.notify_one();
+        held.wait();
+        Ok(())
+    };
+    let jobs = &t.state.jobs;
+    jobs.register_remote("test.slow", Category::Maintenance, None, Arc::new(slow));
+    jobs.trigger(t.state.clone(), JobKey("test.slow"), "manual").unwrap();
+    let listener = listen("127.0.0.1:0".parse().unwrap()).await.unwrap();
+    let health = format!("http://{}/api/health", listener.local_addr().unwrap());
+
+    let served = tokio::spawn(serving(&t).until(listener, async {}));
+    cut_short.notified().await;
+    let answered = status_of(health.clone()).await;
+    last_line.wait();
+    let ended = served.await.unwrap();
+
+    assert_eq!(answered.unwrap(), 200);
+    assert!(ended.is_ok());
+    assert!(status_of(health).await.is_err());
 }
 
 async fn opened_film(t: &TestApp) -> TempDir {
@@ -189,6 +227,23 @@ async fn the_homes_are_built_ahead_once_the_modules_are_up() {
     .await;
 
     assert!(built.is_ok());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_told_to_stop_while_its_modules_start_sets_nothing_more_going() {
+    let t = quiet_app();
+    let held = Arc::strong_count(&t.supervisor);
+    t.supervisor.stop_all();
+
+    start_modules(&t.state, &t.supervisor);
+    let let_go = tokio::time::timeout(Duration::from_secs(10), async {
+        while Arc::strong_count(&t.supervisor) > held {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await;
+
+    assert!(let_go.is_ok());
 }
 
 #[tokio::test]

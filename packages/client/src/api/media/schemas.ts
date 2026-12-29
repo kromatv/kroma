@@ -36,8 +36,9 @@ export type TitleKind = z.infer<typeof TitleKind>;
 export const ArtKind = z.enum(['item', 'show', 'season']);
 export type ArtKind = z.infer<typeof ArtKind>;
 
-/** Which of a title's pictures an admin chooses: `still` is an episode's thumbnail. */
-export const ArtRole = z.enum(['poster', 'backdrop', 'logo', 'still']);
+/** Which of a title's pictures an admin chooses: `still` is an episode's
+ * thumbnail, `banner` the wide picture over a show's or a season's episodes. */
+export const ArtRole = z.enum(['poster', 'backdrop', 'logo', 'still', 'banner']);
 export type ArtRole = z.infer<typeof ArtRole>;
 
 const ArtUrls = z.object({
@@ -45,6 +46,7 @@ const ArtUrls = z.object({
   backdrop: z.string().nullable(),
   logo: z.string().nullish(),
   still: z.string().nullish(),
+  banner: z.string().nullish(),
 });
 
 /** `GET /api/art/{kind}/{id}`: the URL of each picture an admin chose, and in
@@ -67,7 +69,7 @@ export const ArtOffer = z.object({
 export type ArtOffer = z.infer<typeof ArtOffer>;
 
 /** `GET /api/art/{kind}/{id}/offers`: the pictures TMDB has for each of a
- * title's pictures, the reader's language first. */
+ * title's pictures, the reader's language first. It has no banners. */
 export const ArtOffers = z.object({
   poster: z.array(ArtOffer),
   backdrop: z.array(ArtOffer),
@@ -88,6 +90,11 @@ export const Actor = z.object({
 });
 export type Actor = z.infer<typeof Actor>;
 
+/** One person who made a title without directing it as they are written: their
+ * name and their job, under TMDB's name for it (`Writer`) when it has one. */
+export const CrewCredit = z.object({ name: z.string(), job: z.string().default('') });
+export type CrewCredit = z.infer<typeof CrewCredit>;
+
 /** `GET` and `PUT /api/edits/{kind}/{id}`: what was written by hand about a
  * film or a show. Each field comes before the provider's in every language,
  * and a null one follows the provider. */
@@ -103,6 +110,7 @@ export const TitleEdit = z.object({
   directors: z.array(z.string()).nullable().default(null),
   contentRating: z.string().nullable().default(null),
   cast: z.array(Actor).nullable().default(null),
+  crew: z.array(CrewCredit).nullable().default(null),
   studios: z.array(z.string()).nullable().default(null),
   countries: z.array(z.string()).nullable().default(null),
   originalLanguage: z.string().nullable().default(null),
@@ -112,9 +120,9 @@ export const TitleEdit = z.object({
 export type TitleEdit = z.infer<typeof TitleEdit>;
 
 /** What a {@link TitleEdit} can hold, as the server checks it: characters in a
- * name, a tagline, a summary, one genre, one person's name and one part, one
- * studio, one country, one tag, how many genres, directors, actors, studios,
- * countries and tags, the years and the minutes of a runtime. An age rating is
+ * name, a tagline, a summary, one genre, one person's name and one part or
+ * job, one studio, one country, one tag, how many genres, directors, actors,
+ * people of the crew, studios, countries and tags, the years and the minutes of a runtime. An age rating is
  * held to the labels the server knows, and `contentRating` only bounds what a
  * field takes. */
 export const TITLE_EDIT_LIMITS = {
@@ -126,6 +134,7 @@ export const TITLE_EDIT_LIMITS = {
   person: 100,
   directors: 20,
   cast: 50,
+  crew: 50,
   role: 100,
   studio: 100,
   studios: 10,
@@ -220,13 +229,15 @@ export type ListedEpisode = z.infer<typeof ListedEpisode>;
 
 /** Episodes are sorted by episode number; `missing` holds the listed episodes
  * not on disk, in the same order. `name` is the season's own name, written by
- * hand, in its `season.nfo` or by TMDB, and never one that only numbers it. */
+ * hand, in its `season.nfo` or by TMDB, and never one that only numbers it.
+ * `bannerUrl` is the season's banner, else its show's. */
 export const Season = z.object({
   number: z.number(),
   name: z.string().nullish(),
   overview: Prose.nullish(),
   episodes: z.array(MediaItem),
   posterUrl: z.string().nullish(),
+  bannerUrl: z.string().nullish(),
   cast: z.array(CastMember).nullish(),
   missing: z.array(ListedEpisode).nullish(),
 });
@@ -249,10 +260,12 @@ export const ShowCard = Show.extend(TrackLanguages.shape).extend({
 });
 export type ShowCard = z.infer<typeof ShowCard>;
 
-/** `GET /api/shows/:id`. */
+/** `GET /api/shows/:id`. `bannerUrl` is the show's own banner, for a season with
+ * nothing on disk. */
 export const ShowDetail = z.object({
   show: Show,
   seasons: z.array(Season),
+  bannerUrl: z.string().nullish(),
 });
 export type ShowDetail = z.infer<typeof ShowDetail>;
 

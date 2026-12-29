@@ -1,4 +1,4 @@
-import type { CastMember } from '@kromatv/client/media';
+import { billing, type TitleCredits } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { classes, styles, Text } from '@kromatv/ui/kit';
 import { CastTile } from '#web/features/catalog/detail/rails/cast-tile.component';
@@ -16,10 +16,12 @@ const s = styles({
   },
 });
 
-/** Who plays in the title, side by side, each leading to their other works. */
-export function CastRail({ cast }: Readonly<{ cast: readonly CastMember[] }>) {
+/** Who made the title and who plays in it, side by side, each leading to their
+ * other works. */
+export function CastRail({ cast, crew }: Readonly<TitleCredits>) {
   const t = useT();
-  if (cast.length === 0) {
+  const people = billing(t, { cast, crew });
+  if (people.length === 0) {
     return null;
   }
   return (
@@ -30,8 +32,8 @@ export function CastRail({ cast }: Readonly<{ cast: readonly CastMember[] }>) {
         </Text>
       </h2>
       <section aria-label={t('content.cast')} className={classes(page.gutter, s.scroller)}>
-        {cast.map((person) => (
-          <CastTile key={`${person.name}-${person.character ?? ''}`} person={person} />
+        {people.map((person) => (
+          <CastTile key={person.name} person={person} />
         ))}
       </section>
     </section>

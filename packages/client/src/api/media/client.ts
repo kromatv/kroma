@@ -3,6 +3,7 @@ import { JobStarted } from '../jobs';
 import { artworkApi } from './artwork';
 import type { ItemId, LibraryId, ShowId } from './ids';
 import { chosenArtApi } from './chosen-art';
+import { clock, homeCardsQuery, type HomeOptions, homeQuery } from './home-query';
 import { type DownloadChoice, downloadQuery, preparedDownloadApi } from './prepared-download';
 import { rematchApi } from './rematch';
 import { titleEditsApi } from './title-edits';
@@ -17,7 +18,7 @@ import {
   SplashEntry,
 } from './schemas';
 import { PersonDetailResponse, PersonResponse, SearchResponse } from './search';
-import { CardSection, Section, SectionItem, type SectionLayoutRequest } from './sections';
+import { CardSection, Section, SectionItem } from './sections';
 import { type Chapter, ChapterList, type HlsAudioFilter, StoryboardManifest } from './tracks';
 
 /** What this device can decode, for the HLS master builder.
@@ -51,12 +52,6 @@ const frame = (maxFrame?: { width: number; height: number }) =>
     ? { maxw: Math.round(maxFrame.width), maxh: Math.round(maxFrame.height) }
     : {};
 
-/** What a client asks of the home beyond rails: the layouts it draws. Naming
- * none gets rails only, which is what every client drew before layouts existed. */
-export interface HomeOptions {
-  layouts?: readonly SectionLayoutRequest[];
-}
-
 /** The page sections are laid across. */
 export type BandPage = 'movies' | 'shows';
 
@@ -66,13 +61,6 @@ export interface BandAsk {
   sort?: 'added' | 'release' | 'title' | 'rating';
   day?: number;
 }
-
-const clock = (): Query => ({ utcOffset: 0 - new Date().getTimezoneOffset() });
-
-const homeQuery = (opts?: HomeOptions): Query => ({
-  layouts: opts?.layouts?.length ? opts.layouts.join(',') : undefined,
-  ...clock(),
-});
 
 /** The `?copy=&video=&maxw=&maxh=` a stream request carries: what this device can
  * decode, and the largest picture it accepts. An EMPTY codec list is itself a
@@ -198,7 +186,7 @@ export default function mediaApi(ctx: RequestContext) {
     /** A fraction of `home()`: only what a poster draws. */
     homeCards: (opts?: HomeOptions) =>
       ctx.get('/home', CardSection.array(), {
-        query: { view: 'card', ...homeQuery(opts) },
+        query: homeCardsQuery(opts),
         concurrency: 'share',
         hold: true,
       }),

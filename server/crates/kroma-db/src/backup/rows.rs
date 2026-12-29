@@ -10,7 +10,7 @@ use crate::Statements;
 // Run `sql` and map every row to a `{column: value}` JSON object.
 pub(super) fn dump_query(conn: &Connection, sql: &str) -> Result<Vec<Map<String, Value>>> {
     let mut stmt = conn.prepare(sql)?;
-    let cols: Vec<String> = stmt.column_names().into_iter().map(String::from).collect();
+    let cols: Vec<String> = stmt.column_names().map(String::from).collect();
     let mut rows = stmt.query([])?;
     let mut out = Vec::new();
     while let Some(row) = rows.next()? {

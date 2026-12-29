@@ -105,15 +105,7 @@ async fn a_proxy_that_names_no_host_is_still_offered_the_routes() {
     let t = test_app();
     let headers = [("x-forwarded-proto", "https")];
 
-    let (status, _, _) = raw(
-        &t.app,
-        "GET",
-        "/api/server/direct",
-        Some(&t.token),
-        None,
-        &headers,
-    )
-    .await;
+    let (status, _, _) = t.owner().get_with("/api/server/direct", &headers).await;
 
     assert_eq!(status, StatusCode::OK);
 }

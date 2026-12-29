@@ -1,6 +1,6 @@
 use axum::http::StatusCode;
 
-use crate::api::test_support::{installed_module, raw, test_app, text, TestApp};
+use crate::api::test_support::{installed_module, test_app, TestApp};
 
 const NOTES: &str = "tv.kroma.notes";
 const FE_REMOTE: &str = r#", "feRemote": { "module": "./remoteEntry.js" }"#;
@@ -76,8 +76,8 @@ async fn the_native_script_is_served_as_javascript_and_held_under_its_revision()
         frontend["revision"].as_str().unwrap()
     );
 
-    let (status, headers, _) = raw(&t.app, "GET", &uri, None, None, &[]).await;
-    let (_, body) = text(&t.app, "GET", &uri, None, None).await;
+    let (status, headers, _) = t.signed_out().get_with(&uri, &[]).await;
+    let (_, body) = t.signed_out().text("GET", &uri, None).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers["content-type"], "text/javascript; charset=utf-8");
@@ -98,7 +98,7 @@ async fn a_modules_own_routes_hear_the_query_through_both_doors() {
     let mut heard = Vec::new();
     for door in ["admin/m", "module"] {
         let uri = format!("/api/{door}/{NOTES}/list?page=2");
-        heard.push(text(&t.app, "GET", &uri, Some(&t.token), None).await.1);
+        heard.push(t.owner().text("GET", &uri, None).await.1);
     }
 
     assert!(

@@ -1,12 +1,13 @@
 //! How a home section asks to be drawn, and what it says beside its entries.
 
-use serde::Serialize;
+use serde::de::{value, IntoDeserializer};
+use serde::{Deserialize, Serialize};
 
 use super::{SectionCard, SectionItem};
 
 /// How a section asks to be drawn. A client names the layouts it draws and is
 /// served rails for the others (see `GET /api/home`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Layout {
     /// A row of posters.
@@ -43,43 +44,9 @@ pub enum Layout {
 }
 
 impl Layout {
-    pub const ALL: [Layout; 15] = [
-        Layout::Rail,
-        Layout::Wide,
-        Layout::Ranked,
-        Layout::Spotlight,
-        Layout::Collection,
-        Layout::Hero,
-        Layout::Episodes,
-        Layout::Stage,
-        Layout::Because,
-        Layout::Person,
-        Layout::Mosaic,
-        Layout::Dense,
-        Layout::Lines,
-        Layout::Ends,
-        Layout::Shelf,
-    ];
-
-    /// The name it goes by in `?layouts=` and in a section.
-    pub fn name(self) -> &'static str {
-        match self {
-            Layout::Rail => "rail",
-            Layout::Wide => "wide",
-            Layout::Ranked => "ranked",
-            Layout::Spotlight => "spotlight",
-            Layout::Collection => "collection",
-            Layout::Hero => "hero",
-            Layout::Episodes => "episodes",
-            Layout::Stage => "stage",
-            Layout::Because => "because",
-            Layout::Person => "person",
-            Layout::Mosaic => "mosaic",
-            Layout::Dense => "dense",
-            Layout::Lines => "lines",
-            Layout::Ends => "ends",
-            Layout::Shelf => "shelf",
-        }
+    /// The layout that goes by `name` in `?layouts=` and in a section.
+    pub fn named(name: &str) -> Option<Self> {
+        Self::deserialize(IntoDeserializer::<value::Error>::into_deserializer(name)).ok()
     }
 
     /// Whether the section still reads as a row of posters: a hero is not a row
@@ -147,16 +114,36 @@ mod tests {
 
     use super::*;
 
+    const NAMES: [&str; 15] = [
+        "rail",
+        "wide",
+        "ranked",
+        "spotlight",
+        "collection",
+        "hero",
+        "episodes",
+        "stage",
+        "because",
+        "person",
+        "mosaic",
+        "dense",
+        "lines",
+        "ends",
+        "shelf",
+    ];
+
     #[test]
     fn a_layout_is_asked_for_by_the_name_a_section_carries() {
-        for layout in Layout::ALL {
-            assert_eq!(json!(layout), json!(layout.name()));
+        for name in NAMES {
+            assert_eq!(json!(Layout::named(name)), json!(name));
         }
+        assert_eq!(Layout::named("carousel"), None);
     }
 
     #[test]
     fn only_a_hero_and_a_spotlight_do_not_read_as_a_row() {
-        let not_rows: Vec<Layout> = Layout::ALL.into_iter().filter(|layout| !layout.is_a_row()).collect();
+        let not_rows: Vec<Layout> =
+            NAMES.into_iter().filter_map(Layout::named).filter(|layout| !layout.is_a_row()).collect();
 
         assert_eq!(not_rows, [Layout::Spotlight, Layout::Hero]);
     }

@@ -9,31 +9,49 @@ use crate::Result;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Null;
 
-/// A value on its way in.
-#[derive(Debug, Clone, PartialEq)]
-pub enum ToSqlOutput<'a> {
-    Borrowed(ValueRef<'a>),
-    Owned(Value),
-}
+/// Where a [`ToSql`] puts its value.
+pub struct Assign<'v>(&'v mut Value);
 
-impl ToSqlOutput<'_> {
-    pub(crate) fn into_value(self) -> Value {
-        match self {
-            Self::Borrowed(value) => value.into(),
-            Self::Owned(value) => value,
-        }
+impl Assign<'_> {
+    pub fn assign_null(self) -> Result<()> {
+        self.set(Value::Null)
     }
-}
 
-impl<'a, T: Into<Value>> From<T> for ToSqlOutput<'a> {
-    fn from(value: T) -> Self {
-        Self::Owned(value.into())
+    pub fn assign_int(self, i: i64) -> Result<()> {
+        self.set(Value::Integer(i))
+    }
+
+    pub fn assign_real(self, r: f64) -> Result<()> {
+        self.set(Value::Real(r))
+    }
+
+    pub fn assign_empty_text(self) -> Result<()> {
+        self.set(Value::Text(String::new()))
+    }
+
+    pub fn assign_transient_text<T: AsRef<str>>(self, s: T) -> Result<()> {
+        self.set(Value::from(s.as_ref()))
+    }
+
+    pub fn assign_transient_blob<T: AsRef<[u8]>>(self, b: T) -> Result<()> {
+        self.set(Value::Blob(b.as_ref().to_vec()))
+    }
+
+    fn set(self, value: Value) -> Result<()> {
+        *self.0 = value;
+        Ok(())
     }
 }
 
 /// Anything that binds to a statement parameter.
 pub trait ToSql {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>>;
+    fn to_sql(&self, a: Assign) -> Result<()>;
+}
+
+pub(crate) fn value_of<T: ToSql + ?Sized>(param: &T) -> Result<Value> {
+    let mut value = Value::Null;
+    param.to_sql(Assign(&mut value))?;
+    Ok(value)
 }
 
 macro_rules! lossless_into_value {
@@ -92,21 +110,34 @@ impl<T: Into<Value>> From<Option<T>> for Value {
 macro_rules! to_sql_by_value {
     ($($t:ty),*) => {$(
         impl ToSql for $t {
-            fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-                Ok(ToSqlOutput::Owned(Value::from(*self)))
+            fn to_sql(&self, a: Assign) -> Result<()> {
+                a.set(Value::from(*self))
             }
         }
     )*};
 }
-to_sql_by_value!(i8, i16, i32, i64, u8, u16, u32, bool, f32, f64, Null);
+to_sql_by_value!(
+    i8,
+    i16,
+    i32,
+    i64,
+    u8,
+    u16,
+    u32,
+    bool,
+    f32,
+    f64,
+    Null,
+    ValueRef<'_>
+);
 
 macro_rules! to_sql_checked {
     ($($t:ty),*) => {$(
         impl ToSql for $t {
-            fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
+            fn to_sql(&self, a: Assign) -> Result<()> {
                 let value = i64::try_from(*self)
                     .map_err(|error| crate::Error::ToSqlConversionFailure(Box::new(error)))?;
-                Ok(ToSqlOutput::Owned(Value::Integer(value)))
+                a.assign_int(value)
             }
         }
     )*};
@@ -114,91 +145,63 @@ macro_rules! to_sql_checked {
 to_sql_checked!(u64, usize, isize);
 
 impl ToSql for str {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-        Ok(ToSqlOutput::Borrowed(ValueRef::Text(self.as_bytes())))
+    fn to_sql(&self, a: Assign) -> Result<()> {
+        a.assign_transient_text(self)
     }
 }
 
 impl ToSql for String {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-        self.as_str().to_sql()
+    fn to_sql(&self, a: Assign) -> Result<()> {
+        a.assign_transient_text(self)
     }
 }
 
 impl ToSql for [u8] {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-        Ok(ToSqlOutput::Borrowed(ValueRef::Blob(self)))
+    fn to_sql(&self, a: Assign) -> Result<()> {
+        a.assign_transient_blob(self)
     }
 }
 
 impl ToSql for Vec<u8> {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-        self.as_slice().to_sql()
+    fn to_sql(&self, a: Assign) -> Result<()> {
+        a.assign_transient_blob(self)
     }
 }
 
 impl<const N: usize> ToSql for [u8; N] {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-        self.as_slice().to_sql()
+    fn to_sql(&self, a: Assign) -> Result<()> {
+        a.assign_transient_blob(self)
     }
 }
 
 impl ToSql for Value {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-        Ok(ToSqlOutput::Borrowed(self.into()))
-    }
-}
-
-impl ToSql for ValueRef<'_> {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-        Ok(ToSqlOutput::Borrowed(*self))
-    }
-}
-
-impl ToSql for ToSqlOutput<'_> {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-        Ok(match self {
-            Self::Borrowed(value) => ToSqlOutput::Borrowed(*value),
-            Self::Owned(value) => ToSqlOutput::Borrowed(value.into()),
-        })
+    fn to_sql(&self, a: Assign) -> Result<()> {
+        a.set(self.clone())
     }
 }
 
 impl<T: ToSql> ToSql for Option<T> {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
+    fn to_sql(&self, a: Assign) -> Result<()> {
         match self {
-            Some(value) => value.to_sql(),
-            None => Ok(ToSqlOutput::Owned(Value::Null)),
+            Some(value) => value.to_sql(a),
+            None => a.assign_null(),
         }
     }
 }
 
-impl<T: ToSql + ?Sized> ToSql for &T {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-        (**self).to_sql()
-    }
+macro_rules! to_sql_by_reference {
+    ($($t:ty),*) => {$(
+        impl<T: ToSql + ?Sized> ToSql for $t {
+            fn to_sql(&self, a: Assign) -> Result<()> {
+                (**self).to_sql(a)
+            }
+        }
+    )*};
 }
-
-impl<T: ToSql + ?Sized> ToSql for Box<T> {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-        (**self).to_sql()
-    }
-}
-
-impl<T: ToSql + ?Sized> ToSql for Arc<T> {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-        (**self).to_sql()
-    }
-}
-
-impl<T: ToSql + ?Sized> ToSql for Rc<T> {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-        (**self).to_sql()
-    }
-}
+to_sql_by_reference!(&T, Box<T>, Arc<T>, Rc<T>);
 
 impl<T: ToSql + ToOwned + ?Sized> ToSql for Cow<'_, T> {
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-        self.as_ref().to_sql()
+    fn to_sql(&self, a: Assign) -> Result<()> {
+        self.as_ref().to_sql(a)
     }
 }

@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use kroma_requests::testing::FakeTmdb;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{raw, test_app, test_app_with_tmdb, TestApp};
+use crate::api::test_support::{test_app, test_app_with_tmdb, TestApp};
 
 fn tmdb_offering_mann_and_forward_pass() -> FakeTmdb {
     FakeTmdb::start_shared(|path| match path {
@@ -26,7 +26,7 @@ fn tmdb_offering_mann_and_forward_pass() -> FakeTmdb {
 
 async fn read_in_french(t: &TestApp, uri: &str) -> (StatusCode, Value) {
     let headers = [("accept-language", "fr")];
-    let (status, _, body) = raw(&t.app, "GET", uri, Some(&t.token), None, &headers).await;
+    let (status, _, body) = t.owner().get_with(uri, &headers).await;
     (status, body)
 }
 

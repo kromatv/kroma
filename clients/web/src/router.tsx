@@ -30,7 +30,7 @@ export async function getRouter() {
     context: { runtime, queryClient: runtime.queryClient },
     defaultPreloadStaleTime: 0,
     defaultPendingMs: 150,
-    defaultPendingMinMs: 150,
+    defaultPendingMinMs: 0,
   });
   await nextTask();
   if (inBrowser) {

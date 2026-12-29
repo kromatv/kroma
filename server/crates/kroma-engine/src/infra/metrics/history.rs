@@ -162,9 +162,11 @@ mod tests {
     #[test]
     fn means_cover_the_whole_window_not_one_bucket() {
         let samples = [
+            sample(-300, 300, 90.0),
             sample(0, 300, 10.0),
             sample(300, 300, 20.0),
             sample(600, 300, 60.0),
+            sample(900, 300, 90.0),
         ];
 
         let history = super::bucket(&samples, &window(0, 3, 300));

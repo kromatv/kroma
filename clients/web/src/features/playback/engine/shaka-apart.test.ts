@@ -38,7 +38,8 @@ const waysAsked = () =>
 
 const whatWasAsked = () => asked.mock.calls.map(([uri]) => uri);
 
-const loadShaka = async () => (await import('shaka-player/dist/shaka-player.compiled.js')).default;
+const loadShaka = async () =>
+  (await import('shaka-player/dist/shaka-player.hls-es2021.js')).default;
 
 beforeAll(async () => {
   vi.stubGlobal('fetch', (...request: Parameters<typeof fetch>) => asked(...request));

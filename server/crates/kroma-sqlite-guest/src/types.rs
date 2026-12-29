@@ -6,7 +6,8 @@ mod from_sql;
 mod to_sql;
 
 pub use from_sql::FromSql;
-pub use to_sql::{Null, ToSql, ToSqlOutput};
+pub(crate) use to_sql::value_of;
+pub use to_sql::{Assign, Null, ToSql};
 
 /// A column's storage class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

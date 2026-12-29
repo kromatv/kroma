@@ -1,7 +1,7 @@
 import type { Show } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
 import { FocusSlot, styles, Text } from '@kromatv/ui/kit';
-import { creditsOnScreen } from '#tv/features/catalog/detail/billing';
+import { creditsOnScreen } from '#tv/features/catalog/detail/credits-on-screen';
 import { CastRow } from '#tv/features/catalog/detail/cast-row.component';
 import { SeasonEpisodes } from '#tv/features/catalog/detail/season-episodes.component';
 import { SeasonRow } from '#tv/features/catalog/detail/season-row.component';

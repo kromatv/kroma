@@ -4,7 +4,7 @@ use axum::http::StatusCode;
 use serde_json::{json, Value};
 
 use crate::api::test_support::{
-    point_store_at, registry_serving, store_settings, stub_service, test_app, text,
+    point_store_at, registry_serving, store_settings, stub_service, test_app,
 };
 
 // As the first-party worker answers when its upstream is down.
@@ -210,14 +210,14 @@ async fn an_official_catalog_that_reports_its_own_outage_is_a_failure_not_an_emp
     assert!(catalog["error"].is_string(), "{catalog}");
     assert_eq!(catalog["modules"].as_array().map(Vec::len), Some(0));
 
-    let (status, message) = text(
-        &t.app,
-        "POST",
-        "/api/admin/store/plan",
-        Some(&t.token),
-        Some(json!({ "schemaVersion": 3, "id": "tv.kroma.torrents" })),
-    )
-    .await;
+    let (status, message) = t
+        .owner()
+        .text(
+            "POST",
+            "/api/admin/store/plan",
+            json!({ "schemaVersion": 3, "id": "tv.kroma.torrents" }),
+        )
+        .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(message.contains("is unreachable"), "{message}");
 }

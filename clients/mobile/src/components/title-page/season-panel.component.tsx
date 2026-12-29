@@ -1,3 +1,4 @@
+import { SeasonBanner } from '@kromatv/app';
 import type { Season } from '@kromatv/client/media';
 import { seasonLabel } from '@kromatv/core';
 import { Box, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
@@ -60,6 +61,11 @@ export function SeasonPanel({ seasons, seen }: SeasonsProps & Readonly<{ seen: S
       <EpisodesTab />
       <SeasonHeader seasons={seasons} season={season} />
       <Box style={[s.episodes, !wide && gutters.style]}>
+        {season.bannerUrl ? (
+          <Box mb={spacing.sm}>
+            <SeasonBanner url={season.bannerUrl} />
+          </Box>
+        ) : null}
         <SeasonOverview season={season} />
         {season.episodes.map((episode) => (
           <EpisodeRow

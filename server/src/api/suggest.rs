@@ -152,22 +152,20 @@ fn cooling_down(id: &str) -> bool {
 }
 
 fn spawn_generation(state: SharedState, id: String) {
-    if cooling_down(&id) {
+    if cooling_down(&id) || !reserve(&mut in_flight().lock().unwrap(), &id) {
         return;
     }
-    if !reserve(&mut in_flight().lock().unwrap(), &id) {
-        return;
+    tokio::task::spawn_blocking(move || in_the_slot_of(&id, || generate(&state, &id)));
+}
+
+// A panic must not leak the in-flight reservation: it would then block every
+// future attempt for this seed until a restart.
+fn in_the_slot_of(id: &str, work: impl FnOnce()) {
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work));
+    in_flight().lock().unwrap().remove(id);
+    if outcome.is_err() {
+        tracing::error!(item = %id, "AI suggestion generation panicked");
     }
-    tokio::task::spawn_blocking(move || {
-        // A panic must not leak the in-flight reservation: the guard above would
-        // then block every future attempt for this seed until a restart.
-        let outcome =
-            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| generate(&state, &id)));
-        in_flight().lock().unwrap().remove(&id);
-        if outcome.is_err() {
-            tracing::error!(item = %id, "AI suggestion generation panicked");
-        }
-    });
 }
 
 fn generate(state: &SharedState, id: &str) {
@@ -176,25 +174,21 @@ fn generate(state: &SharedState, id: &str) {
         .map(|p| p.max_tokens)
         .unwrap_or(900)
         .clamp(2048, 8192) as u32;
-    match llm::regenerate(state, id, max_tokens, i18n::content_locales()) {
-        Ok(()) => {
-            cooldowns().lock().unwrap().remove(id);
-        }
-        // Nothing was cached, so a later view retries, but record the time so
-        // polls back off to one attempt per RETRY_COOLDOWN.
-        Err(e) => {
-            cooldowns()
-                .lock()
-                .unwrap()
-                .insert(id.to_string(), Instant::now());
-            tracing::warn!(item = %id, error = %e, "AI suggestion generation failed");
-        }
+    // Nothing was cached, so a later view retries, but record the time so
+    // polls back off to one attempt per RETRY_COOLDOWN.
+    if let Err(e) = llm::regenerate(state, id, max_tokens, i18n::content_locales()) {
+        cooldowns()
+            .lock()
+            .unwrap()
+            .insert(id.to_string(), Instant::now());
+        tracing::warn!(item = %id, error = %e, "AI suggestion generation failed");
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::api::test_support::test_app;
 
     fn reasons(pairs: &[(&str, &str)]) -> HashMap<String, String> {
         pairs
@@ -227,6 +221,27 @@ mod tests {
         assert!(failed("failed-now", Duration::ZERO));
         assert!(!failed("failed-before", RETRY_COOLDOWN));
         assert!(!cooling_down("never-failed"));
+    }
+
+    #[test]
+    fn a_seed_that_just_failed_is_not_generated_again() {
+        let t = test_app();
+        let (id, failed) = ("failed-and-polled", Instant::now());
+        cooldowns().lock().unwrap().insert(id.into(), failed);
+
+        spawn_generation(t.state.clone(), id.into());
+
+        assert!(!in_flight().lock().unwrap().contains(id));
+    }
+
+    #[test]
+    fn a_generation_that_panics_gives_its_slot_back() {
+        let id = "panicking";
+        in_flight().lock().unwrap().insert(id.into());
+
+        in_the_slot_of(id, || panic!("a generation that breaks"));
+
+        assert!(!in_flight().lock().unwrap().contains(id));
     }
 
     #[test]

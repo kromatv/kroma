@@ -71,7 +71,7 @@ function ShowPage(page: ShowPageProps) {
         info={<ShowInfo {...page} title={title} />}
         episodes={<SeasonPanel seasons={seasons} seen={seen} />}
       />
-      <CastSection cast={castOf(show, seasons.season)} mt={spacing.lg} />
+      <CastSection cast={castOf(show, seasons.season)} crew={show.metadata?.crew} mt={spacing.lg} />
     </TitlePage>
   );
 }

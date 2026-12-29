@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Error, Result};
 
+use super::aside::sweep;
 use super::{forget, read, write, Trial, Word, KEPT, NOTE, WORD};
 use crate::config::Config;
 use crate::infra::or_warn::OrWarn;
@@ -70,10 +71,15 @@ impl OnTrial {
         on_trial
     }
 
-    /// Ends the trial once this build has served for a minute.
+    /// Ends the trial once this build has served for a minute, and deletes the
+    /// files of the build it replaced.
     pub async fn passes_by_serving(self) {
         tokio::time::sleep(SERVED_FOR).await;
-        self.passed();
+        let _ = tokio::task::spawn_blocking(move || {
+            self.passed();
+            sweep(&self.dir);
+        })
+        .await;
     }
 
     /// Ends the trial: there is nothing to go back to any more. What this build

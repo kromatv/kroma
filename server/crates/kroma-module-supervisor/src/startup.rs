@@ -84,5 +84,5 @@ impl Supervisor {
         Ok(())
     }
 
-    fn close_door(&self, _id: &str) {}
+    pub(crate) fn close_door(&self, _id: &str) {}
 }

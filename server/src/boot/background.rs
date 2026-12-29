@@ -47,9 +47,7 @@ fn spawn_listings_ahead(state: state::SharedState) {
 
 fn spawn_upgrade_tasks(state: state::SharedState) {
     tokio::task::spawn_blocking(move || {
-        let tasks = services::upgrade_tasks::TASKS;
-        if let Err(e) = services::upgrade_tasks::run_pending(&state, tasks) {
-            tracing::warn!("the upgrade tasks could not run: {e:#}");
-        }
+        services::upgrade_tasks::run_pending(&state, services::upgrade_tasks::TASKS)
+            .unwrap_or_else(|e| tracing::warn!("the upgrade tasks could not run: {e:#}"));
     });
 }

@@ -2,6 +2,7 @@ import { useT } from '@kromatv/ui';
 import { Box, Section } from '@kromatv/ui/kit';
 import { Children, type ReactNode } from 'react';
 import { CastField } from '#web/features/catalog/title-info/title-cast-field.component';
+import { CrewField } from '#web/features/catalog/title-info/title-crew-field.component';
 import {
   type ReadyInfo,
   TextEntry,
@@ -82,6 +83,7 @@ function NameBands({ info }: Readonly<{ info: ReadyInfo }>) {
       <Band title={t('titleInfo.sectionPeople')}>
         <DirectorsField info={info} />
         <CastField info={info} />
+        <CrewField info={info} />
       </Band>
     </>
   );

@@ -12,9 +12,11 @@ use super::Target;
 use crate::services::settings::build_info;
 use crate::state::SharedState;
 
+mod aside;
 mod first_start;
 mod keep;
 
+pub use aside::step_aside;
 pub use first_start::OnTrial;
 
 const NOTE: &str = ".on-trial.json";

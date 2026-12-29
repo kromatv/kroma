@@ -47,15 +47,10 @@ async fn the_poll_secret_can_travel_in_a_header_instead_of_the_url() {
     let secret = issued["secret"].as_str().expect("a poll secret");
     let header = [("x-kroma-pairing-secret", secret)];
 
-    let (status, _, body) = raw(
-        &t.app,
-        "GET",
-        "/api/auth/quickconnect/poll",
-        None,
-        None,
-        &header,
-    )
-    .await;
+    let (status, _, body) = t
+        .signed_out()
+        .get_with("/api/auth/quickconnect/poll", &header)
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["status"], "pending");

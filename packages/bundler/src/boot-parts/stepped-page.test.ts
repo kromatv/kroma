@@ -69,12 +69,17 @@ describe('steppedPage', () => {
   });
 
   describe('with an opening', () => {
-    const ahead = { scripts: ['/assets/login.js'], words: { fr: ['/assets/fr.js'] } };
+    const ahead = { login: { scripts: ['/assets/login.js'], words: { fr: ['/assets/fr.js'] } } };
     const opened = (script = 'open(PAGE_FILES)', html = page()) =>
       steppedPage(html, { parts: PARTS, opening: { script, ahead } });
 
     it('hands its script every file, right after the encoding and the place a server fills, and preloads none itself', () => {
-      const files = { boot: PARTS, later: ['/assets/home-L0k9J8h7.js'], ahead };
+      const files = {
+        boot: PARTS,
+        later: ['/assets/home-L0k9J8h7.js'],
+        sheet: '/assets/kit-Q1w2E3r4.css',
+        ahead,
+      };
 
       expect(opened()).toContain(
         `<head><meta charSet="utf-8"/><meta name="opening" content=""><script>{const PAGE_FILES=${JSON.stringify(files)};open(PAGE_FILES)}</script>`,
@@ -88,6 +93,10 @@ describe('steppedPage', () => {
       expect(opened('open()', bare)).toContain(
         '<head><meta name="opening" content=""><script>{const PAGE_FILES=',
       );
+    });
+
+    it('hands its script no style sheet of a page that has none', () => {
+      expect(opened('open()', page().replace(SHEET, ''))).toContain('"sheet":""');
     });
 
     it('writes a script as it is, whatever a replacement would read in it', () => {

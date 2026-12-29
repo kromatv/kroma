@@ -2,6 +2,7 @@ export * from './artwork-scale';
 export type { ArtSlot } from './chosen-art';
 export type { BandAsk, BandPage, HlsMasterDeclaration } from './client';
 export * from './credits';
+export { homeCardsPath } from './home-query';
 export * from './ids';
 export * from './prepared-download';
 export * from './prose';

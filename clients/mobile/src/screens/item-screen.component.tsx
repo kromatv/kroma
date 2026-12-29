@@ -100,7 +100,7 @@ function ItemPage({ media, similar, ...page }: ItemPageProps) {
         left={<ItemActions {...page} media={media} title={title} />}
         right={<TitleAbout meta={media.metadata} />}
       />
-      <CastSection cast={media.metadata?.cast ?? []} />
+      <CastSection cast={media.metadata?.cast} crew={media.metadata?.crew} />
       <SimilarSection titles={similar} />
     </TitlePage>
   );

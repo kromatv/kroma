@@ -13,11 +13,7 @@ pub(super) const MAX_ARTWORK_BYTES: u64 = 32 * 1024 * 1024;
 /// `None` on failure (the caller keeps the provider URL). A path that is
 /// already local is returned as it is.
 pub fn cache_remote(data_dir: &Path, url: &str) -> Option<String> {
-    if !is_remote(url) {
-        return Some(url.to_string());
-    }
-    let name = format!("{}.webp", short_hash(url));
-    stored(data_dir, &name, |out| {
+    copied(data_dir, (url, "webp"), |out| {
         with_tmp(out, |fetched| {
             download(url, fetched) && encode_webp(Picture::at(fetched), out, Webp::POSTER)
         })
@@ -26,11 +22,19 @@ pub fn cache_remote(data_dir: &Path, url: &str) -> Option<String> {
 
 // Kept as the PNG it is, not transcoded: a logo's transparency must survive.
 pub(super) fn cache_logo(data_dir: &Path, url: &str) -> Option<String> {
+    copied(data_dir, (url, "png"), |out| download(url, out))
+}
+
+fn copied(
+    data_dir: &Path,
+    (url, extension): (&str, &str),
+    write: impl FnOnce(&Path) -> bool,
+) -> Option<String> {
     if !is_remote(url) {
         return Some(url.to_string());
     }
-    let name = format!("{}.png", short_hash(url));
-    stored(data_dir, &name, |out| download(url, out))
+    let name = format!("{}.{extension}", short_hash(url));
+    stored(data_dir, &name, write)
 }
 
 pub(super) fn stored(

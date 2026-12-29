@@ -3,7 +3,7 @@
 The picture names other media servers read from a media folder, which KROMA
 follows so a library moved from one of them keeps its posters
 ([`docs/spec/media/README.md`](../spec/media/README.md), MEDIA-33, MEDIA-48,
-MEDIA-49, MEDIA-51, MEDIA-52 and MEDIA-53).
+MEDIA-49, MEDIA-51, MEDIA-52, MEDIA-53 and MEDIA-63).
 Read 2026-11-24.
 
 ## Sources
@@ -59,3 +59,16 @@ reader's language, else the show's.
 | A show's folder | `logo`, `clearlogo` | J, P | read |
 
 A logo is cached at most 800 pixels wide, as WebP.
+
+## Banners
+
+| Where | Names | Source | KROMA |
+| --- | --- | --- | --- |
+| A show's folder | `banner` | J, K, P | read |
+| A season folder | `banner` (J), `season01-banner`, `season-specials-banner` (P) | J, P | read |
+| A show's folder | `season01-banner`, `season-specials-banner` | K | read |
+| A film's own folder | `banner` | J, K | not read |
+
+A banner is 1000 by 185 pixels (Kodi, [Artwork types](https://kodi.wiki/view/Artwork_types),
+read 2026-12-28). KROMA caches one at most 1920 pixels wide and draws it in that
+shape, cut at the edges when the file has another. `season-all-banner` is not read. TMDB has no banners.

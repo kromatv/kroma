@@ -6,7 +6,7 @@ use kroma_module_wire::{Role, ROLE_ENV};
 use kroma_wasm_host::{Grant, Limits, ModuleComponent, ModuleInstance, Preopen, Request, Settings, SocketGrant};
 use tokio::sync::Semaphore;
 
-use super::{database, files, lan, media, outside, programs};
+use super::{database, files, lan, media, outside, programs, Calls};
 
 mod first_start;
 mod readers;
@@ -214,13 +214,15 @@ impl Pool {
         }
     }
 
-    // Every slot is taken first, so no call and no tick still holds an instance
-    // that would miss its `stop`, and the pool is closed so none starts after.
-    pub(crate) fn shut_down(&self) {
+    // Every call taken is answered and every slot taken first, so no call and no
+    // tick still holds an instance that would miss its `stop`, and the pool is
+    // closed so none starts after.
+    pub(crate) fn shut_down(&self, calls: Calls) {
         if let Some(media) = &self.media {
             media.stop();
         }
         let deadline = Instant::now() + STOP_WAIT;
+        calls.end_by(deadline);
         let held = loop {
             match self.slots.try_acquire_many(self.capacity.load(Ordering::Acquire)) {
                 Ok(held) => break Some(held),

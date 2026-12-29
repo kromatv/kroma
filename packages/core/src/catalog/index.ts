@@ -1,4 +1,5 @@
 export * from './age-rating';
+export * from './banner';
 export * from './browse';
 export * from './browse-languages';
 export * from './continue-item';

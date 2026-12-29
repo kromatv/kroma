@@ -35,7 +35,7 @@ fn a_film_shows_its_fetched_pictures_logo_included() {
             poster: Some("/api/images/film-poster.webp".into()),
             backdrop: Some("/api/images/film-backdrop.webp".into()),
             logo: Some("/api/images/film-logo.webp".into()),
-            still: None,
+            ..Shown::default()
         }
     );
 }

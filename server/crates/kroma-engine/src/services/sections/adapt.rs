@@ -16,8 +16,8 @@ impl Accepts {
     /// names none draws rails only, which is every client released before
     /// layouts existed.
     pub fn parse(raw: Option<&str>) -> Self {
-        let named: HashSet<&str> = raw.unwrap_or_default().split(',').map(str::trim).collect();
-        Self(Layout::ALL.into_iter().filter(|layout| named.contains(layout.name())).collect())
+        let names = raw.unwrap_or_default().split(',').map(str::trim);
+        Self(names.filter_map(Layout::named).collect())
     }
 
     fn draws(&self, layout: Layout) -> bool {
@@ -75,11 +75,10 @@ mod tests {
 
     #[test]
     fn a_client_names_the_layouts_it_draws() {
-        let every = Layout::ALL.map(Layout::name).join(", ");
-        let all = Accepts::parse(Some(&every));
+        let several = Accepts::parse(Some("hero, shelf"));
         let some = Accepts::parse(Some("ranked,carousel"));
 
-        assert!(Layout::ALL.into_iter().all(|layout| all.draws(layout)));
+        assert_eq!(several, Accepts(HashSet::from([Layout::Hero, Layout::Shelf])));
         assert_eq!(some, Accepts(HashSet::from([Layout::Ranked])));
         assert_eq!(Accepts::parse(None), Accepts::default());
     }

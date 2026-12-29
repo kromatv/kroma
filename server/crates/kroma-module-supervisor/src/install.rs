@@ -15,6 +15,7 @@ use super::{
     STAGING_PREFIX,
 };
 
+mod beside;
 mod bundle;
 mod data;
 mod previous;
@@ -64,7 +65,9 @@ impl Supervisor {
 
     /// Unpack a `.kmod` bundle under `<data>/installed/<id>/` and spawn it unless
     /// its operator turned it off, returning the module's manifest JSON. The
-    /// module's own data in `<modules_dir>/<id>/` is left as it is.
+    /// module's own data in `<modules_dir>/<id>/` is left as it is. A module that
+    /// runs answers until the one that replaces it is compiled, and a call made
+    /// after that waits for the new one.
     ///
     /// `expected_id` must be set whenever the bundle was chosen through a
     /// catalog: the id inside the bundle decides which directory is REPLACED,
@@ -91,8 +94,10 @@ impl Supervisor {
             let _alone = self.replacing.write().unwrap_or_else(PoisonError::into_inner);
             carry_compiled_copy(&self.installed_dir(&id), &staging);
             let behind = self.data_behind(&staging, &manifest, origin)?;
-            self.stop(&id);
+            self.compile_beside(&staging, &id)?;
+            self.stop_with_its_door_open(&id);
             let replaced = self.replace(&staging, &id, Replacing { origin, behind });
+            self.close_door(&id);
             self.read_listings_ahead();
             replaced.map(|()| manifest)
         })();

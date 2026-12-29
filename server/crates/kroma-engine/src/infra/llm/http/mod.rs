@@ -119,7 +119,7 @@ impl HttpLlm {
         match attempt(self.reasoning) {
             Err(e) if self.provider.controls_reasoning() && setting_may_be_why(&e) => {
                 let flipped = self.reasoning.flipped();
-                tracing::warn!(error = %e, reasoning = %flipped, "LLM request failed; retrying with reasoning flipped");
+                tracing::warn!(error = %e, reasoning = ?flipped, "LLM request failed; retrying with reasoning flipped");
                 attempt(flipped)
             }
             outcome => outcome,
@@ -134,10 +134,6 @@ fn setting_may_be_why(e: &anyhow::Error) -> bool {
 }
 
 impl LlmClient for HttpLlm {
-    fn available(&self) -> bool {
-        true
-    }
-
     fn complete(&self, system: &str, user: &str, max_tokens: u32) -> Result<String> {
         self.with_reasoning_retry(|reasoning| self.run(system, user, max_tokens, reasoning))
     }

@@ -81,7 +81,7 @@ impl ProviderRound {
     /// the browser is sent next.
     pub async fn follow(&self, redirect: &str) -> (StatusCode, String) {
         let path = redirect.strip_prefix(ORIGIN).expect("a redirect to this server");
-        let (status, headers, _) = raw(&self.t.app, "GET", path, None, None, &[]).await;
+        let (status, headers, _) = self.t.signed_out().get_with(path, &[]).await;
         let location = headers
             .get("location")
             .and_then(|v| v.to_str().ok())

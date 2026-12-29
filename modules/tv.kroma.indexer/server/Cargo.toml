@@ -4,7 +4,7 @@
 name = "kroma-indexer"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.100"
+rust-version = "1.101"
 description = "Native Cardigann indexer engine: runs Jackett/Prowlarr YAML definitions directly (no external Torznab aggregator)"
 license = "AGPL-3.0-or-later"
 
@@ -33,7 +33,7 @@ kroma = { path = "../../../server/crates/kroma", features = ["testing"] }
 tower = { version = "0.5", features = ["util"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
-rusqlite = { version = "0.40", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 # XPath selectors (libxml2, C). A minority of definitions use `selector`s in
 # XPath; the engine falls back to a clear error when they are hit without this
 # feature, so the default build stays pure-Rust and musl-friendly.

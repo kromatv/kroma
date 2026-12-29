@@ -29,25 +29,17 @@ pub(super) fn library_root(
 
 // Rename in place, refusing to overwrite an existing different file.
 pub(super) fn move_file(from: &Path, to: &Path) -> Result<()> {
-    if from == to {
-        return Ok(());
-    }
     if to.exists() {
         anyhow::bail!("target already exists: {}", to.display());
     }
-    if let Some(parent) = to.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
+    to.parent().map_or(Ok(()), std::fs::create_dir_all)?;
     // Same filesystem: an atomic rename (keeps the inode). Cross-device: copy
     // then remove the source.
-    match std::fs::rename(from, to) {
-        Ok(()) => Ok(()),
-        Err(_) => {
-            std::fs::copy(from, to)?;
-            std::fs::remove_file(from)?;
-            Ok(())
-        }
+    if std::fs::rename(from, to).is_err() {
+        std::fs::copy(from, to).inspect_err(|_| drop(std::fs::remove_file(to)))?;
+        std::fs::remove_file(from)?;
     }
+    Ok(())
 }
 
 // Removes now-empty source directories up to (but not including) the library

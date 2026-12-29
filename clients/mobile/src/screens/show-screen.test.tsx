@@ -1,3 +1,5 @@
+import { AppPlatformContext } from '@kromatv/app';
+import { testPlatform } from '@kromatv/app/test';
 import { MediaItem, Season, Show } from '@kromatv/client/media';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -67,8 +69,14 @@ function resumes(item: MediaItem) {
   phone.answers['/shows/s1/up-next'] = { item, resume: true };
 }
 
+const PLATFORM = testPlatform({ client: phone.client });
+
 const opened = async () => {
-  openPage(<ShowRoute />);
+  openPage(
+    <AppPlatformContext value={PLATFORM}>
+      <ShowRoute />
+    </AppPlatformContext>,
+  );
   await screen.findByRole('heading', { name: 'Severance' });
 };
 
@@ -221,6 +229,14 @@ describe('the seasons of a series', () => {
     expect(screen.getByRole('button', { name: 'content.season 1' })).toBeTruthy();
     expect(screen.getByText('1. Episode 1')).toBeTruthy();
     expect(screen.getByText('2. Episode 2')).toBeTruthy();
+  });
+
+  it('heads the episodes of a season with its banner', async () => {
+    answered(show(), [season(1, { bannerUrl: '/api/images/banner.webp' })]);
+
+    await opened();
+
+    expect(document.querySelector('img[src*="/api/images/banner.webp"]')).toBeTruthy();
   });
 
   it('turns to the season picked in the menu', async () => {

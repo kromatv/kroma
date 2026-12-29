@@ -1,4 +1,5 @@
 import { kroma } from '@kromatv/bundler';
+import { revealAtOnce } from '@kromatv/bundler/reveal-at-once';
 import { standaloneScript } from '@kromatv/bundler/standalone-script';
 import { thirdPartyNotices } from '@kromatv/bundler/third-party-notices';
 import { kromaModule } from '@kromatv/module-sdk/vite';
@@ -11,12 +12,19 @@ export default defineConfig({
       alias: { '#web': './src' },
       dedupe: ['react-call'],
       start: { spa: { enabled: true }, importProtection: { enabled: false } },
-      ahead: { page: 'src/routes/login.tsx', script: 'src/open-ahead.ts' },
+      ahead: {
+        pages: {
+          signIn: ['src/routes/login.tsx'],
+          home: ['src/routes/_app.tsx', 'src/routes/_app.index.tsx'],
+        },
+        script: 'src/open-ahead.ts',
+      },
       precompress: true,
       bootMessages: 500,
       bootScript: 1600,
     }),
     kromaModule(),
+    revealAtOnce(),
     standaloneScript(swScript),
     thirdPartyNotices({ title: 'KROMA web: third-party notices' }),
   ],

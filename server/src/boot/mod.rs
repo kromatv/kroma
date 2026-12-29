@@ -4,6 +4,7 @@
 #[cfg(target_os = "linux")]
 pub mod allocator;
 pub mod background;
+pub mod beside;
 pub mod door;
 #[cfg(unix)]
 pub mod folders;

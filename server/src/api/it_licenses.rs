@@ -1,7 +1,7 @@
 use axum::http::{StatusCode, header};
 use serde_json::Value;
 
-use crate::api::test_support::{raw, test_app};
+use crate::api::test_support::test_app;
 
 fn entry<'a>(body: &'a Value, name: &str) -> &'a Value {
     body["entries"]
@@ -57,18 +57,13 @@ async fn asks_for_a_session() {
 #[tokio::test]
 async fn asks_the_browser_to_check_again_on_every_read() {
     let t = test_app();
-    let (_, first, _) = raw(&t.app, "GET", "/api/licenses", Some(&t.token), None, &[]).await;
+    let (_, first, _) = t.owner().get_with("/api/licenses", &[]).await;
     let tag = first[header::ETAG].to_str().unwrap().to_string();
 
-    let (status, _, _) = raw(
-        &t.app,
-        "GET",
-        "/api/licenses",
-        Some(&t.token),
-        None,
-        &[("if-none-match", &tag)],
-    )
-    .await;
+    let (status, _, _) = t
+        .owner()
+        .get_with("/api/licenses", &[("if-none-match", &tag)])
+        .await;
 
     assert_eq!(first[header::CACHE_CONTROL], "private, no-cache");
     assert_eq!(status, StatusCode::NOT_MODIFIED);

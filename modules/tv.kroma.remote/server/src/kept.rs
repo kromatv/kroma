@@ -11,13 +11,8 @@ pub(crate) fn read<T: DeserializeOwned>(file: &Path) -> Option<T> {
 }
 
 pub(crate) fn keep<T: Serialize>(file: &Path, value: &T) {
-    let Ok(bytes) = serde_json::to_vec(value) else {
-        return;
-    };
-    if let Some(folder) = file.parent() {
-        let _ = fs::create_dir_all(folder);
-    }
-    let _ = fs::write(file, bytes);
+    let _ = file.parent().map(fs::create_dir_all);
+    let _ = serde_json::to_vec(value).map(|bytes| fs::write(file, bytes));
 }
 
 pub(crate) fn forget(file: &Path) {

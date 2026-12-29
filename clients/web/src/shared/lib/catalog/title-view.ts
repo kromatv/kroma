@@ -59,6 +59,7 @@ export interface TitleView {
   backdrop: string | null;
   directors: CrewMember[];
   cast: CastMember[];
+  crew: CrewMember[];
   studios: string[];
   countries: readonly string[];
   tags: readonly string[];
@@ -119,6 +120,7 @@ const scoresOf = (meta: Meta) => ({
 const creditsOf = (meta: Meta) => ({
   directors: directorsOf(meta?.crew),
   cast: meta?.cast ?? [],
+  crew: meta?.crew ?? [],
   studios: meta?.studios ?? [],
 });
 const originOf = (meta: Meta) => ({

@@ -2,6 +2,7 @@
 data_file = coverage/python/.coverage-scripts
 relative_files = True
 include =
+    .github/scripts/android_screen.py
     .github/scripts/asc_api.py
     .github/scripts/asc-mint-profiles.py
     .github/scripts/asc-signing-report.py

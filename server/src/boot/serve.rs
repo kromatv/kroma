@@ -1,16 +1,14 @@
 //! Serving: the HTTP listener, the optional HTTPS one, the socket modules call
 //! back on, and the modules themselves, from the moment the port opens to the
 //! one the process is asked to stop. Requests are answered before the modules
-//! are up.
+//! are up, and until the jobs and the modules have stopped.
 
 use std::future::Future;
 use std::net::SocketAddr;
 use std::sync::Arc;
-use std::time::Duration;
 
 use anyhow::Context;
 use axum::Router;
-use axum_server::Handle;
 use kroma_engine::services::{listings, people, sections};
 use kroma_engine::state::SharedState;
 use kroma_module_host::NetworkPolicyOf;
@@ -18,21 +16,17 @@ use kroma_module_supervisor::Supervisor;
 use tokio::net::TcpListener;
 use tracing::info;
 
-use super::door;
+use super::beside::WaysBeside;
 use super::folders::folder_roots;
 use super::https::{
-    build_https, cert_download_route, https_redirect_router, redirects, spawn_https_listener,
-    Https, CERT_ROUTE,
+    build_https, cert_download_route, https_redirect_router, redirects, Https, CERT_ROUTE,
 };
-use super::public_certificate;
 use super::seam::{SeamSocket, Served};
 use super::shutdown;
 use super::sockets::{own_ports_of, NetworkSockets};
 use super::wiring::enabled_in;
 use crate::api;
 use crate::api::host_events::{deliver, Subscriptions};
-
-const HTTPS_DRAIN: Duration = Duration::from_secs(3);
 
 /// Serve until a shutdown signal, then stop the jobs and every module.
 /// Takes ownership of both: nothing outlives this call.
@@ -97,31 +91,21 @@ impl Serving {
         rule_module_traffic(&self.state, &self.supervisor);
         let seam = open_seam(&self.state, &self.supervisor, self.subscriptions);
         start_modules(&self.state, &self.supervisor);
-        let relayed = super::relay::keep(&self.state, self.app.clone());
-        let door = self
-            .https
-            .is_none()
-            .then(|| door::keep(&self.state, self.app.clone()));
-        let https = serve_https(&self.state, &self.app, self.https);
+        let beside = WaysBeside::open(&self.state, self.app.clone(), self.https);
+        let (state, supervisor) = (self.state.clone(), self.supervisor);
+        let work_ended = async move {
+            stop.await;
+            shutdown::stop_work(&state, supervisor).await;
+        };
 
-        shutdown::serve_until(listener, redirecting.unwrap_or(self.app), stop).await?;
+        shutdown::serve_until(listener, redirecting.unwrap_or(self.app), work_ended).await?;
 
-        https.graceful_shutdown(Some(HTTPS_DRAIN));
-        drop((relayed, door));
-        shutdown::stop_work(&self.state, self.supervisor).await;
+        beside.close().await;
+        self.state.hls.close().await;
         drop(seam);
         shutdown::write_what_is_pending(&self.state).await;
         Ok(())
     }
-}
-
-fn serve_https(state: &SharedState, app: &Router, https: Option<Https>) -> Handle<SocketAddr> {
-    let handle = Handle::new();
-    if let Some(https) = https {
-        spawn_https_listener(&https, app, handle.clone());
-        tokio::spawn(public_certificate::keep(state.clone(), https.shown));
-    }
-    handle
 }
 
 fn rule_module_traffic(state: &SharedState, supervisor: &Supervisor) {

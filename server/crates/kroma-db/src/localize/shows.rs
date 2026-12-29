@@ -65,9 +65,14 @@ fn season_faces(ask: &Ask, detail: &mut ShowDetail) -> Result<()> {
         .map(|season| season_id(&detail.show.id, season.number))
         .collect();
     let keys: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let show = detail.show.id.as_str();
+    detail.banner_url = Art::load(ask.conn, metadata_core::SHOW, &[show])?.banner(show);
     let faces = SeasonFaces::load(ask, &keys)?;
     for (season, id) in detail.seasons.iter_mut().zip(&ids) {
         faces.onto(id, season);
+        if season.banner_url.is_none() {
+            season.banner_url.clone_from(&detail.banner_url);
+        }
     }
     Ok(())
 }
@@ -94,6 +99,7 @@ impl SeasonFaces {
         let written = self.written.get(id);
         let poster = fetched.and_then(|t| t.poster_url.clone());
         season.poster_url = self.art.poster(id).or(poster);
+        season.banner_url = self.art.banner(id);
         season.name = written
             .and_then(|edit| edit.title.clone())
             .or_else(|| season_name(fetched.and_then(|t| t.title.clone())))

@@ -62,15 +62,10 @@ async fn save(t: &TestApp, token: &str, body: Value) -> (StatusCode, Value) {
 }
 
 async fn read(t: &TestApp) -> Value {
-    let (status, _, config) = raw(
-        &t.app,
-        "GET",
-        "/api/admin/sign-in",
-        Some(&t.token),
-        None,
-        &[("origin", ORIGIN)],
-    )
-    .await;
+    let (status, _, config) = t
+        .owner()
+        .get_with("/api/admin/sign-in", &[("origin", ORIGIN)])
+        .await;
     assert_eq!(status, StatusCode::OK);
     config
 }

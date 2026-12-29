@@ -3,6 +3,8 @@ use std::time::Instant;
 use kroma_primitives::now_secs;
 use sysinfo::System;
 
+use crate::infra::or_warn::OrWarn as _;
+
 use super::bytes::Meter;
 use super::rollup::{self, Rollup};
 use super::snapshot::{Means, Snapshot};
@@ -93,14 +95,9 @@ impl Sampler {
         let stored = crate::db::retry_busy(&crate::db::BUSY_RETRY_MS, || {
             crate::db::record_metric_sample(store, &closed)
         });
-        if let Err(e) = stored {
-            tracing::warn!(error = %e, "metrics sample not stored");
-            return;
-        }
-        if rollup::fold_due(closed.at) {
-            if let Err(e) = rollup::fold(store, closed.at) {
-                tracing::warn!(error = %e, "metrics retention pass failed");
-            }
+        let stored = stored.or_warn("metrics sample not stored").is_some();
+        if stored && rollup::fold_due(closed.at) {
+            rollup::fold(store, closed.at).or_warn("metrics retention pass failed");
         }
     }
 }

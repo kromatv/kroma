@@ -160,6 +160,22 @@ mod tests {
     }
 
     #[test]
+    fn a_model_is_told_why_its_tool_failed_and_goes_on() {
+        let mut failing = tool_call();
+        failing["choices"][0]["message"]["tool_calls"][0]["function"]["name"] = json!("unknown");
+        let llm = FakeLlm::routed(move |body| match body["messages"].as_array().unwrap().len() {
+            2 => (200, failing.clone()),
+            _ => (200, answer("done")),
+        });
+
+        let reply = run_tools(&llm, 3).unwrap();
+
+        let told = &llm.requests()[1]["messages"][3]["content"];
+        assert_eq!(reply, "done");
+        assert_eq!(told, r#"{"error":"no such tool"}"#);
+    }
+
+    #[test]
     fn a_turn_cut_short_before_any_text_or_call_fails_the_run() {
         let llm = FakeLlm::routed(|_| {
             (
