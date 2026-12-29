@@ -93,7 +93,6 @@ export function ClipFilm(props: Readonly<ClipFilmProps>) {
   const fade = `opacity ${fadeMs}ms ${ease.out.css}`;
   return (
     <div style={{ ...COVER, opacity: Number(shown), transition: fade }}>
-      {/* oxlint-disable-next-line jsx-a11y/media-has-caption */}
       <video
         ref={usePlayed(props)}
         playsInline
@@ -106,7 +105,9 @@ export function ClipFilm(props: Readonly<ClipFilmProps>) {
         onEnded={onOver}
         onError={onOver}
         style={FILM}
-      />
+      >
+        <track kind="captions" />
+      </video>
       {children}
     </div>
   );

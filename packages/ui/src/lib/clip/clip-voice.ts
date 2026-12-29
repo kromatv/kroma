@@ -21,5 +21,7 @@ export const isClipHeard = (): boolean => speaking.size > 0;
 /** Calls `told` when a clip starts to be heard and when it no longer is. */
 export function onClipVoice(told: () => void): () => void {
   listening.add(told);
-  return () => void listening.delete(told);
+  return () => {
+    listening.delete(told);
+  };
 }
