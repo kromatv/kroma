@@ -3,8 +3,14 @@ import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen, press, steer } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TvClientProvider, type TvNav, TvNavProvider, useNav } from '#tv/shared/navigation/router';
-import { stubScreens } from '#tv/shared/navigation/router.fixtures';
+import {
+  TvClientProvider,
+  type TvNav,
+  TvNavProvider,
+  TvOutlet,
+  useNav,
+} from '#tv/shared/navigation/router';
+import { inFront, stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { mediaCard, mediaItem } from '#tv/shared/media.fixtures';
 import { TvHome } from '#tv/features/catalog/tv-home.component';
 
@@ -66,7 +72,7 @@ function NavHandle({ onReady }: Readonly<{ onReady: (nav: TvNav) => void }>) {
   return null;
 }
 
-function mount() {
+function mount(ui = <TvHome />, screens = stubScreens()) {
   const item = vi.fn(async (id: string) => mediaItem({ id, title: 'Dune' }));
   const client = fakeClient({
     media: {
@@ -82,13 +88,13 @@ function mount() {
   host.render(
     onScreen(
       <TvClientProvider client={client}>
-        <TvNavProvider screens={stubScreens()}>
+        <TvNavProvider screens={screens}>
           <NavHandle
             onReady={(n) => {
               nav = n;
             }}
           />
-          <TvHome />
+          {ui}
         </TvNavProvider>
       </TvClientProvider>,
       { remote: true },
@@ -193,5 +199,33 @@ describe('TvHome', () => {
 
     expect(screen.getByText('Dune')).toBeTruthy();
     expect(screen.getByText('Featured')).toBeTruthy();
+  });
+
+  it('has the films page ready, unseen, once it is calm', () => {
+    home.sections = [hero(DUNE)];
+    vi.useFakeTimers();
+    const { nav } = mount(<TvOutlet />, stubScreens({ home: TvHome }));
+    act(() => nav().home());
+
+    act(() => vi.advanceTimersByTime(1000));
+    const early = screen.queryByText('screen:grid');
+    act(() => vi.advanceTimersByTime(1000));
+
+    expect(early).toBeNull();
+    expect(screen.getByText('screen:grid')).toBeTruthy();
+    expect(inFront('screen:grid')).toBeNull();
+  });
+
+  it('has the page of the title under the ring ready, unseen', async () => {
+    home.sections = [hero(DUNE), section('a')];
+    vi.useFakeTimers();
+    const { nav } = mount(<TvOutlet />, stubScreens({ home: TvHome }));
+    act(() => nav().home());
+
+    await steer('ArrowDown');
+    act(() => vi.advanceTimersByTime(400));
+
+    expect(screen.getByText('screen:movie')).toBeTruthy();
+    expect(inFront('screen:movie')).toBeNull();
   });
 });

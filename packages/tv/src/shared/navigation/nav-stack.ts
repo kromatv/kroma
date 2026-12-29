@@ -13,6 +13,8 @@ export interface StackEntry {
 export interface NavStack {
   readonly behind: readonly StackEntry[];
   readonly top: StackEntry;
+  /** Screens made before anyone opens them: a section and a title at most. */
+  readonly ahead: readonly StackEntry[];
   /** How many entries this stack has made, which is what keys the next one. */
   readonly made: number;
 }
@@ -21,7 +23,8 @@ const HOME: TvRoute = { name: 'home', params: undefined };
 
 type Stay = 'always' | 'recent' | 'never';
 
-const STAY: Record<RouteName, Stay> = {
+/** How long the screen of a route is kept once another covers it. */
+export const STAY: Record<RouteName, Stay> = {
   home: 'always',
   grid: 'always',
   genres: 'always',
@@ -66,17 +69,45 @@ function subjectKey(route: TvRoute): string {
   return route.name;
 }
 
-function entered(
-  { made }: Pick<NavStack, 'made'>,
-  behind: readonly StackEntry[],
-  route: TvRoute,
-): NavStack {
+function pageKey(route: TvRoute): string {
+  if (route.name === 'show') {
+    return `show:${route.params.show.id}`;
+  }
+  return route.name === 'grid' ? `grid:${route.params.kind}` : subjectKey(route);
+}
+
+const draws = (route: TvRoute) => (entry: StackEntry) => pageKey(entry.route) === pageKey(route);
+
+type Making = Pick<NavStack, 'made' | 'ahead'>;
+
+function entered({ made, ahead }: Making, behind: readonly StackEntry[], route: TvRoute): NavStack {
+  const depth = behind.length + 1;
+  const ready = ahead.find(draws(route));
+  if (ready) {
+    const top = ready.depth === depth ? ready : { ...ready, depth };
+    return { behind, top, made, ahead: ahead.filter((entry) => entry !== ready) };
+  }
   const key = `${subjectKey(route)}#${made}`;
-  return { behind, top: { key, route, depth: behind.length + 1, seen: true }, made: made + 1 };
+  return { behind, top: { key, route, depth, seen: true }, made: made + 1, ahead };
+}
+
+/** The same history, with the screen of `route` mounted unseen until it is
+ *  opened. It takes the place of the one of its sort made before. */
+export function madeAhead(stack: NavStack, route: TvRoute): NavStack {
+  const { behind, top, made, ahead } = stack;
+  const stay = STAY[route.name];
+  if (stay === 'never' || [top, ...ahead].some(draws(route))) {
+    return stack;
+  }
+  const others = ahead.filter((entry) => STAY[entry.route.name] !== stay);
+  const key = `${subjectKey(route)}#${made}`;
+  const next = { key, route, depth: behind.length + 2, seen: true };
+  return { behind, top, made: made + 1, ahead: [...others, next] };
 }
 
 function arrived(stack: NavStack, behind: readonly StackEntry[], route: TvRoute): NavStack {
-  if (subjectKey(stack.top.route) !== subjectKey(route)) {
+  const isMade = stack.ahead.some(draws(route));
+  if (isMade || subjectKey(stack.top.route) !== subjectKey(route)) {
     return entered(stack, behind, route);
   }
   return { ...stack, behind, top: { ...stack.top, route, depth: behind.length + 1 } };
@@ -90,7 +121,7 @@ export function stackOf(routes: readonly TvRoute[]): NavStack {
     depth: at + 1,
     seen: false,
   }));
-  return entered({ made: behind.length }, behind, routes.at(-1) ?? HOME);
+  return entered({ made: behind.length, ahead: [] }, behind, routes.at(-1) ?? HOME);
 }
 
 /** The routes of the history, the one on screen last. */
@@ -116,7 +147,7 @@ const seenNow = (entry: StackEntry): StackEntry => ({ ...entry, seen: true });
 
 /** `route` alone. The screen shown now stays when it draws the same subject. */
 export function replaced(stack: NavStack, route: TvRoute): NavStack {
-  return arrived(stack, [], route);
+  return arrived({ ...stack, ahead: [] }, [], route);
 }
 
 /** `route` in the place of the screen shown now. */
@@ -138,14 +169,14 @@ export function reseated(stack: NavStack, route: TvRoute): NavStack {
   return arrived({ ...stack, made: stack.made + 1 }, [home], route);
 }
 
-/** The screens that are mounted, the one shown now last: the sections already
- *  opened, and the last few titles and people, whose pages are the heavy ones.
- *  Anything else is drawn again when Back reaches it. */
-export function mounted({ behind, top }: NavStack): readonly StackEntry[] {
+/** The screens that are mounted, the one shown now last: those made ahead, the
+ *  sections already opened, and the last few titles and people, whose pages are
+ *  the heavy ones. Anything else is drawn again when Back reaches it. */
+export function mounted({ behind, top, ahead }: NavStack): readonly StackEntry[] {
   const seen = behind.filter((entry) => entry.seen);
   const recent = new Set(
     seen.filter((entry) => STAY[entry.route.name] === 'recent').slice(-RECENT),
   );
   const kept = seen.filter((entry) => STAY[entry.route.name] === 'always' || recent.has(entry));
-  return [...kept, top];
+  return [...ahead, ...kept, top];
 }

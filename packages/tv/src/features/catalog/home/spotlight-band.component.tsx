@@ -114,6 +114,7 @@ export function SpotlightBand({ section, onHold }: Readonly<SpotlightBandProps>)
         label={tile.title}
         onPress={tile.onPress}
         onLongPress={tile.onLongPress}
+        onFocus={tile.onFocus}
         focusScale={1.02}
         style={s.band}
       >

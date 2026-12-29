@@ -30,6 +30,8 @@ const ROW_CHUNK = 3;
 
 const NAV_BOTTOM = 116;
 
+const CALM_MS = 1500;
+
 const s = styles({
   pageScroll: { flex: true, minH: 0 },
   pageContent: { pb: 40 },
@@ -44,13 +46,17 @@ export function TvHome() {
   const { sections, featured, revisit: revisitRows } = useRecommend();
   const { revisit: revisitWatched } = useWatched();
   const { revisit: revisitMyList } = useMyList();
-  const { go } = useNav();
+  const { go, expect } = useNav();
   const client = useClient();
   useEffect(() => revisitContinue(), [revisitContinue]);
   useEffect(() => revisitRows(), [revisitRows]);
   // A title finished in the player or added on another device shows on the way back to Home.
   useEffect(() => revisitWatched(), [revisitWatched]);
   useEffect(() => revisitMyList(), [revisitMyList]);
+  useEffect(() => {
+    const calm = setTimeout(() => expect('grid', { kind: 'films' }), CALM_MS);
+    return () => clearTimeout(calm);
+  }, [expect]);
   const titleMenu = useTitleMenu(useRootBack());
   useFocusNav({ onBack: titleMenu.onBack });
   const hold = titleMenu.open;

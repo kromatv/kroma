@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  madeAhead,
   mounted,
   type NavStack,
   popped,
@@ -10,7 +11,7 @@ import {
   stackOf,
   swapped,
 } from '#tv/shared/navigation/nav-stack';
-import { mediaItem } from '#tv/shared/media.fixtures';
+import { mediaItem, show as series } from '#tv/shared/media.fixtures';
 import type { TvRoute } from '#tv/shared/navigation/router';
 
 const HOME: TvRoute = { name: 'home', params: undefined };
@@ -21,6 +22,7 @@ const REPORT: TvRoute = { name: 'report', params: { kind: 'movie', id: 'a', titl
 const grid = (kind: 'films' | 'series'): TvRoute => ({ name: 'grid', params: { kind } });
 const item = (id: string) => mediaItem({ id, title: id });
 const movie = (id: string): TvRoute => ({ name: 'movie', params: { item: item(id) } });
+const show = (id: string): TvRoute => ({ name: 'show', params: { show: series({ id }) } });
 const player = (id: string): TvRoute => ({ name: 'player', params: { item: item(id) } });
 
 const names = (stack: NavStack) => routesOf(stack).map((route) => route.name);
@@ -172,5 +174,78 @@ describe('what stays mounted', () => {
     expect(mountedNames(restored)).toEqual(['movie']);
     expect(mountedNames(back)).toEqual(['grid']);
     expect(mountedNames(pushed(back, movie('b')))).toEqual(['grid', 'movie']);
+  });
+});
+
+describe('a screen made before it is opened', () => {
+  it('is mounted under the one on screen, which stays in front', () => {
+    const ready = madeAhead(stackOf([HOME]), grid('films'));
+
+    expect(mountedNames(ready)).toEqual(['grid', 'home']);
+    expect(names(ready)).toEqual(['home']);
+  });
+
+  it('is the very entry that opens, from the bar and from a tile', () => {
+    const films = madeAhead(stackOf([HOME]), grid('films'));
+    const both = madeAhead(films, movie('a'));
+
+    expect(reseated(both, grid('films')).top).toBe(films.ahead[0]);
+    expect(pushed(both, movie('a')).top).toBe(both.ahead[1]);
+  });
+
+  it('is there once: a second visit makes another', () => {
+    const opened = pushed(madeAhead(stackOf([HOME]), movie('a')), movie('a'));
+
+    expect(opened.ahead).toEqual([]);
+    expect(pushed(popped(opened), movie('a')).top.key).not.toBe(opened.top.key);
+  });
+
+  it('goes back from as deep as it was opened', () => {
+    const ready = madeAhead(through(movie('a'), player('a')), movie('b'));
+
+    const next = reseated(ready, movie('b'));
+
+    expect(next.top.key).toBe(ready.ahead[0]?.key);
+    expect(depths(next)).toEqual([1, 2]);
+  });
+
+  it('takes the place of the one of its sort only', () => {
+    const wanted = [grid('films'), movie('a'), grid('series'), movie('b')];
+
+    const ready = wanted.reduce(madeAhead, stackOf([HOME]));
+
+    expect(ready.ahead.map((entry) => entry.route)).toEqual([grid('series'), movie('b')]);
+  });
+
+  it('is not made again while it is ready or on screen', () => {
+    const ready = madeAhead(stackOf([HOME]), show('a'));
+    const opened = pushed(ready, show('a'));
+
+    expect(madeAhead(ready, show('a'))).toBe(ready);
+    expect(madeAhead(opened, show('a'))).toBe(opened);
+    expect(madeAhead(ready, show('b'))).not.toBe(ready);
+  });
+
+  it('opens in the place of the section on screen', () => {
+    const films = reseated(stackOf([HOME]), grid('films'));
+    const ready = madeAhead(films, grid('series'));
+
+    const series = reseated(ready, grid('series'));
+
+    expect(series.top.key).toBe(ready.ahead[0]?.key);
+    expect(names(series)).toEqual(['home', 'grid']);
+  });
+
+  it('is never a player nor a form', () => {
+    const home = stackOf([HOME]);
+
+    expect(madeAhead(home, player('a'))).toBe(home);
+    expect(madeAhead(home, REPORT)).toBe(home);
+  });
+
+  it('is gone with the viewer it was made for', () => {
+    const ready = madeAhead(stackOf([HOME]), grid('films'));
+
+    expect(mountedNames(replaced(ready, PROFILES))).toEqual(['profiles']);
   });
 });

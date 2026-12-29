@@ -13,6 +13,7 @@ import {
   startTransition,
   use,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react';
@@ -21,8 +22,10 @@ import { loadDevStack, useDevStackMirror } from './dev-stack';
 import { useDevicePreferences } from '#tv/shared/settings/device-preferences';
 import { PlayerDockProvider, PlayerSlot } from '#tv/shared/playback/player-dock';
 import type { Playing } from '#tv/shared/playback/playing';
+import { type Ahead, createAhead } from './ahead';
 import { EntryNavCtx, type NavMoves, NavMovesCtx, navAt } from './entry-nav.component';
 import {
+  madeAhead,
   mounted,
   type NavStack,
   popped,
@@ -88,6 +91,9 @@ export interface TvNav {
   replace: <K extends RouteName>(...args: GoArgs<K>) => void;
   swap: <K extends RouteName>(...args: GoArgs<K>) => void;
   home: () => void;
+  /** Makes the screen of a route the viewer may open next, unseen, once they
+   *  rest on what opens it. */
+  expect: <K extends RouteName>(...args: GoArgs<K>) => void;
 }
 
 const PROFILES = { name: 'profiles', params: undefined } as TvRoute;
@@ -127,9 +133,17 @@ function make<K extends RouteName>(name: K, params?: TvRoutes[K]): TvRoute {
 
 type Step = (stack: NavStack) => NavStack;
 
-function navMoves(take: (step: Step) => void, onExit: (() => void) | undefined): NavMoves {
-  const to = (step: Step) => startTransition(() => take(step));
+function navMoves(
+  take: (step: Step) => void,
+  ahead: Ahead,
+  onExit: (() => void) | undefined,
+): NavMoves {
+  const to = (step: Step) => {
+    ahead.forget();
+    startTransition(() => take(step));
+  };
   return {
+    expect: (name, params?) => ahead.expect(make(name, params)),
     go: (name, params?) => to((stack) => pushed(stack, make(name, params))),
     reset: (name, params?) => to((stack) => reseated(stack, make(name, params))),
     replace: (name, params?) => to((stack) => replaced(stack, make(name, params))),
@@ -154,10 +168,14 @@ export function TvNavProvider({
 }>) {
   const [stack, setStack] = useState(() => stackOf(loadDevStack(screens) ?? [PROFILES]));
   const { top } = stack;
-  const moves = useMemo(() => navMoves(setStack, onExit), [onExit]);
+  const [ahead] = useState(() =>
+    createAhead((route) => startTransition(() => setStack((held) => madeAhead(held, route)))),
+  );
+  const moves = useMemo(() => navMoves(setStack, ahead, onExit), [ahead, onExit]);
   const nav = useMemo(() => navAt(top, moves), [top, moves]);
 
   useDevStackMirror(stack);
+  useEffect(() => ahead.forget(), [ahead, top.key]);
 
   return (
     <NavMovesCtx.Provider value={moves}>

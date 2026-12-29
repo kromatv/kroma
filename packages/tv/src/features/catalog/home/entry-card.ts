@@ -26,6 +26,13 @@ export function entryCard(e: CatalogEntry, on: EntryCardHandlers): GridCard {
         ? on.nav.go('movie', { item: e.item })
         : on.nav.go('show', { show: e.item }),
     onLongPress: () => on.openMenu(e),
-    onFocus: () => on.focus(e.item.id),
+    onFocus: () => {
+      on.focus(e.item.id);
+      if (e.kind === 'movie') {
+        on.nav.expect('movie', { item: e.item });
+      } else {
+        on.nav.expect('show', { show: e.item });
+      }
+    },
   };
 }

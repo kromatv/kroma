@@ -10,12 +10,13 @@ interface HomeTile {
   progress: number | null;
   onPress: () => void;
   onLongPress: () => void;
+  onFocus: () => void;
 }
 
 /** What a home tile says and does for its entry, whichever card draws it: OK
  * opens the title's page and a held OK hands the title to `onHold`. */
 export function useHomeTile(onHold: (title: HeldTitle) => void): (entry: HomeEntry) => HomeTile {
-  const { go } = useNav();
+  const { go, expect } = useNav();
   const { has: isWatched } = useWatched();
   return (entry) => {
     if (entry.type === 'show') {
@@ -27,6 +28,7 @@ export function useHomeTile(onHold: (title: HeldTitle) => void): (entry: HomeEnt
         progress: show.progress == null ? null : show.progress / 100,
         onPress: () => go('show', { show }),
         onLongPress: () => onHold({ kind: 'show', item: show }),
+        onFocus: () => expect('show', { show }),
       };
     }
     const { item } = entry;
@@ -37,6 +39,7 @@ export function useHomeTile(onHold: (title: HeldTitle) => void): (entry: HomeEnt
       progress: null,
       onPress: () => go('movie', { item }),
       onLongPress: () => onHold({ kind: 'movie', item }),
+      onFocus: () => expect('movie', { item }),
     };
   };
 }

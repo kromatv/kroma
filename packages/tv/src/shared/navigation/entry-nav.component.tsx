@@ -4,7 +4,10 @@ import type { StackEntry } from './nav-stack';
 import type { TvNav } from './router';
 
 /** The moves of the router, the same functions for as long as it is mounted. */
-export interface NavMoves extends Pick<TvNav, 'go' | 'reset' | 'replace' | 'swap' | 'home'> {
+export interface NavMoves extends Pick<
+  TvNav,
+  'go' | 'reset' | 'replace' | 'swap' | 'home' | 'expect'
+> {
   pop: () => void;
   leave: () => void;
   canExit: boolean;
