@@ -72,6 +72,8 @@
   "jobs.pipeline.metadata.name": "Siêu dữ liệu TMDB",
   "jobs.pipeline.ratings.desc": "Lấy từ TMDB phân loại độ tuổi, thể loại và dữ liệu cho hàng “Dành cho bạn”.",
   "jobs.pipeline.ratings.name": "Phân loại độ tuổi và thể loại",
+  "jobs.pipeline.preview.desc": "Tạo đoạn clip ngắn tự phát khi dừng ở một phim. Chỉ chạy khi không ai dùng KROMA.",
+  "jobs.pipeline.preview.name": "Clip xem trước",
   "jobs.pipeline.probe.desc": "Đọc codec, thời lượng, các bản âm thanh, phụ đề và chương của tệp mới hoặc đã đổi.",
   "jobs.pipeline.probe.name": "Phân tích tệp",
   "jobs.pipeline.storyboard.desc": "Chuẩn bị ảnh xem trước hiện trên thanh tua.",

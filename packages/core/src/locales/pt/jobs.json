@@ -72,6 +72,8 @@
   "jobs.pipeline.metadata.name": "Metadados do TMDB",
   "jobs.pipeline.ratings.desc": "Busca no TMDB a classificação indicativa, os gêneros e o que “Para você” usa.",
   "jobs.pipeline.ratings.name": "Classificações e gêneros",
+  "jobs.pipeline.preview.desc": "Cria o clipe curto que toca ao parar em um título. Só roda quando ninguém está usando o KROMA.",
+  "jobs.pipeline.preview.name": "Clipes dos títulos",
   "jobs.pipeline.probe.desc": "Lê os codecs, a duração, as faixas e os capítulos dos arquivos novos ou alterados.",
   "jobs.pipeline.probe.name": "Leitura dos arquivos",
   "jobs.pipeline.storyboard.desc": "Prepara as miniaturas exibidas sobre a barra de progresso.",

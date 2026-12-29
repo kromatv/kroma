@@ -72,6 +72,8 @@
   "jobs.pipeline.metadata.name": "TMDB 메타데이터",
   "jobs.pipeline.ratings.desc": "TMDB에서 연령 등급, 장르, '회원님을 위한 추천'에 쓰는 정보를 가져옵니다.",
   "jobs.pipeline.ratings.name": "연령 등급 및 장르",
+  "jobs.pipeline.preview.desc": "작품에 머무르면 재생되는 짧은 영상을 만듭니다. 아무도 KROMA를 사용하지 않을 때만 실행됩니다.",
+  "jobs.pipeline.preview.name": "미리보기 영상",
   "jobs.pipeline.probe.desc": "새 파일과 변경된 파일의 코덱, 길이, 트랙, 챕터를 읽습니다.",
   "jobs.pipeline.probe.name": "미디어 프로빙",
   "jobs.pipeline.storyboard.desc": "재생 바 위에 표시할 미리보기 이미지를 준비합니다.",

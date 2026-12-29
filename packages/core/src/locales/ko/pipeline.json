@@ -70,6 +70,7 @@
   "pipeline.t.embed": "임베딩",
   "pipeline.t.markers": "마커",
   "pipeline.t.metadata": "TMDB",
+  "pipeline.t.preview": "미리보기 영상",
   "pipeline.t.probe": "미디어",
   "pipeline.t.storyboard": "미리보기",
   "pipeline.t.subtitles": "자막",

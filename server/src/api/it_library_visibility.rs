@@ -146,6 +146,8 @@ async fn the_byte_routes_refuse_a_session_without_the_grant() {
         format!("/api/items/{}/hls/copy/0/0/init.mp4", h.episode),
         format!("/api/items/{}/storyboard", h.episode),
         format!("/api/items/{}/storyboard.img", h.episode),
+        format!("/api/items/{}/preview", h.episode),
+        format!("/api/shows/{}/preview", h.show),
         format!("/api/items/{}/subtitles/0", h.episode),
     ] {
         let (status, _) = h.app.signed_in(&h.viewer).get(&uri).await;

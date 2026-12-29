@@ -107,6 +107,7 @@ export { DRAGS_AT_ONCE } from './lib/pointer/drag-start';
 // The one sanctioned way to ask for the DOM from shared code (null on a TV).
 export { webDocument, webWindow } from './lib/dom/dom';
 export { armEscapeGuard } from './lib/keys/escape-guard';
+export { useDeliberateHover } from './lib/pointer/deliberate-hover.hook';
 export type { HoverEvent } from './lib/pointer/use-hover.hook';
 export { canHover, useHover } from './lib/pointer/use-hover.hook';
 export type { ControlMetrics, ControlSize } from './lib/field/field-shell';

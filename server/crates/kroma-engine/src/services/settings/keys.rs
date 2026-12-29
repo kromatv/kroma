@@ -95,6 +95,13 @@ fn remote_keys(m: &mut Declared) {
     m.module_declared(crate::services::server_key::RELAY_SETTING, json!(null));
 }
 
+fn pipeline_keys(m: &mut Declared) {
+    // Concurrent CPU-heavy background ffmpeg passes; "0" = auto (cores - 1).
+    m.module_declared("mediaConcurrency", json!("0"));
+    m.module_declared("pipelinePaused", json!(false));
+    m.core_only("previewClips", json!(false));
+}
+
 fn declared() -> Declared {
     let mut m = Declared::new();
     m.module_declared("serverName", json!("KROMA"));
@@ -155,9 +162,7 @@ fn declared() -> Declared {
     m.module_declared("transcoderSpeed", json!("Automatique"));
     m.module_declared("bgQuality", json!("Préférer la vitesse"));
     m.module_declared("maxConcurrent", json!("8"));
-    // Concurrent CPU-heavy background ffmpeg passes; "0" = auto (cores - 1).
-    m.module_declared("mediaConcurrency", json!("0"));
-    m.module_declared("pipelinePaused", json!(false));
+    pipeline_keys(&mut m);
     m.module_declared("deleteAfter", json!(true));
     m.module_declared("cacheLimit", json!("80 Go"));
     m.module_declared("transcodeCacheLimit", json!("20 Go"));

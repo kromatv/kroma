@@ -34,13 +34,13 @@
     "@kromatv/core": "workspace:*",
     "@kromatv/ui": "workspace:*",
     "@kromatv/workbench": "workspace:*",
-    "expo": "~58.1.4",
+    "expo": "~58.1.5",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
     "expo-keep-awake": "~58.0.4",
     "expo-system-ui": "~58.0.7",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "react-native": "npm:react-native-tvos@0.88.2-0",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-svg": "15.16.0",
@@ -48,7 +48,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.20",
+    "@babel/core": "^7.29.21",
     "@kromatv/build-info": "workspace:*",
     "@kromatv/bundler": "workspace:*",
     "@react-native-tvos/config-tv": "^0.1.7",
@@ -56,11 +56,11 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "babel-preset-expo": "~58.0.31",
+    "babel-preset-expo": "~58.0.32",
     "expo-build-properties": "~58.0.12",
     "playwright": "^1.66.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "wrangler": "^4.175.0"
   }
 }
