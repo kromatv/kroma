@@ -4,13 +4,12 @@ import { webDocument } from './lib/dom/dom';
 type Control = Element | string | RegExp | undefined;
 
 function controlOf(target: Control, role: string): Element {
-  if (target instanceof Element) {
-    return target;
-  }
-  if (target === undefined) {
+  const named = typeof target === 'string' || target instanceof RegExp;
+  const control = named ? screen.getAllByRole(role, { name: target }).at(-1) : target;
+  if (control === undefined) {
     throw new Error('there is nothing to press');
   }
-  return screen.getAllByRole(role, { name: target }).reduce((_, later) => later);
+  return control;
 }
 
 /** Presses an element, or the control of that name: the last one, which is the one on top when a
