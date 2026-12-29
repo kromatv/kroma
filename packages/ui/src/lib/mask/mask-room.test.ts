@@ -3,7 +3,7 @@ import { maskRoom } from './mask-room';
 
 describe('maskRoom', () => {
   it('reaches 24 px out on every side and pads the content back in by as much', () => {
-    const { box, face } = maskRoom({ box: { marginTop: 40, margin: 4 }, face: { padding: 10 } });
+    const { box, room } = maskRoom({ box: { marginTop: 40, margin: 4 }, face: { padding: 10 } });
 
     expect(box).toMatchObject({
       marginTop: 16,
@@ -11,13 +11,7 @@ describe('maskRoom', () => {
       marginStart: -20,
       marginEnd: -20,
     });
-    expect(face).toEqual({
-      padding: 10,
-      paddingTop: 34,
-      paddingBottom: 34,
-      paddingStart: 34,
-      paddingEnd: 34,
-    });
+    expect(room.padding).toBe(24);
   });
 
   it('grows a size stated in px by the room on both sides, and leaves any other', () => {
@@ -28,13 +22,18 @@ describe('maskRoom', () => {
   });
 
   it('gives its room to a content that states no style', () => {
-    const { box, face } = maskRoom({ face: undefined });
+    const { box, room } = maskRoom({ face: undefined });
 
     expect(box).toEqual({ marginTop: -24, marginBottom: -24, marginStart: -24, marginEnd: -24 });
-    expect(face).toEqual({ paddingTop: 24, paddingBottom: 24, paddingStart: 24, paddingEnd: 24 });
+    expect(room).toEqual({ padding: 24 });
   });
 
-  it('reads the last of a list of styles', () => {
-    expect(maskRoom({ face: [{ paddingTop: 1 }, { paddingTop: 6 }] }).face.paddingTop).toBe(30);
+  it('leaves the content as it was laid out, and grows around it when it grows', () => {
+    const laidOut = [{ paddingTop: 6 }, { flexGrow: 1 }];
+
+    const { room, face } = maskRoom({ face: laidOut });
+
+    expect(face).toBe(laidOut);
+    expect(room.flexGrow).toBe(1);
   });
 });

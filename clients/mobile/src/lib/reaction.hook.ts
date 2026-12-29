@@ -1,7 +1,6 @@
 import type { SubjectId } from '@kromatv/client/media';
 import type { Reaction } from '@kromatv/client/playback';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { HOME_LAYOUTS } from './home-sections';
 import { useClient } from './session';
 
 /** What the viewer said of this title, and the choice that replaces it, or
@@ -14,7 +13,7 @@ export function useReaction(id: SubjectId): {
   const client = useClient();
   const queryClient = useQueryClient();
   const list = client.query.playback.reactions();
-  const home = client.query.media.homeCards({ layouts: HOME_LAYOUTS });
+  const home = client.query.media.homeCards();
   const held =
     useQuery({ ...list, select: (said) => said.find((entry) => entry.id === id)?.reaction }).data ??
     null;

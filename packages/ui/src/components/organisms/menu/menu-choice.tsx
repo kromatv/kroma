@@ -28,7 +28,13 @@ type MenuRadioDetails = ChangeDetails<ReasonOf<typeof menuRadioControl>>;
 /** What changed a checkbox group's set: `toggle` is a row, `set` a setter. */
 type MenuCheckboxDetails = ChangeDetails<ReasonOf<typeof menuCheckboxControl>>;
 
-interface MenuRadioGroupProps {
+interface MenuGroupLayout {
+  /** Lays a few items side by side, each its glyph over its name, where a finger
+   *  picks: a phone's sheet and the system's menu. Elsewhere they stay a list. */
+  row?: boolean;
+}
+
+interface MenuRadioGroupProps extends MenuGroupLayout {
   multiple?: false;
   /** The value of the item that is chosen; '' is none of them. */
   value?: string;
@@ -37,7 +43,7 @@ interface MenuRadioGroupProps {
   children?: ReactNode;
 }
 
-interface MenuCheckboxGroupProps {
+interface MenuCheckboxGroupProps extends MenuGroupLayout {
   /** Each item is checked on its own, and picking one leaves the menu open. */
   multiple: true;
   value?: readonly string[];

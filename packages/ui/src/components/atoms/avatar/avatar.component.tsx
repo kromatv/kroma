@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   type ColorValue,
   type CornerValue,
@@ -9,6 +10,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Img, MovingArt } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
+import { namedText } from '#ui/lib/a11y/named-text';
 import { useAvatarStack } from '#ui/lib/parts/avatar-stack';
 import { gradientFor, initialsOf, inkOn } from './avatar-face';
 import { shapeOf } from './avatar-shape';
@@ -76,6 +78,21 @@ function AvatarInitials({
   );
 }
 
+function unseenPhoto(name: string, initials: ReactNode) {
+  return {
+    placeholder: (
+      <Box fill aria-hidden>
+        {initials}
+      </Box>
+    ),
+    fallback: (
+      <Box fill {...(name ? namedText(name) : { 'aria-hidden': true })}>
+        {initials}
+      </Box>
+    ),
+  };
+}
+
 type FaceProps = Readonly<
   Pick<AvatarProps, 'src' | 'seed' | 'gradient' | 'motion' | 'playing'> & {
     name: string;
@@ -103,8 +120,7 @@ function AvatarFace({
         radius={corner}
         fill
         alt={name}
-        placeholder={initials}
-        fallback={initials}
+        {...unseenPhoto(name, initials)}
       />
       {motion ? <MovingArt src={motion} radius={corner} playing={playing} /> : null}
     </>
