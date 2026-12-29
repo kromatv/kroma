@@ -100,7 +100,7 @@ pub async fn prepare_download(
         return Ok(Json(PreparedAnswer::before_it_is_made(standing, audio)));
     }
     let budget = transcode_cache_limit_bytes(&state.settings);
-    let picture = small::light_picture(&recipe);
+    let picture = recipe.light_codec();
     let weighs = recipe.weight();
     let standing = match state.downloads.prepared.prepare(recipe, budget).await {
         Readiness::StreamOnly if picture.is_some() => PreparedDownload::Refused,

@@ -197,7 +197,7 @@ fn fitted(source: (u32, u32)) -> (u32, u32) {
 fn encoder_args(accel: HwAccel, codec: LightCodec) -> Vec<String> {
     let encoder = codec
         .encoder_of(accel)
-        .unwrap_or_else(|| accel.device().encoder());
+        .unwrap_or(accel.device().encoder());
     let bits = codec.bits_per_second();
     let mut args = vec!["-c:v".to_owned(), encoder.to_owned()];
     args.extend(
@@ -223,7 +223,7 @@ fn encoder_args(accel: HwAccel, codec: LightCodec) -> Vec<String> {
 
 // H.264 is what the chip was chosen for, so only H.265 is left to try.
 fn makes(accel: HwAccel, codec: LightCodec) -> bool {
-    static TRIED: OnceLock<Mutex<HashMap<&'static str, bool>>> = OnceLock::new();
+    static TRIED: OnceLock<Mutex<HashMap<&str, bool>>> = OnceLock::new();
     if codec == LightCodec::H264 {
         return true;
     }
@@ -241,11 +241,13 @@ fn encodes_hevc(accel: HwAccel) -> bool {
         return false;
     };
     let tested = run_capturing(test_encode(accel), VALIDATE_TIMEOUT);
-    match &tested {
-        Ok(()) => tracing::info!(encoder, "films are made light in H.265"),
-        Err(why) => tracing::info!(encoder, %why, "films are made light in H.264"),
-    }
-    tested.is_ok()
+    let refused = tested.err();
+    tracing::info!(
+        encoder,
+        ?refused,
+        "whether films are made light in H.265"
+    );
+    refused.is_none()
 }
 
 fn test_encode(accel: HwAccel) -> Command {

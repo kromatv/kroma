@@ -147,6 +147,14 @@ impl Recipe {
         Some(light::weight(light, film, self.audio.count()))
     }
 
+    /// The codec of the picture it makes light, None for any other download.
+    pub fn light_codec(&self) -> Option<&'static str> {
+        match &self.video {
+            Video::Light(light) => Some(light.codec().name()),
+            Video::Copy { .. } | Video::Reencode(_) | Video::Small(_) => None,
+        }
+    }
+
     pub(super) fn token(&self) -> String {
         let video = match &self.video {
             Video::Copy { hevc: false } => "copy",

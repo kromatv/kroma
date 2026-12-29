@@ -166,9 +166,14 @@ fn a_light_film_weighs_its_picture_and_every_track_it_keeps() {
         duration_ms: Some(7_200_000),
         ..light(Path::new("in.mkv"))
     };
+    let unprobed = Recipe {
+        audio: Audio::First(Sound::Stereo),
+        ..of(1)
+    };
 
     assert_eq!(of(1).weight(), Some(7200 * (250_000 + 24_000)));
     assert_eq!(of(2).weight(), Some(7200 * (250_000 + 48_000)));
+    assert_eq!(unprobed.weight(), of(1).weight());
     assert_eq!(recipe(Path::new("in.mkv"), on_the_cpu()).weight(), None);
 }
 
@@ -186,6 +191,29 @@ fn a_film_is_offered_light_only_when_that_saves_a_third_of_it() {
     assert_eq!(offered((8 << 30, 7200)), Some(7200 * 274_000));
     assert_eq!(offered((2 << 30, 7200)), None);
     assert_eq!(offered((8 << 30, 60)), None);
+}
+
+#[test]
+fn a_speed_that_cannot_be_read_tells_no_time() {
+    let dir = kroma_testing::temp_dir("offline-light-speed");
+    let root = dir.path().join("offline");
+    let small = Prepared::open(root.clone()).small();
+    let light = light_on_the_cpu();
+    std::fs::write(root.join(format!("light-speed-{}", light.kind())), "fast").unwrap();
+
+    let film = film_of(dir.path(), (8 << 30, 7200));
+    let offer = small.offer_light(&film, &light, 1).unwrap();
+
+    assert_eq!(offer.takes, None);
+}
+
+#[test]
+fn only_a_light_download_names_the_codec_it_is_made_in() {
+    let film = Path::new("in.mkv");
+
+    let named = [light(film), recipe(film, on_the_cpu())].map(|recipe| recipe.light_codec());
+
+    assert_eq!(named, [Some("h264"), None]);
 }
 
 #[tokio::test]

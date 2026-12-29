@@ -135,14 +135,6 @@ pub(super) async fn require_made(recipe: &Recipe) -> Result<(), Response> {
     made.then_some(()).ok_or_else(not_made)
 }
 
-/// The codec of the picture `recipe` makes light, None for any other download.
-pub(super) fn light_picture(recipe: &Recipe) -> Option<&'static str> {
-    match &recipe.video {
-        Video::Light(light) => Some(light.codec().name()),
-        Video::Copy { .. } | Video::Reencode(_) | Video::Small(_) => None,
-    }
-}
-
 /// Where the smaller download `recipe` stands before its picture is made. `None`
 /// once it is made, and for a download of any other size.
 pub(super) async fn before_it_is_made(

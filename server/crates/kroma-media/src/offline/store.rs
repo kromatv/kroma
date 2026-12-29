@@ -47,6 +47,15 @@ pub(super) enum Job {
     Dropped,
 }
 
+impl Job {
+    fn interest(&self) -> Option<&Arc<Interest>> {
+        match self {
+            Self::Running { light, .. } => light.as_ref(),
+            Self::Learning | Self::Failed(_) | Self::Dropped => None,
+        }
+    }
+}
+
 impl Store {
     /// The downloads under `root`, created where missing.
     pub(super) fn open(root: PathBuf) -> Self {
@@ -181,23 +190,15 @@ impl Store {
     }
 
     pub(super) fn interest_in(&self, key: &str) -> Option<Arc<Interest>> {
-        match lock(&self.jobs).get(key)? {
-            Job::Running { light, .. } => light.clone(),
-            Job::Learning | Job::Failed(_) | Job::Dropped => None,
-        }
+        lock(&self.jobs).get(key)?.interest().cloned()
     }
 
     /// The phone that asked for a light download of `film` no longer does.
     pub(super) fn give_up_light(&self, film: &Path) {
-        for job in lock(&self.jobs).values() {
-            if let Job::Running {
-                light: Some(interest),
-                ..
-            } = job
-            {
-                interest.give_up(film);
-            }
-        }
+        lock(&self.jobs)
+            .values()
+            .filter_map(Job::interest)
+            .for_each(|interest| interest.give_up(film));
     }
 
     pub(super) fn drop_job(&self, key: &str) {

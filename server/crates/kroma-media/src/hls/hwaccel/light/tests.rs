@@ -109,6 +109,14 @@ fn an_encoder_with_no_h265_is_not_asked_for_any() {
 }
 
 #[test]
+fn a_chip_has_h265_when_it_encodes_a_test_picture_in_it() {
+    let encodes = run_capturing(test_encode(VAAPI), VALIDATE_TIMEOUT).is_ok();
+
+    assert_eq!(encodes_hevc(VAAPI), encodes);
+    assert_eq!(makes(VAAPI, LightCodec::Hevc), encodes);
+}
+
+#[test]
 fn the_h265_test_encode_goes_to_the_chip_at_the_bitrate_of_a_film() {
     let of = |accel| {
         let cmd = test_encode(accel);
