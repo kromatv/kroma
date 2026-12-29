@@ -206,7 +206,10 @@ export default function mediaApi(ctx: RequestContext) {
 
     /** Forgives typos and voice transcripts. The server caps `limit` at 60. */
     search: (query: string, opts?: { library?: LibraryId; limit?: number }) =>
-      ctx.get('/search', SearchResponse, { query: { q: query, ...opts }, concurrency: 'latest' }),
+      ctx.get('/search', SearchResponse, {
+        query: { q: query, view: 'card', ...opts },
+        concurrency: 'latest',
+      }),
 
     /** Best-known work first. `name` is a display name or the slug of a person's URL. */
     people: (name: string, opts?: { library?: LibraryId }) =>

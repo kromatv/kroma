@@ -27,12 +27,11 @@ impl SearchHit {
         }
     }
 
-    /// The metadata a full hit carries; a card's is already cut down.
     pub fn metadata_mut(&mut self) -> Option<&mut Metadata> {
         match self {
             Self::Movie { item } | Self::Episode { item } => item.metadata.as_mut(),
+            Self::MovieCard { item } | Self::EpisodeCard { item } => item.metadata.as_mut(),
             Self::Show { show } => show.metadata.as_mut(),
-            Self::MovieCard { .. } | Self::EpisodeCard { .. } => None,
         }
     }
 

@@ -8,6 +8,7 @@ pub mod beside;
 pub mod catalog;
 pub mod evaluate;
 pub mod genre;
+pub mod history;
 pub mod learn;
 pub mod order;
 pub mod rank;
@@ -27,6 +28,7 @@ pub use appeal::{spelled, Appeal};
 pub use beside::{Nearness, Seed};
 pub use learn::{Learnt, LearntMemo, Lessons};
 pub use catalog::{Catalog, Feature, Title, Traits};
+pub use history::{Histories, History};
 pub use order::RowOrder;
 pub use rank::{Scored, Signals, Weights};
 pub use taste::Taste;
@@ -46,7 +48,7 @@ impl CatalogMemo {
     pub fn get(&self, state: &SharedState, pool: &Pool) -> Arc<Catalog> {
         let version = (
             state.events.catalog_version(),
-            db::counts(pool).unwrap_or_default(),
+            state.listings.counts(pool).unwrap_or_default(),
         );
         let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some((at, catalog)) = held.as_ref() {
@@ -84,7 +86,7 @@ impl CatalogMemo {
 pub struct Viewer {
     pub user_id: String,
     pub taste: Taste,
-    pub history: HashMap<String, db::Engagement>,
+    pub history: History,
     pub social: HashMap<String, f32>,
     /// What the rest of the household watched, on 0..1, and what everybody
     /// watches these days: `social` is the higher of the two.
@@ -111,9 +113,9 @@ impl Viewer {
     #[tracing::instrument(level = "trace", skip_all, name = "Viewer::read")]
     pub fn read(state: &SharedState, pool: &Pool, catalog: &Catalog, user_id: &str, now: i64) -> Self {
         let played = crate::services::settings::played_percent(&state.settings);
-        let history = db::engagements(pool, user_id, played).unwrap_or_else(|e| {
+        let history = state.listings.histories.of(pool, &(user_id.to_string(), played)).unwrap_or_else(|e| {
             tracing::warn!(target: "reco", "reading a viewer's history failed: {e:#}");
-            HashMap::new()
+            History::new()
         });
         let taste = Taste::read(catalog, &history, now);
         let seeds: Vec<String> = taste.liked.iter().take(VECTOR_SEEDS).map(|(id, _)| id.clone()).collect();

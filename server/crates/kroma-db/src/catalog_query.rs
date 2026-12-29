@@ -62,10 +62,20 @@ pub fn get_title(pool: &Pool, query: &str) -> Result<Option<TitleFull>> {
     if q.is_empty() {
         return Ok(None);
     }
+    match titled(pool, HAS_ID, q)? {
+        Some(title) => Ok(Some(title)),
+        None => titled(pool, HAS_TITLE, q),
+    }
+}
+
+const HAS_ID: &str = "id = ?1";
+const HAS_TITLE: &str = "title = ?1 COLLATE NOCASE \
+    ORDER BY CAST(json_extract(cat.metadata,'$.rating') AS REAL) DESC";
+
+fn titled(pool: &Pool, which: &str, q: &str) -> Result<Option<TitleFull>> {
     let sql = format!(
         "{CAT_CTE}SELECT id,title,year,kind,metadata,genres,overview,directors,actors FROM cat \
-         WHERE id = ?1 OR title = ?1 COLLATE NOCASE \
-         ORDER BY (id = ?1) DESC, CAST(json_extract(cat.metadata,'$.rating') AS REAL) DESC LIMIT 1"
+         WHERE {which} LIMIT 1"
     );
     pool.query_optional(&sql, params![q], |r| {
         let meta = parse_metadata(r.get::<_, Option<String>>(4)?);

@@ -65,7 +65,7 @@ const beyond = (title: string, inLibrary: string | null) => ({
 });
 
 const found = (results: unknown[], people: unknown[] = []) => {
-  signedInPhone.answers['/search?q=heat&limit=60'] = { query: 'heat', results, people };
+  signedInPhone.answers['/search?q=heat&view=card&limit=60'] = { query: 'heat', results, people };
 };
 
 const type = (query: string) =>
@@ -174,7 +174,7 @@ describe('the search tab once two letters are typed', () => {
   });
 
   it('searches from the second letter on', async () => {
-    signedInPhone.answers['/search?q=he&limit=60'] = {
+    signedInPhone.answers['/search?q=he&view=card&limit=60'] = {
       query: 'he',
       results: [{ type: 'movie', item: HEAT }],
     };
@@ -214,7 +214,7 @@ describe('the search tab once two letters are typed', () => {
     found([]);
     signedInPhone.answers['/discover/search?q=heat'] = provider.promise;
     searchFor('heat');
-    await waitFor(() => expect(signedInPhone.asked).toContain('/search?q=heat&limit=60'));
+    await waitFor(() => expect(signedInPhone.asked).toContain('/search?q=heat&view=card&limit=60'));
     await act(() => new Promise((done) => setTimeout(done, 30)));
 
     expect(screen.getByText('common.loading')).toBeTruthy();

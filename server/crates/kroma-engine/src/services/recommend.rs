@@ -9,7 +9,7 @@ use kroma_primitives::now_secs;
 use crate::db::{self, Pool, TitleFacts};
 use crate::model::MediaItem;
 use crate::services::embeddings;
-use crate::services::reco::{Nearness, Seed, Title, Viewer};
+use crate::services::reco::{history, Nearness, Seed, Title, Viewer};
 use crate::services::sections;
 use crate::services::settings::played_percent;
 use crate::state::SharedState;
@@ -25,14 +25,22 @@ pub struct Row<'a> {
 /// its saga, then the films nearest to it, what the viewer has seen after what
 /// they have not, and never one they turned down. The newest films when the
 /// library knows nothing of `id`.
-#[tracing::instrument(level = "trace", skip_all)]
 pub fn similar(state: &SharedState, id: &str, row: Row<'_>) -> Result<Vec<MediaItem>> {
-    let refused = turned_down(&state.db, row.viewer)?;
+    let ids = similar_ids(state, id, row)?;
+    db::items_by_ids(&state.db, &ids.iter().map(String::as_str).collect::<Vec<_>>())
+}
+
+/// The ids of the films [`similar`] lists, in its order.
+#[tracing::instrument(level = "trace", skip_all)]
+pub fn similar_ids(state: &SharedState, id: &str, row: Row<'_>) -> Result<Vec<String>> {
+    let whose = (row.viewer.to_string(), played_percent(&state.settings));
+    let history = state.listings.histories.of(&state.db, &whose)?;
+    let refused = history::refused(&history);
     let catalog = state.home.catalog.beside(state, &state.db);
     let mut ids: Vec<String> = match catalog.get(id) {
         Some(title) => {
             let vectors = vectors_beside(state, title)?;
-            let seed = Seed { title, vectors: &vectors, seen: &seen(state, row.viewer)? };
+            let seed = Seed { title, vectors: &vectors, seen: &history::begun(&history) };
             let read = seed.read(&catalog, |other| !other.facts.show && !refused.contains(&other.facts.id));
             let offered = seed.offer(&read, &Nearness::RAIL);
             offered.into_iter().map(|title| title.facts.id.clone()).collect()
@@ -41,7 +49,7 @@ pub fn similar(state: &SharedState, id: &str, row: Row<'_>) -> Result<Vec<MediaI
     };
     ids.retain(|other| other != id && !refused.contains(other));
     ids.truncate(row.len);
-    db::items_by_ids(&state.db, &ids.iter().map(String::as_str).collect::<Vec<_>>())
+    Ok(ids)
 }
 
 /// The `len` titles nearest to `id`, films and series alike and for nobody in
@@ -80,16 +88,6 @@ pub fn suits_most(state: &SharedState, viewer: &str, titles: &[&str]) -> Result<
     Ok(ranked.first().map(|best| best.title.facts.id.clone()))
 }
 
-fn seen(state: &SharedState, viewer: &str) -> Result<HashSet<String>> {
-    let history = db::engagements(&state.db, viewer, played_percent(&state.settings))?;
-    let touched = history.into_iter().filter(|(_, engagement)| engagement.started > 0 || engagement.plays > 0);
-    Ok(touched.map(|(id, _)| id).collect())
-}
-
-fn turned_down(pool: &Pool, viewer: &str) -> Result<HashSet<String>> {
-    Ok(db::not_interested(pool, viewer)?.into_iter().map(|(id, _)| id).collect())
-}
-
 /// The titles nearest to a free-text `phrase`, keeping only the matches above
 /// the embedder's relevance floor.
 pub fn themed(state: &SharedState, pool: &Pool, phrase: &str, n: usize) -> Result<Vec<MediaItem>> {
@@ -105,6 +103,7 @@ pub fn themed(state: &SharedState, pool: &Pool, phrase: &str, n: usize) -> Resul
 mod tests {
     use super::*;
     use crate::point::Point;
+    use crate::test_support::tables::tables_read;
     use crate::test_support::{seed_play, test_state, test_state_with_embedder};
     use kroma_primitives::now_secs;
 
@@ -186,6 +185,24 @@ mod tests {
         let rail = similar(&state, "a", row(3)).unwrap();
 
         assert_eq!(ids(rail), ["b", "d", "e"]);
+    }
+
+    #[test]
+    fn a_similar_row_asked_for_again_reads_no_card_of_the_catalogue() {
+        kroma_perf::install();
+        let state = test_state();
+        seed_catalog(&state);
+        state.listings.movie_cards(&state.db, "en").unwrap();
+        similar_ids(&state, "a", row(3)).unwrap();
+
+        let read = tables_read(&state.db, "recommend.test.similar", || {
+            let ids = similar_ids(&state, "a", row(3)).unwrap();
+            let cards = state.listings.picked_cards(&state.db, "en", &ids).unwrap();
+            assert_eq!(cards.len(), 3);
+        });
+
+        let of_the_catalog = ["shows", "files", "libraries", "title_edits", "text_beside"];
+        assert!(read.iter().all(|table| !of_the_catalog.contains(&table.as_str())), "{read:?}");
     }
 
     #[test]

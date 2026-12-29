@@ -7,6 +7,7 @@ use tantivy::schema::Schema;
 use tantivy::{DocId, Score, SegmentReader};
 use tracing::{info, warn};
 
+use super::favoured::Favours;
 use super::hit::{Hit, HitKind};
 use super::index::{build_active, normalize, Active, Catalog};
 use super::lexicon::Lexicon;
@@ -37,10 +38,9 @@ pub struct Asker<'a> {
     pub visible: &'a dyn Fn(&str) -> bool,
     /// When set, the only films and shows the asker may see, by id: an episode
     /// answers as its show. `None` holds the asker to its libraries alone.
-    pub titles: Option<&'a HashSet<String>>,
-    /// Titles to favour by id, as a factor above 1.0: what the asker is in the
-    /// middle of, or saved. A show's factor reaches its episodes.
-    pub favoured: &'a HashMap<String, f32>,
+    pub titles: Option<Arc<HashSet<String>>>,
+    /// What the asker is in the middle of, or saved.
+    pub favoured: Arc<Favours>,
 }
 
 /// What a query found.
@@ -146,7 +146,7 @@ impl SearchEngine {
         let asker = Asker {
             visible: &|_| true,
             titles: None,
-            favoured: &HashMap::new(),
+            favoured: Arc::default(),
         };
         self.answer(raw, limit, &asker).hits
     }
@@ -192,8 +192,8 @@ impl SearchEngine {
                     .cloned()
                     .collect(),
             ),
-            titles: asker.titles.map(|ids| Arc::new(ids.clone())),
-            favoured: Arc::new(asker.favoured.clone()),
+            titles: asker.titles.clone(),
+            favoured: Arc::clone(&asker.favoured),
             active: active.clone(),
             limit: limit.max(1),
         }

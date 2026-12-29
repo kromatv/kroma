@@ -112,7 +112,7 @@ describe('the media endpoints', () => {
       name: 'search',
       call: (c) => c.media.search('dune', { limit: 20 }),
       method: 'GET',
-      path: '/search?q=dune&limit=20',
+      path: '/search?q=dune&view=card&limit=20',
     },
     {
       name: 'people',

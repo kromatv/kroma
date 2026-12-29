@@ -10,6 +10,8 @@ use anyhow::Result;
 use crate::db::{self, Pool};
 use crate::model::{LibraryTitle, MediaCard, Show, ShowLanguages, SplashEntry, SplashSample};
 use crate::services::pages::Pages;
+use crate::services::reco::Histories;
+use crate::services::search::Favoured;
 use crate::services::sent_json::SentJson;
 use crate::services::watched::{Watched, WatchedBy};
 
@@ -17,20 +19,24 @@ mod ahead;
 mod cards;
 mod covers;
 mod library;
+mod picked;
 
 pub use ahead::{keep_listings_ahead, warm_listings};
 pub use cards::ListedFor;
 
 /// What `GET /api/shows`, `GET /api/movies?view=card` and
 /// `GET /api/monitoring/library` read that is the same for every viewer, and
-/// the pages of each account beside it.
+/// what is read of each account beside it.
 pub struct Listings {
     pub pages: Pages,
+    pub favoured: Favoured,
+    pub histories: Histories,
     shows: WatchedBy<&'static str, Vec<Show>>,
     show_languages: Watched<HashMap<String, ShowLanguages>>,
     movie_cards: WatchedBy<&'static str, Vec<MediaCard>>,
     movie_lists: WatchedBy<ListedFor, SentJson>,
     library_titles: Watched<Vec<LibraryTitle>>,
+    counts: Watched<(usize, usize, usize)>,
 }
 
 impl Listings {
@@ -39,11 +45,14 @@ impl Listings {
         let movies = localized(&[db::MOVIE_CARDS_FROM, db::SUBTITLE_FILES_FROM].concat());
         Self {
             pages: Pages::new(pool),
+            favoured: Favoured::new(pool),
+            histories: Histories::new(pool),
             shows: WatchedBy::new(pool, &localized(db::LISTED_SHOWS_FROM)),
             show_languages: Watched::new(pool, db::SHOW_LANGUAGES_FROM),
             movie_cards: WatchedBy::new(pool, &movies),
             movie_lists: WatchedBy::new(pool, &movies),
             library_titles: Watched::new(pool, db::LIBRARY_TITLES_FROM),
+            counts: Watched::new(pool, db::COUNTED_FROM),
         }
     }
 
@@ -87,6 +96,12 @@ impl Listings {
     /// reads was written.
     pub fn library_titles(&self, pool: &Pool) -> Result<Arc<Vec<LibraryTitle>>> {
         self.library_titles.get(pool, library::titles)
+    }
+
+    /// [`db::counts`], answered from memory while none of the tables it reads
+    /// was written.
+    pub fn counts(&self, pool: &Pool) -> Result<(usize, usize, usize)> {
+        self.counts.get(pool, db::counts).map(|counts| *counts)
     }
 
     /// The `sample` of the titles that have a backdrop: from the listings last

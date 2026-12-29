@@ -1,4 +1,4 @@
-import type { MediaItem, SearchHit, Show, ShowId } from '@kromatv/client/media';
+import type { MediaCard, SearchHit, Show, ShowId } from '@kromatv/client/media';
 import { episodeTag, posterColors } from '@kromatv/core';
 import { EPISODES_ANCHOR } from '#web/shared/lib/catalog/show-search';
 import { useAuth } from '#web/shared/lib/providers/auth';
@@ -20,7 +20,7 @@ function ShowHit({ show, width }: Readonly<{ show: Show; width: number }>) {
   );
 }
 
-function ItemHit({ item, width }: Readonly<{ item: MediaItem; width: number }>) {
+function ItemHit({ item, width }: Readonly<{ item: MediaCard; width: number }>) {
   const { artwork } = useAuth().client.media;
   return (
     <Poster
@@ -36,7 +36,7 @@ function ItemHit({ item, width }: Readonly<{ item: MediaItem; width: number }>) 
 }
 
 interface EpisodeHitProps {
-  episode: MediaItem;
+  episode: MediaCard;
   showId: ShowId;
   width: number;
 }
@@ -56,7 +56,7 @@ function EpisodeHit({ episode, showId, width }: Readonly<EpisodeHitProps>) {
       <RouteLink
         to="/shows/$id"
         params={{ id: showId }}
-        search={season === null ? {} : { season }}
+        search={season == null ? {} : { season }}
         hash={EPISODES_ANCHOR}
       />
     </Poster>

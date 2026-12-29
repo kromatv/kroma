@@ -1,10 +1,8 @@
-use std::collections::BTreeSet;
-
-use kroma_perf::{Window, profiler};
 use serde_json::Value;
 
 use super::*;
 use crate::services::sent_json::Encoding;
+use crate::test_support::tables::{tables_read, unwatched};
 use crate::test_support::{seed_movie, seed_show_episode, test_state};
 
 const ANN: &str = "ann";
@@ -41,52 +39,18 @@ fn json(sent: &SentJson) -> Value {
     serde_json::from_slice(&sent.in_encoding(Encoding::Identity)).unwrap()
 }
 
-fn tables_opened(state: &SharedState, statement: &str) -> Vec<String> {
-    let conn = state.db.get().unwrap();
-    let explained = format!("EXPLAIN {}", statement.replace("?…", "?"));
-    let mut explain = conn.prepare(&explained).unwrap();
-    let mut steps = explain.raw_query();
-    let mut opened = Vec::new();
-    while let Some(step) = steps.next().unwrap() {
-        if step.get::<_, String>(1).unwrap() == "OpenRead" {
-            let root: i64 = step.get(3).unwrap();
-            let named = "SELECT tbl_name FROM sqlite_schema WHERE rootpage = ?1";
-            opened.push(conn.query_row(named, [root], |r| r.get(0)).unwrap());
-        }
-    }
-    opened
-}
-
-fn tables_read(state: &SharedState, job: &str, read: impl FnOnce()) -> BTreeSet<String> {
-    kroma_perf::job(job, read);
-    let scopes = profiler().window(Window::Hour).scopes;
-    let (_, run) = scopes.iter().find(|(scope, _)| scope.name == job).unwrap();
-    let ran = run.parts.keys().filter_map(|key| profiler().describe(*key));
-    ran.filter(|part| part.kind == "sql")
-        .flat_map(|part| tables_opened(state, &part.label))
-        .collect()
-}
-
-fn unwatched(read: &BTreeSet<String>, watched: &[&str]) -> Vec<String> {
-    assert!(!read.is_empty(), "nothing was measured");
-    read.iter()
-        .filter(|table| !watched.contains(&table.as_str()))
-        .cloned()
-        .collect()
-}
-
 #[test]
 fn a_held_list_is_let_go_by_a_write_to_any_table_it_is_read_from() {
     kroma_perf::install();
     let (state, page) = a_household_midway();
 
-    let continued = tables_read(&state, "pages.test.continuing", || {
+    let continued = tables_read(&state.db, "pages.test.continuing", || {
         assert_eq!(continuing(&state.db, &page).unwrap().len(), 3);
     });
-    let positioned = tables_read(&state, "pages.test.positions", || {
+    let positioned = tables_read(&state.db, "pages.test.positions", || {
         assert_eq!(positions(&state.db, &page.whose).unwrap().len(), 2);
     });
-    let shown = tables_read(&state, "pages.test.series", || {
+    let shown = tables_read(&state.db, "pages.test.series", || {
         let shows = series(&state, &page, None).unwrap();
         assert_eq!(series_cards(&state, shows).unwrap().len(), 2);
     });
