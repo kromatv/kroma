@@ -7,7 +7,7 @@ import { SoftWipe } from '#ui/lib/mask/soft-wipe.component';
 import { MovingView } from '#ui/lib/motion/animated-host';
 import { ease } from '#ui/lib/motion/ease';
 import { GlideView } from '#ui/lib/motion/glide-view.component';
-import { trackPages } from '#ui/lib/motion/page-track';
+import { inSight, trackPages } from '#ui/lib/motion/page-track';
 import { AWAY, driftTravel, fadedIn, pictureTravel, windowTravel } from './slide-travel';
 import type { Slide } from './slides';
 import { useSlideshow } from './slideshow-context';
@@ -105,12 +105,12 @@ function FadedPicture({ slide, children }: Readonly<SlidePictureProps>) {
 
 /** A picture on its way in, at rest and on its way out, in the way the device can draw. */
 export function SlidePicture(props: Readonly<SlidePictureProps>) {
-  const { wipes } = useSlideshow('Pictures');
+  const { at, wipes } = useSlideshow('Pictures');
   const Picture = wipes ? WipedPicture : FadedPicture;
 
   return (
-    <Box style={s.frame} pointerEvents="none">
+    <MovingView style={[s.frame, { opacity: inSight(at, props.slide.place) }]} pointerEvents="none">
       <Picture {...props} />
-    </Box>
+    </MovingView>
   );
 }

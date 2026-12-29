@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { gradient } from '#ui/lib/style/css';
 import { easedStops } from './eased';
 import { MASK_OPAQUE } from './ramp';
 import { StableMaskedView } from './stable-masked-view.component';
@@ -16,34 +16,16 @@ export interface SoftWipeProps {
 /** Whether a picture as wide as the page can come over another with a soft edge here. */
 export { GPU_MASKS as SOFT_WIPES } from './gpu-masks';
 
-function Edge({ soft, side }: Readonly<Omit<SoftWipeProps, 'children'>>) {
-  const [from, to] = side === 'left' ? [soft, 0] : [0, soft];
-  return (
-    <Svg width={soft} height="100%">
-      <Defs>
-        <LinearGradient
-          id="soft-wipe"
-          x1={from}
-          y1="0"
-          x2={to}
-          y2="0"
-          gradientUnits="userSpaceOnUse"
-        >
-          {easedStops(0, 1).map(({ y, left }) => (
-            <Stop key={y} offset={y} stopColor={MASK_OPAQUE} stopOpacity={left} />
-          ))}
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width={soft} height="100%" fill="url(#soft-wipe)" />
-    </Svg>
-  );
+function edgeOf({ soft, side }: Readonly<Omit<SoftWipeProps, 'children'>>): ViewStyle {
+  const ramp = easedStops(0, soft).map(({ y, left }) => `rgba(0, 0, 0, ${1 - left}) ${y}px`);
+  return gradient(`linear-gradient(to ${side === 'left' ? 'right' : 'left'}, ${ramp.join(', ')})`);
 }
 
 /** A page-wide layer that reaches `soft` px past one side of the page and thins out to nothing there. */
 export function SoftWipe({ soft, side, children }: Readonly<SoftWipeProps>) {
   const mask = (
     <View style={[s.mask, side === 'right' && s.flipped]}>
-      <Edge soft={soft} side={side} />
+      <View style={[{ width: soft }, edgeOf({ soft, side })]} />
       <View style={s.whole} />
     </View>
   );

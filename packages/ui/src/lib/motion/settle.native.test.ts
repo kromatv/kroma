@@ -56,6 +56,30 @@ describe('a value taken to a new place', () => {
     expect(rest.current).toBe(1);
   });
 
+  it('says that it has come to rest, by a glide or a jump', () => {
+    const onRest = vi.fn();
+    const { value, rest } = standing(0);
+    const { end } = underWay();
+
+    settle(value, rest, { to: 1, ...glide, onRest });
+    const onItsWay = onRest.mock.calls.length;
+    end({ finished: true });
+    settle(value, rest, { to: 2, ...glide, ms: 0, onRest });
+
+    expect(onItsWay).toBe(0);
+    expect(onRest).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not say so when it was stopped on its way', () => {
+    const onRest = vi.fn();
+    const { value, rest } = standing(0);
+    underWay();
+
+    settle(value, rest, { to: 1, ...glide, onRest })?.();
+
+    expect(onRest).not.toHaveBeenCalled();
+  });
+
   it('sets out again when it was stopped on its way', () => {
     const { value, rest } = standing(0);
     const { timing, stop } = underWay();

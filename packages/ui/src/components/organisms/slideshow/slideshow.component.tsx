@@ -11,7 +11,7 @@ import { trackPages } from '#ui/lib/motion/page-track';
 import { useReducedMotion } from '#ui/lib/motion/reduced-motion.hook';
 import { PressArea } from '#ui/lib/pointer/press-area.component';
 import { SlidePicture } from './slide-picture.component';
-import { movedTo, type Stand, slidesAround, turnedTo } from './slides';
+import { atRest, movedTo, settled, turnedTo } from './slides';
 import { SlideContext, SlideshowContext, useSlide, useSlideshow } from './slideshow-context';
 
 const TURN = { ms: 1400, easing: ease.turn } as const;
@@ -35,16 +35,19 @@ interface SlideshowRootProps extends Omit<BoxProps, 'children'> {
 type Turns = Pick<SlideshowRootProps, 'count' | 'page' | 'onPageChange'>;
 
 function useStand({ count, page, onPageChange }: Readonly<Turns>) {
-  const [stand, setStand] = useState<Stand>({ place: 0, index: page, from: null });
-  if (stand.index !== page) {
-    setStand(turnedTo(stand, page, count));
+  const [stand, setStand] = useState(() => atRest({ place: 0, index: page }, count));
+  if (stand.count !== count) {
+    setStand(atRest({ place: stand.place, index: page }, count));
+  } else if (stand.index !== page) {
+    setStand(turnedTo(stand, page));
   }
   const swipeTo = (place: number) => {
-    const next = movedTo(stand, place, count);
+    const next = movedTo(stand, place);
     setStand(next);
     onPageChange(next.index);
   };
-  return { stand, swipeTo };
+  const settle = () => setStand(settled);
+  return { stand, swipeTo, settle };
 }
 
 function useWidth(onLayout: BoxProps['onLayout']) {
@@ -61,7 +64,7 @@ function useTurning(turns: Readonly<Turns>, width: number) {
   const { count } = turns;
   const still = useReducedMotion();
   const television = useBreakpoint() === 'tv';
-  const { stand, swipeTo } = useStand(turns);
+  const { stand, swipeTo, settle } = useStand(turns);
   const reach = count > 1 ? 1 : 0;
   const { at, host, handlers } = usePageMotion({
     page: stand.place,
@@ -69,11 +72,13 @@ function useTurning(turns: Readonly<Turns>, width: number) {
     reach: [stand.place - reach, stand.place + reach],
     glide: still ? STILL_TURN : TURN,
     onLetGo: swipeTo,
+    onGrab: settle,
+    onRest: settle,
   });
   const wipes = SOFT_WIPES && !still && !television;
   const state = useMemo(
-    () => ({ at, slides: slidesAround(stand, count), place: stand.place, width, wipes, still }),
-    [at, stand, count, width, wipes, still],
+    () => ({ at, slides: stand.drawn, place: stand.place, width, wipes, still }),
+    [at, stand, width, wipes, still],
   );
   return { state, host, handlers };
 }

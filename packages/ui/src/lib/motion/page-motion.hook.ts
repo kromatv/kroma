@@ -1,14 +1,15 @@
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
-import {
+import type {
   Animated,
-  type GestureResponderHandlers,
-  type PanResponderGestureState,
-  type View,
+  GestureResponderHandlers,
+  PanResponderGestureState,
+  View,
 } from 'react-native';
 import { useTowardsEnd } from '#ui/lib/language/direction';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useDragGuard } from '#ui/lib/pointer/drag-guard.hook';
 import { keptPan, panHandlers } from '#ui/lib/pointer/pan-gestures';
+import { drivenValue } from './driven-value';
 import { type Ease, ease } from './ease';
 import { settle } from './settle';
 
@@ -33,8 +34,12 @@ interface PageMotionOptions {
   reach: Reach;
   /** No time at all jumps, under reduced motion. */
   glide: PageGlide;
-  /** A finger let go nearest to another page than `page`. */
+  /** A finger let go nearest to another page than `page`. The row is already on its way there. */
   onLetGo: (page: number) => void;
+  /** A finger took hold of the row. */
+  onGrab?: () => void;
+  /** The row came to rest on a page after it had moved. */
+  onRest?: () => void;
 }
 
 /** Where a row of pages stands, and what the view a finger moves it by takes. */
@@ -89,57 +94,70 @@ function useFinger(finger: Finger) {
   return panHandlers(pan);
 }
 
-function useGlide(at: Animated.Value, { page, glide }: Readonly<PageMotionOptions>) {
-  const letGo = useRef(false);
+function useGlide(at: Animated.Value, { page, glide, onRest }: Readonly<PageMotionOptions>) {
+  const bound = useRef<number | null>(page);
   const rest = useRef<number | null>(page);
   const settling = glide.ms === 0 ? glide : LET_GO;
-  const follow = useEffectEvent((to: number) => {
-    settle(at, rest, { to, ...(letGo.current ? settling : glide) });
-    letGo.current = false;
-  });
+  const go = (to: number, how: PageGlide) => {
+    if (bound.current !== to) {
+      bound.current = to;
+      settle(at, rest, { to, ...how, onRest });
+    }
+  };
+  const follow = useEffectEvent((to: number) => go(to, glide));
   useEffect(() => follow(page), [page]);
 
   return {
     held: () => {
+      bound.current = null;
       rest.current = null;
     },
-    letGoAt: (next: number) => {
-      letGo.current = next !== page;
-      if (next === page) {
-        settle(at, rest, { to: page, ...settling });
-      }
-    },
+    letGoAt: (next: number) => go(next, settling),
   };
 }
 
-/** Moves a row of pages, one value for everything that follows it: gliding to `page`, or under a finger. */
-export function usePageMotion(options: Readonly<PageMotionOptions>): PageMotion {
-  const { page, stride, reach, onLetGo } = options;
-  const [at] = useState(() => new Animated.Value(page));
-  const host = useRef<View>(null);
-  const from = useRef(page);
+function useTravel({ stride, reach }: Readonly<PageMotionOptions>) {
   const along = useTowardsEnd(1);
-  const { held, letGoAt } = useGlide(at, options);
-  useDragGuard(host);
+  return (stood: number, travel: number) => heldBack(stood - (along * travel) / stride, reach);
+}
 
-  const under = (travel: number) => heldBack(from.current - (along * travel) / stride, reach);
-  const handlers = useFinger({
+function usePulledRow(at: Animated.Value, options: Readonly<PageMotionOptions>) {
+  const { page, reach, onLetGo, onGrab } = options;
+  const from = useRef<number | null>(page);
+  const { held, letGoAt } = useGlide(at, options);
+  const under = useTravel(options);
+
+  return useFinger({
     grab: () => {
       held();
-      from.current = page;
+      from.current = null;
       at.stopAnimation((stood) => {
         from.current = stood;
       });
+      onGrab?.();
     },
-    drag: ({ dx }) => at.setValue(under(dx)),
+    drag: ({ dx }) => {
+      if (from.current !== null) {
+        at.setValue(under(from.current, dx));
+      }
+    },
     drop: ({ dx, vx }) => {
-      const next = within(landing(page, under(dx + vx * CARRIED_MS)), reach);
+      const pulledTo = under(from.current ?? page, dx + vx * CARRIED_MS);
+      const next = within(landing(page, pulledTo), reach);
       letGoAt(next);
       if (next !== page) {
         onLetGo(next);
       }
     },
   });
+}
+
+/** Moves a row of pages, one value for everything that follows it: gliding to `page`, or under a finger. */
+export function usePageMotion(options: Readonly<PageMotionOptions>): PageMotion {
+  const [at] = useState(() => drivenValue(options.page));
+  const host = useRef<View>(null);
+  const handlers = usePulledRow(at, options);
+  useDragGuard(host);
 
   return { at, host, handlers };
 }
