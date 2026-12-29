@@ -125,7 +125,7 @@ describe('the sections of a language', () => {
   it('keeps the sections with missing messages', async () => {
     await openPage(FRENCH, { locale: twoSections });
 
-    await press('Missing');
+    await press('Missing, 1');
 
     expect(screen.queryByRole('link', { name: 'nav' })).toBeNull();
     expect(screen.getByRole('link', { name: 'admin/backup' })).toBeDefined();
@@ -133,7 +133,7 @@ describe('the sections of a language', () => {
 
   it('says there is nothing to do under a filter whose last section was finished', async () => {
     const router = await openPage(FRENCH, { locale: twoSections });
-    await press('Missing');
+    await press('Missing, 1');
     getLocale.mockResolvedValue(localeViewOf());
 
     await router.invalidate();

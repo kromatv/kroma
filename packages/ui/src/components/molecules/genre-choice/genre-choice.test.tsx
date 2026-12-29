@@ -23,8 +23,9 @@ function choice(props: Partial<GenreChoiceProps> = {}, locale: 'en' | 'fr' = 'en
   return onPick;
 }
 
-const names = () => screen.getAllByRole('button').map((tile) => tile.getAttribute('aria-label'));
-const tile = (name: string) => screen.getByRole('button', { name });
+const spoken = () => screen.getAllByRole('button').map((tile) => tile.getAttribute('aria-label'));
+const names = () => spoken().map((name) => name?.split(',')[0]);
+const tile = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
 
 describe('<GenreChoice>', () => {
   it.each([
@@ -47,9 +48,10 @@ describe('<GenreChoice>', () => {
     expect(cell && getComputedStyle(cell).width).toBe(`${half}px`);
   });
 
-  it('says how many titles each genre holds', () => {
+  it('says how many titles each genre holds, to a reader who hears it too', () => {
     choice();
 
+    expect(spoken()).toContain('Drama, 12 titles');
     expect(tile('Drama').textContent).toBe('Drama12 titles');
     expect(tile('Western').textContent).toBe('Western1 title');
   });
@@ -73,8 +75,8 @@ describe('<GenreChoice>', () => {
   });
 
   it.each([
-    ['drama', 'Drama'],
-    [null, 'All'],
+    ['drama', 'Drama, 12 titles'],
+    [null, 'All, 20 titles'],
   ])('shows the one in force, %s', (value, name) => {
     choice({ value, all: 20 });
 

@@ -39,22 +39,22 @@ describe('<GenrePicker>', () => {
   it('shows no genre until it is opened, and says when it is', () => {
     windowWidth(1280);
     render(<Picker onPick={vi.fn()} />);
-    const before = screen.queryByRole('button', { name: 'Drama' });
+    const before = screen.queryByRole('button', { name: 'Drama, 12 titles' });
 
     fireEvent.click(button('Genres'));
 
     expect(before).toBeNull();
     expect(button('Genres').getAttribute('aria-expanded')).toBe('true');
-    expect(button('Drama').getAttribute('aria-pressed')).toBe('true');
+    expect(button('Drama, 12 titles').getAttribute('aria-pressed')).toBe('true');
   });
 
   it.each([1280, 390])('hands over the genre picked and closes, %i px wide', (width) => {
     const onPick = open(width);
 
-    fireEvent.click(button('Action'));
+    fireEvent.click(button('Action, 4 titles'));
 
     expect(onPick).toHaveBeenCalledExactlyOnceWith('action');
-    expect(screen.queryByRole('button', { name: 'Action' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Action, 4 titles' })).toBeNull();
   });
 
   it('goes over the page on a phone, with a way out', () => {
@@ -72,6 +72,6 @@ describe('<GenrePicker>', () => {
 
     fireEvent.click(button('Genres'));
 
-    expect(document.activeElement).toBe(button('Drama'));
+    expect(document.activeElement).toBe(button('Drama, 12 titles'));
   });
 });
