@@ -1,8 +1,9 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { resumeSeconds } from '@kromatv/core';
-import { storedAudioFilter } from '@kromatv/ui';
+import { useFlag } from '@kromatv/core/react';
 import { useDeviceStore } from '@kromatv/ui/device-store';
 import { useEffect, useEffectEvent } from 'react';
+import { openingFilter } from '#tv/features/playback/player/opening-filter';
 import { usePlaybackBackend } from '#tv/features/playback/player/playback-backend';
 import { openingAudioIndex } from '#tv/features/playback/player/use-audio-pick.hook';
 import { useEnginePlan } from '#tv/features/playback/player/use-engine-plan.hook';
@@ -20,6 +21,7 @@ function useMasterUrl(item: MediaItem): (startSec: number) => string | null {
   const backend = usePlaybackBackend();
   const { plan } = useEnginePlan(item);
   const { audio } = useLangPrefs();
+  const hasKv1 = useFlag('kv1');
   return (startSec) =>
     backend.masterUrl({
       plan,
@@ -28,7 +30,7 @@ function useMasterUrl(item: MediaItem): (startSec: number) => string | null {
       item,
       startSec,
       rendition: renditionFor(item, openingAudioIndex(item, audio)),
-      audioFilter: storedAudioFilter(deviceStore),
+      audioFilter: openingFilter(deviceStore, { surface: plan.surface, hasKv1 }),
     });
 }
 

@@ -7,6 +7,7 @@ import { useClient, useNav } from '#tv/shared/navigation/router';
 
 const FACE_W = 96;
 const MOST_FACES = 18;
+const FACES_IN_VIEW = 12;
 
 /** The people of a title, each opening their titles: a headshot where there is
  * one, else a gradient by position with their initials. */
@@ -23,7 +24,7 @@ export function CastRow({ cast, crew }: Readonly<TitleCredits>) {
       <Text style={sectionLabel.label} color="text/55">
         {t('content.cast')}
       </Text>
-      <Rail.Root inset={6} grow={false}>
+      <Rail.Root inset={6} grow={FACES_IN_VIEW}>
         {faces.map(({ name, role, profileUrl }, at) => (
           <PersonCard
             key={name}

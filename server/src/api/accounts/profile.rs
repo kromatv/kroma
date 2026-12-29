@@ -1,4 +1,5 @@
-//! The account's own editable fields: username, email, languages and avatar.
+//! The account's own editable fields: username, email, languages, time format
+//! and avatar.
 
 use axum::body::Bytes;
 use axum::extract::State;
@@ -15,7 +16,7 @@ use crate::api::patch::present;
 use crate::api::util::{blocking, query, Answer};
 use crate::db;
 use crate::i18n::{self, ReqLocale};
-use crate::model::{avatar_url, is_avatar, User};
+use crate::model::{avatar_url, is_avatar, TimeFormat, User};
 use crate::state::SharedState;
 
 const AVATAR_MAX_WIDTH: u32 = 512;
@@ -35,6 +36,9 @@ pub struct UpdateMeBody {
     pub audio_language: Option<Option<String>>,
     #[serde(rename = "subtitleLanguage", default, deserialize_with = "present")]
     pub subtitle_language: Option<Option<String>>,
+    /// `null` goes back to the way the account's language writes a time.
+    #[serde(rename = "timeFormat", default, deserialize_with = "present")]
+    pub time_format: Option<Option<TimeFormat>>,
 }
 
 // Media languages are free-form ISO codes, so unlike the UI `language` they are
@@ -80,6 +84,10 @@ impl AccountEdit<'_> {
         }
         if let Some(avatar) = &body.avatar {
             self.wear(avatar.as_deref()).await?;
+        }
+        if let Some(format) = body.time_format {
+            self.stored(format, |pool, id, format| db::set_time_format(pool, id, *format))
+                .await?;
         }
         self.set_languages(body).await
     }

@@ -44,10 +44,11 @@ line under each title. A **ranked** rail is numbered because its order is the po
 **spotlight** gives one title the width of the page, a **collection** gives it to several titles
 under one name with a line on what they share, and the **hero** is the few titles the page opens
 on, shown one at a time. Nine more each belong to one kind of section: **episodes** (shows that
-gained episodes, day by day), **stage** (one poster at a time, with why it was picked),
-**because** (what a title the viewer watched leads to), **person** (somebody's titles along the
-years), **mosaic** (a genre, as pictures of one size on two rows), **dense** (what was just added, on two rows), **lines** (each
-title's own line in large type), **ends** (each title with the time it would end) and **shelf**
+gained episodes, each with which one came and when, in words), **stage** (one poster at a time,
+with why it was picked), **because** (what a title the viewer watched leads to), **person**
+(somebody's titles, the earliest first), **mosaic** (a genre, as pictures of one size on two
+rows), **dense** (what was just added, on two rows), **lines** (each title's name in large type,
+its own line under it), **ends** (each title with the time it would end) and **shelf**
 (the viewer's list, one title open with what it is and the next ones beside it).
 
 **BROWSE-6** (SHIPPED) - A client is only sent the layouts it says it can draw. A layout it
@@ -74,7 +75,8 @@ ten looks the same with it and without it.
 **BROWSE-136** (SHIPPED) - With the beta, the home opens on the hero's titles as a slideshow of
 full pictures that turn by themselves. It holds still under a finger, a pointer or the keyboard,
 while another page is over it, after a press on its pause button, and for a viewer who asked for
-less motion.
+less motion. On a television it turns only while the focus is on its buttons, and stays where the
+remote put it.
 
 **BROWSE-137** (SHIPPED) - With the beta, what the viewer left part way comes first: the last
 title large, with the time it would end, and the others as lines with what is left of each.
@@ -175,7 +177,8 @@ highest, learnt every night from the homes they would have found, for the househ
 then for each viewer. It is followed only while it does better than the order written by hand,
 for certain and not by chance. No row disappears for it, two rows of one kind never follow each
 other while another is left, and the order sways a little from one day to the next. The rows of
-the Films and Series pages follow it too, after the one the page's order gives a sense to.
+the Films and Series pages follow it too, after the one the page's order gives a sense to. An
+order an admin chose for the home comes before it (BROWSE-157).
 
 **BROWSE-53** (SHIPPED) - The first home, Films page and Series page of each day are noted for
 each viewer, as the rows they held and the titles at their head, on the server alone and for 120
@@ -259,10 +262,29 @@ what the household watched.
 **BROWSE-32** (SHIPPED) - What the viewer saved and has not finished is a row of the home, the
 latest save first.
 
-**BROWSE-33** (SHIPPED) - An admin can turn the recently added rows off ([`admin/`](../admin/)).
+**BROWSE-33** (SHIPPED) - An admin can hide the recently added rows, like every other kind of row
+(BROWSE-155). A server whose owner had turned them off before then keeps them hidden.
 
 **BROWSE-61** (SHIPPED) - While a scan runs, the home gains each title as the scan matches it,
 without a reload. A new owner watches the library arrive ([`admin/setup.md`](../admin/setup.md)).
+
+## The rows an admin arranges
+
+Status: **SHIPPED**
+
+**BROWSE-155** (SHIPPED) - An admin can hide each kind of row the home has under its hero, and
+choose the order they stand in. It is one arrangement for the whole server: every account sees
+it, on every app. The hero always comes first, and Continue watching under it.
+
+**BROWSE-156** (SHIPPED) - Until an admin arranges it, the home holds the rows it always did, in
+the order the server learns (BROWSE-84). Hiding a kind of row leaves the others in that order.
+
+**BROWSE-157** (SHIPPED) - An order the admin chose stands for everyone, whatever the server
+learns, until the admin gives the order back to it. A kind that has several rows keeps them
+together, and a kind the admin did not place comes after the ones they did.
+
+**BROWSE-158** (SHIPPED) - An app released before the home could be arranged follows the
+arrangement too. No app draws a row of its own where the admin hid one.
 
 ## Search
 
@@ -404,6 +426,29 @@ on an ellipsis. Where the device knows the sentence rules of the language it use
 **BROWSE-60** (SHIPPED) - A rank is drawn as a shape in the display face, the same on a
 television, a phone and a browser. A ranking stops at nine, so every rank is one digit and
 all of them are drawn the same size.
+
+## The page of a film and of a series, as a beta
+
+Status: **SHIPPED** on web and mobile, behind a switch an owner turns on
+
+**BROWSE-139** (SHIPPED) - The new pages of a film and of a series are a beta an owner turns on for
+the accounts they choose. An account without it keeps the pages it knows.
+
+**BROWSE-140** (SHIPPED) - With the beta, a film's page tells its story first, then who plays in it,
+what else its director directed in the library, the picture, the sound and the languages of its file
+in words, and what is like it. A part with nothing to say is left out.
+
+**BROWSE-152** (SHIPPED) - With the beta, what is like a film or a series is a slideshow: one title
+at a time across the page, its name and its facts moving faster than its picture. The viewer turns
+it, from a small picture or a mark for each title. It never turns by itself.
+
+**BROWSE-141** (SHIPPED) - With the beta, a series shows the episode the viewer goes on with, named
+by its season and its number in words, then who plays in it, then its episodes.
+
+**BROWSE-142** (SHIPPED) - With the beta, the episodes of every season are one list: the next season
+follows the last episode of the one before as the viewer scrolls. The posters of the seasons lead to
+each one. A season says how many of its episodes the server holds, and carries the one button that
+asks for the others.
 
 ## A person's page
 

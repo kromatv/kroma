@@ -1,8 +1,10 @@
 import {
   type BufferPlan,
   type FailureRoute,
+  AT_FILM_START_SEC,
+  isPlayableAt,
   recoverMse,
-  resolveMasterStart,
+  resolveMaster,
   type StreamAddresses,
 } from '@kromatv/core';
 import { joinsHlsNearItsEnd } from '#tv/features/playback/player/detect-tv-env';
@@ -34,6 +36,8 @@ export class HtmlStream {
   private landing: (() => void) | null = null;
   private resume: (() => void) | null = null;
   private claims = 0;
+  private master = '';
+  private isWhole = false;
   private closed = false;
 
   constructor(opts: StreamOptions) {
@@ -46,13 +50,19 @@ export class HtmlStream {
    * it off. */
   openMaster(url: string, anchorSec: number, settled: (realSec: number) => void): void {
     const superseded = this.claim();
-    void resolveMasterStart(url, anchorSec).then((realSec) => {
+    void this.startOf(url, anchorSec).then((realSec) => {
       if (superseded()) {
         return;
       }
       settled(realSec);
       this.attach(url);
     });
+  }
+
+  /** Whether the running master plays the second `sec` of its own clock: one that is
+   * loaded, or any where the server has the whole film. */
+  reaches(sec: number): boolean {
+    return sec >= 0 && (this.isWhole || isPlayableAt(this.video.buffered, sec));
   }
 
   /** Seeks to `absSec` once the element knows the length of the file it was given. */
@@ -93,6 +103,16 @@ export class HtmlStream {
   close(): void {
     this.closed = true;
     this.release();
+  }
+
+  private async startOf(url: string, anchorSec: number): Promise<number> {
+    this.master = url;
+    this.isWhole = false;
+    const learnt = resolveMaster(url, anchorSec).then(({ startSec, isWhole }) => {
+      this.isWhole = isWhole && this.master === url;
+      return startSec;
+    });
+    return anchorSec <= AT_FILM_START_SEC ? 0 : learnt;
   }
 
   private claim(): () => boolean {

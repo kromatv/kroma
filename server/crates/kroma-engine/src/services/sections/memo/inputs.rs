@@ -3,6 +3,7 @@ use anyhow::Result;
 use crate::db::{self, HomeActivity, Pool};
 use crate::model::WatchThresholds;
 use crate::services::sections::context::PartOfDay;
+use crate::services::sections::ArrangedHome;
 use crate::services::settings;
 use crate::services::watched::WatchedBy;
 use crate::state::SharedState;
@@ -14,7 +15,7 @@ pub(super) struct Inputs {
     pub(super) moved: u64,
     pub(super) day: i64,
     pub(super) part_of_day: PartOfDay,
-    pub(super) show_recent: bool,
+    pub(super) rows: ArrangedHome,
     pub(super) thresholds: WatchThresholds,
 }
 
@@ -27,7 +28,7 @@ impl Inputs {
             moved: state.home.moves.of(user_id),
             day: clocks.day(user_id, now),
             part_of_day: PartOfDay::at(clocks.at(user_id, now).hour()),
-            show_recent: state.settings.get_bool("showRecentHome"),
+            rows: ArrangedHome::read(&state.settings),
             thresholds: settings::watch_thresholds(&state.settings),
         })
     }

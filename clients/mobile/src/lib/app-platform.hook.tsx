@@ -6,6 +6,7 @@ import type {
   PageGuttersProps,
   PageInFrontProps,
   PagePadding,
+  PersonTarget,
   PlayPressProps,
   PlayTarget,
   SharePressProps,
@@ -51,6 +52,10 @@ function TitleHost(props: TitleTarget & ViewProps) {
 }
 
 function PlayHost(props: PlayTarget & ViewProps) {
+  return <View {...props} />;
+}
+
+function PersonHost(props: PersonTarget & ViewProps) {
   return <View {...props} />;
 }
 
@@ -117,6 +122,8 @@ export function useMobileAppPlatform(): AppPlatform {
     feedback,
     TitleLink: TitleHost,
     openTitle: (target) => router.push(titleRoute(target)),
+    PersonLink: PersonHost,
+    openPerson: ({ name }) => router.push(`/person/${encodeURIComponent(name)}`),
     PageGutters,
     pagePadding: PADDED_BY_EACH_ROW,
     PlayLink: PlayHost,

@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 /** The slice of the engine persistence needs, shared by `<video>` and AVPlay. */
 export interface PersistPort {
@@ -51,11 +51,10 @@ export function useResumeAndPersist(client: KromaClient, item: MediaItem, port: 
       return undefined;
     }
     const interval = setInterval(save, SAVE_EVERY_MS);
-    return () => {
-      clearInterval(interval);
-      save();
-    };
+    return () => clearInterval(interval);
   }, [client, save]);
+
+  useLayoutEffect(() => save, [save]);
 
   useEffect(() => {
     if (port.paused) {

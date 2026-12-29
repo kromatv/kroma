@@ -31,6 +31,7 @@ export function LocaleProvider({ children }: Readonly<{ children: ReactNode }>) 
     <UiLocaleProvider
       client={client}
       accountLanguage={user?.language}
+      accountTimeFormat={user?.timeFormat}
       onAccountChange={user ? (next: Locale) => updateUser({ language: next }) : undefined}
       syncDocumentLanguage
     >

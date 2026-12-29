@@ -1,0 +1,15 @@
+diff --git a/build/transform-worker/metro-transform-worker.js b/build/transform-worker/metro-transform-worker.js
+index bb1317a2e168ba4a7dd1f8d9c7061b096d78efc8..253ac97f88975653a8eccccb5500b8ba957f5eae 100644
+--- a/build/transform-worker/metro-transform-worker.js
++++ b/build/transform-worker/metro-transform-worker.js
+@@ -292,7 +292,9 @@ function applyImportSupport(ast, { filename, options, importDefault, importAll,
+             _metrotransformplugins().inlineRequiresPlugin,
+             {
+                 ...babelPluginOpts,
+-                ignoredRequires: options.nonInlinedRequires
++                ignoredRequires: options.nonInlinedRequires,
++                memoizeCalls: options.unstable_memoizeInlineRequires,
++                nonMemoizedModules: options.unstable_nonMemoizedInlineRequires,
+             }
+         ]);
+     }

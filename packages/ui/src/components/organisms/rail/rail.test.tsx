@@ -85,6 +85,13 @@ describe('<Rail> mounting', () => {
     expect(screen.queryAllByText('Chip 9')).toHaveLength(0);
   });
 
+  it('opens with as many as `grow` says, for tiles of which more fit', () => {
+    render(onScreen(<Rail.Root grow={12}>{CHIPS}</Rail.Root>));
+
+    expect(screen.getAllByText('Chip 12').length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('Chip 13')).toHaveLength(0);
+  });
+
   it('is a plain scrolled row, whole, where no navigator is mounted', () => {
     render(<Rail.Root>{CHIPS}</Rail.Root>);
     for (const at of [1, 8, 9, 14]) {

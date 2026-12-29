@@ -44,7 +44,7 @@ pub(super) fn excerpt(segment: &[u8], kept: impl Fn(&Moment) -> bool) -> Option<
         .and_then(|styp| segment.get(styp.start..styp.inner().end))
         .unwrap_or_default();
     let header = segment.get(mfhd.start..mfhd.inner().end)?;
-    Some([brand, &fragment(header, &shares)].concat())
+    Some(fragment((brand, header), &shares))
 }
 
 /// When the last sample of each track of `segment` is decoded.
@@ -165,19 +165,23 @@ impl<'a> Share<'a> {
     }
 }
 
-fn fragment(header: &[u8], shares: &[Share<'_>]) -> Vec<u8> {
-    let mut data = 8 + header.len() + shares.iter().map(Share::len).sum::<usize>() + 8;
+fn fragment((brand, header): (&[u8], &[u8]), shares: &[Share<'_>]) -> Vec<u8> {
+    let begins = 8 + header.len() + shares.iter().map(Share::len).sum::<usize>() + 8;
+    let mut data = begins;
     let mut inside = vec![header.to_vec()];
     for share in shares {
         inside.push(share.traf(data));
         data += share.bytes();
     }
-    let media: Vec<&[u8]> = shares
-        .iter()
-        .flat_map(|share| share.data.iter().copied())
-        .collect();
-    let moof = boxed(*b"moof", &[&inside.concat()]);
-    [moof, boxed(*b"mdat", &media)].concat()
+    let mut out = Vec::with_capacity(brand.len() + data);
+    out.extend_from_slice(brand);
+    out.extend(boxed(*b"moof", &[&inside.concat()]));
+    out.extend(size(8 + data - begins));
+    out.extend(b"mdat");
+    for sample in shares.iter().flat_map(|share| &share.data) {
+        out.extend_from_slice(sample);
+    }
+    out
 }
 
 fn boxed(kind: [u8; 4], content: &[&[u8]]) -> Vec<u8> {

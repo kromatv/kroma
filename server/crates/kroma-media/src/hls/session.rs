@@ -218,6 +218,7 @@ impl Sessions {
             input: Path::new(asked.input),
             audio: asked.audio,
             mode,
+            speech: asked.speech,
             start_secs,
             pace: Pace::off_the_reactor().await,
             pipeline: Pipeline::choose_off_the_reactor(asked.source, mode.video.box_size()).await,

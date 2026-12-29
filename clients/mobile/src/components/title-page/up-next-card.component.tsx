@@ -1,5 +1,5 @@
 import type { MediaItem, ProgressEntry } from '@kromatv/client/media';
-import { sizedImageUrl } from '@kromatv/core';
+import { episodePlace, sizedImageUrl } from '@kromatv/core';
 import { Box, Icon, styles, Text } from '@kromatv/ui/kit';
 import { Pressable } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
@@ -43,7 +43,9 @@ export function UpNextCard({ next, progress }: UpNextCardProps) {
     >
       <UpNextArt next={next} progress={progress} />
       <Box style={s.text}>
-        <Text style={s.label}>{t('content.upNext')}</Text>
+        <Text style={s.label}>
+          {[t('content.upNext'), episodePlace(t, next)].filter(Boolean).join(' · ')}
+        </Text>
         <Text lines={2} style={s.title}>
           {episodeName(next)}
         </Text>

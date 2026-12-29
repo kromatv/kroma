@@ -67,10 +67,11 @@ interface RailRootProps {
    * Mount every tile at once instead of a chunk at a time. The growing window
    * suits a rail of dozens of posters where only a few are ever visible; a
    * short strip of controls (e.g. sort + genre chips) should pass
-   * `grow={false}` so it doesn't open showing just its first chunk. It says
+   * `grow={false}` so it doesn't open showing just its first chunk. A number
+   * is the size of a chunk, for tiles of which more than 8 fit. It says
    * nothing about a `<Rail.List>`, which windows itself.
    */
-  grow?: boolean;
+  grow?: boolean | number;
   /** A `<Rail.Title>` and a `<Rail.List>` must be DIRECT children to take
    *  their slot; every other child is a tile of the growing row. Given a
    *  `<Rail.List>`, it IS the row and stray tiles beside it are dropped. */
@@ -107,7 +108,7 @@ function TileRow({
   vertical,
   grow,
   tiles,
-}: Readonly<{ vertical: boolean; grow: boolean; tiles: readonly ReactNode[] }>) {
+}: Readonly<{ vertical: boolean; grow: boolean | number; tiles: readonly ReactNode[] }>) {
   return vertical ? <ColumnRow>{tiles}</ColumnRow> : <GrowingRow grow={grow}>{tiles}</GrowingRow>;
 }
 

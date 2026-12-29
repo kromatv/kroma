@@ -192,12 +192,13 @@ describe('imageUrl', () => {
 describe('toMovieView / toShowView', () => {
   const client = createKromaClient({ baseUrl: 'http://kroma.test' });
 
-  it('resolves art + stream + subtitle urls, gating image subs to null', () => {
+  it('resolves art + stream + subtitle urls, gating the image subs the server does not give to null', () => {
     const item = {
       id: 'i1',
       subtitles: [
         { language: 'en', codec: 'subrip' },
         { language: 'fr', codec: 'hdmv_pgs_subtitle' },
+        { language: 'fr', codec: 'hdmv_pgs_subtitle', pictures: true },
       ],
       metadata: { posterUrl: '/api/p.webp', backdropUrl: null },
       video: null,
@@ -209,6 +210,10 @@ describe('toMovieView / toShowView', () => {
     expect(v.subs[0]?.url).toBe('http://kroma.test/api/items/i1/subtitles/0.vtt');
     expect(v.subs[1]?.url).toBeNull();
     expect(v.subs[1]?.language).toBe('fr');
+    expect(v.subs[2]).toMatchObject({
+      url: 'http://kroma.test/api/items/i1/subtitles/2/pictures/60/{nth}',
+      pictures: 60,
+    });
   });
 
   it('toShowView resolves show art', () => {

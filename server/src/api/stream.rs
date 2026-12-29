@@ -16,6 +16,7 @@ use crate::api::visibility::item_in_scope;
 use crate::model::MediaItem;
 use crate::services::playback;
 use crate::services::settings;
+use crate::services::video_engine;
 use crate::state::SharedState;
 use axum::routing::{get, post};
 use axum::Router;
@@ -33,6 +34,7 @@ mod it_previews;
 mod media_file;
 mod native_subtitles;
 mod preview;
+mod subtitle_pictures;
 mod subtitle_steps;
 mod subtitle_track;
 
@@ -74,6 +76,10 @@ pub fn routes() -> Router<SharedState> {
         .route("/items/{id}/preview", get(preview::item_preview))
         .route("/shows/{id}/preview", get(preview::show_preview))
         .route("/items/{id}/subtitles/{track}", get(subtitles))
+        .route(
+            "/items/{id}/subtitles/{track}/pictures/{seconds}/{nth}",
+            get(subtitle_pictures::subtitle_pictures),
+        )
         .route(
             "/items/{id}/subtitles/{track}/{duration}/{file}",
             get(native_subtitles::rendition),
@@ -134,7 +140,7 @@ pub async fn storyboard(
 ) -> Result<Response, Response> {
     use crate::infra::storyboard::Status;
     let item = item_in_scope(&state, &viewer, id).await?;
-    Ok(match state.storyboard.get(&item).await {
+    Ok(match state.storyboard.get(&item, video_engine::offered(&state)).await {
         Status::Ready(m) => {
             json_no_store(StatusCode::OK, serde_json::to_vec(&m).unwrap_or_default())
         }

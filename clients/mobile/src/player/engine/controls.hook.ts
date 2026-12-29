@@ -1,8 +1,10 @@
+import type { PictureQuality } from '@kromatv/core';
+import type { AudioFilterMode } from '@kromatv/ui';
 import { useCallback, useEffect } from 'react';
-import { nativePositionSec, seekTo, setAudio, setFilter } from './controls';
+import { nativePositionSec, seekTo, setAudio, setServed } from './controls';
 import { togglePlay } from './native-clock';
 import { shutdownEngine } from './shutdown';
-import { type AudioFilterMode, type EngineRig, isLive, patchPlayer, positionOf } from './types';
+import { type EngineRig, isLive, patchPlayer, positionOf } from './types';
 
 export interface Controls {
   togglePlay: () => void;
@@ -10,6 +12,7 @@ export interface Controls {
   skip: (delta: number) => void;
   setAudio: (index: number) => void;
   setFilter: (mode: AudioFilterMode) => void;
+  setQuality: (quality: PictureQuality) => void;
   setRate: (rate: number) => void;
   shutdown: () => void;
   positionSec: () => number;
@@ -53,7 +56,11 @@ export function useEngineControls(
   const skip = useCallback((delta: number) => seek(positionOf(rig.core) + delta), [rig, seek]);
   const chooseAudio = useCallback((index: number) => setAudio(rig, index), [rig]);
   const chooseFilter = useCallback(
-    (filter: AudioFilterMode) => setFilter(rig, filter, directPlayable),
+    (filter: AudioFilterMode) => setServed(rig, { filter }, directPlayable),
+    [rig, directPlayable],
+  );
+  const chooseQuality = useCallback(
+    (quality: PictureQuality) => setServed(rig, { quality }, directPlayable),
     [rig, directPlayable],
   );
   return {
@@ -62,6 +69,7 @@ export function useEngineControls(
     skip,
     setAudio: chooseAudio,
     setFilter: chooseFilter,
+    setQuality: chooseQuality,
     shutdown,
   };
 }

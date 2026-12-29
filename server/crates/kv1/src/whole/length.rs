@@ -1,5 +1,3 @@
-use kv1_sound::STEP;
-
 use super::Whole;
 use super::end::longest;
 use crate::fragment::head_len;
@@ -8,7 +6,6 @@ use crate::wanted::Sound;
 
 // What a program counted a sample or two short of, and room for the filler.
 const TO_SPARE: u64 = 64 << 10;
-const BYTES_OF_AAC: u64 = 192_000 / 8;
 const AT_MOST: (u64, u64) = (105, 100);
 
 impl Whole {
@@ -44,14 +41,15 @@ impl Whole {
     }
 
     fn heard(&self, sound: &Sound) -> Option<Weight> {
-        if !sound.is_made() {
+        let Some(form) = sound.form() else {
             return self.film.weight(sound.track());
-        }
+        };
         const LAST_ONES: u64 = 4;
         let rate = u64::from(sound.track().rate);
         let lasting = self.film.end() as u64 * rate / u64::from(self.film.picture().scale);
-        let samples = lasting / u64::from(STEP) + LAST_ONES;
-        let bytes = samples * u64::from(STEP) * BYTES_OF_AAC / rate;
+        let step = u64::from(form.step());
+        let samples = lasting / step + LAST_ONES;
+        let bytes = samples * step * u64::from(form.pace() / 8) / rate;
         Some(Weight {
             samples,
             bytes: bytes * AT_MOST.0 / AT_MOST.1,

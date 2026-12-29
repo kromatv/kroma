@@ -1,4 +1,5 @@
 import type { HomeEntry } from '@kromatv/core';
+import { useFlag } from '@kromatv/core/react';
 import {
   Box,
   FocusScroll,
@@ -18,9 +19,10 @@ import { useWatched } from '#tv/shared/providers/watched.component';
 import { useClient, useNav } from '#tv/shared/navigation/router';
 import { useRootBack } from '#tv/shared/navigation/use-root-back.hook';
 import { usePlayTitle } from '#tv/features/catalog/full-item';
-import { ContinueRail } from '#tv/features/catalog/home/continue-rail.component';
+import { ContinueTitles } from '#tv/features/catalog/home/continue-titles.component';
 import { Hero } from '#tv/features/catalog/home/hero.component';
 import { heroSlides } from '#tv/features/catalog/home/hero-slides';
+import { HomeOpening } from '#tv/features/catalog/home/opening/home-opening.component';
 import { HomeSection } from '#tv/features/catalog/home/home-section.component';
 import { RoomsRail } from '#tv/features/catalog/home/rooms-rail.component';
 import { FOCUS_REST } from '#tv/features/catalog/screen-style';
@@ -29,6 +31,8 @@ import { useTitleMenu } from '#tv/features/catalog/title-menu.hook';
 const ROW_CHUNK = 3;
 
 const NAV_BOTTOM = 116;
+
+const CALM_MS = 1500;
 
 const s = styles({
   pageScroll: { flex: true, minH: 0 },
@@ -40,22 +44,27 @@ const s = styles({
  * screens via the shared top nav. */
 export function TvHome() {
   const { movies } = useConnection();
-  const { items: continueItems, refresh: refreshContinue } = useContinue();
-  const { sections, featured, refresh: refreshRows } = useRecommend();
-  const { refresh: refreshWatched } = useWatched();
-  const { refresh: refreshMyList } = useMyList();
-  const { go } = useNav();
+  const { items: continueItems, revisit: revisitContinue } = useContinue();
+  const { sections, featured, revisit: revisitRows } = useRecommend();
+  const { revisit: revisitWatched } = useWatched();
+  const { revisit: revisitMyList } = useMyList();
+  const { go, expect } = useNav();
   const client = useClient();
-  useEffect(() => refreshContinue(), [refreshContinue]);
-  useEffect(() => refreshRows(), [refreshRows]);
+  useEffect(() => revisitContinue(), [revisitContinue]);
+  useEffect(() => revisitRows(), [revisitRows]);
   // A title finished in the player or added on another device shows on the way back to Home.
-  useEffect(() => refreshWatched(), [refreshWatched]);
-  useEffect(() => refreshMyList(), [refreshMyList]);
+  useEffect(() => revisitWatched(), [revisitWatched]);
+  useEffect(() => revisitMyList(), [revisitMyList]);
+  useEffect(() => {
+    const calm = setTimeout(() => expect('grid', { kind: 'films' }), CALM_MS);
+    return () => clearTimeout(calm);
+  }, [expect]);
   const titleMenu = useTitleMenu(useRootBack());
   useFocusNav({ onBack: titleMenu.onBack });
   const hold = titleMenu.open;
 
   const playTitle = usePlayTitle();
+  const Opening = useFlag('newLayouts') ? HomeOpening : Hero;
   const onSelectEntry = useCallback(
     (e: HomeEntry) =>
       e.type === 'show' ? go('show', { show: e.show }) : go('movie', { item: e.item }),
@@ -70,7 +79,7 @@ export function TvHome() {
   const rows = useMemo<ReactNode[]>(() => {
     const drawn: ReactNode[] = [];
     if (continueItems.length) {
-      drawn.push(<ContinueRail items={continueItems} onHold={hold} />);
+      drawn.push(<ContinueTitles items={continueItems} onHold={hold} />);
     }
     for (const section of sections) {
       if (section.layout === 'hero' || section.items.length === 0) {
@@ -94,7 +103,7 @@ export function TvHome() {
           {/* The hero comes after the first rails, and the navigator orders rows by when they
               mount. */}
           <FocusSlot>
-            <Hero
+            <Opening
               slides={slides}
               onPlay={playTitle}
               onSelectEntry={onSelectEntry}
@@ -109,8 +118,11 @@ export function TvHome() {
             {/* Rails mount as the focus comes near: 480 controls run at 46 fps on a throttled CPU,
                 128 run clean (clients/tv-build/perf-bench.ts). */}
             {rows.slice(0, rowCount).map((row, index) => (
-              // oxlint-disable-next-line react/no-array-index-key -- the index IS the slot - see <FocusSlot>.
-              <FocusSlot key={index} onActive={nearLastRow(index) ? growRows : undefined}>
+              <FocusSlot
+                // oxlint-disable-next-line react/no-array-index-key -- the index IS the slot - see <FocusSlot>.
+                key={index}
+                onActive={nearLastRow(index) ? growRows : undefined}
+              >
                 {row}
               </FocusSlot>
             ))}

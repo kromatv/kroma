@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FakeVideo, fakeVideo } from '@kromatv/core/test';
 import { fakeListeners } from '#tv/shared/playback/engine.fixture';
 import type { EngineListeners } from '#tv/shared/playback/engine';
+import { wholeFilmFrom } from '#tv/features/playback/player/whole-film.fixture';
 import { HtmlEngine } from './html-engine';
 
 // jsdom probes nothing, so the set is empty.
@@ -494,6 +495,22 @@ describe('HtmlEngine seek (master)', () => {
     expect(hlsMasterUrl).not.toHaveBeenCalled();
   });
 
+  it('seeks natively anywhere after the anchor where the server has the whole film', async () => {
+    const fv = fakeVideo();
+    vi.stubGlobal('fetch', wholeFilmFrom('100'));
+    const { engine, hlsMasterUrl } = makeEngine({ fv, direct: false, startSec: 100 });
+    await tick();
+    hlsMasterUrl.mockClear();
+    fv.setBuffered([[0, 10]]);
+
+    engine.seekTo(600);
+    expect(fv.get('currentTime')).toBe(500);
+    expect(hlsMasterUrl).not.toHaveBeenCalled();
+
+    engine.seekTo(40);
+    expect(hlsMasterUrl).toHaveBeenCalledOnce();
+  });
+
   it('re-anchors when the target is outside the buffered range', async () => {
     const fv = fakeVideo();
     const { engine, hlsMasterUrl } = makeEngine({ fv, direct: false });
@@ -548,9 +565,9 @@ describe('HtmlEngine seek (master)', () => {
     fv.setBuffered([]);
     engine.seekTo(600);
     engine.seekTo(900);
-    pending[1]?.('900');
+    pending[2]?.('900');
     await tick();
-    pending[0]?.('600');
+    pending[1]?.('600');
     await tick();
 
     expect(engine.position()).toBe(900);

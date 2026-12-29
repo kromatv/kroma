@@ -1,6 +1,6 @@
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { AppPlatformContext } from '@kromatv/app';
-import { I18nProvider as KitI18nProvider, useDirectConnection } from '@kromatv/ui';
+import { useDirectConnection } from '@kromatv/ui';
 import { expoGlass } from '@kromatv/ui/expo-glass';
 import { expoImageBackend } from '@kromatv/ui/expo-image';
 import {
@@ -21,6 +21,7 @@ import { type ReactNode, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BrandIntro } from '#mobile/components/brand-intro.component';
 import { PhoneCast } from '#mobile/components/cast/phone-cast.component';
+import { KitLanguage } from '#mobile/components/kit-language.component';
 import { KitSafeInsets } from '#mobile/components/kit-safe-insets.component';
 import { RootStack } from '#mobile/components/root-stack.component';
 import { ZoomedSafeArea } from '#mobile/components/zoomed-safe-area.component';
@@ -34,7 +35,7 @@ import { useMobileAppPlatform } from '#mobile/lib/app-platform.hook';
 import { createDeviceStore } from '#mobile/lib/device-store';
 import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
 import { useKeepAhead } from '#mobile/lib/downloads/ahead/keep-ahead.hook';
-import { I18nProvider, useI18n } from '#mobile/lib/i18n';
+import { I18nProvider } from '#mobile/lib/i18n';
 import { SignedOutLinks } from '#mobile/lib/links/signed-out-links.component';
 import { useNotificationStream } from '#mobile/lib/notifications';
 import { usePushTaps } from '#mobile/lib/notifications/use-push-taps.hook';
@@ -53,7 +54,7 @@ import { ProgressQueueProvider } from '#mobile/lib/progress';
 import { PHONE_NETWORK } from '#mobile/lib/network-change';
 import { SessionProvider, useSession } from '#mobile/lib/session';
 import { useSystemLook } from '#mobile/lib/system-look.hook';
-import { useUnsentLanguages } from '#mobile/lib/unsent-languages.hook';
+import { useUnsentPreferences } from '#mobile/lib/unsent-preferences.hook';
 import { PlaybackOwnerProvider } from '#mobile/player/playback-owner';
 import { useKeyboardEscape } from '../../modules/escape-key';
 
@@ -79,10 +80,6 @@ if (APP_ZOOM !== 1) {
   zoomWindow(APP_ZOOM);
 }
 
-function KitI18nBridge({ children }: Readonly<{ children: ReactNode }>) {
-  return <KitI18nProvider locale={useI18n().locale}>{children}</KitI18nProvider>;
-}
-
 function NotificationStream() {
   useNotificationStream();
   // The socket serves the app while it is open; a tap serves the notification that opened it.
@@ -93,8 +90,8 @@ function NotificationStream() {
   return null;
 }
 
-function UnsentLanguages() {
-  useUnsentLanguages();
+function UnsentPreferences() {
+  useUnsentPreferences();
   return null;
 }
 
@@ -131,7 +128,7 @@ function Shell() {
     <QueryClientProvider client={queryClient}>
       <OfflineProvider client={client} queryClient={queryClient} ready={ready}>
         <I18nProvider>
-          <KitI18nBridge>
+          <KitLanguage>
             <ProgressQueueProvider client={client} userId={user?.id ?? null}>
               <DownloadsProvider client={client} account={downloadAccount}>
                 <PhoneCast>
@@ -139,7 +136,7 @@ function Shell() {
                   <DirectRoute />
                   <FreshReads />
                   <TitlesAhead />
-                  <UnsentLanguages />
+                  <UnsentPreferences />
                   <BottomSheetModalProvider>
                     {/* Innermost: a theme swap remounts what is under it. */}
                     <RootStack theme={theme} orientation={upright} />
@@ -149,7 +146,7 @@ function Shell() {
                 </PhoneCast>
               </DownloadsProvider>
             </ProgressQueueProvider>
-          </KitI18nBridge>
+          </KitLanguage>
         </I18nProvider>
       </OfflineProvider>
     </QueryClientProvider>

@@ -5,6 +5,7 @@
 //! removes it when the test ends, panics, or is killed. A [`TempDir`] goes when
 //! its holder drops, unwinding included.
 
+mod blu_ray;
 mod cargo;
 mod media;
 mod process;
@@ -12,9 +13,10 @@ mod sources;
 #[cfg(feature = "tls")]
 mod tls;
 
+pub use blu_ray::blu_ray;
 pub use cargo::cargo;
 pub use media::{clip, film};
-pub use process::{alone, is_alive, is_paused};
+pub use process::{alone, comes_to_pause, is_alive, is_paused};
 pub use sources::{findings, rust_sources, Finding};
 pub use tempfile::TempDir;
 #[cfg(feature = "tls")]

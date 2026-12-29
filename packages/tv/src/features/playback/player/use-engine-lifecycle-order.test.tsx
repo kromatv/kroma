@@ -1,5 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
+import type { FrameSize } from '@kromatv/core';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,12 +11,14 @@ import {
 import { useEngineLifecycle } from '#tv/features/playback/player/use-engine-lifecycle.hook';
 import { type PlayerRoom, PlayerRoomContext } from '#tv/features/playback/room/player-room';
 import type { EngineListeners, Surface } from '#tv/shared/playback/engine';
+import { video as pictureOf } from '#tv/shared/media.fixtures';
 import { bilingual, movie } from '#tv/shared/playback/engine.fixture';
 import { StubEngine } from '#tv/shared/playback/stub-engine.fixture';
 import { read, recordedInto } from './engine-journal.fixture';
 
 const CLIENT = fakeClient();
 const FILM = bilingual(movie('film'));
+const UHD = { ...FILM, video: pictureOf({ width: 3840, height: 2160 }) };
 const ASKED = new Set(['position()', 'canChangeRate()']);
 
 interface Opened {
@@ -27,6 +30,7 @@ interface Opened {
 
 function fakeBackend(journal: string[], surface: Surface) {
   const built: { engine: StubEngine; on: EngineListeners }[] = [];
+  const frames: (FrameSize | undefined)[] = [];
   const backend: PlaybackBackend = {
     planEngine: (_item, _env, pref) => ({
       eng: pref,
@@ -35,7 +39,8 @@ function fakeBackend(journal: string[], surface: Surface) {
       deviceLabel: 'a television',
       rebuildKey: pref,
     }),
-    createTvEngine: ({ plan, item, startSec, rendition, listeners }) => {
+    createTvEngine: ({ plan, item, startSec, rendition, capabilities, listeners }) => {
+      frames.push(capabilities?.frameLimits?.h264);
       journal.push(`build ${plan.eng} ${item.id}@${startSec}#${rendition}`);
       const engine = new StubEngine();
       built.push({ engine, on: listeners });
@@ -45,7 +50,7 @@ function fakeBackend(journal: string[], surface: Surface) {
     Surface: () => null,
     pictureInPicture: () => false,
   };
-  return { backend, built };
+  return { backend, built, frames };
 }
 
 function shell(backend: PlaybackBackend, room: PlayerRoom | null) {
@@ -58,7 +63,7 @@ function shell(backend: PlaybackBackend, room: PlayerRoom | null) {
 
 function open({ startSec = 79, surface = 'video', item = FILM, audioLanguage }: Opened = {}) {
   const journal: string[] = [];
-  const { backend, built } = fakeBackend(journal, surface);
+  const { backend, built, frames } = fakeBackend(journal, surface);
   const view = renderHook((film: MediaItem) => useEngineLifecycle(CLIENT, film, audioLanguage), {
     wrapper: shell(backend, { session: null, startSec, see: () => undefined }),
     initialProps: item,
@@ -69,7 +74,7 @@ function open({ startSec = 79, surface = 'video', item = FILM, audioLanguage }: 
     });
   };
   const lines = () => read(journal).filter((line) => !ASKED.has(line));
-  return { ...view, built, hear, lines };
+  return { ...view, built, frames, hear, lines };
 }
 
 const wait = (ms: number) => {
@@ -213,6 +218,22 @@ describe('useEngineLifecycle building an engine', () => {
     act(() => result.current.setEngine('remux'));
 
     expect(lines()).toContain('build remux film@0#1');
+  });
+
+  it('rebuilds for the picture the viewer picks, where the film was, and only once', () => {
+    const { result, built, frames, lines } = open({ item: UHD });
+    const [first] = built;
+    if (first) {
+      first.engine.at = 200;
+    }
+    lines();
+
+    act(() => result.current.setPictureQuality('1080p'));
+    act(() => result.current.setPictureQuality('1080p'));
+
+    expect(lines()).toEqual(['destroy()', 'build auto film@200#1']);
+    expect(result.current).toMatchObject({ pictureQuality: '1080p', cur: 200 });
+    expect(frames).toEqual([undefined, { width: 1920, height: 1080 }]);
   });
 
   it('keeps its engine when the viewer picks the one that is running', () => {

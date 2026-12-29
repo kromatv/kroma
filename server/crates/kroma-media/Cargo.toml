@@ -16,6 +16,8 @@ kroma-primitives = { workspace = true }
 kv1 = { workspace = true }
 
 axum = { workspace = true }
+# The pictures of a subtitle travel inside the JSON that places them.
+base64 = { workspace = true }
 # The body a download takes while its file is still being written.
 futures-util = { workspace = true }
 tokio = { workspace = true }

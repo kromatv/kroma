@@ -196,6 +196,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-217** (SHIPPED) - An invited person makes their account in a browser or in the phone <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-218** (SHIPPED) - A person can take a server off the list their phone or their <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-219** (SHIPPED) - A person can take any profile off the picker of their phone, once a <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-220** (SHIPPED) - A person chooses how every app they are signed in to writes a time of <sub>[README.md](accounts/README.md)</sub>
 
 ## ADMIN - [admin](admin/)
 
@@ -438,7 +439,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-30** (SHIPPED) - "New episodes" lists the shows that were already in the library and <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-31** (SHIPPED) - "Trending" is a ranked row of at most ten. A household of several <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-32** (SHIPPED) - What the viewer saved and has not finished is a row of the home, the <sub>[README.md](browse/README.md)</sub>
-- **BROWSE-33** (SHIPPED) - An admin can turn the recently added rows off ([`admin/`](../admin/)). <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-33** (SHIPPED) - An admin can hide the recently added rows, like every other kind of row <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-34** (SHIPPED) - Every word of a query has to land somewhere in a result: its title in <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-35** (SHIPPED) - The last word may be unfinished, and a typo is forgiven in a title or <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-36** (SHIPPED) - A query that is the whole title comes before the titles that only <sub>[README.md](browse/README.md)</sub>
@@ -514,6 +515,15 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-136** (SHIPPED) - With the beta, the home opens on the hero's titles as a slideshow of <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-137** (SHIPPED) - With the beta, what the viewer left part way comes first: the last <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-138** (SHIPPED) - Where the text of the device is large enough that it would not stand on <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-139** (SHIPPED) - The new pages of a film and of a series are a beta an owner turns on for <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-140** (SHIPPED) - With the beta, a film's page tells its story first, then who plays in it, <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-141** (SHIPPED) - With the beta, a series shows the episode the viewer goes on with, named <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-142** (SHIPPED) - With the beta, the episodes of every season are one list: the next season <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-152** (SHIPPED) - With the beta, what is like a film or a series is a slideshow: one title <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-155** (SHIPPED) - An admin can hide each kind of row the home has under its hero, and <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-156** (SHIPPED) - Until an admin arranges it, the home holds the rows it always did, in <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-157** (SHIPPED) - An order the admin chose stands for everyone, whatever the server <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-158** (SHIPPED) - An app released before the home could be arranged follows the <sub>[README.md](browse/README.md)</sub>
 
 ## DISC - [discovery](discovery/)
 
@@ -751,6 +761,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MEDIA-62** (SHIPPED) - A series can have a **banner**, a picture about five times as
 - **MEDIA-63** (SHIPPED) - The banner of a show is a picture named `banner` in the show's
 - **MEDIA-64** (SHIPPED) - A person who manages the library can upload a banner for a show,
+- **MEDIA-65** (SHIPPED) - The image subtitles of a Blu-ray or a DVD are drawn over the film by
 
 ## MOD - [modules](modules/)
 
@@ -924,7 +935,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-16** (AGREED) - Transcode is a tolerated last resort, not a headline feature. KROMA is <sub>[README.md](playback/README.md)</sub>
 - **PLAY-17** (AGREED) - Transcode is always the lowest rung and is never the default for a <sub>[README.md](playback/README.md)</sub>
 - **PLAY-18** (AGREED) - An admin may **cap or disable** video transcode per server and per <sub>[README.md](playback/README.md)</sub>
-- **PLAY-19** (AGREED) - KROMA ships no adaptive multi-bitrate ladder, no quality knobs and no <sub>[README.md](playback/README.md)</sub>
+- **PLAY-19** (AGREED) - KROMA ships no adaptive multi-bitrate ladder and no bandwidth-based <sub>[README.md](playback/README.md)</sub>
 - **PLAY-20** (SHIPPED) - Any rung below direct play is a compromise, and the client always shows <sub>[README.md](playback/README.md)</sub>
 - **PLAY-21** (AGREED) - **Video transcode** and **subtitle burn-in** are shown as *reduced <sub>[README.md](playback/README.md)</sub>
 - **PLAY-22** (SHIPPED) - **Audio downmix** and **audio transcode** are shown as *audio <sub>[README.md](playback/README.md)</sub>
@@ -1075,6 +1086,10 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-169** (SHIPPED) - On a phone, a title opens on the audio track and the subtitle the person <sub>[README.md](playback/README.md)</sub>
 - **PLAY-170** (SHIPPED) - Someone watching can also share a link. Whoever opens it, with an account <sub>[together.md](playback/together.md)</sub>
 - **PLAY-171** (SHIPPED) - KV1, KROMA's own video engine, does rungs 2 and 3 for the accounts the <sub>[README.md](playback/README.md)</sub>
+- **PLAY-172** (SHIPPED) - A person can ask for a smaller picture while they watch, 1080p or <sub>[README.md](playback/README.md)</sub>
+- **PLAY-173** (SHIPPED) - Sound KV1 has to convert for a television that decodes Dolby becomes <sub>[README.md](playback/README.md)</sub>
+- **PLAY-174** (SHIPPED) - Where the person picked Standard, Night mode or Boost and KV1 converts <sub>[README.md](playback/README.md)</sub>
+- **PLAY-175** (SHIPPED) - The apps for Samsung, LG, Apple TV and Android TV offer Standard, <sub>[README.md](playback/README.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 
@@ -1166,3 +1181,5 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-90** (SHIPPED) - On an iPhone or iPad, a download is one file: the film with its
 - **SURF-91** (SHIPPED) - Whatever opens shows how to leave it: a page has a way back or
 - **SURF-92** (SHIPPED) - A sheet that rises from the bottom of a phone has no close button.
+- **SURF-93** (SHIPPED) - For the accounts the owner gives light downloads to, a server with a
+- **SURF-94** (SHIPPED) - A light download stands still while anybody watches and goes on after,

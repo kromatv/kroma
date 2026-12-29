@@ -22,11 +22,29 @@ export function domainKey(path: string): string {
   return path.split('/').at(-2) ?? '';
 }
 
-/** Hand one context to every discovered domain. */
+/** An object whose entries are worked out when they are first read. A television builds the
+ * endpoints and schemas of the few domains it uses, not of all of them at start. */
+export function lazily<T>(reads: Readonly<Record<string, () => T>>): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const [name, read] of Object.entries(reads)) {
+    Object.defineProperty(out, name, {
+      configurable: true,
+      enumerable: true,
+      get() {
+        const value = read();
+        Object.defineProperty(out, name, { value });
+        return value;
+      },
+    });
+  }
+  return out;
+}
+
+/** Hand one context to every discovered domain, each when it is first used. */
 export function bindDomains(
   ctx: RequestContext,
   factories: Readonly<Record<string, DomainFactory>>,
 ): Domains {
-  const bound = Object.entries(factories).map(([name, factory]) => [name, factory(ctx)] as const);
-  return Object.fromEntries(bound) as unknown as Domains;
+  const bound = Object.keys(factories).map((name) => [name, () => factories[name]?.(ctx)] as const);
+  return lazily(Object.fromEntries(bound)) as unknown as Domains;
 }

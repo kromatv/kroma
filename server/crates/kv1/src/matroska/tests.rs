@@ -5,6 +5,8 @@ use kroma_testing::temp_dir;
 use super::testing::{block, cluster, element, value};
 use super::*;
 
+const SETS: usize = 4 << 10;
+
 const PICTURE: u8 = 1;
 const SOUND: u8 = 2;
 
@@ -243,7 +245,7 @@ fn a_picture_is_known_by_its_start_or_by_all_of_a_short_one() {
         sounds: Vec::new(),
     };
     let start = |index: usize| {
-        let start = film.start_of(&chosen, film.keys()[index], &mut Vec::new());
+        let start = film.picture_at(&chosen, film.keys()[index], (SETS, &mut Vec::new()));
         start.expect("read it")
     };
 
@@ -266,7 +268,7 @@ fn a_picture_that_is_not_where_the_index_says_has_no_start() {
         ..*second
     };
 
-    let start = film.start_of(&chosen, nowhere, &mut Vec::new());
+    let start = film.picture_at(&chosen, nowhere, (SETS, &mut Vec::new()));
 
     assert_eq!(start.expect("read it"), b"");
 }
@@ -309,7 +311,7 @@ fn a_picture_far_into_its_cluster_is_read_up_to() {
         sounds: Vec::new(),
     };
 
-    let start = film.start_of(&chosen, film.keys()[1], &mut Vec::new());
+    let start = film.picture_at(&chosen, film.keys()[1], (SETS, &mut Vec::new()));
 
     assert_eq!(start.expect("read it"), b"p2");
 }
@@ -328,7 +330,7 @@ fn a_piece_longer_than_any_is_not_read() {
 }
 
 #[test]
-fn a_span_is_read_over_what_was_read_before() {
+fn a_span_is_read_after_what_was_read_before() {
     let film = film().opened(&[]);
     let chosen = Chosen {
         picture: &film.tracks()[0],
@@ -338,11 +340,11 @@ fn a_span_is_read_over_what_was_read_before() {
         from: Some(film.keys()[2]),
         until: None,
     };
-    let mut buf = vec![9; 1 << 20];
+    let mut buf = vec![9; 100];
 
     let samples = film.read(&chosen, span, &mut buf).expect("read it");
 
     let held: Vec<&[u8]> = samples.iter().map(|sample| &buf[sample.range()]).collect();
     assert_eq!(held, [b"p3"]);
-    assert_eq!(buf.len(), 1 << 20);
+    assert_eq!(buf[..100], [9; 100]);
 }

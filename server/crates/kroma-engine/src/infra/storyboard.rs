@@ -13,6 +13,7 @@ use tokio::sync::Semaphore;
 use tracing::warn;
 
 use crate::model::MediaItem;
+use kroma_media::VideoEngine;
 use kroma_media::ffmpeg_gate::Footprint;
 use kroma_primitives::short_hash;
 
@@ -128,10 +129,10 @@ impl Storyboard {
         abs.is_some_and(|abs| self.cached(abs, item, "json").exists())
     }
 
-    /// The manifest if cached; otherwise kick off generation (deduped +
+    /// The manifest if cached; otherwise kick off generation by `engine` (deduped +
     /// concurrency-bounded) and report `Pending` for the caller to poll.
-    pub async fn get(&self, item: &MediaItem) -> Status {
-        let Some(source) = playable(item) else {
+    pub async fn get(&self, item: &MediaItem, engine: VideoEngine) -> Status {
+        let Some(source) = playable(item, engine) else {
             return Status::Unavailable;
         };
         let (key, exists) = Self::looked_up(source.path.clone(), tile_path(item)).await;
@@ -197,15 +198,17 @@ struct Source {
     path: String,
     duration_s: f64,
     footprint: Footprint,
+    engine: VideoEngine,
 }
 
-fn playable(item: &MediaItem) -> Option<Source> {
+fn playable(item: &MediaItem, engine: VideoEngine) -> Option<Source> {
     let path = item.abs_path.clone()?;
     let ms = item.duration_ms.filter(|&d| d > 0)?;
     Some(Source {
         path,
         duration_s: ms as f64 / 1000.0,
         footprint: Footprint::decoding(item.video.as_ref()),
+        engine,
     })
 }
 

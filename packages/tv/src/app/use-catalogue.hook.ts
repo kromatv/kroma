@@ -24,6 +24,10 @@ export interface Catalogue {
   /** Called once the session's bearer is live. Nothing is asked of the server
    * before, by the signed-out picker or by a boot still exchanging its token. */
   setSignedIn: (v: boolean) => void;
+  /** Whether the first screen is drawn. The whole library is read behind it. */
+  isDrawn: boolean;
+  /** Called once the first screen is drawn. */
+  setIsDrawn: (isDrawn: boolean) => void;
   events: EventTap;
   /** Opens a title as a launcher tile would. */
   openLink: (link: AppLink) => void;
@@ -35,6 +39,12 @@ function useServerClient(url: string | null, shell: string, artworkScale?: () =>
     () => (url ? makeClient(url, { shell, artworkScale, storage }) : null),
     [url, shell, artworkScale, storage],
   );
+}
+
+function useBootStage() {
+  const [signedIn, setSignedIn] = useState(false);
+  const [isDrawn, setIsDrawn] = useState(false);
+  return { signedIn, setSignedIn, isDrawn, setIsDrawn };
 }
 
 /** Owns the TV's multi-server connection + catalogue state: discovery, the
@@ -49,25 +59,18 @@ export function useCatalogue(
   const list = useServerList();
   const { activeServerUrl, setActiveServer } = list;
   const client = useServerClient(activeServerUrl, platform, artworkScale);
-  const [signedIn, setSignedIn] = useState(false);
+  const stage = useBootStage();
   const discovery = useServerDiscovery(list, browse);
-  const { loaded, refresh } = useLoadedTitles(signedIn ? client : null);
+  const { link, openLink } = useAppLink(suppliedDeepLinks);
+  const { signedIn } = stage;
+  const areTitlesNeeded = signedIn && (stage.isDrawn || link.deepLink !== null);
+  const { loaded, refresh } = useLoadedTitles(areTitlesNeeded ? client : null);
   const live = useLiveServer(client, { signedIn, refresh });
   usePreviewRow(client, loaded);
-  const { link, openLink } = useAppLink(suppliedDeepLinks);
+
   const { movies, shows } = loaded;
-
-  const connection: Connection = {
-    platform,
-    client,
-    movies,
-    shows,
-    ...list,
-    ...discovery,
-    ...live,
-    ...link,
-  };
-
+  const known = { platform, client, movies, shows };
+  const connection: Connection = { ...known, ...list, ...discovery, ...live, ...link };
   const { events } = live;
-  return { connection, client, activeServerUrl, setActiveServer, setSignedIn, events, openLink };
+  return { ...stage, connection, client, activeServerUrl, setActiveServer, events, openLink };
 }

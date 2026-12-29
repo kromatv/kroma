@@ -79,6 +79,56 @@ describe('useVideoPlayback preferred audio', () => {
   });
 });
 
+describe('useVideoPlayback picture quality', () => {
+  const uhd = movie({
+    video: { codec: 'hevc', width: 3840, height: 2160, hdr: false, bitDepth: 10 },
+  });
+
+  it('opens the smaller picture where the film stands, whatever played the file', async () => {
+    const { result } = renderPlayback(uhd);
+    await settle();
+    Reflect.set(result.current.videoRef, 'current', fakeVideo({ currentTime: 42.7 }));
+
+    act(() => result.current.setPictureQuality('1080p'));
+    await settle();
+
+    expect(result.current).toMatchObject({
+      pictureQuality: '1080p',
+      anchor: 42,
+      mode: 'transcode',
+    });
+    expect(lastAttach().decision).toEqual({
+      kind: 'web-mse',
+      aacMaster: false,
+      maxFrame: { width: 1920, height: 1080 },
+    });
+  });
+
+  it('goes back to the file for its own picture', async () => {
+    const { result } = renderPlayback(uhd);
+    await settle();
+    act(() => result.current.setPictureQuality('720p'));
+    await settle();
+
+    act(() => result.current.setPictureQuality('auto'));
+    await settle();
+
+    expect(result.current.mode).toBe('direct');
+    expect(lastAttach().decision).toEqual({ kind: 'direct' });
+  });
+
+  it('opens nothing again for the quality already on', async () => {
+    const { result } = renderPlayback(uhd);
+    await settle();
+    const { mounted } = result.current;
+
+    act(() => result.current.setPictureQuality('auto'));
+    await settle();
+
+    expect(result.current.mounted).toBe(mounted);
+  });
+});
+
 describe('useVideoPlayback engine override', () => {
   it('persists the pick and re-anchors at the position it was made from', async () => {
     const { result } = renderPlayback();

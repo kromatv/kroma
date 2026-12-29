@@ -14,9 +14,8 @@ mod written;
 use std::fs::File;
 use std::io;
 use std::ops::Range;
-use std::os::unix::fs::FileExt;
 
-use crate::bytes::{LARGEST_READ, believed};
+use crate::bytes::{LARGEST_READ, believed, read_into};
 use crate::source::{Chosen, Opening, Span};
 use crate::track::{Key, Kind, Sample, Track};
 
@@ -27,7 +26,6 @@ pub(crate) use written::Written;
 const PAST_THE_END: usize = 16 << 10;
 const FURTHER: usize = 1 << 20;
 const LONGEST_OPENING: usize = 16 << 20;
-const SETS: usize = 4 << 10;
 
 pub(crate) struct Matroska {
     file: File,
@@ -97,11 +95,12 @@ impl Matroska {
         Blocks::new(read).filter_map(heard).min().unwrap_or(0)
     }
 
-    pub(crate) fn start_of(
+    /// The picture `key` is, or no more than about `most` bytes of a longer one.
+    pub(crate) fn picture_at(
         &self,
         chosen: &Chosen<'_>,
         key: Key,
-        buf: &mut Vec<u8>,
+        (most, buf): (usize, &mut Vec<u8>),
     ) -> io::Result<Vec<u8>> {
         const HEADS: usize = 64 << 10;
         let mut want = HEADS;
@@ -111,30 +110,26 @@ impl Matroska {
             let there = Blocks::new(read).find(|block| {
                 block.track == chosen.picture.number && block.is_key && block.time >= key.time
             });
-            if let Some(block) = there.filter(|block| block.at + SETS <= have || have < want) {
-                let mut start = chosen.picture.prefix.clone();
-                let end = block.end.min(have);
-                start.extend_from_slice(read.get(block.at..end).unwrap_or_default());
-                return Ok(start);
+            let enough = there.map(|block| block.end.min(block.at.saturating_add(most)));
+            let is_all = have < want || want >= LONGEST_OPENING;
+            if is_all || enough.is_some_and(|enough| enough <= have) {
+                let found = there.and_then(|block| read.get(block.at..block.end.min(have)));
+                let start = found.map_or(&[][..], |_| &chosen.picture.prefix);
+                return Ok([start, found.unwrap_or_default()].concat());
             }
-            if have < want || want >= LONGEST_OPENING {
-                return Ok(Vec::new());
-            }
-            want *= 4;
+            want = enough.unwrap_or(want * 4).min(LONGEST_OPENING);
         }
     }
 
     fn read_some(&self, from: u64, want: usize, buf: &mut Vec<u8>) -> io::Result<usize> {
         let left = usize::try_from(self.len.saturating_sub(from)).unwrap_or(usize::MAX);
         let len = want.min(left);
-        grow(buf, len);
-        self.file
-            .read_exact_at(buf.get_mut(..len).unwrap_or_default(), from)?;
+        read_into(buf, &self.file, (from, 0..len))?;
         Ok(len)
     }
 
-    /// Reads into `buf` what lies between two pictures, which may each sit in
-    /// the middle of a cluster.
+    /// Reads what lies between two pictures, which may each sit in the middle of
+    /// a cluster, and puts it after what `buf` holds.
     pub(crate) fn read(
         &self,
         chosen: &Chosen<'_>,
@@ -147,43 +142,41 @@ impl Matroska {
             let apart = usize::try_from(until.place.saturating_sub(from));
             apart.unwrap_or(left).saturating_add(PAST_THE_END)
         });
+        let before = buf.len();
         let mut have = 0;
         let mut want = first.min(left);
         loop {
             self.go_on(buf, (from, have..want))?;
             have = want;
-            let read = buf.get(..have).unwrap_or_default();
+            let read = buf.get(before..).unwrap_or_default();
             if let Some(samples) = whole(read, chosen, span) {
-                return Ok(samples);
+                return Ok(after(before, samples));
             }
             if have == left {
-                return Ok(samples(read, chosen, (span.from, None)));
+                return Ok(after(before, samples(read, chosen, (span.from, None))));
             }
             want = (have + FURTHER).min(left);
         }
     }
 
-    // Reads the bytes `more` past `from` into their own place in `buf`.
+    // Reads the bytes `more` past `from` to the end of `buf`.
     fn go_on(&self, buf: &mut Vec<u8>, (from, more): (u64, Range<usize>)) -> io::Result<()> {
         if more.end as u64 > LARGEST_READ {
             return Err(io::Error::other("a piece too large to be one"));
         }
-        grow(buf, more.end);
-        let at = from + more.start as u64;
-        self.file
-            .read_exact_at(buf.get_mut(more).unwrap_or_default(), at)
+        let place = buf.len()..buf.len() + more.len();
+        read_into(buf, &self.file, (from + more.start as u64, place))
     }
+}
+
+fn after(before: usize, mut samples: Vec<Sample>) -> Vec<Sample> {
+    samples.iter_mut().for_each(|sample| sample.at += before);
+    samples
 }
 
 // How many ticks of which a second has `scale` so many nanoseconds are.
 fn ticks(nanoseconds: u64, scale: u32) -> i64 {
     believed(i128::from(nanoseconds) * i128::from(scale) / 1_000_000_000)
-}
-
-fn grow(buf: &mut Vec<u8>, len: usize) {
-    if buf.len() < len {
-        buf.resize(len, 0);
-    }
 }
 
 // `None` while the picture that ends the span is not among what was read.

@@ -8,6 +8,7 @@ import { withAnswersAhead } from '../connection/answers-ahead';
 import { apiBase } from '../connection/api';
 import { createPageAsks, type PageAsks } from '../connection/page-asks';
 import { createQueries } from '../catalog/queries';
+import { createPageCover } from '../navigation/page-cover';
 import { keepReads } from './kept-reads';
 import { makeQueryClient } from './query';
 
@@ -71,6 +72,7 @@ export function createWebRuntime({
     kept,
     queries: createQueries(client),
     moduleApi: createAdminApi(client),
+    pageCover: createPageCover(),
     ensureSession,
     /** Settles once the pages have something to draw: what this browser kept
      * for the account, or else its session. Either way the session is asked for. */

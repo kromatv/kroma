@@ -4,7 +4,7 @@ import { Img } from '#ui/components/atoms/img';
 import { DEFAULT_SUB_APPEARANCE, SUB_EDGES } from '#ui/components/organisms/player/lib/subtitle-appearance';
 import { stillArt } from '#ui/lib/image/sample-art';
 import { SubtitleRenderer } from './subtitle-renderer.component';
-import { CUES, VTT, TRACK, BRIGHT } from './subtitle-renderer.fixtures';
+import { CUES, VTT, TRACK, DISC, BRIGHT } from './subtitle-renderer.fixtures';
 
 export const story = defineStory({
   group: 'Player',
@@ -17,6 +17,7 @@ export const story = defineStory({
     playing: false,
     clearance: 0,
     backdrop: 'still',
+    track: 'text',
     size: 'md',
     edge: 'shadow',
     opacity: 100,
@@ -24,6 +25,7 @@ export const story = defineStory({
   },
   controls: {
     backdrop: ['still', 'bright', 'black'],
+    track: ['text', 'disc'],
     positionSec: { min: 0, max: 58, step: 1 },
     size: ['sm', 'md', 'lg', 'xl'],
     edge: SUB_EDGES,
@@ -31,7 +33,7 @@ export const story = defineStory({
     bgOpacity: { min: 0, max: 100, step: 25 },
     clearance: { min: 0, max: 320, step: 10 },
   },
-  render: ({ positionSec, playing, clearance, size, edge, opacity, bgOpacity, backdrop }) => (
+  render: ({ track, positionSec, playing, clearance, size, edge, opacity, bgOpacity, backdrop }) => (
     <Box aspect={16 / 9} bg="#000000" radius="lg" overflow="hidden" justify="flex-end">
       {/* Over black every setting looks fine, which is why it is the wrong
           background to judge them on: `bright` is the hard case. */}
@@ -47,7 +49,7 @@ export const story = defineStory({
       <SubtitleRenderer
         positionSec={positionSec}
         playing={playing}
-        subtitles={TRACK}
+        subtitles={track === 'disc' ? DISC : TRACK}
         activeIndex={0}
         appearance={{ ...DEFAULT_SUB_APPEARANCE, size, edge, opacity, bgOpacity }}
         clearance={clearance}
@@ -85,10 +87,11 @@ One position-driven subtitle renderer for the browser AND the television. It fet
   Lifted to the top of the controls while the chrome is visible.
 </Scene>
 
+<Scene name="Off a disc" args={{ track: 'disc', positionSec: 8 }}>
+  The subtitles of a Blu-ray are pictures with a place on the frame. They keep it, whatever the shape of the player, and none of the settings above changes them.
+</Scene>
+
 <Do>
 - Pass the controls' measured height as `clearance` while the chrome is up, or the caption sits over them.
+- Give a track of pictures the seconds each of its files holds in `pictures`, and `{nth}` in its `url` for which one.
 </Do>
-
-<Dont>
-- Render it for a picture track (PGS/VobSub): those are not text and `selectable` says so.
-</Dont>

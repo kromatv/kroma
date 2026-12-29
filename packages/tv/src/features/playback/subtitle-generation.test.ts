@@ -5,6 +5,7 @@ import { generationOf } from '#tv/features/playback/subtitle-generation';
 const TRACKS = [
   { index: 0, url: '/0.vtt' },
   { index: 1, url: null },
+  { index: 2, url: '/2/60/{nth}', pictures: 60 },
   { index: 1000, url: '/g1.vtt', subId: SubtitleId.parse('g1') },
 ];
 
@@ -39,7 +40,8 @@ describe('asking for a translation', () => {
 
   it.each([
     ['a track that is not there', 7],
-    ['a track of pictures', 1],
+    ['a track nothing here draws', 1],
+    ['a track of pictures', 2],
     ['no track', undefined],
   ])('is not possible from %s', (_, sourceIndex) => {
     expect(generationOf({ mode: 'translate', lang: 'es', sourceIndex }, TRACKS)).toBeNull();

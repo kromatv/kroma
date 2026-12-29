@@ -161,6 +161,7 @@ const FACTS: Omit<TitleView, 'kind'> = {
   runtimeMin: null,
   poster: '',
   backdrop: null,
+  logo: null,
   directors: [],
   cast: [],
   crew: [],

@@ -37,7 +37,7 @@ mod pace;
 mod params;
 mod part;
 mod prelude;
-mod process;
+pub(crate) mod process;
 mod produced;
 pub(crate) mod progress;
 mod reclaim;
@@ -58,11 +58,12 @@ mod window;
 pub use admission::Refusal;
 pub use asked::Asked;
 pub use beginning::{Beginning, File};
+pub use fit::declares;
 #[cfg(test)]
 pub(crate) use hwaccel::devices::NVENC;
 pub use hwaccel::{
     choose as choose_encoder, pinned_by_env as encoder_pinned_by_env,
-    usable_labels as usable_encoders, Detection, Pipeline,
+    usable_labels as usable_encoders, Detection, Light, LightCodec, Pipeline,
 };
 pub use live::Transcode;
 pub use mode::{AudioMode, Rung, StreamMode, VideoMode};
@@ -259,6 +260,16 @@ impl HlsEngine {
     ) -> Option<(Vec<u8>, &'static str)> {
         let key = session_key(item_id, mode, anchor, audio);
         self.sessions.file(&key, name).await
+    }
+
+    pub(crate) async fn pieces(
+        &self,
+        item_id: &str,
+        (mode, anchor, audio): (StreamMode, u64, u32),
+        name: &str,
+    ) -> Option<(Vec<Vec<u8>>, &'static str)> {
+        let key = session_key(item_id, mode, anchor, audio);
+        self.sessions.pieces(&key, name).await
     }
 
     /// The second of the film the media segment `name` of a session starts at,

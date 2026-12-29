@@ -1,8 +1,12 @@
 {
   "flags.kv1": "KV1 動画エンジン",
   "flags.kv1Hint": "映画の再生がすぐに始まり、サーバーの負荷も軽くなります。読み取れないファイルは、これまでどおり再生されます。",
+  "flags.lightDownloads": "軽量ダウンロード",
+  "flags.lightDownloadsHint": "夜を待たずに、ずっと小さいサイズの映画をスマートフォンに保存できます。サーバーの映像チップがダウンロードしながら作成し、誰かが視聴している間は一時停止します。",
   "flags.newLayouts": "新しいホーム",
   "flags.newLayoutsHint": "ホームの最初にスライドショーが表示され、セクションごとに見せ方が変わります。",
+  "flags.newTitlePages": "新しい映画・シリーズのページ",
+  "flags.newTitlePagesHint": "映画とシリーズのページが、あらすじから見終わる日まで、新しい見せ方になります。",
   "flags.previewClips": "プレビュー動画",
   "flags.previewClipsHint": "作品の上で止まると、数秒の映像が流れます。動画は、KROMAを誰も使っていない間にサーバーが作ります。",
   "flags.watchTogether": "同時視聴",

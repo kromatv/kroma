@@ -61,7 +61,6 @@
     },
     {
       "files": [
-        "clients/mobile/src/lib/downloads/sidecars.ts",
         "clients/mobile/src/lib/notifications/use-push.test.ts",
         "clients/mobile/src/lib/session/boot.test.ts"
       ],

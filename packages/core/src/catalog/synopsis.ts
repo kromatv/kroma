@@ -1,15 +1,16 @@
 import { SUPPORTED_LOCALES, translate } from '../i18n/i18n';
+import { perVersion } from '../i18n/per-version';
 
 const ABBREVIATIONS = 'vocab.abbreviations';
 
-function abbreviations(): Set<string> {
+const abbreviations = perVersion(() => {
   const written = [...SUPPORTED_LOCALES]
     .map((locale) => translate(locale, ABBREVIATIONS))
     .filter((copy) => copy !== ABBREVIATIONS);
   return new Set(
     written.flatMap((copy) => copy.split(',').map((word) => word.trim().toLowerCase())),
   );
-}
+});
 
 const isLetter = (char: string): boolean => char.toLowerCase() !== char.toUpperCase();
 

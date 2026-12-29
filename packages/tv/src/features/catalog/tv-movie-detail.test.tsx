@@ -86,6 +86,8 @@ describe('a film page while it is read', () => {
   });
 });
 
+const faces = () => screen.getAllByRole('button', { name: /See titles with Actor/ }).length;
+
 describe('a film page under a remote', () => {
   it('starts on the play button', async () => {
     await open();
@@ -99,6 +101,21 @@ describe('a film page under a remote', () => {
     const walked = await walk(['ArrowDown', 'ArrowDown']);
 
     expect(walked).toEqual(['See titles with Denis Villeneuve', 'Arrival, Movie']);
+  });
+
+  it('draws the faces that fit first, then the others as the ring gets near them', async () => {
+    const cast = Array.from({ length: 18 }, (_, at) => ({
+      name: `Actor ${at + 1}`,
+      character: null,
+      profileUrl: null,
+    }));
+    await open(async () => mediaItem({ id: 'm1', metadata: metadata({ cast }) }));
+    const first = faces();
+
+    await walk(['ArrowDown', ...Array.from({ length: 9 }, () => 'ArrowRight')]);
+
+    expect(first).toBe(12);
+    expect(faces()).toBe(18);
   });
 
   it('leaves for the screen it came from on Back', async () => {

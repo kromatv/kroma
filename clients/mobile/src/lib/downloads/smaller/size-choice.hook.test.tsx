@@ -1,6 +1,9 @@
+import type { FlagValues } from '@kromatv/client/flags';
 import type { MediaItem, SmallDownload } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
+import { FlagsProvider } from '@kromatv/core/react';
 import { act, renderHook } from '@testing-library/react';
+import type { PropsWithChildren } from 'react';
 import { Alert } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { movie } from '../media-item.fixture';
@@ -10,18 +13,25 @@ const translate = vi.hoisted(
 );
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => translate }));
 vi.mock('#mobile/lib/session', () => ({ useSession: () => ({ user: null }) }));
-vi.mock('#mobile/player/caps', () => ({ streamingVideoCodecs: () => ['av1'] }));
+vi.mock('#mobile/player/caps', () => ({
+  mobileVideoCodecs: () => ['hevc'],
+  streamingVideoCodecs: () => ['av1'],
+}));
 
 const { useSizeChoice } = await import('./size-choice.hook');
 
 const film = movie([]);
 
-function chooser(answer: SmallDownload) {
+function chooser(answer: SmallDownload, flags: FlagValues = {}) {
   const small = vi.fn(async () => answer);
   const client = fakeClient({ media: { download: { small } } });
   const now = vi.fn<(item: MediaItem) => void>();
   const later = vi.fn<(item: MediaItem) => void>();
-  const { result } = renderHook(() => useSizeChoice({ client, now, later }));
+  const { result } = renderHook(() => useSizeChoice({ client, now, later }), {
+    wrapper: ({ children }: PropsWithChildren) => (
+      <FlagsProvider value={flags}>{children}</FlagsProvider>
+    ),
+  });
   const press = (times = 1) =>
     act(async () => {
       for (let pressed = 0; pressed < times; pressed += 1) {
@@ -63,6 +73,21 @@ describe('useSizeChoice', () => {
     expect(labels[2]).toBe('common.cancel');
     expect(later).toHaveBeenCalledExactlyOnceWith(film);
     expect(now).not.toHaveBeenCalled();
+  });
+
+  it('offers the smaller version right away where the server makes it at once', async () => {
+    const answer = { offered: true, bytes: 1_300_000_000, now: true };
+    const { press, small, later } = chooser(answer, { lightDownloads: true });
+
+    await press();
+    const [, message, buttons = []] = shown() ?? [];
+    buttons[1]?.onPress?.();
+
+    expect(small).toHaveBeenCalledWith(film.id, { audio: undefined, video: ['hevc'] });
+    expect(message).toBe('offline.lightOffer');
+    expect(buttons[0]?.text).toBe('offline.original');
+    expect(buttons[1]?.text).toMatch(/^offline\.smaller · ~.+/);
+    expect(later).toHaveBeenCalledExactlyOnceWith(film);
   });
 
   it('downloads the title as it is when asked to, on a server that never measured itself', async () => {

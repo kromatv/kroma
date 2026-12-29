@@ -10,6 +10,7 @@ function seek(absSec: number, over: Partial<SeekPlace> = {}) {
   const route = seekVideo(video.el, absSec, {
     decisionKind: 'web-mse',
     baseSec: 100,
+    isWhole: false,
     anchor: 100,
     knownDurationMs: 600_000,
     setAnchor,
@@ -45,6 +46,20 @@ describe('seekVideo', () => {
 
     expect({ route, at }).toEqual({ route: 'reanchor', at: 5 });
     expect(setAnchor).toHaveBeenCalledWith(400);
+  });
+
+  it('moves a stream that has the whole film anywhere after its start', () => {
+    const { route, at, setAnchor } = seek(400, { isWhole: true });
+
+    expect({ route, at }).toEqual({ route: 'inPlace', at: 300 });
+    expect(setAnchor).not.toHaveBeenCalled();
+  });
+
+  it('asks again for a second before the start of a stream that has the whole film', () => {
+    const { route, setAnchor } = seek(40, { isWhole: true });
+
+    expect(route).toBe('reanchor');
+    expect(setAnchor).toHaveBeenCalledWith(40);
   });
 
   it('says a stream already asked for from there moved in place', () => {

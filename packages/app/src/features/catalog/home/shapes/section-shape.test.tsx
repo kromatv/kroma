@@ -111,34 +111,27 @@ const arrived = (day: number, over: Partial<RowEntry['arrival']> = {}): RowEntry
   },
 });
 
-describe('new episodes, day by day', () => {
+describe('new episodes', () => {
   beforeEach(() => vi.useFakeTimers({ now: new Date(2026, 11, 28, 20), toFake: ['Date'] }));
 
-  it('writes the number of the latest episode over the picture, under its day', () => {
+  it('say in words which one came, and when', () => {
+    draw('episodes', { entries: [arrived(27, { count: 1 })] });
+
+    expect(screen.getByText('Season 2, episode 4')).toBeTruthy();
+    expect(screen.getByText('New yesterday')).toBeTruthy();
+    expect(names()).toEqual(['Andor, Season 2, episode 4, New yesterday']);
+  });
+
+  it('say how many came at once', () => {
     draw('episodes', { entries: [arrived(28)] });
 
-    expect(screen.getByText('E4')).toBeTruthy();
-    expect(screen.getByText('Today')).toBeTruthy();
-    expect(names()).toEqual(['Andor, Season 2, 3 new episodes, Today']);
+    expect(names()).toEqual(['Andor, Season 2, 3 new episodes, New today']);
   });
 
-  it('says how many arrived, or the season of a lone one', () => {
-    draw('episodes', {
-      entries: [
-        arrived(28),
-        { ...arrived(28, { count: 1 }), entry: showEntry('shw_2', 'Severance') },
-      ],
-    });
-
-    expect(screen.getByText('Season 2, 3 new episodes')).toBeTruthy();
-    expect(screen.getByText('Season 2')).toBeTruthy();
-  });
-
-  it('draws a title whose arrival the server left out', () => {
+  it('are the shows alone where the server left out what came', () => {
     draw('episodes', { entries: rowsOf(andor) });
 
     expect(names()).toEqual(['Andor']);
-    expect(screen.queryByText(/^E\d/)).toBeNull();
   });
 });
 
@@ -149,8 +142,7 @@ describe('films that end tonight', () => {
     draw('ends', { entries: rowsOf(heat, ronin) });
 
     expect(names()).toEqual(['Heat, ends at 10:50 PM', 'Ronin, ends at 10:02 PM']);
-    expect(screen.getByText('10:50')).toBeTruthy();
-    expect(screen.getAllByText('PM')).toHaveLength(2);
+    expect(screen.getByText('Ends at 10:50 PM')).toBeTruthy();
   });
 
   it('leaves out a title of no known length', () => {

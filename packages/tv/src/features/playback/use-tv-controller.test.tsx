@@ -1,5 +1,6 @@
 import { fakeClient } from '@kromatv/client/test';
 import type { AudioTrack } from '@kromatv/client/media';
+import { FlagsProvider } from '@kromatv/core/react';
 import { I18nProvider } from '@kromatv/ui';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -55,11 +56,17 @@ const English = ({ children }: Readonly<{ children: ReactNode }>) => (
   <I18nProvider locale="en">{children}</I18nProvider>
 );
 
-function control(over: Partial<Playback> = {}, film = FILM) {
+const EnglishWithKv1 = ({ children }: Readonly<{ children: ReactNode }>) => (
+  <FlagsProvider value={{ kv1: true }}>
+    <English>{children}</English>
+  </FlagsProvider>
+);
+
+function control(over: Partial<Playback> = {}, film = FILM, wrapper = English) {
   held.pb = stillPlayback(over);
   const pip = { active: false, toggle: vi.fn() };
   const { result, rerender } = renderHook(() => useTvController(client, film, pip), {
-    wrapper: English,
+    wrapper,
   });
   const becomes = (next: Partial<Playback>) => {
     held.pb = stillPlayback({ ...over, ...next });
@@ -102,9 +109,26 @@ describe('the controller of a television', () => {
   });
 
   it('names what the picture is beside its quality', () => {
-    const { controller } = control({}, mediaItem({ id: 'm1', video: video({ hdr: true }) }));
+    const { controller } = control(
+      {},
+      mediaItem({ id: 'm1', video: video({ hdr: true, height: 720, width: 1280 }) }),
+    );
 
     expect(controller().qualities).toEqual([{ id: 'auto', label: 'Auto · HDR' }]);
+  });
+
+  it('offers the smaller pictures of a 4K film, and asks for the one picked', () => {
+    const setPictureQuality = vi.fn();
+    const film = mediaItem({ id: 'm1', video: video({ width: 3840, height: 2160 }) });
+    const { controller, becomes } = control({ setPictureQuality }, film);
+
+    act(() => controller().setQuality('1080p'));
+    act(() => controller().setQuality('480p'));
+    becomes({ pictureQuality: '1080p' });
+
+    expect(controller().qualities.map(({ id }) => id)).toEqual(['auto', '1080p', '720p']);
+    expect(setPictureQuality.mock.calls).toEqual([['1080p'], ['auto']]);
+    expect(controller().qualityId).toBe('1080p');
   });
 
   it('says why a title will not play', () => {
@@ -194,6 +218,17 @@ describe('the controller of a television', () => {
     expect(setAudioFilter).not.toHaveBeenCalled();
     expect(controller().audioFilter).toBe('night');
     expect(controller().audioFilterSupported).toBe(false);
+  });
+
+  it('hands the sound filter to the player of the platform with KV1', () => {
+    const setAudioFilter = vi.fn();
+    const told = { setAudioFilter, audioFilterSupported: true };
+    const { controller } = control(told, FILM, EnglishWithKv1);
+
+    act(() => controller().setAudioFilter('night'));
+
+    expect(setAudioFilter.mock.calls).toEqual([['off'], ['night']]);
+    expect(controller().audioFilterSupported).toBe(true);
   });
 
   it('measures the picture as it is now, with what the engine adds', () => {

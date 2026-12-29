@@ -1,9 +1,8 @@
 use std::fs::File;
 use std::io;
 use std::ops::Range;
-use std::os::unix::fs::FileExt;
 
-use crate::bytes::LARGEST_READ;
+use crate::bytes::{LARGEST_READ, read_into};
 use crate::track::Sample;
 
 const GAP: u64 = 256 << 10;
@@ -14,13 +13,13 @@ pub(super) struct Wanted {
     pub(super) sample: Sample,
 }
 
-/// Reads `wanted` into `buf` and gives the samples back in the order they were
-/// asked for. What lies close together in the file is read in one go.
+/// Reads `wanted`, puts it after what `buf` holds and gives the samples back in the
+/// order they were asked for. What lies close together in the file is read in one go.
 pub(super) fn gather(file: &File, wanted: &[Wanted], buf: &mut Vec<u8>) -> io::Result<Vec<Sample>> {
     let mut order: Vec<usize> = (0..wanted.len()).collect();
     order.sort_by_key(|index| wanted[*index].place);
     let mut samples: Vec<Sample> = wanted.iter().map(|wanted| wanted.sample).collect();
-    let mut have = 0;
+    let mut have = buf.len();
     let ends = file.metadata()?.len();
     for run in runs(&order, wanted) {
         let (place, len) = extent(&order[run.clone()], wanted);
@@ -30,10 +29,7 @@ pub(super) fn gather(file: &File, wanted: &[Wanted], buf: &mut Vec<u8>) -> io::R
                 "samples outside of the file",
             ));
         }
-        if buf.len() < have + len {
-            buf.resize(have + len, 0);
-        }
-        file.read_exact_at(&mut buf[have..have + len], place)?;
+        read_into(buf, file, (place, have..have + len))?;
         for index in &order[run] {
             samples[*index].at = have + (wanted[*index].place - place) as usize;
         }

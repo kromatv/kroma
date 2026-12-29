@@ -33,6 +33,7 @@ type Props = Readonly<{
   localId: string | null | undefined;
   watched?: Watched;
   castItemId?: ItemId;
+  onRequestAll?: () => void;
   onReport?: () => void;
 }>;
 
@@ -116,10 +117,18 @@ function watchEntries(
 
 function careEntries(
   { follow, share }: Entries,
-  onReport: (() => void) | undefined,
+  { onRequestAll, onReport }: Props,
   t: Translate,
 ): (MoreEntry | null)[] {
   return [
+    onRequestAll
+      ? {
+          key: 'request',
+          icon: 'plus',
+          label: t('requests.askForAllSeasons'),
+          onSelect: onRequestAll,
+        }
+      : null,
     follow
       ? { key: 'follow', icon: follow.icon, label: follow.label, onSelect: follow.open }
       : null,
@@ -133,14 +142,14 @@ function careEntries(
 function moreEntries(entries: Entries, props: Props, t: Translate): MoreEntry[] {
   return [
     ...watchEntries(entries, props.watched, t),
-    ...careEntries(entries, props.onReport, t),
+    ...careEntries(entries, props, t),
     ...entries.modules,
   ].filter((entry) => entry !== null);
 }
 
 /** The hero's More menu: what a title's page offers besides Play, My list and
- * Rate. Its trailer, playing it on a television, marking it watched, following
- * it, sharing its link, reporting a problem, what the server's modules add, and
+ * Rate. Its trailer, playing it on a television, marking it watched, asking for
+ * the seasons it lacks, following it, sharing its link, reporting a problem, what the server's modules add, and
  * at the end the Manage submenu for the people who look after the library. Each
  * entry is there only when it can do something. */
 export function TitleMore(props: Props) {

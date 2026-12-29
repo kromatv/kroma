@@ -32,19 +32,30 @@ pub fn file_as(format: Option<&str>, path: impl AsRef<OsStr>) -> Vec<OsString> {
 /// The arguments that make a lavfi graph (`testsrc=...`, `color=...`) the input,
 /// under the same whitelist as [`file`].
 pub fn generated(graph: &str) -> [OsString; 6] {
-    [
-        "-protocol_whitelist".into(),
-        LOCAL_PROTOCOLS.into(),
-        "-f".into(),
-        "lavfi".into(),
-        "-i".into(),
-        graph.into(),
-    ]
+    only(LOCAL_PROTOCOLS, "lavfi", graph)
+}
+
+/// The arguments that make what the command is written the input, read as `format`.
+/// Nothing but that pipe is whitelisted.
+pub fn written_to_it(format: &str) -> [OsString; 6] {
+    only("pipe", format, "pipe:0")
+}
+
+fn only(protocol: &str, format: &str, input: &str) -> [OsString; 6] {
+    ["-protocol_whitelist", protocol, "-f", format, "-i", input].map(OsString::from)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_a_command_is_written_whitelists_no_file() {
+        assert_eq!(
+            written_to_it("mp4"),
+            ["-protocol_whitelist", "pipe", "-f", "mp4", "-i", "pipe:0"]
+        );
+    }
 
     #[test]
     fn a_named_format_comes_before_the_input() {

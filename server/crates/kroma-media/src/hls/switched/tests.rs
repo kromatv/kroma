@@ -43,6 +43,7 @@ impl Bench {
             anchor: 0,
             source: Some((64, 48)),
             engine,
+            speech: None,
         }
     }
 
@@ -127,7 +128,7 @@ fn film(dir: &Path) -> PathBuf {
         .args(crate::input::generated("testsrc=size=64x48:rate=25:duration=20"))
         .args(crate::input::generated("sine=frequency=440:duration=20"))
         .args(["-c:v", "libx264", "-g", "50", "-keyint_min", "50", "-sc_threshold", "0"])
-        .args(["-c:a", "ac3", "-ac", "2", "-shortest"])
+        .args(["-c:a", "ac3", "-ac", "2", "-ar", "48000", "-shortest"])
         .arg(&at)
         .status()
         .expect("run ffmpeg");
@@ -180,7 +181,7 @@ async fn with_kv1_on_a_film_is_played_with_no_ffmpeg_at_all() {
 async fn sound_is_held_down_as_far_by_kv1_as_by_ffmpeg() {
     let bench = Bench::new("kv1-as-loud");
 
-    for audio in [AudioMode::Aac, AudioMode::AacStandard, AudioMode::AacNight] {
+    for audio in [AudioMode::Aac, AudioMode::AacStandard, AudioMode::AacNight, AudioMode::AacBoost] {
         let mode = StreamMode::new(VideoMode::Copy, audio);
         let theirs = bench.asked(VIEWER, VideoEngine::Ffmpeg);
         let ours = bench.asked(VIEWER, VideoEngine::Kv1);
@@ -192,10 +193,45 @@ async fn sound_is_held_down_as_far_by_kv1_as_by_ffmpeg() {
 }
 
 #[tokio::test]
+async fn six_speakers_are_held_down_as_far_as_two() {
+    const NOTHING_ON_FOUR: f32 = 1.732;
+    let bench = Bench::new("kv1-in-a-room");
+    let on = |audio, speech| Asked {
+        mode: StreamMode::new(VideoMode::Copy, audio),
+        speech,
+        ..bench.asked(VIEWER, VideoEngine::Kv1)
+    };
+
+    for (two, six) in [(AudioMode::Aac, AudioMode::Ac3), (AudioMode::AacNight, AudioMode::Ac3Night)] {
+        let on_two = bench.loudness(on(two, None)).await;
+        let on_six = NOTHING_ON_FOUR * bench.loudness(on(six, None)).await;
+
+        assert!((on_six / on_two - 1.0).abs() < 0.03, "{six:?}: {on_six} for {on_two}");
+    }
+}
+
+#[tokio::test]
+async fn a_film_whose_speech_is_low_is_made_louder() {
+    let bench = Bench::new("kv1-evened");
+    let on = |engine, speech| Asked {
+        mode: StreamMode::new(VideoMode::Copy, AudioMode::AacNight),
+        speech,
+        ..bench.asked(VIEWER, engine)
+    };
+
+    let as_most = bench.loudness(on(VideoEngine::Kv1, Some(-27.0))).await;
+    let low = bench.loudness(on(VideoEngine::Kv1, Some(-37.0))).await;
+    let low_by_ffmpeg = bench.loudness(on(VideoEngine::Ffmpeg, Some(-37.0))).await;
+
+    assert!(low > 1.1 * as_most, "{low} for {as_most}");
+    assert!((low / low_by_ffmpeg - 1.0).abs() < 0.03, "{low} for {low_by_ffmpeg}");
+}
+
+#[tokio::test]
 async fn with_kv1_on_loud_sounds_are_held_down_with_no_ffmpeg_either() {
     let bench = Bench::new("kv1-on-held-down");
 
-    for audio in [AudioMode::AacStandard, AudioMode::AacNight] {
+    for audio in [AudioMode::AacStandard, AudioMode::AacNight, AudioMode::AacBoost] {
         let mode = StreamMode::new(VideoMode::Copy, audio);
         let asked = bench.asked(VIEWER, VideoEngine::Kv1);
         bench.plays(Asked { mode, ..asked }).await;

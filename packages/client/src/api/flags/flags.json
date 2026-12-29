@@ -1,6 +1,8 @@
 {
   "kv1": "beta",
+  "lightDownloads": "beta",
   "newLayouts": "beta",
+  "newTitlePages": "beta",
   "previewClips": "beta",
   "watchTogether": "released"
 }

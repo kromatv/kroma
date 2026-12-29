@@ -74,6 +74,16 @@ session is already warm.
 owner gives it to, and nobody has it until then. A file it cannot read is played as it is for
 everyone else, so turning it on never makes a title fail.
 
+- **PLAY-173** (SHIPPED) - Sound KV1 has to convert for a television that decodes Dolby becomes
+  Dolby Digital 5.1 when the track has more than two channels, so a home cinema plays it on its
+  six speakers. Anywhere else it becomes stereo.
+- **PLAY-174** (SHIPPED) - Where the person picked Standard, Night mode or Boost and KV1 converts
+  the sound, speech is brought to the same level from one title to the next, by what the server
+  measured of the title's main track, and nothing is played past full scale.
+- **PLAY-175** (SHIPPED) - The apps for Samsung, LG, Apple TV and Android TV offer Standard,
+  Night mode and Boost to the accounts that have KV1, which changes the sound on the server.
+  Without it they offer none, and play the sound of the file.
+
 ### Is transcoding a feature or a last resort?
 
 Status: **AGREED**
@@ -87,9 +97,12 @@ person actually owns, not so KROMA can pretend any file suits any screen.
 - **PLAY-18** (AGREED) - An admin may **cap or disable** video transcode per server and per
   person ([`accounts/`](../accounts/), [`admin/`](../admin/)). Disabling it means an
   incompatible file reports as unplayable on that client rather than degrading.
-- **PLAY-19** (AGREED) - KROMA ships no adaptive multi-bitrate ladder, no quality knobs and no
-  bandwidth-based auto-transcode. The product's answer to "it won't play" is "use a client that
-  direct-plays it", and the honest message below says exactly that.
+- **PLAY-19** (AGREED) - KROMA ships no adaptive multi-bitrate ladder and no bandwidth-based
+  auto-transcode. The product's answer to "it won't play" is "use a client that direct-plays
+  it", and the honest message below says exactly that.
+- **PLAY-172** (SHIPPED) - A person can ask for a smaller picture while they watch, 1080p or
+  720p, out of those below the picture of the file. It holds for that title only, goes on from
+  the second they were at, and every title opens on the picture of its file.
 
 ## What is never done silently
 

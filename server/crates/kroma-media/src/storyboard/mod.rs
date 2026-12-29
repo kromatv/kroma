@@ -3,6 +3,7 @@
 
 mod plan;
 mod sheet;
+mod stills;
 mod tile;
 
 pub use plan::{Plan, TILE_H, TILE_W};

@@ -1,5 +1,17 @@
 import { relativeTimeFormat } from '@kromatv/core';
-import { intlLocale, type Locale } from '@kromatv/i18n';
+import type { Locale } from '@kromatv/i18n';
+import type { Format } from '@kromatv/ui';
+
+interface Reader extends Pick<Format, 'time'> {
+  locale: Locale;
+}
+
+const DAY_AND_TIME = {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+} as const;
 
 function ladder(rtf: Intl.RelativeTimeFormat, diff: number): string {
   const abs = Math.abs(diff);
@@ -20,17 +32,9 @@ function ladder(rtf: Intl.RelativeTimeFormat, diff: number): string {
  *  account's UI language are two different settings, and the label beside this
  *  comes from the catalogue. An engine with no relative-time formatter, the
  *  phone's, gets the day and the time instead, e.g. "2 janv., 04:05". */
-export function rel(ms: number, locale: Locale): string {
+export function rel(ms: number, { locale, time }: Reader): string {
   const rtf = relativeTimeFormat(locale, { numeric: 'auto' });
-  if (rtf) {
-    return ladder(rtf, ms - Date.now());
-  }
-  return new Date(ms).toLocaleString(intlLocale(locale), {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return rtf ? ladder(rtf, ms - Date.now()) : (time(ms, DAY_AND_TIME) ?? '');
 }
 
 /** Compact duration: `820 ms` / `4.3 s` / `2 min 05 s`. */
@@ -45,12 +49,4 @@ export function dur(ms: number): string {
   const m = Math.floor(total / 60);
   const s = total % 60;
   return `${m} min ${String(s).padStart(2, '0')} s`;
-}
-
-/** Absolute clock time (hh:mm) in the reader's language. */
-export function clock(ms: number, locale: Locale): string {
-  return new Date(ms).toLocaleTimeString(intlLocale(locale), {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }

@@ -26,6 +26,7 @@ async fn remux(engine: &HlsEngine, film: &Path, item_id: &str) -> u32 {
         anchor: 0,
         source: None,
         engine: VideoEngine::Ffmpeg,
+        speech: None,
     };
     engine.master(asked).await.expect("a playlist");
     let live = engine.live().await;

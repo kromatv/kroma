@@ -2,8 +2,8 @@
 
 use std::path::PathBuf;
 
-use crate::support::{Made, PICTURE, Packet, film, is_the_same, packets};
-use kv1::{Film, Levels, Showing, Unread, Wanted};
+use crate::support::{Made, PICTURE, Packet, coded_as, film, is_the_same, packets};
+use kv1::{Film, Form, Levels, Making, Showing, Unread, Wanted};
 
 const SOUND: &str = "a:0";
 
@@ -79,7 +79,7 @@ fn sound_made_into_aac_lasts_as_long_as_the_film() {
         let made = film("film.mkv", coded);
 
         let given = packets(
-            &written(&made, &showing(&made, (Wanted::Aac(None), 0.0))),
+            &written(&made, &showing(&made, (Form::Stereo.into(), 0.0))),
             SOUND,
         );
 
@@ -93,6 +93,40 @@ fn sound_made_into_aac_lasts_as_long_as_the_film() {
         let last = given.last().expect("some sound").0;
         assert!((last - 12.0).abs() < 0.06, "{coded:?} {last}");
     }
+}
+
+#[test]
+fn sound_made_for_six_speakers_lasts_as_long_as_the_film() {
+    const READ: [&[&str]; 4] = [
+        &["-ac", "6", "-c:a", "eac3"],
+        &["-ac", "6", "-c:a", "dca", "-strict", "-2"],
+        &["-ac", "6", "-c:a", "flac"],
+        &["-ac", "6", "-c:a", "libopus"],
+    ];
+    for coded in READ {
+        let made = film("film.mkv", coded);
+
+        let at = written(&made, &showing(&made, (Form::Cinema.into(), 0.0)));
+
+        assert_eq!(coded_as(&at, SOUND), "ac3,48000,6", "{coded:?}");
+        let given = packets(&at, SOUND);
+        assert!(
+            given
+                .windows(2)
+                .all(|two| (two[1].0 - two[0].0 - 0.032).abs() < 1e-5)
+        );
+        let last = given.last().expect("some sound").0;
+        assert!((last - 12.0).abs() < 0.08, "{coded:?} {last}");
+    }
+}
+
+#[test]
+fn sound_at_a_rate_no_home_cinema_is_given_is_made_stereo() {
+    let made = film("film.mkv", &["-ac", "6", "-ar", "44100", "-c:a", "flac"]);
+
+    let at = written(&made, &showing(&made, (Form::Cinema.into(), 0.0)));
+
+    assert_eq!(coded_as(&at, SOUND), "aac,44100,2");
 }
 
 #[test]
@@ -162,6 +196,7 @@ fn a_film_has_no_more_smaller_pieces_than_it_lasts() {
 #[test]
 fn sound_that_is_held_down_is_other_sound_as_long() {
     const LEVELS: Levels = Levels {
+        before: 1.0,
         threshold: 0.05,
         ratio: 6.0,
         attack: 10.0,
@@ -172,7 +207,13 @@ fn sound_that_is_held_down_is_other_sound_as_long() {
     let made = film("film.mkv", &["-c:a", "eac3"]);
     let sound = |wanted| packets(&written(&made, &showing(&made, (wanted, 0.0))), SOUND);
 
-    let (plain, held) = (sound(Wanted::Aac(None)), sound(Wanted::Aac(Some(LEVELS))));
+    let plain = Making::from(Form::Stereo);
+    let held = Making {
+        levels: Some(LEVELS),
+        ..plain
+    };
+
+    let (plain, held) = (sound(Wanted::Made(plain)), sound(Wanted::Made(held)));
 
     let times = |packets: &[Packet]| packets.iter().map(|(time, _)| *time).collect::<Vec<_>>();
     assert_eq!(times(&held), times(&plain));
@@ -326,7 +367,7 @@ fn a_film_that_can_only_be_begun_at_its_start_is_left_to_others() {
 #[test]
 fn a_piece_asked_for_again_is_heard_when_it_was() {
     let made = film("film.mkv", &["-c:a", "eac3"]);
-    let showing = showing(&made, (Wanted::Aac(None), 0.0));
+    let showing = showing(&made, (Form::Stereo.into(), 0.0));
 
     let once = packets(&written(&made, &showing), SOUND);
     let piece = |index| showing.piece(index).expect("read").expect("a piece");

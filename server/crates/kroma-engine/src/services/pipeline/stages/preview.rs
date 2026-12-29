@@ -16,6 +16,7 @@ use crate::services::flags::is_offered;
 use crate::services::jobs::{now_ms, JobContext, JobKey, Trigger};
 use crate::services::pipeline::dispatcher::hold::wait_while_held;
 use crate::services::presence::anyone_there;
+use crate::services::video_engine;
 use crate::state::SharedState;
 
 use super::common::stage;
@@ -97,7 +98,7 @@ fn make(ctx: &JobContext, item: &MediaItem, signature: &str) -> Result<(), Broke
 fn sheet(ctx: &JobContext, item: &MediaItem) -> Result<std::path::PathBuf, Broken> {
     let storyboard = &ctx.state.storyboard;
     storyboard
-        .generate_blocking_cancellable(item, &|| ctx.cancelled())
+        .generate_blocking_cancellable((item, video_engine::offered(&ctx.state)), &|| ctx.cancelled())
         .map_err(Broken::Failed)?;
     let mut files = storyboard.files(item).into_iter();
     files

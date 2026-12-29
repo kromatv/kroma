@@ -22,6 +22,8 @@ export type HeroActionsProps = Readonly<{
   busy: boolean;
   onPlay: (id: ItemId) => void;
   onRequest: () => void;
+  /** Asks for every season that is not here, where there are several. */
+  onRequestAll?: () => void;
   together: TogetherAction;
 }>;
 
@@ -30,7 +32,12 @@ const reportOf =
   () =>
     void ReportDialog.call({ subjectKind: kind, subjectId, subjectTitle: title });
 
-function PlayOrRequest({ view, busy, onPlay, onRequest }: Omit<HeroActionsProps, 'together'>) {
+function PlayOrRequest({
+  view,
+  busy,
+  onPlay,
+  onRequest,
+}: Omit<HeroActionsProps, 'together' | 'onRequestAll'>) {
   const t = useT();
   const item = heldTitle(view)?.playable;
   if (!item) {
@@ -45,7 +52,10 @@ function PlayOrRequest({ view, busy, onPlay, onRequest }: Omit<HeroActionsProps,
   );
 }
 
-function MoreActions({ view, savedId }: Readonly<{ view: TitleView; savedId: SubjectId | null }>) {
+type MoreActionsProps = Pick<HeroActionsProps, 'view' | 'onRequestAll'> &
+  Readonly<{ savedId: SubjectId | null }>;
+
+function MoreActions({ view, savedId, onRequestAll }: MoreActionsProps) {
   const { isWatched, toggleWatched } = useWatched();
   const held = heldTitle(view);
   return (
@@ -56,6 +66,7 @@ function MoreActions({ view, savedId }: Readonly<{ view: TitleView; savedId: Sub
         savedId ? { on: isWatched(savedId), toggle: () => toggleWatched(savedId) } : undefined
       }
       castItemId={held?.playable.id}
+      onRequestAll={onRequestAll}
       onReport={held ? reportOf(view, held.id) : undefined}
     />
   );
@@ -63,7 +74,7 @@ function MoreActions({ view, savedId }: Readonly<{ view: TitleView; savedId: Sub
 
 /** The row of controls under the title: Play or the request, then what else the
  * title offers. */
-export function HeroActions({ together: Together, ...props }: HeroActionsProps) {
+export function HeroActions({ together: Together, onRequestAll, ...props }: HeroActionsProps) {
   const { view } = props;
   const held = heldTitle(view);
   const savedId = savedTitleId(view.kind, view.localId, view.tmdbId);
@@ -73,7 +84,7 @@ export function HeroActions({ together: Together, ...props }: HeroActionsProps) 
       <Together item={held?.playable ?? null} title={view.title} />
       {savedId ? <ListButton id={savedId} /> : null}
       <RateButton kind={view.kind} localId={held?.id} />
-      <MoreActions view={view} savedId={savedId} />
+      <MoreActions view={view} savedId={savedId} onRequestAll={onRequestAll} />
     </Box>
   );
 }

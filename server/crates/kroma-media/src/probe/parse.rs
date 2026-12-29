@@ -52,6 +52,7 @@ fn build_subtitle(s: &FfStream) -> SubtitleTrack {
         codec: normalize_codec(s.codec_name.as_deref()),
         title: s.title(),
         forced: s.disposition.as_ref().is_some_and(|d| d.forced == Some(1)),
+        pictures: false,
     }
 }
 

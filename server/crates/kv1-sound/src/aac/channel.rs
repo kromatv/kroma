@@ -2,8 +2,8 @@ use super::bands::{Cell, Layout, MOST};
 use super::books;
 use super::hearing::Heard;
 use super::sections::Sections;
-use super::writer::Writer;
 use super::{LINES, SHORT};
+use crate::writer::Writer;
 
 // The step at which a line is coded as it is.
 const WHOLE: i32 = 100;

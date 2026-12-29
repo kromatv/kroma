@@ -5,6 +5,7 @@ import {
   type ReactNode,
   Suspense,
   startTransition,
+  useContext,
   useEffect,
   useMemo,
   useState,
@@ -59,6 +60,11 @@ export function usePlayerDock(): PlayerDock {
  * whether it is docked out of sight. */
 export function usePlayerSlot(): PlayerSlotState {
   return useRequiredContext(SlotCtx, 'usePlayerSlot outside the player slot');
+}
+
+/** Where the film of the slot opens, in seconds, null while nobody has asked. */
+export function useOpensAt(): number | null {
+  return useContext(SlotCtx)?.startSec ?? null;
 }
 
 function SlotPrompt({ docked }: Readonly<{ docked: boolean }>) {

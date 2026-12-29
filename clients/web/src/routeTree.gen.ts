@@ -36,6 +36,7 @@ import { Route as AdminBackupRouteImport } from './routes/admin.backup';
 import { Route as AdminFeaturesRouteImport } from './routes/admin.features';
 import { Route as AdminGeneralRouteImport } from './routes/admin.general';
 import { Route as AdminHistoryRouteImport } from './routes/admin.history';
+import { Route as AdminHomeRouteImport } from './routes/admin.home';
 import { Route as AdminImportRouteImport } from './routes/admin.import';
 import { Route as AdminJobsRouteImport } from './routes/admin.jobs';
 import { Route as AdminLibrariesRouteImport } from './routes/admin.libraries';
@@ -201,6 +202,11 @@ const AdminGeneralRoute = AdminGeneralRouteImport.update({
 const AdminHistoryRoute = AdminHistoryRouteImport.update({
   id: '/history',
   path: '/history',
+  getParentRoute: () => AdminRoute,
+} as any);
+const AdminHomeRoute = AdminHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
   getParentRoute: () => AdminRoute,
 } as any);
 const AdminImportRoute = AdminImportRouteImport.update({
@@ -396,6 +402,7 @@ export interface FileRoutesByFullPath {
   '/admin/features': typeof AdminFeaturesRoute;
   '/admin/general': typeof AdminGeneralRoute;
   '/admin/history': typeof AdminHistoryRoute;
+  '/admin/home': typeof AdminHomeRoute;
   '/admin/import': typeof AdminImportRoute;
   '/admin/jobs': typeof AdminJobsRoute;
   '/admin/libraries': typeof AdminLibrariesRoute;
@@ -455,6 +462,7 @@ export interface FileRoutesByTo {
   '/admin/features': typeof AdminFeaturesRoute;
   '/admin/general': typeof AdminGeneralRoute;
   '/admin/history': typeof AdminHistoryRoute;
+  '/admin/home': typeof AdminHomeRoute;
   '/admin/import': typeof AdminImportRoute;
   '/admin/jobs': typeof AdminJobsRoute;
   '/admin/libraries': typeof AdminLibrariesRoute;
@@ -517,6 +525,7 @@ export interface FileRoutesById {
   '/admin/features': typeof AdminFeaturesRoute;
   '/admin/general': typeof AdminGeneralRoute;
   '/admin/history': typeof AdminHistoryRoute;
+  '/admin/home': typeof AdminHomeRoute;
   '/admin/import': typeof AdminImportRoute;
   '/admin/jobs': typeof AdminJobsRoute;
   '/admin/libraries': typeof AdminLibrariesRoute;
@@ -580,6 +589,7 @@ export interface FileRouteTypes {
     | '/admin/features'
     | '/admin/general'
     | '/admin/history'
+    | '/admin/home'
     | '/admin/import'
     | '/admin/jobs'
     | '/admin/libraries'
@@ -639,6 +649,7 @@ export interface FileRouteTypes {
     | '/admin/features'
     | '/admin/general'
     | '/admin/history'
+    | '/admin/home'
     | '/admin/import'
     | '/admin/jobs'
     | '/admin/libraries'
@@ -700,6 +711,7 @@ export interface FileRouteTypes {
     | '/admin/features'
     | '/admin/general'
     | '/admin/history'
+    | '/admin/home'
     | '/admin/import'
     | '/admin/jobs'
     | '/admin/libraries'
@@ -938,6 +950,13 @@ declare module '@tanstack/react-router' {
       path: '/history';
       fullPath: '/admin/history';
       preLoaderRoute: typeof AdminHistoryRouteImport;
+      parentRoute: typeof AdminRoute;
+    };
+    '/admin/home': {
+      id: '/admin/home';
+      path: '/home';
+      fullPath: '/admin/home';
+      preLoaderRoute: typeof AdminHomeRouteImport;
       parentRoute: typeof AdminRoute;
     };
     '/admin/import': {
@@ -1247,6 +1266,7 @@ interface AdminRouteChildren {
   AdminFeaturesRoute: typeof AdminFeaturesRoute;
   AdminGeneralRoute: typeof AdminGeneralRoute;
   AdminHistoryRoute: typeof AdminHistoryRoute;
+  AdminHomeRoute: typeof AdminHomeRoute;
   AdminImportRoute: typeof AdminImportRoute;
   AdminJobsRoute: typeof AdminJobsRoute;
   AdminLibrariesRoute: typeof AdminLibrariesRoute;
@@ -1277,6 +1297,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminFeaturesRoute: AdminFeaturesRoute,
   AdminGeneralRoute: AdminGeneralRoute,
   AdminHistoryRoute: AdminHistoryRoute,
+  AdminHomeRoute: AdminHomeRoute,
   AdminImportRoute: AdminImportRoute,
   AdminJobsRoute: AdminJobsRoute,
   AdminLibrariesRoute: AdminLibrariesRoute,

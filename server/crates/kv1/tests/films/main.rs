@@ -3,5 +3,6 @@
 mod captions;
 mod damaged;
 mod faithful;
+mod stills;
 mod support;
 mod whole;

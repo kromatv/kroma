@@ -20,6 +20,14 @@ export function encoderName(accel: string, t: Translate): string {
   return accel === 'software' ? t('admin.cpu') : (BRANDS.get(accel) ?? accel);
 }
 
+/** KROMA's own engine, which runs inside the server and starts no process. */
+export const KV1 = 'kv1';
+
+/** What makes a conversion, under the name a reader knows it by. */
+export function engineName(engine: string): string {
+  return engine === KV1 ? 'KV1' : engine;
+}
+
 /** The tier a processor encodes at, in the reader's language. */
 export function effortName(effort: string, t: Translate): string {
   const key = EFFORTS.get(effort);

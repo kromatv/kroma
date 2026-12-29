@@ -819,10 +819,9 @@ describe('ExpoVideoEngine master start', () => {
     expect(e.position()).toBe(300);
   });
 
-  it('asks the server nothing for a master at the top of the film or a direct file', async () => {
+  it('asks the server nothing for a direct file', async () => {
     const fetch = serverStarts('7');
 
-    make({ direct: false, startSec: 0 });
     make({ direct: true, startSec: 300 });
     await answered();
 

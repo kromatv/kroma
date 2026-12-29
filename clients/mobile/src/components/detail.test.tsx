@@ -11,7 +11,13 @@ vi.mock('#mobile/lib/session', () => ({
 
 const { CastRail, GenreChips } = await import('./detail.component');
 
-const billed = (name: string) => ({ name, role: 'Himself', profileUrl: null, tmdbId: null });
+const billed = (name: string) => ({
+  name,
+  role: 'Himself',
+  acts: true,
+  profileUrl: null,
+  tmdbId: null,
+});
 
 describe('the genres of a title', () => {
   it('open the page of the genre pressed', () => {

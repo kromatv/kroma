@@ -33,6 +33,7 @@ export function openingCore(opening: Opening): EngineCore {
     pendingSeek: decision.direct && startSec > 0 ? startSec : null,
     audioIndex,
     filter: 'off',
+    quality: 'auto',
     loadId: 0,
     subtitle,
     started: false,
@@ -55,6 +56,7 @@ export function openingView(core: EngineCore, startSec: number, durationSec: num
     mode: core.mode,
     audioIndex: core.audioIndex,
     filter: 'off',
+    quality: 'auto',
     localAudio: [],
     rate: 1,
   };

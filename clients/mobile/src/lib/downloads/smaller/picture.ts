@@ -6,9 +6,9 @@ export function sourceBytes(item: MediaItem): number | null {
   return file?.size ?? null;
 }
 
-/** The title as its smaller download holds it: a picture in AV1, of a size the
- * server chose. */
-export function withSmallPicture(item: MediaItem): MediaItem {
-  const video = item.video && { ...item.video, codec: 'av1', width: null, height: null };
+/** The title as its smaller download holds it: a picture in `codec`, of a size
+ * the server chose. */
+export function withSmallPicture(item: MediaItem, codec = 'av1'): MediaItem {
+  const video = item.video && { ...item.video, codec, width: null, height: null };
   return { ...item, video };
 }

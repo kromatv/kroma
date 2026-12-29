@@ -1,11 +1,20 @@
 import { createTranslator } from '@kromatv/core';
+import { formatTime } from '@kromatv/ui/intl';
 import { describe, expect, it } from 'vitest';
 import { timeAxisNames } from '#admin/features/dashboard/dashboard-time-axis';
 
 type Language = Parameters<typeof timeAxisNames>[2];
 
-const english: Language = { locale: 'en', t: createTranslator('en') };
-const french: Language = { locale: 'fr', t: createTranslator('fr') };
+const english: Language = {
+  locale: 'en',
+  t: createTranslator('en'),
+  time: (at, shape) => formatTime({ locale: 'en', timeFormat: null }, at, shape),
+};
+const french: Language = {
+  locale: 'fr',
+  t: createTranslator('fr'),
+  time: (at, shape) => formatTime({ locale: 'fr', timeFormat: null }, at, shape),
+};
 
 const START = new Date(2026, 11, 14, 9, 0).getTime();
 

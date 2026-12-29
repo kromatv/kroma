@@ -7,6 +7,7 @@
 
 mod bands;
 mod bank;
+mod bass;
 mod books;
 mod codes;
 mod coding;

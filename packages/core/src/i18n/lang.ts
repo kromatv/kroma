@@ -129,6 +129,7 @@ export interface SubtitleCandidate {
   generated?: boolean;
   title?: string | null;
   forced?: boolean;
+  pictures?: number;
 }
 
 const variantOf = (track: AudioCandidate): string | null =>
@@ -154,8 +155,9 @@ export function preferredAudioIndex(
 }
 
 /** Index of the subtitle track to auto-enable for `pref`, or null. Only
- * renderable, non-generated tracks are ever auto-enabled, and a full track wins
- * over a forced one, which carries only the lines spoken in another language. */
+ * renderable, non-generated tracks are ever auto-enabled. A full track wins over
+ * a forced one, which carries only the lines spoken in another language, then
+ * text over the pictures of a disc, which no setting changes. */
 export function preferredSubIndex(
   subs: readonly SubtitleCandidate[],
   pref?: string | null,
@@ -166,8 +168,13 @@ export function preferredSubIndex(
   const matches = subs.filter(
     (s) => Boolean(s.url) && !s.generated && matchesLang(pref, s.language),
   );
-  const hit = matches.find((s) => !isForced(s)) ?? matches[0];
-  return hit ? hit.index : null;
+  return bestOf(matches)?.index ?? null;
+}
+
+function bestOf(subs: readonly SubtitleCandidate[]): SubtitleCandidate | undefined {
+  const full = subs.filter((sub) => !isForced(sub));
+  const best = full.length > 0 ? full : subs;
+  return best.find((sub) => !sub.pictures) ?? best[0];
 }
 
 const FORCED_WORDS: ReadonlySet<string> = new Set([

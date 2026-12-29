@@ -15,7 +15,12 @@ import {
   Text,
   styles,
 } from '@kromatv/ui/kit';
-import { effortName, encoderName } from '#admin/features/dashboard/dashboard-encoder-name';
+import {
+  effortName,
+  encoderName,
+  engineName,
+  KV1,
+} from '#admin/features/dashboard/dashboard-encoder-name';
 import { RestingGroup } from '#admin/features/dashboard/dashboard-resting.component';
 import { transcodeName } from '#admin/features/dashboard/dashboard-transcode-name';
 import { firstRead, Polled, type PolledState } from '#admin/shared/page/poll-status.component';
@@ -61,7 +66,9 @@ function soundLabel(s: LiveTranscode, t: ReturnType<typeof useT>) {
   if (!s.transcodesAudio) {
     return t('admin.tcAudioCopy');
   }
-  return s.audio === 'aac' ? 'AAC' : `AAC · ${s.audio.replace('aac-', '')}`;
+  const [codec, levels] = s.audio.split('-');
+  const name = codec === 'ac3' ? 'Dolby 5.1' : 'AAC';
+  return levels ? `${name} · ${levels}` : name;
 }
 
 function producedSpan(s: LiveTranscode, t: ReturnType<typeof useT>, fmt: Format) {
@@ -85,21 +92,47 @@ function HardwareLine({ hardware }: Readonly<Pick<Transcodes, 'hardware'>>) {
   );
 }
 
-function TranscodeStats({ s }: Readonly<{ s: LiveTranscode }>) {
+function MadeBy({ s }: Readonly<{ s: LiveTranscode }>) {
+  const t = useT();
+  return (
+    <>
+      {s.engine ? (
+        <StatField label={t('admin.tcEngine')} ink={s.engine === KV1 ? 'success' : undefined}>
+          {engineName(s.engine)}
+        </StatField>
+      ) : null}
+      {s.transcodesVideo ? (
+        <StatField label={t('admin.tcPipeline')} ink={s.onTheCpu ? 'accent' : 'success'}>
+          {encoderName(s.accel, t)}
+          {s.onTheCpu ? ` · ${effortName(s.effort, t)}` : ''}
+        </StatField>
+      ) : null}
+    </>
+  );
+}
+
+function ProcessStats({ s }: Readonly<{ s: LiveTranscode }>) {
   const t = useT();
   const fmt = useFormat();
   return (
-    <Row wrap gapX={26} gapY={10}>
-      <StatField label={t('admin.tcPipeline')} ink={s.onTheCpu ? 'accent' : 'success'}>
-        {encoderName(s.accel, t)}
-        {s.onTheCpu ? ` · ${effortName(s.effort, t)}` : ''}
-      </StatField>
+    <>
       <StatField label={t('admin.tcCpu')} style={TABULAR}>
         {s.cpu == null ? '-' : `${fmt.decimal(s.cpu, 1)} %`}
       </StatField>
       <StatField label={t('admin.tcFps')} style={TABULAR}>
         {fmt.decimal(s.fps, 1)}
       </StatField>
+    </>
+  );
+}
+
+function TranscodeStats({ s }: Readonly<{ s: LiveTranscode }>) {
+  const t = useT();
+  const fmt = useFormat();
+  return (
+    <Row wrap gapX={26} gapY={10}>
+      <MadeBy s={s} />
+      {s.engine === KV1 ? null : <ProcessStats s={s} />}
       <StatField label={t('admin.tcProduced')} style={TABULAR}>
         {producedSpan(s, t, fmt)}
       </StatField>

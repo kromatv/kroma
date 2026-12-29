@@ -1,8 +1,8 @@
 {
-  "content.dayToday": "오늘",
-  "content.dayYesterday": "어제",
   "content.endsIfNow": "지금 재생하면 끝나는 시간",
   "content.heldAndSeen": "{held}편 중 {seen}편 시청함",
+  "content.newToday": "오늘 추가됨",
+  "content.newYesterday": "어제 추가됨",
   "content.pickUp": "이어서 보기",
   "content.starring": "출연",
   "content.timeLeft": "{time} 남음",

@@ -352,7 +352,6 @@
   "admin.setupLineModules": "このサーバーで使うモジュールを選択します。",
   "admin.setupLinePeople": "家族や友人を招待します。",
   "admin.setupLinePrivacy": "このサーバーが匿名の統計を送信するかどうかを選択します。",
-  "admin.showRecentHome": "ホーム画面に最近追加した作品を表示",
   "admin.statAudioTrack": "音声トラック",
   "admin.statBitrate": "ビットレート",
   "admin.statInvites": "招待",

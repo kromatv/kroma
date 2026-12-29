@@ -164,3 +164,16 @@ It is off until you turn it on under **Server** > **Features**, for yourself
 first or for everyone. It reads MKV and MP4 files with AAC, Dolby, DTS, TrueHD,
 FLAC or Opus sound. Any other file plays as before, and a picture that has to be
 converted still is on the hardware above.
+
+On a television that reads Dolby, sound it cannot play as it is, such as DTS or
+TrueHD, becomes Dolby Digital 5.1 instead of stereo. A soundbar or a receiver
+then plays it on all its speakers. In the player's sound settings, **Standard**,
+**Night mode** and **Boost** keep the six speakers too, and bring the speech of
+every film to about the same level once KROMA has measured it. The apps for
+Samsung, LG, Apple TV and Android TV have these three only while KV1 is on. If
+you hear stereo, set the television's digital sound output to **Pass-through** or
+**Auto**.
+
+With it on, the players also show the subtitles of a Blu-ray or a DVD in an MKV
+file. Those are pictures rather than text, and without KV1 they are listed but
+cannot be chosen.

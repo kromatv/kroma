@@ -1,10 +1,20 @@
+import type { FlagValues } from '@kromatv/client/flags';
 import type { CardSection, ContinueItem, MediaCard, SectionItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
+import { FlagsProvider } from '@kromatv/core/react';
 import { createInputTestHost, onScreen, press, steer } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TvClientProvider, type TvNav, TvNavProvider, useNav } from '#tv/shared/navigation/router';
-import { stubScreens } from '#tv/shared/navigation/router.fixtures';
+import {
+  TvClientProvider,
+  type TvNav,
+  TvNavProvider,
+  TvOutlet,
+  type TvScreens,
+  useNav,
+} from '#tv/shared/navigation/router';
+import { inFront, stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { mediaCard, mediaItem } from '#tv/shared/media.fixtures';
 import { TvHome } from '#tv/features/catalog/tv-home.component';
 
@@ -16,30 +26,30 @@ const home = vi.hoisted(
     featured: SectionItem | null;
     movies: MediaCard[];
     resuming: ContinueItem[];
-    refresh: () => undefined;
+    revisit: () => undefined;
   } => ({
     sections: [],
     featured: null,
     movies: [],
     resuming: [],
-    refresh: () => undefined,
+    revisit: () => undefined,
   }),
 );
 
 vi.mock('#tv/shared/providers/connection', () => ({
-  useConnection: () => ({ movies: home.movies, events: { listen: () => home.refresh } }),
+  useConnection: () => ({ movies: home.movies, events: { listen: () => home.revisit } }),
 }));
 vi.mock('#tv/shared/providers/continue', () => ({
-  useContinue: () => ({ items: home.resuming, refresh: home.refresh }),
+  useContinue: () => ({ items: home.resuming, revisit: home.revisit }),
 }));
 vi.mock('#tv/shared/providers/mylist.component', () => ({
-  useMyList: () => ({ refresh: home.refresh }),
+  useMyList: () => ({ revisit: home.revisit }),
 }));
 vi.mock('#tv/shared/providers/recommend', () => ({
-  useRecommend: () => ({ sections: home.sections, featured: home.featured, refresh: home.refresh }),
+  useRecommend: () => ({ sections: home.sections, featured: home.featured, revisit: home.revisit }),
 }));
 vi.mock('#tv/shared/providers/watched.component', () => ({
-  useWatched: () => ({ has: () => false, refresh: home.refresh }),
+  useWatched: () => ({ has: () => false, revisit: home.revisit }),
 }));
 vi.mock('#tv/shared/navigation/use-root-back.hook', () => ({ useRootBack: () => undefined }));
 
@@ -66,7 +76,13 @@ function NavHandle({ onReady }: Readonly<{ onReady: (nav: TvNav) => void }>) {
   return null;
 }
 
-function mount() {
+interface Mounted {
+  flags: FlagValues;
+  ui: ReactNode;
+  screens: TvScreens;
+}
+
+function mount({ flags = {}, ui = <TvHome />, screens = stubScreens() }: Partial<Mounted> = {}) {
   const item = vi.fn(async (id: string) => mediaItem({ id, title: 'Dune' }));
   const client = fakeClient({
     media: {
@@ -81,16 +97,18 @@ function mount() {
   let nav!: TvNav;
   host.render(
     onScreen(
-      <TvClientProvider client={client}>
-        <TvNavProvider screens={stubScreens()}>
-          <NavHandle
-            onReady={(n) => {
-              nav = n;
-            }}
-          />
-          <TvHome />
-        </TvNavProvider>
-      </TvClientProvider>,
+      <FlagsProvider value={flags}>
+        <TvClientProvider client={client}>
+          <TvNavProvider screens={screens}>
+            <NavHandle
+              onReady={(n) => {
+                nav = n;
+              }}
+            />
+            {ui}
+          </TvNavProvider>
+        </TvClientProvider>
+      </FlagsProvider>,
       { remote: true },
     ),
   );
@@ -138,12 +156,28 @@ describe('TvHome', () => {
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('50');
   });
 
-  it('resumes a title from continue watching in the player', () => {
+  it('gives the last title left part way the most room, for an account with the new layouts', async () => {
+    home.resuming = ['e1', 'e2'].map((id) => ({
+      item: mediaItem({ id, title: `Title ${id}`, durationMs: 3_600_000 }),
+      positionMs: 1_800_000,
+      durationMs: 3_600_000,
+      updatedAt: '',
+    }));
+    const { nav } = mount({ flags: { newLayouts: true } });
+
+    await act(async () => press('Title e2, 30min left'));
+
+    expect(screen.getByRole('button', { name: 'Resume, Title e1, 30min left' })).toBeTruthy();
+    expect(screen.queryByText('Continue watching')).toBeNull();
+    expect(nav().route).toMatchObject({ name: 'player', params: { item: { id: 'e2' } } });
+  });
+
+  it('resumes a title from continue watching in the player', async () => {
     const resumed = mediaItem({ id: 'e1', title: 'Pilot' });
     home.resuming = [{ item: resumed, positionMs: 30, durationMs: null, updatedAt: '' }];
     const { nav } = mount();
 
-    press('Pilot, Movie');
+    await act(async () => press('Pilot, Movie'));
 
     expect(nav().route).toEqual({ name: 'player', params: { item: resumed } });
   });
@@ -193,5 +227,50 @@ describe('TvHome', () => {
 
     expect(screen.getByText('Dune')).toBeTruthy();
     expect(screen.getByText('Featured')).toBeTruthy();
+  });
+
+  it('has the films page ready, unseen, once it is calm', () => {
+    home.sections = [hero(DUNE)];
+    vi.useFakeTimers();
+    const { nav } = mount({ ui: <TvOutlet />, screens: stubScreens({ home: TvHome }) });
+    act(() => nav().home());
+
+    act(() => void vi.advanceTimersByTime(1000));
+    const early = screen.queryByText('screen:grid');
+    act(() => void vi.advanceTimersByTime(1000));
+
+    expect(early).toBeNull();
+    expect(screen.getByText('screen:grid')).toBeTruthy();
+    expect(inFront('screen:grid')).toBeNull();
+  });
+
+  it('has the page of the title under the ring ready, unseen', async () => {
+    home.sections = [hero(DUNE), section('a')];
+    vi.useFakeTimers();
+    const { nav } = mount({ ui: <TvOutlet />, screens: stubScreens({ home: TvHome }) });
+    act(() => nav().home());
+
+    await steer('ArrowDown');
+    act(() => void vi.advanceTimersByTime(400));
+
+    expect(screen.getByText('screen:movie')).toBeTruthy();
+    expect(inFront('screen:movie')).toBeNull();
+  });
+
+  it('opens that page with what the server said of the title meanwhile', async () => {
+    home.sections = [hero(DUNE), section('a')];
+    vi.useFakeTimers();
+    const { nav, item } = mount({ ui: <TvOutlet />, screens: stubScreens({ home: TvHome }) });
+    act(() => nav().home());
+
+    await steer('ArrowDown');
+    await act(async () => void (await vi.advanceTimersByTimeAsync(400)));
+    press('Film a, Movie');
+
+    expect(item.mock.calls).toEqual([['a-1']]);
+    expect(nav().route).toEqual({
+      name: 'movie',
+      params: { item: mediaItem({ id: 'a-1', title: 'Dune' }) },
+    });
   });
 });

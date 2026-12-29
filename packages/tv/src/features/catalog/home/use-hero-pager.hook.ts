@@ -6,6 +6,7 @@ export const HERO_DWELL_MS = 10_000;
 interface HeroPager {
   index: number;
   page: (by: 1 | -1) => void;
+  turnTo: (index: number) => void;
   touch: () => void;
 }
 
@@ -22,7 +23,7 @@ const shownOf = ({ index }: Position, count: number) => (index < count ? index :
 
 /** Which of `count` hero entries is shown. It moves on by itself after a dwell
  * with no `touch`, only while `held` and never under reduced motion, and stops
- * for good once `page` was called. */
+ * for good once `page` or `turnTo` was called. */
 export function useHeroPager({ count, held }: HeroPagerOptions): HeroPager {
   const reducedMotion = useReducedMotion();
   const [position, setPosition] = useState<Position>({ index: 0 });
@@ -38,11 +39,13 @@ export function useHeroPager({ count, held }: HeroPagerOptions): HeroPager {
     return () => clearTimeout(dwell);
   }, [playing, position, count]);
 
-  const page = (by: 1 | -1) => {
+  const index = shownOf(position, count);
+  const turnTo = (next: number) => {
     setPagedByHand(true);
-    setPosition((at) => ({ index: (shownOf(at, count) + by + count) % count }));
+    setPosition({ index: next });
   };
+  const page = (by: 1 | -1) => turnTo((index + by + count) % count);
   const touch = () => setPosition((at) => ({ index: at.index }));
 
-  return { index: shownOf(position, count), page, touch };
+  return { index, page, turnTo, touch };
 }

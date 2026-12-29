@@ -76,6 +76,17 @@ describe('a transcode session card', () => {
     expect(screen.getByText('7:30 to 7:36')).toBeTruthy();
   });
 
+  it.each([
+    ['aac', 'AAC'],
+    ['aac-night', 'AAC · night'],
+    ['ac3', 'Dolby 5.1'],
+    ['ac3-boost', 'Dolby 5.1 · boost'],
+  ])('writes the sound %s as %s', (audio, label) => {
+    stage(session({ transcodesVideo: false, audio }));
+
+    expect(screen.getByText(`Video copied · ${label}`)).toBeTruthy();
+  });
+
   it('shows a dash until ffmpeg has reported a position', () => {
     stage(session({ outTimeMs: 0 }));
 
@@ -86,6 +97,38 @@ describe('a transcode session card', () => {
     stage(session({ outTimeMs: 441_000 }));
 
     expect(screen.getByText('-')).toBeTruthy();
+  });
+});
+
+describe('what makes a conversion', () => {
+  it('names KV1, without the figures of a process it does not start', () => {
+    stage(session({ engine: 'kv1', transcodesVideo: false, cpu: null, fps: 0 }));
+
+    expect(screen.getByText('ENGINE')).toBeTruthy();
+    expect(screen.getByText('KV1')).toBeTruthy();
+    expect(screen.queryByText('FPS')).toBeNull();
+    expect(screen.getByText('7:22 to 7:36')).toBeTruthy();
+  });
+
+  it('names ffmpeg, and no device where the picture is copied', () => {
+    stageOn(NO_DEVICE, [session({ engine: 'ffmpeg', transcodesVideo: false })]);
+
+    expect(screen.getByText('ffmpeg')).toBeTruthy();
+    expect(screen.queryByText('VideoToolbox')).toBeNull();
+    expect(screen.getByText('FPS')).toBeTruthy();
+  });
+
+  it('names the device beside the engine where the picture is made again', () => {
+    stageOn(NO_DEVICE, [session({ engine: 'ffmpeg' })]);
+
+    expect(screen.getByText('ffmpeg')).toBeTruthy();
+    expect(screen.getByText('VideoToolbox')).toBeTruthy();
+  });
+
+  it('names nothing where an older server does not say', () => {
+    stage(session());
+
+    expect(screen.queryByText('ENGINE')).toBeNull();
   });
 });
 

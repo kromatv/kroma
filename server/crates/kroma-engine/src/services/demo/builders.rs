@@ -162,6 +162,7 @@ pub(super) fn sub(language: Option<&str>, codec: &str) -> SubtitleTrack {
         codec: codec.into(),
         title: None,
         forced: false,
+        pictures: false,
     }
 }
 

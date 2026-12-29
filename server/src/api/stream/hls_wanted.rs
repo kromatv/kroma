@@ -17,7 +17,7 @@ use crate::api::google_cast::Watching;
 use crate::api::media_ticket::{opener, MediaViewer};
 use crate::api::visibility::item_in_scope;
 use crate::infra::metrics::ByteSink;
-use crate::model::MediaItem;
+use crate::model::{AudioAnalysis, MediaItem};
 use crate::services::video_engine;
 use crate::state::SharedState;
 
@@ -44,6 +44,7 @@ impl HlsWanted {
             audio_tracks: &self.item.audio_tracks,
             duration_ms: self.item.duration_ms,
             engine: self.engine,
+            speech: self.item.audio_analysis.as_ref().and_then(AudioAnalysis::speech),
         }
     }
 
@@ -51,6 +52,7 @@ impl HlsWanted {
     /// client.
     pub fn session(&self) -> Session {
         let Session { mode, audio, .. } = self.asked;
+        let mode = if self.query.louder { mode.louder() } else { mode };
         Session {
             mode: self
                 .program()

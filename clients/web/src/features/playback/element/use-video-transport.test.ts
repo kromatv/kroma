@@ -15,6 +15,7 @@ function transport(over: Partial<VideoTransportOptions> = {}, init: Record<strin
     frame: null,
     decisionKind: 'web-mse',
     baseSec: 0,
+    isWhole: false,
     anchor: 0,
     knownDurationMs: 100_000,
     setAnchor,

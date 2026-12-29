@@ -8,23 +8,19 @@ type Props = Readonly<{
   overview: string | null | undefined;
 }>;
 
-/** The words of an episode's row: its name, a few facts beside it, and what
+/** The words of an episode's row: its name, a few facts under it, and what
  * happens in it. */
 export function EpisodeText({ name, tone, facts, overview }: Props) {
   return (
-    <Box minW={0} flex>
-      <Box row align="center" gap={10} mb={6}>
-        <Text variant="label" lines={1} color={tone} style={episodeRowStyles.bold}>
-          {name}
-        </Text>
-        {facts ? (
-          <Text variant="meta" color="white/45" shrink={0}>
-            {facts}
-          </Text>
-        ) : null}
-      </Box>
+    <Box minW={0} flex gap={4}>
+      <Text variant="label" lines={2} color={tone} style={episodeRowStyles.bold}>
+        {name}
+      </Text>
+      <Text variant="meta" color="white/55">
+        {facts}
+      </Text>
       {overview ? (
-        <Text variant="meta" color="white/60" lines={2}>
+        <Text variant="meta" color="white/60" lines={2} mt={2}>
           {overview}
         </Text>
       ) : null}

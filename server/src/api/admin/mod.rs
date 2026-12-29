@@ -9,6 +9,7 @@
 mod backup;
 mod diagnostics;
 mod flags;
+mod home_rows;
 mod importers;
 mod imports;
 mod jobs;
@@ -84,6 +85,7 @@ fn noun_routes() -> Router<SharedState> {
         .merge(libraries::routes())
         .merge(settings::routes())
         .merge(flags::routes())
+        .merge(home_rows::routes())
         .merge(setup::routes())
         .merge(storage::routes())
         .merge(stats::routes())

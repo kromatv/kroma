@@ -26,6 +26,9 @@ pub(in super::super) enum Scale {
     },
 }
 
+/// The filter that hands a picture in system memory to an Intel or AMD chip.
+pub(in super::super) const UPLOAD: &str = "format=nv12,hwupload";
+
 pub(in super::super) trait Device: Sync {
     /// The name in a log line, an admin field and `KROMA_HWACCEL`.
     fn label(&self) -> &'static str;
@@ -33,8 +36,18 @@ pub(in super::super) trait Device: Sync {
     /// The ffmpeg encoder, as `-encoders` lists it.
     fn encoder(&self) -> &'static str;
 
+    /// Its H.265 encoder, where it can have one.
+    fn hevc_encoder(&self) -> Option<&'static str> {
+        None
+    }
+
     /// The args that follow `-c:v <encoder>`.
     fn rate_control(&self, effort: Effort) -> &'static [&'static str];
+
+    /// What it needs beside `-b:v` to hold a picture to a bitrate.
+    fn bitrate_args(&self) -> &'static [&'static str] {
+        &[]
+    }
 
     fn decode(&self) -> Decode {
         Decode::Cpu
@@ -42,6 +55,12 @@ pub(in super::super) trait Device: Sync {
 
     fn scale(&self) -> Scale {
         Scale::Cpu
+    }
+
+    /// The filter that hands it a picture decoded by the CPU, or None where it
+    /// takes one as it is.
+    fn upload(&self) -> Option<&'static str> {
+        None
     }
 
     /// The largest picture the encoder takes, or None where no source reaches
@@ -61,7 +80,8 @@ pub(in super::super) trait Device: Sync {
         Ok(())
     }
 
-    /// What the test encode needs before its input.
+    /// What an encode whose source the CPU decodes needs before its input, the
+    /// test encode first.
     fn probe_input_args(&self) -> Vec<String> {
         Vec::new()
     }

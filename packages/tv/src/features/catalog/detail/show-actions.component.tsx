@@ -5,6 +5,7 @@ import { Button } from '@kromatv/ui/kit';
 import { showPlayLabel } from '#tv/features/catalog/detail/show-lines';
 import { themeEntry } from '#tv/features/catalog/detail/theme-entry';
 import { TitleActionRow } from '#tv/features/catalog/detail/title-action-row.component';
+import { usePlayTitle } from '#tv/features/catalog/full-item';
 import { useClient, useNav } from '#tv/shared/navigation/router';
 
 interface ShowActionsProps {
@@ -25,6 +26,7 @@ const reportChoices = (season: Season | null) =>
 export function ShowActions({ show, season, next, onPopupChange }: Readonly<ShowActionsProps>) {
   const t = useT();
   const nav = useNav();
+  const play = usePlayTitle();
   const { id, title, metadata } = show;
   const theme = useThemeAudio(useClient().media.artwork.themeFor(show));
   const report = () =>
@@ -43,7 +45,7 @@ export function ShowActions({ show, season, next, onPopupChange }: Readonly<Show
         autoFocus
         icon="player-play-filled"
         label={showPlayLabel(t, next)}
-        onPress={() => next && nav.go('player', { item: next.item })}
+        onPress={() => next && play(next.item)}
       />
     </TitleActionRow>
   );

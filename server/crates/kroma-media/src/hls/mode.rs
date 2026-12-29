@@ -2,7 +2,7 @@
 //! that spells it. The token is also part of the session key, so every distinct
 //! value is another ffmpeg and another copy of the segments on disk.
 
-use kv1::Levels;
+use kv1::{Form, Levels, Making};
 
 /// The boxes a downscale fits the picture inside. A BOX rather than a height,
 /// because a decoder's ceiling is two numbers and scope content hits the width
@@ -87,25 +87,119 @@ impl VideoMode {
 /// One program's audio treatment: stream-copy, plain stereo-AAC transcode, or an
 /// AAC transcode with a loudness filter (night-mode volume leveling for clients
 /// with no local audio DSP, e.g. Tizen AVPlay). A filter always transcodes - a
-/// stream copy cannot be filtered - so the filtered variants subsume `Aac`.
+/// stream copy cannot be filtered - so the filtered variants subsume `Aac`. Each
+/// has a twin in Dolby Digital for the six speakers of a home cinema, which only
+/// KV1 makes: ffmpeg makes the stereo of it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum AudioMode {
     Copy,
     Aac,
     AacStandard,
     AacNight,
+    AacBoost,
+    Ac3,
+    Ac3Standard,
+    Ac3Night,
+    Ac3Boost,
 }
 
+const STANDARD: Levels = Levels {
+    before: 1.0,
+    threshold: 0.063,
+    ratio: 4.0,
+    attack: 10.0,
+    release: 250.0,
+    knee: 6.0,
+    gain: 1.4,
+};
+
+const NIGHT: Levels = Levels {
+    before: 1.0,
+    threshold: 0.04,
+    ratio: 8.0,
+    attack: 4.0,
+    release: 250.0,
+    knee: 5.0,
+    gain: 0.9,
+};
+
+const BOOST: Levels = Levels {
+    before: 1.0,
+    threshold: 0.404,
+    ratio: 20.0,
+    attack: 1.0,
+    release: 80.0,
+    knee: 1.0,
+    gain: 1.75,
+};
+
 impl AudioMode {
-    const ALL: [Self; 4] = [Self::Copy, Self::Aac, Self::AacStandard, Self::AacNight];
+    const ALL: [Self; 9] = [
+        Self::Copy,
+        Self::Aac,
+        Self::AacStandard,
+        Self::AacNight,
+        Self::AacBoost,
+        Self::Ac3,
+        Self::Ac3Standard,
+        Self::Ac3Night,
+        Self::Ac3Boost,
+    ];
+
+    const TWINS: [(Self, Self); 4] = [
+        (Self::Aac, Self::Ac3),
+        (Self::AacStandard, Self::Ac3Standard),
+        (Self::AacNight, Self::Ac3Night),
+        (Self::AacBoost, Self::Ac3Boost),
+    ];
+
+    const TOKENS: [&str; Self::ALL.len()] = [
+        "copy",
+        "aac",
+        "aac-standard",
+        "aac-night",
+        "aac-boost",
+        "ac3",
+        "ac3-standard",
+        "ac3-night",
+        "ac3-boost",
+    ];
 
     pub(super) const fn token(self) -> &'static str {
-        match self {
-            Self::Copy => "copy",
-            Self::Aac => "aac",
-            Self::AacStandard => "aac-standard",
-            Self::AacNight => "aac-night",
-        }
+        Self::TOKENS[self as usize]
+    }
+
+    /// The same sound for six speakers, where it is made and not copied.
+    pub(super) fn on_six(self) -> Self {
+        self.turned(|twins| twins)
+    }
+
+    /// The same sound for two speakers.
+    pub(super) fn on_two(self) -> Self {
+        self.turned(|(two, six)| (six, two))
+    }
+
+    fn turned(self, way: fn((Self, Self)) -> (Self, Self)) -> Self {
+        let mut twins = Self::TWINS.into_iter().map(way);
+        twins.find(|(from, _)| *from == self).map_or(self, |(_, to)| to)
+    }
+
+    /// How it is made, or `None` where it is copied. Films whose `speech` is known
+    /// are made as loud as each other: by the sound where it is levelled, and by
+    /// what a receiver is told where it is not.
+    pub(super) fn making(self, speech: Option<f64>) -> Option<Making> {
+        let form = match self {
+            Self::Copy => return None,
+            _ if self.on_two() != self => Form::Cinema,
+            _ => Form::Stereo,
+        };
+        let before = speech.map_or(1.0, evened);
+        let levels = self.levels().map(|levels| Levels { before, ..levels });
+        Some(Making {
+            form,
+            speech: speech.filter(|_| levels.is_none()),
+            levels,
+        })
     }
 
     pub(super) fn transcode(self) -> bool {
@@ -113,43 +207,42 @@ impl AudioMode {
     }
 
     /// [`Self::filter_chain`] for sound that is made without ffmpeg.
-    pub(super) fn levels(self) -> Option<Levels> {
-        const STANDARD: Levels = Levels {
-            threshold: 0.063,
-            ratio: 4.0,
-            attack: 10.0,
-            release: 250.0,
-            knee: 6.0,
-            gain: 1.4,
-        };
-        const NIGHT: Levels = Levels {
-            threshold: 0.04,
-            ratio: 8.0,
-            attack: 4.0,
-            release: 250.0,
-            knee: 5.0,
-            gain: 0.9,
-        };
-        match self {
-            Self::Copy | Self::Aac => None,
+    fn levels(self) -> Option<Levels> {
+        match self.on_two() {
             Self::AacStandard => Some(STANDARD),
             Self::AacNight => Some(NIGHT),
+            Self::AacBoost => Some(BOOST),
+            _ => None,
         }
     }
 
     // Tuned to match the client Web Audio compressor (packages/ui
     // `audio-filter.ts`) so every engine sounds the same.
     pub(super) fn filter_chain(self) -> Option<&'static str> {
-        match self {
-            Self::Copy | Self::Aac => None,
+        match self.on_two() {
             Self::AacStandard => {
                 Some("acompressor=threshold=0.063:ratio=4:attack=10:release=250:knee=6:makeup=1.4")
             }
             Self::AacNight => {
                 Some("acompressor=threshold=0.04:ratio=8:attack=4:release=250:knee=5,volume=0.9")
             }
+            // Louder by 1.75, and held under -3 dB: the threshold is that level before the gain.
+            Self::AacBoost => {
+                Some("acompressor=threshold=0.404:ratio=20:attack=1:release=80:knee=1:makeup=1.75")
+            }
+            _ => None,
         }
     }
+}
+
+/// What a film whose `speech` is as loud as that, in LUFS, is multiplied by to be
+/// as loud as most, which is what the levels are tuned for.
+pub(super) fn evened(speech: f64) -> f64 {
+    const MOST: f64 = -27.0;
+    const QUIETER: f64 = -10.0;
+    const LOUDER: f64 = 12.0;
+    let decibels = (MOST - speech).clamp(QUIETER, LOUDER);
+    10f64.powf(decibels / 20.0)
 }
 
 /// How one program is produced, on both axes. They are independent: a device can
@@ -180,6 +273,20 @@ impl StreamMode {
         Some(Self::new(video, audio))
     }
 
+    /// The mode of a client that asks for more sound than the film has. One that
+    /// is levelled already stays as it is.
+    pub fn louder(self) -> Self {
+        match self.audio {
+            AudioMode::Copy | AudioMode::Aac => self.with(AudioMode::AacBoost),
+            AudioMode::Ac3 => self.with(AudioMode::Ac3Boost),
+            _ => self,
+        }
+    }
+
+    fn with(self, audio: AudioMode) -> Self {
+        Self { audio, ..self }
+    }
+
     // Inverse of `parse`; emitted by the client URL builder in `packages/client media.ts`.
     pub fn token(self) -> String {
         format!("{}{}", self.video.token(), self.audio.token())
@@ -196,17 +303,10 @@ mod tests {
         VideoMode::H264At(Rung::P1080),
         VideoMode::H264At(Rung::P720),
     ];
-    const AUDIO_MODES: [AudioMode; 4] = [
-        AudioMode::Copy,
-        AudioMode::Aac,
-        AudioMode::AacStandard,
-        AudioMode::AacNight,
-    ];
-
     #[test]
     fn mode_tokens_round_trip() {
         for video in VIDEO_MODES {
-            for audio in AUDIO_MODES {
+            for audio in AudioMode::ALL {
                 let mode = StreamMode::new(video, audio);
                 assert_eq!(StreamMode::parse(&mode.token()), Some(mode));
             }
@@ -223,11 +323,28 @@ mod tests {
             ("aac", AudioMode::Aac),
             ("aac-standard", AudioMode::AacStandard),
             ("aac-night", AudioMode::AacNight),
+            ("aac-boost", AudioMode::AacBoost),
+            ("ac3", AudioMode::Ac3),
+            ("ac3-standard", AudioMode::Ac3Standard),
+            ("ac3-night", AudioMode::Ac3Night),
+            ("ac3-boost", AudioMode::Ac3Boost),
         ] {
             assert_eq!(
                 StreamMode::parse(token),
                 Some(StreamMode::new(VideoMode::Copy, audio))
             );
+        }
+    }
+
+    #[test]
+    fn sound_is_made_louder_where_it_is_not_levelled_already() {
+        for (asked, louder) in [
+            (AudioMode::Copy, AudioMode::AacBoost),
+            (AudioMode::Aac, AudioMode::AacBoost),
+            (AudioMode::AacNight, AudioMode::AacNight),
+            (AudioMode::Ac3, AudioMode::Ac3Boost),
+        ] {
+            assert_eq!(StreamMode::new(VideoMode::H264, asked).louder().audio, louder);
         }
     }
 
@@ -255,6 +372,42 @@ mod tests {
         ] {
             assert_eq!(Rung::under(decoder), rung, "{decoder:?}");
         }
+    }
+
+    #[test]
+    fn a_sound_for_six_speakers_is_made_like_its_twin_for_two() {
+        for (two, six) in AudioMode::TWINS {
+            let [made, twin] = [two, six].map(|mode| mode.making(Some(-20.0)).expect("made"));
+
+            assert_eq!((two.on_six(), six.on_two()), (six, two));
+            assert_eq!((made.form, twin.form), (Form::Stereo, Form::Cinema));
+            assert_eq!((made.levels, made.speech), (twin.levels, twin.speech));
+            assert_eq!(two.filter_chain(), six.filter_chain());
+        }
+        assert_eq!(AudioMode::Copy.on_six(), AudioMode::Copy);
+        assert_eq!(AudioMode::Copy.making(None), None);
+    }
+
+    #[test]
+    fn a_film_is_evened_by_its_sound_where_it_is_levelled_and_told_where_it_is_not() {
+        let plain = AudioMode::Ac3.making(Some(-21.0)).expect("made");
+        let levelled = AudioMode::Ac3Night.making(Some(-21.0)).expect("made");
+        let unknown = AudioMode::Ac3Night.making(None).expect("made");
+
+        assert_eq!((plain.levels, plain.speech), (None, Some(-21.0)));
+        assert_eq!(levelled.speech, None);
+        let before = |making: Making| making.levels.expect("levels").before;
+        assert!((before(levelled) - 0.501).abs() < 0.001);
+        assert_eq!(before(unknown), 1.0);
+    }
+
+    #[test]
+    fn a_film_is_made_louder_or_quieter_only_so_far() {
+        let decibels = |speech: f64| (20.0 * evened(speech).log10()).round();
+
+        let evened = [-27.0, -30.0, -24.0, -60.0, -5.0].map(decibels);
+
+        assert_eq!(evened, [0.0, 3.0, -3.0, 12.0, -10.0]);
     }
 
     #[test]

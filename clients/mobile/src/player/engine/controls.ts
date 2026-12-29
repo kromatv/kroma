@@ -1,7 +1,6 @@
 import type { VideoPlayer } from 'expo-video';
 import { load, reload } from './load';
 import {
-  type AudioFilterMode,
   type EngineCore,
   type EngineRig,
   isLive,
@@ -75,20 +74,25 @@ export function setAudio(rig: EngineRig, audioIndex: number): void {
   reload(rig);
 }
 
-function returnsToFile(core: EngineCore): boolean {
-  return core.filter === 'off' && !core.fellBack && core.audioIndex === 0 && !core.subtitle;
-}
+const asOnFile = ({ filter, quality, audioIndex, subtitle }: EngineCore): boolean =>
+  filter === 'off' && quality === 'auto' && audioIndex === 0 && !subtitle;
 
-/** Applies a volume filter. It is the server's work, so any filter forces the
- * master, and turning it off returns to a `directPlayable` file. */
-export function setFilter(rig: EngineRig, filter: AudioFilterMode, directPlayable: boolean): void {
+type Served = Pick<EngineCore, 'filter' | 'quality'>;
+
+/** Applies a volume filter, or plays the title in another quality, where
+ * playback stands. Both are the server's work, so either forces the master, and
+ * taking them off returns to a `directPlayable` file. */
+export function setServed(rig: EngineRig, change: Partial<Served>, directPlayable: boolean): void {
   const { core, localUri, show } = rig;
-  if (!isLive(core) || localUri || filter === core.filter) {
+  const { filter, quality } = { ...core, ...change };
+  const isNew = filter !== core.filter || quality !== core.quality;
+  if (!isLive(core) || localUri || !isNew) {
     return;
   }
-  patchCore(core, { filter });
-  show({ filter });
-  patchCore(core, { mode: directPlayable && returnsToFile(core) ? 'direct' : 'master' });
+  patchCore(core, change);
+  show(change);
+  const returns = directPlayable && !core.fellBack && asOnFile(core);
+  patchCore(core, { mode: returns ? 'direct' : 'master' });
   reload(rig);
 }
 

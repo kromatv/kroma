@@ -4,6 +4,7 @@
   "admin.tcDropped": "ドロップ",
   "admin.tcEffortQuality": "品質",
   "admin.tcEffortRealtime": "リアルタイム",
+  "admin.tcEngine": "エンジン",
   "admin.tcFps": "FPS",
   "admin.tcNone": "トランスコード中の作品はありません。",
   "admin.tcOnTheCpu": "CPU処理",

@@ -1,3 +1,4 @@
+import { episodeTally } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { isOpen, type ViewedSeason } from '#web/features/catalog/detail/seasons/season-rows';
 import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
@@ -19,8 +20,9 @@ export function seasonCardTone({ season, canRequest }: ViewedSeason): SeasonCard
 
 /** How many episodes the season has, or how many of them are on disk. */
 export function episodesLabel(t: Translate, season: TitleSeason): string {
-  const total = String(season.episodeCount);
-  return isPartial(season)
-    ? t('discover.episodesPartial', { have: String(season.episodesAvailable), total })
-    : t('discover.episodesN', { n: total });
+  const { available, episodeCount, episodesAvailable } = season;
+  return episodeTally(t, {
+    held: available ? episodeCount : episodesAvailable,
+    total: episodeCount,
+  });
 }

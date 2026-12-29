@@ -1,11 +1,9 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
+import type { PictureQuality } from '@kromatv/core';
+import type { AudioFilterMode } from '@kromatv/ui';
 import type { AudioTrack, VideoPlayer } from 'expo-video';
 import type { PlaybackFailure } from '../playback-failure';
-
-// The server's remux applies the filter, so the kit's `boost`, a gain on the client, is absent
-// here.
-export type AudioFilterMode = 'off' | 'standard' | 'night';
 
 // Further ahead, a master may not be written yet, so the seek opens it again there.
 export const NATIVE_SEEK_AHEAD = 60;
@@ -23,6 +21,7 @@ export interface EngineState {
   mode: 'direct' | 'master';
   audioIndex: number;
   filter: AudioFilterMode;
+  quality: PictureQuality;
 }
 
 export interface Engine extends EngineState {
@@ -38,6 +37,7 @@ export interface Engine extends EngineState {
   skip(delta: number): void;
   setAudio(index: number): void;
   setFilter(mode: AudioFilterMode): void;
+  setQuality(quality: PictureQuality): void;
   setRate(rate: number): void;
   rate: number;
   positionSec(): number;
@@ -72,6 +72,7 @@ export interface EngineCore {
   pendingSeek: number | null;
   audioIndex: number;
   filter: AudioFilterMode;
+  quality: PictureQuality;
   loadId: number;
   subtitle: string | null;
   // ExoPlayer sends a spurious ENDED before the start.

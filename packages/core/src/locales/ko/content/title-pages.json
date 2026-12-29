@@ -1,0 +1,13 @@
+{
+  "content.allPeople": "{count}명 모두 보기",
+  "content.alsoDirectedBy": "같은 감독의 작품",
+  "content.fieldLanguages": "언어",
+  "content.fieldPicture": "화질",
+  "content.fieldSound": "사운드",
+  "content.namesAndMore": "{names} 외 {count}개",
+  "content.seasonEpisode": "시즌 {season}, 에피소드 {episode}",
+  "content.seasonNotHere": "아직 이 서버에 없음",
+  "content.seasonNotOut": "공개 예정",
+  "content.soundStereo": "스테레오",
+  "content.soundSurround": "{channels} 서라운드"
+}

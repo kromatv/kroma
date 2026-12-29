@@ -94,15 +94,16 @@ export function surfaceFor(useMpv: boolean, useAvplay: boolean): Surface {
  * (webOS / MSE without AC3) re-encodes audio (transcode). */
 export function playbackModeFor(flags: {
   useMpv: boolean;
+  mpvDirect: boolean;
   useAvplay: boolean;
   avplayDirect: boolean;
   direct: boolean;
   aacMaster: boolean;
 }): 'direct' | 'remux' | 'transcode' {
-  const { useMpv, useAvplay, avplayDirect, direct, aacMaster } = flags;
+  const { useMpv, mpvDirect, useAvplay, avplayDirect, direct, aacMaster } = flags;
   if (useMpv) {
-    return 'direct';
-  } // mpv opens the original file (master only on fallback)
+    return mpvDirect ? 'direct' : 'transcode';
+  } // mpv opens the original file (master on fallback, or for a smaller picture)
   if (useAvplay) {
     return avplayDirect ? 'direct' : 'remux';
   }

@@ -4,7 +4,7 @@ import {
   type MediaItem,
   type VideoTrack,
 } from '@kromatv/client/media';
-import { intlLocale, type Translate } from '@kromatv/i18n';
+import type { Translate } from '@kromatv/i18n';
 import { type TitleLength, titleLengthMs } from '../catalog/title-length';
 import { match } from './match';
 
@@ -76,18 +76,13 @@ export function posterGradient(title: string): string {
 
 const TINT_STEP = 15;
 
-const tintHue = (id: string) => (Math.round(hueFromString(id) / TINT_STEP) * TINT_STEP) % 360;
-
 /** Deterministic two-stop key-art gradient derived from an item id, drawn from
  *  24 hues so every title shares one of 24 fills. */
 export function posterColors(id: string): [string, string] {
-  const hue = tintHue(id);
+  const hue = (Math.round(hueFromString(id) / TINT_STEP) * TINT_STEP) % 360;
   const hue2 = (hue + 40) % 360;
   return [`hsl(${hue} 38% 26%)`, `hsl(${hue2} 50% 12%)`];
 }
-
-/** A pale fill in the hue of {@link posterColors}, light enough for black words. */
-export const paleTint = (id: string): string => `hsl(${tintHue(id)} 48% 78%)`;
 
 export function codecLabel(codec: string): string {
   switch (codec) {
@@ -225,21 +220,4 @@ export function commitLabel({
  * as something to TYPE elsewhere. */
 export function repoLabel(repository: string | null | undefined): string | null {
   return repository?.replace(/^https?:\/\//, '') ?? null;
-}
-
-/** The build stamp in the reader's own locale. Falls back to the raw ISO string
- * rather than to nothing: an unparseable date is still information. */
-export function formatBuildDate(iso: string | null | undefined, locale: string): string | null {
-  if (!iso) {
-    return null;
-  }
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso;
-  }
-  try {
-    return date.toLocaleString(intlLocale(locale), { dateStyle: 'medium', timeStyle: 'short' });
-  } catch {
-    return date.toISOString();
-  }
 }

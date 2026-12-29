@@ -2,7 +2,7 @@
 
 mod support;
 
-use kv1_sound::{Converter, Frames, STEP};
+use kv1_sound::{Converter, Form, Frames};
 use support::{Track, tracks};
 
 // The same numbers on every run, so a failure is one that can be met again.
@@ -17,9 +17,11 @@ impl Chance {
     }
 }
 
-// All of `blocks` as AAC, to the last frame.
-fn converted(track: &Track, blocks: &[Vec<u8>]) -> Frames {
-    let mut converter = Converter::new(&track.stream, (0, 0));
+const FORMS: [Form; 2] = [Form::Stereo, Form::Cinema];
+
+// All of `blocks` made into `form`, to the last frame.
+fn converted(track: &Track, form: Form, blocks: &[Vec<u8>]) -> Frames {
+    let mut converter = Converter::new(&track.stream, form, (0, 0));
     let mut frames = converter.convert(blocks.iter().map(Vec::as_slice));
     let end = converter.finish();
     frames.sizes.extend(end.sizes);
@@ -31,9 +33,9 @@ fn is_whole(frames: &Frames) -> bool {
     frames.sizes.iter().sum::<u32>() as usize == frames.bytes.len()
 }
 
-fn longest(track: &Track) -> usize {
+fn longest(track: &Track, form: Form) -> usize {
     let samples = track.blocks.len() * track.stream.lasting().max(4096) as usize;
-    samples / STEP as usize + 3
+    samples / form.step() as usize + 3
 }
 
 #[test]
@@ -49,14 +51,13 @@ fn a_bit_that_flips_in_every_block_stops_nothing() {
                 block[at] ^= 1 << chance.below(8);
             }
 
-            let frames = converted(&track, &blocks);
+            for form in FORMS {
+                let frames = converted(&track, form, &blocks);
 
-            assert!(is_whole(&frames), "{} {time}", track.name);
-            assert!(
-                frames.sizes.len() <= longest(&track),
-                "{} {time}",
-                track.name
-            );
+                let told = format!("{} {form:?} {time}", track.name);
+                assert!(is_whole(&frames), "{told}");
+                assert!(frames.sizes.len() <= longest(&track, form), "{told}");
+            }
         }
     }
 }
@@ -70,9 +71,11 @@ fn a_block_cut_anywhere_stops_nothing() {
             block.truncate(chance.below(block.len()));
         }
 
-        let frames = converted(&track, &blocks);
+        for form in FORMS {
+            let frames = converted(&track, form, &blocks);
 
-        assert!(is_whole(&frames), "{}", track.name);
+            assert!(is_whole(&frames), "{} {form:?}", track.name);
+        }
     }
 }
 
@@ -83,23 +86,27 @@ fn bytes_that_are_no_sound_at_all_stop_nothing() {
         let mut noise = |block: &Vec<u8>| block.iter().map(|_| chance.below(256) as u8).collect();
         let blocks: Vec<Vec<u8>> = track.blocks.iter().map(&mut noise).collect();
 
-        let frames = converted(&track, &blocks);
+        for form in FORMS {
+            let frames = converted(&track, form, &blocks);
 
-        assert!(is_whole(&frames), "{}", track.name);
+            assert!(is_whole(&frames), "{} {form:?}", track.name);
+        }
     }
 }
 
 #[test]
 fn a_track_goes_on_after_blocks_that_were_lost() {
     for track in tracks() {
-        let whole = converted(&track, &track.blocks);
         let mut blocks = track.blocks.clone();
         let half = blocks.len() / 2;
         blocks[half - 1].fill(0);
 
-        let frames = converted(&track, &blocks);
+        for form in FORMS {
+            let whole = converted(&track, form, &track.blocks);
+            let frames = converted(&track, form, &blocks);
 
-        let lost = whole.sizes.len() - frames.sizes.len();
-        assert!(lost <= 2, "{} lost {lost} frames", track.name);
+            let lost = whole.sizes.len() - frames.sizes.len();
+            assert!(lost <= 2, "{} {form:?} lost {lost} frames", track.name);
+        }
     }
 }

@@ -113,6 +113,21 @@ pub fn packets(at: &Path, stream: &str) -> Vec<Packet> {
     told.lines().filter_map(packet).collect()
 }
 
+/// What `stream` is coded as, its rate and its channels.
+pub fn coded_as(at: &Path, stream: &str) -> String {
+    let told = Command::new("ffprobe")
+        .args(["-v", "error", "-select_streams", stream])
+        .args(["-show_entries", "stream=codec_name,sample_rate,channels"])
+        .args(["-of", "csv=p=0"])
+        .arg(at)
+        .output()
+        .expect("run ffprobe");
+    String::from_utf8_lossy(&told.stdout)
+        .trim()
+        .trim_end_matches(',')
+        .to_owned()
+}
+
 pub fn is_the_same(given: &[Packet], film: &[Packet]) {
     assert!(!given.is_empty());
     assert_eq!(given.len(), film.len());

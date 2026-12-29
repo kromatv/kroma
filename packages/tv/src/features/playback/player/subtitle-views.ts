@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { ItemId, SubtitleTrack } from '@kromatv/client/media';
 import type { DownloadedSub, SubtitleId } from '@kromatv/client/subtitles';
-import { isTextSubtitle } from '@kromatv/core';
+import { subtitleSource } from '@kromatv/core';
 
 export interface SubView {
   index: number;
@@ -10,6 +10,7 @@ export interface SubView {
   label?: string;
   title?: string | null;
   forced?: boolean;
+  pictures?: number;
   subId?: SubtitleId;
   ai?: boolean;
 }
@@ -17,22 +18,17 @@ export interface SubView {
 // High enough never to meet one of the film's tracks.
 const FIRST_GENERATED = 1000;
 
-/** The tracks of the film the player can draw: the text ones, under the index the
- * file gives them. */
+/** The tracks of the film the player can draw, under the index the file gives
+ * them. */
 export function filmViews(
   client: KromaClient,
   itemId: ItemId,
   tracks: readonly SubtitleTrack[],
 ): SubView[] {
-  return tracks
-    .map(({ language, title, forced, codec }, index) => ({
-      index,
-      language,
-      title,
-      forced,
-      url: isTextSubtitle(codec) ? client.media.subtitleUrl(itemId, index) : null,
-    }))
-    .filter((view) => view.url);
+  return tracks.flatMap(({ language, title, forced, ...track }, index) => {
+    const source = subtitleSource(client, itemId, { index, ...track });
+    return source ? [{ index, language, title, forced, ...source }] : [];
+  });
 }
 
 export function generatedViews(client: KromaClient, subs: readonly DownloadedSub[]): SubView[] {
