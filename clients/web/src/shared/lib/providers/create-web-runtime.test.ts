@@ -3,6 +3,7 @@ import { saveSession, UserId } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { askAhead } from '../connection/answers-ahead';
+import { keepAsks } from '../connection/kept-asks';
 import { memoryCaches } from '../device/cache-storage.fixture';
 import { createWebRuntime } from './create-web-runtime';
 
@@ -35,6 +36,20 @@ it('reads the answers asked for before the app had loaded', async () => {
 
   expect(covers).toEqual([]);
   expect(server).toHaveBeenCalledOnce();
+});
+
+it('answers a page of the console with what was asked as it was about to open', async () => {
+  const server = vi.fn<typeof fetch>(async () => Response.json([]));
+  vi.stubGlobal('fetch', server);
+  keepAsks('/admin/sessions', ['/api/sessions']);
+  const { asks, client } = createWebRuntime();
+  client.setAuthToken('bearer-1');
+  await client.media.splash();
+
+  asks.askFor('/admin/sessions');
+  await client.fetch(`${client.baseUrl}/api/sessions`, { headers: client.authHeaders() });
+
+  expect(server).toHaveBeenCalledTimes(2);
 });
 
 async function isSettled(promise: Promise<unknown>): Promise<boolean> {

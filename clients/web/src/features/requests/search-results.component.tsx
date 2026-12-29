@@ -78,14 +78,14 @@ function FailedSearch({ answers }: Readonly<{ answers: SearchAnswers }>) {
  * A search that failed says so above what it still found. */
 export function SearchResults(props: Readonly<SearchResultsProps>) {
   const { state, scope } = props;
-  if (state.loading) {
+  const answers = within(state, state.canDiscover ? scope : 'all');
+  if (state.loading || (state.discovering && foundNothing(answers))) {
     return (
       <Box mt={32}>
         <SkeletonRow count={10} />
       </Box>
     );
   }
-  const answers = within(state, state.canDiscover ? scope : 'all');
   if (state.failed) {
     return <FailedSearch answers={answers} />;
   }

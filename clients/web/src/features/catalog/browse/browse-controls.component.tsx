@@ -1,11 +1,12 @@
-import { collectGenres, collectLanguages, type Spoken } from '@kromatv/core';
-import { type RefObject, useMemo } from 'react';
+import type { Spoken } from '@kromatv/core';
+import type { RefObject } from 'react';
 import { BrowseBar } from '#web/features/catalog/browse/browse-bar.component';
 import {
   type BrowseSearch,
   browseSort,
   type MoveSearch,
 } from '#web/features/catalog/browse/browse-search';
+import { genresOf, languagesOf } from '#web/features/catalog/browse/browse-tallies';
 import { GenreSelect, type GenreTitle } from '#web/features/catalog/browse/genre-select.component';
 import { GenreStrip } from '#web/features/catalog/browse/genre-strip.component';
 import { LanguageSelect } from '#web/features/catalog/browse/language-select.component';
@@ -26,7 +27,7 @@ export interface BrowseControlsProps extends SearchControls {
 export function BrowseControls(props: Readonly<BrowseControlsProps>) {
   const { innerRef, reserve, search, onSearch } = props;
   const genres = genreFilters(props);
-  const languages = useLanguageFilters(props);
+  const languages = languageFilters(props);
   return (
     <BrowseBar
       innerRef={innerRef}
@@ -45,7 +46,7 @@ export function BrowseControls(props: Readonly<BrowseControlsProps>) {
 }
 
 function genreFilters({ items, search, onSearch }: SearchControls) {
-  const genres = collectGenres(items);
+  const genres = genresOf(items);
   if (genres.length === 0) {
     return null;
   }
@@ -58,23 +59,22 @@ function genreFilters({ items, search, onSearch }: SearchControls) {
   };
 }
 
-function useLanguageFilters({ items, search, onSearch }: SearchControls) {
-  const heard = collectLanguages(items, 'audio');
-  const read = useMemo(() => collectLanguages(items, 'subtitles'), [items]);
-  if (heard.length + read.length === 0) {
+function languageFilters({ items, search, onSearch }: SearchControls) {
+  const spoken = languagesOf(items);
+  if (spoken.audio.length + spoken.subtitles.length === 0) {
     return undefined;
   }
   return (
     <>
       <LanguageSelect
         stream="audio"
-        languages={heard}
+        languages={spoken.audio}
         value={search.audio}
         onValueChange={(audio) => onSearch({ audio })}
       />
       <LanguageSelect
         stream="subtitles"
-        languages={read}
+        languages={spoken.subtitles}
         value={search.subtitles}
         onValueChange={(subtitles) => onSearch({ subtitles })}
       />
