@@ -13,7 +13,7 @@ export const useAnimatedStyle = (style: () => object) => style();
 export const useReducedMotion = () => false;
 export const useSharedValue = (start: number) => {
   const [value, setValue] = useState(start);
-  return { value, set: setValue };
+  return { value, get: () => value, set: setValue };
 };
 export const useAnimatedScrollHandler =
   (moved: Moved) =>

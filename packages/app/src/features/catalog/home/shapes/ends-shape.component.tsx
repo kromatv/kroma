@@ -1,12 +1,5 @@
-import {
-  clockParts,
-  entryId,
-  entryLengthMs,
-  entryTitle,
-  groupsOf,
-  titleRuntime,
-} from '@kromatv/core';
-import { useEndsAt, useT } from '@kromatv/ui';
+import { entryId, entryLengthMs, entryTitle, groupsOf, sentenceCase } from '@kromatv/core';
+import { useEndsAt, useLocale, useT } from '@kromatv/ui';
 import { Box, styles, Text, useTheme, Veil } from '@kromatv/ui/kit';
 import { themeRamp } from '#app/shared/look/theme-ramp';
 import type { RowEntry } from '../row-entry';
@@ -21,45 +14,33 @@ const TILE = { narrow: { width: 172, rows: 2 }, wide: { width: 268, rows: 1 } } 
 const s = styles({
   column: { gap: GAP, w: '100%' },
   tile: { w: '100%', h: 124, radius: 'xl', '@lg': { h: 196 } },
-  clock: { row: true, align: 'baseline', gap: 6 },
-  words: { fill: true, px: 14, py: 12, justify: 'space-between', '@lg': { p: 18 } },
+  words: { fill: true, px: 14, py: 12, gap: 4, justify: 'flex-end', '@lg': { p: 18 } },
 });
 
 const endsRamp = themeRamp((shade) => [
-  `linear-gradient(90deg, ${shade('surface2')} 0%, ${shade('surface2/90')} 38%, ${shade('surface2/30')} 100%)`,
+  `linear-gradient(90deg, ${shade('surface2')} 0%, ${shade('surface2/90')} 44%, ${shade('surface2/55')} 100%)`,
 ]);
-
-const EndsClock = ({ time }: Readonly<{ time: string }>) =>
-  clockParts(time).map(({ text, figures }) => (
-    <Text key={text} variant={figures ? 'h1' : 'label'}>
-      {text}
-    </Text>
-  ));
 
 function EndsTile({ row, width }: Readonly<{ row: RowEntry; width: number }>) {
   const t = useT();
+  const locale = useLocale();
   const ramp = endsRamp(useTheme());
   const { entry } = row;
-  const time = useEndsAt(entryLengthMs(entry));
+  const ends = t('content.endsAtShort', { time: useEndsAt(entryLengthMs(entry)) });
   const title = entryTitle(entry);
 
   return (
-    <TitleTile row={row} label={`${title}, ${t('content.endsAtShort', { time })}`}>
+    <TitleTile row={row} label={`${title}, ${ends}`}>
       {(hovered) => (
         <TileArt row={row} art="backdrop" width={width} hovered={hovered} style={s.tile}>
           <Veil ramp={ramp} />
           <Box style={s.words}>
-            <Box style={s.clock}>
-              <EndsClock time={time} />
-            </Box>
-            <Box>
-              <Text variant="label" lines={1}>
-                {title}
-              </Text>
-              <Text variant="meta" color="text/80" lines={1}>
-                {entry.type === 'movie' ? titleRuntime(t, entry.item) : null}
-              </Text>
-            </Box>
+            <Text variant="title" lines={3}>
+              {title}
+            </Text>
+            <Text variant="label" lines={1}>
+              {sentenceCase(ends, locale)}
+            </Text>
           </Box>
         </TileArt>
       )}

@@ -133,8 +133,9 @@ export function TvApp({
   const [devicePreferences] = useState(() => createDevicePreferences(storage));
   const [artworkPref] = useState(() => createArtworkPref(storage));
   const artworkScale = () => ARTWORK_SCALE[artworkPref.get()];
-  const { connection, client, activeServerUrl, setActiveServer, setSignedIn, events, openLink } =
-    useCatalogue(platform, serverBrowse ?? undefined, deepLinks, artworkScale);
+  const catalogue = useCatalogue(platform, serverBrowse ?? undefined, deepLinks, artworkScale);
+  const { connection, client, activeServerUrl, setActiveServer, setSignedIn } = catalogue;
+  const { events, openLink, isDrawn, setIsDrawn } = catalogue;
   const kitConfig = useMemo(
     () => ({
       ...TV_KIT,
@@ -151,7 +152,6 @@ export function TvApp({
   useScreenResponder(events, { screenId: identity(), name, platform });
   const homeConsent = useHomeReach(events, homeRequest, client);
   const urgentNotices = useUrgentNoticeFeed(events, client, openLink);
-  const [isReady, setIsReady] = useState(false);
   const screens = { ...SCREENS, player: playback.Player, trailer: playback.Trailer };
 
   return (
@@ -214,7 +214,7 @@ export function TvApp({
                                                         >
                                                           <FilmAheadProvider value={playback}>
                                                             <TvRouterGuard
-                                                              onReady={() => setIsReady(true)}
+                                                              onReady={() => setIsDrawn(true)}
                                                             />
                                                           </FilmAheadProvider>
                                                         </UrgentNoticesProvider>
@@ -238,7 +238,7 @@ export function TvApp({
                               </TvClientProvider>
                             </ConnectionProvider>
                           </TvNavProvider>
-                          <BrandIntro isAppReady={isReady} compat={connection.compat} />
+                          <BrandIntro isAppReady={isDrawn} compat={connection.compat} />
                         </EnvProvider>
                       </SearchShellProvider>
                     </VoiceSearchProvider>

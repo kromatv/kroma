@@ -18,6 +18,18 @@ pub fn is_paused(pid: u32) -> bool {
     state(pid).starts_with(b"T")
 }
 
+/// Whether the program `pid` comes to a pause within ten seconds: a stop signal
+/// takes hold a moment after it was sent, later on a busy machine.
+pub fn comes_to_pause(pid: u32) -> bool {
+    (0..500).any(|_| {
+        let has_paused = is_paused(pid);
+        if !has_paused {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        has_paused
+    })
+}
+
 /// Whether the program `pid` is there and has not ended.
 pub fn is_alive(pid: u32) -> bool {
     !matches!(state(pid).first(), None | Some(b'Z'))

@@ -36,7 +36,8 @@ use told::told;
 /// `?audio=` names the audio tracks to keep by their `index`; absent, or naming
 /// none the title has, keeps every one. `?size=small` asks for the smaller
 /// download: an AV1 picture the server makes on its own time, whatever `video`
-/// says, with every kept track in AAC.
+/// says, with every kept track in AAC, or a picture made light at once in a codec
+/// `video` names, for a viewer who has light downloads on.
 #[derive(Debug, Deserialize)]
 pub struct DownloadQuery {
     pub copy: Option<String>,
@@ -59,7 +60,9 @@ pub enum Size {
 /// that broke then goes on once the file is made; where nothing is making it, it
 /// is remuxed as it streams. Both are chunked with no `Content-Length`; the remux
 /// road is capped by `state.downloads.streamed`, and a full gate answers `503`.
-/// A smaller download answers `404` until its picture is made.
+/// A smaller download answers `404` until its picture is made. A light one answers
+/// `503` until its file has begun, and while it stands still for someone who
+/// watches, so a phone asks again.
 pub async fn download_item(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,

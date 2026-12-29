@@ -17,9 +17,10 @@ export interface TvSubtitles {
 }
 
 function playerSub(track: SubView, muxed: readonly SubtitleTrack[]): PlayerSub {
-  const { index, language, label, title, url, ai, subId } = track;
+  const { index, language, label, title, url, pictures, ai, subId } = track;
   const codec = ai ? 'SRT' : (muxed[index]?.codec ?? 'SUB');
-  return { index, language, label, title, codec, url, ai, selectable: Boolean(url), subId };
+  const selectable = Boolean(url);
+  return { index, language, label, title, codec, url, pictures, ai, selectable, subId };
 }
 
 /**

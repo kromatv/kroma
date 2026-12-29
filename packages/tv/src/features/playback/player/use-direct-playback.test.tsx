@@ -245,6 +245,17 @@ describe('what the server hears of a title that plays', () => {
     expect(saved).toEqual([640_000]);
   });
 
+  it('keeps the place as the viewer leaves, before the engine is closed', async () => {
+    const { on, saved, engine, unmount } = open();
+    await act(async () => on.onPlay());
+    saved.length = 0;
+    engine.at = 640;
+
+    unmount();
+
+    expect(saved).toEqual([640_000]);
+  });
+
   it.each([
     ['with what it says', '  An admin stopped it  ', 'An admin stopped it'],
     ['with nothing to say', '   ', ''],

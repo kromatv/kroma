@@ -13,6 +13,7 @@ fn track(codec: &str, language: &str) -> SubtitleTrack {
         language: Some(language.into()),
         title: None,
         forced: false,
+        pictures: false,
     }
 }
 

@@ -33,5 +33,5 @@ it('counts a season as partial only while some of it is still missing', () => {
 
 it('says how many episodes are here out of all of them, or how many there are', () => {
   expect(episodesLabel(t, partial)).toBe('discover.episodesPartial:3,8');
-  expect(episodesLabel(t, wantedSeason(1))).toBe('discover.episodesN:2');
+  expect(episodesLabel(t, wantedSeason(1))).toBe('content.episodeCount:2');
 });

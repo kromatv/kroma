@@ -162,6 +162,11 @@ and both enumerate the same way once known.
   **ASS/SSA** as text, **PGS** and **VobSub** as images. Text is the default because it
   overlays without touching the video; image subtitles are heavier and sometimes force a
   compromise.
+- **MEDIA-65** (SHIPPED) - The image subtitles of a Blu-ray or a DVD are drawn over the film by
+  the player, where the disc puts them and above its controls, for the accounts that have KV1
+  ([`playback/`](../playback/)) and a file it can read. The video is not touched. A download
+  brings those in the person's languages with it. Everyone else sees such a track in the list
+  and cannot choose it.
 - **MEDIA-30** (AGREED) - The **forced** disposition, only the foreign-language lines a
   viewer needs, and the **SDH** disposition, for the deaf and hard of hearing, are recorded
   and honoured as distinct properties. A person picking forced gets forced, not full.

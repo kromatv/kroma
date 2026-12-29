@@ -1,6 +1,11 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { audioTracksOf, canDecodeAudioCodec, masterNeedsAac } from './audio-support';
-import { capabilities, decodableVideoCodecs, type PlaybackCapabilities } from './capabilities';
+import {
+  capabilities,
+  decodableVideoCodecs,
+  type FrameSize,
+  type PlaybackCapabilities,
+} from './capabilities';
 import { canDirectPlay } from './directplay';
 import { AVPLAY_HLS_CAPS, MSE_CAPS, NATIVE_TV_CAPS, SAFARI_CAPS } from './runtime-caps';
 
@@ -20,6 +25,9 @@ export interface PlayEnv {
 export interface EngineDecision {
   kind: PlayerEngineKind;
   aacMaster: boolean;
+  /** The box the server fits the picture in, where the viewer asked for a
+   * smaller one than the file's. */
+  maxFrame?: FrameSize;
 }
 
 const MP4_CONTAINERS = new Set(['mp4', 'mov', 'm4v', 'm4a', 'isom']);

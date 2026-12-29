@@ -16,7 +16,7 @@ import {
 } from '@kromatv/ui/kit';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useConnection } from '#tv/shared/providers/connection';
-import { useNav } from '#tv/shared/navigation/router';
+import { type TvNav, useNav } from '#tv/shared/navigation/router';
 import { CastRemotes } from '#tv/shared/cast/cast-remotes.component';
 import { ConnectionStatus } from '#tv/features/catalog/home/connection-status.component';
 import { KromaMark, WallClock } from '#tv/shared/ui';
@@ -28,7 +28,8 @@ interface NavEntry {
   key: NavKey;
   icon: IconName;
   label: MessageKey;
-  go: (nav: ReturnType<typeof useNav>) => void;
+  go: (nav: TvNav) => void;
+  expect?: (nav: TvNav) => void;
 }
 
 const ENTRIES: readonly NavEntry[] = [
@@ -38,12 +39,14 @@ const ENTRIES: readonly NavEntry[] = [
     icon: 'movie',
     label: 'nav.films',
     go: (nav) => nav.reset('grid', { kind: 'films' }),
+    expect: (nav) => nav.expect('grid', { kind: 'films' }),
   },
   {
     key: 'series',
     icon: 'device-tv',
     label: 'nav.series',
     go: (nav) => nav.reset('grid', { kind: 'series' }),
+    expect: (nav) => nav.expect('grid', { kind: 'series' }),
   },
   { key: 'genres', icon: 'category', label: 'nav.genres', go: (nav) => nav.reset('genres') },
   {
@@ -51,6 +54,7 @@ const ENTRIES: readonly NavEntry[] = [
     icon: 'bookmark',
     label: 'nav.myList',
     go: (nav) => nav.reset('grid', { kind: 'mylist' }),
+    expect: (nav) => nav.expect('grid', { kind: 'mylist' }),
   },
   { key: 'search', icon: 'search', label: 'nav.search', go: (nav) => nav.reset('search') },
 ];
@@ -94,13 +98,14 @@ export function TvTopNav({ active, scrim = true }: Readonly<{ active?: NavKey; s
         </FocusSlot>
         <NavPill.Root size="tv" label={t('nav.menu')}>
           <NavPill.Backdrop amount={16} />
-          {ENTRIES.map(({ key, icon, label, go }) => (
+          {ENTRIES.map(({ key, icon, label, go, expect }) => (
             <NavPill.Item
               key={key}
               icon={icon}
               label={t(label)}
               active={active === key}
               onPress={() => go(nav)}
+              onFocus={() => expect?.(nav)}
             />
           ))}
         </NavPill.Root>

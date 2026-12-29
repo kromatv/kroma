@@ -1,8 +1,12 @@
+import { isWholeMaster } from '@kromatv/core';
+
 /** Where a stream's own clock starts on the title's, and how long the title is
  * when the server knows. */
 export interface StreamClock {
   baseSec: number;
   durationSec: number | null;
+  /** Whether every second from its start on can be sought to. */
+  isWhole: boolean;
 }
 
 function numberHeader(headers: Pick<Headers, 'get'>, name: string): number {
@@ -18,5 +22,6 @@ export function streamClock(headers: Pick<Headers, 'get'>, anchor: number): Stre
   return {
     baseSec: Number.isFinite(start) ? start : anchor,
     durationSec: Number.isFinite(total) && total > 0 ? total : null,
+    isWhole: isWholeMaster(headers),
   };
 }

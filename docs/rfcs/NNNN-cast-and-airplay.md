@@ -100,7 +100,7 @@ What the session does:
 3. **Changes audio by reloading.** The Default Media Receiver switches text tracks only, so
    another audio track is a reload at the same position.
 4. **Sends subtitles as text.** The remux carries the chosen one as its WebVTT rendition.
-   Image subtitles (PGS, VobSub) stay unavailable, as they are on every client.
+   Image subtitles (PGS, VobSub) stay unavailable on a television reached this way.
 5. **Keeps the ticket fresh.** It refreshes the session before every LOAD, so the 12-hour
    media ticket in the URL never expires in the middle of a film.
 6. **Survives a long pause.** The server lets a remux go after 180 seconds with no segment

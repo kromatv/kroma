@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTranslator } from '../i18n';
-import { type BilledPerson, billing } from './billing';
+import { type BilledPerson, billing, creditWords } from './billing';
 
 const t = createTranslator('en');
 
@@ -55,6 +55,7 @@ describe('who a title page names', () => {
     expect(person).toEqual({
       name: 'Jordan Peele',
       role: 'Director',
+      acts: false,
       profileUrl: '/peele.jpg',
       tmdbId: 291263,
     });
@@ -85,5 +86,26 @@ describe('who a title page names', () => {
   it('is nobody for a title without credits', () => {
     expect(billing(t, {})).toEqual([]);
     expect(billing(t, { cast: null, crew: null })).toEqual([]);
+  });
+});
+
+const wordsOf = (cast: ReturnType<typeof actor>[], crew: ReturnType<typeof maker>[]) =>
+  billing(t, { cast, crew }).map(creditWords);
+
+describe('the two lines of a credit', () => {
+  it('put the character over who plays it', () => {
+    expect(wordsOf([actor('Zendaya', 'Chani')], [])).toEqual([
+      { first: 'Chani', second: 'Zendaya' },
+    ]);
+  });
+
+  it('put who made the title over what they did, also when they play in it', () => {
+    expect(
+      wordsOf([actor('Jordan Peele', 'Himself')], [maker('Jordan Peele', 'Director')]),
+    ).toEqual([{ first: 'Jordan Peele', second: 'Director · Himself' }]);
+  });
+
+  it('give the name alone where no part is known', () => {
+    expect(wordsOf([actor('Zendaya')], [])).toEqual([{ first: 'Zendaya', second: '' }]);
   });
 });

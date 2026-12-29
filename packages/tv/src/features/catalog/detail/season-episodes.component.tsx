@@ -6,6 +6,7 @@ import { EpisodeGrid } from '#tv/features/catalog/detail/episode-grid.component'
 import { SeasonAbout } from '#tv/features/catalog/detail/season-about.component';
 import { SeasonBanner } from '#tv/features/catalog/detail/season-banner.component';
 import { sectionLabel } from '#tv/features/catalog/detail/section-label';
+import { usePlayTitle } from '#tv/features/catalog/full-item';
 import type { EpisodeProgress } from '#tv/features/catalog/detail/use-episode-progress.hook';
 import { useClient, useNav } from '#tv/shared/navigation/router';
 import { useWatched } from '#tv/shared/providers/watched.component';
@@ -51,7 +52,7 @@ function useEpisodeScreens(showTitle: string) {
   const nameOf = (episode: MediaItem) =>
     [showTitle, episodeTag(episode)].filter(Boolean).join(' · ');
   return {
-    onPlay: (item: MediaItem) => go('player', { item }),
+    onPlay: usePlayTitle(),
     onReport: (item: MediaItem) =>
       go('report', { kind: 'episode', id: item.id, title: nameOf(item) }),
     onRead: (item: MediaItem) =>

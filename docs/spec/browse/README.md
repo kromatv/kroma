@@ -44,10 +44,11 @@ line under each title. A **ranked** rail is numbered because its order is the po
 **spotlight** gives one title the width of the page, a **collection** gives it to several titles
 under one name with a line on what they share, and the **hero** is the few titles the page opens
 on, shown one at a time. Nine more each belong to one kind of section: **episodes** (shows that
-gained episodes, day by day), **stage** (one poster at a time, with why it was picked),
-**because** (what a title the viewer watched leads to), **person** (somebody's titles along the
-years), **mosaic** (a genre, as pictures of one size on two rows), **dense** (what was just added, on two rows), **lines** (each
-title's own line in large type), **ends** (each title with the time it would end) and **shelf**
+gained episodes, each with which one came and when, in words), **stage** (one poster at a time,
+with why it was picked), **because** (what a title the viewer watched leads to), **person**
+(somebody's titles, the earliest first), **mosaic** (a genre, as pictures of one size on two
+rows), **dense** (what was just added, on two rows), **lines** (each title's name in large type,
+its own line under it), **ends** (each title with the time it would end) and **shelf**
 (the viewer's list, one title open with what it is and the next ones beside it).
 
 **BROWSE-6** (SHIPPED) - A client is only sent the layouts it says it can draw. A layout it
@@ -373,7 +374,7 @@ they were granted. The page opens on every library.
 **BROWSE-151** (SHIPPED) - The library filter is there only when the titles on the page come from
 two libraries or more. A server with one library of films and one of series shows none.
 
-**BROWSE-152** (SHIPPED) - Once a library is picked, the page offers the genres and the languages
+**BROWSE-159** (SHIPPED) - Once a library is picked, the page offers the genres and the languages
 of that library, counted in it. Picking another keeps the order and starts with no genre and no
 language. The library is named above the title of the page while no genre is.
 
@@ -436,6 +437,29 @@ on an ellipsis. Where the device knows the sentence rules of the language it use
 **BROWSE-60** (SHIPPED) - A rank is drawn as a shape in the display face, the same on a
 television, a phone and a browser. A ranking stops at nine, so every rank is one digit and
 all of them are drawn the same size.
+
+## The page of a film and of a series, as a beta
+
+Status: **SHIPPED** on web and mobile, behind a switch an owner turns on
+
+**BROWSE-139** (SHIPPED) - The new pages of a film and of a series are a beta an owner turns on for
+the accounts they choose. An account without it keeps the pages it knows.
+
+**BROWSE-140** (SHIPPED) - With the beta, a film's page tells its story first, then who plays in it,
+what else its director directed in the library, the picture, the sound and the languages of its file
+in words, and what is like it. A part with nothing to say is left out.
+
+**BROWSE-152** (SHIPPED) - With the beta, what is like a film or a series is a slideshow: one title
+at a time across the page, its name and its facts moving faster than its picture. The viewer turns
+it, from a small picture or a mark for each title. It never turns by itself.
+
+**BROWSE-141** (SHIPPED) - With the beta, a series shows the episode the viewer goes on with, named
+by its season and its number in words, then who plays in it, then its episodes.
+
+**BROWSE-142** (SHIPPED) - With the beta, the episodes of every season are one list: the next season
+follows the last episode of the one before as the viewer scrolls. The posters of the seasons lead to
+each one. A season says how many of its episodes the server holds, and carries the one button that
+asks for the others.
 
 ## A person's page
 

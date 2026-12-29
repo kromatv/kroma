@@ -180,7 +180,7 @@ async fn with_kv1_on_a_film_is_played_with_no_ffmpeg_at_all() {
 async fn sound_is_held_down_as_far_by_kv1_as_by_ffmpeg() {
     let bench = Bench::new("kv1-as-loud");
 
-    for audio in [AudioMode::Aac, AudioMode::AacStandard, AudioMode::AacNight] {
+    for audio in [AudioMode::Aac, AudioMode::AacStandard, AudioMode::AacNight, AudioMode::AacBoost] {
         let mode = StreamMode::new(VideoMode::Copy, audio);
         let theirs = bench.asked(VIEWER, VideoEngine::Ffmpeg);
         let ours = bench.asked(VIEWER, VideoEngine::Kv1);
@@ -195,7 +195,7 @@ async fn sound_is_held_down_as_far_by_kv1_as_by_ffmpeg() {
 async fn with_kv1_on_loud_sounds_are_held_down_with_no_ffmpeg_either() {
     let bench = Bench::new("kv1-on-held-down");
 
-    for audio in [AudioMode::AacStandard, AudioMode::AacNight] {
+    for audio in [AudioMode::AacStandard, AudioMode::AacNight, AudioMode::AacBoost] {
         let mode = StreamMode::new(VideoMode::Copy, audio);
         let asked = bench.asked(VIEWER, VideoEngine::Kv1);
         bench.plays(Asked { mode, ..asked }).await;

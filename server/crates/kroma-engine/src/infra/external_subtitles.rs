@@ -89,6 +89,7 @@ fn as_track(found: ExternalSubtitle) -> SubtitleTrack {
         codec: found.codec.to_string(),
         title: found.title(),
         forced: found.forced,
+        pictures: false,
     }
 }
 
@@ -168,6 +169,7 @@ mod tests {
                 codec: "subrip".into(),
                 title: None,
                 forced: false,
+                pictures: false,
             }],
             library: "lib".into(),
             abs_path: Some(abs.to_string_lossy().into_owned()),

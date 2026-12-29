@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SUB_APPEARANCE } from '#ui/components/organisms/player/lib/subtitle-appearance';
 import type { PlayerSub } from '#ui/components/organisms/player/types';
 import { declared } from '#ui/testing';
-import { SUBTITLE_LAYER_ID, SubtitleRenderer } from './subtitle-renderer.component';
+import { SUBTITLE_LAYER_ID } from './layer-id';
+import { SubtitleRenderer } from './subtitle-renderer.component';
 
 const vtt = (line: string) => `WEBVTT
 

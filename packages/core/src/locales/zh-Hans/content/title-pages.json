@@ -1,0 +1,13 @@
+{
+  "content.allPeople": "查看全部 {count} 人",
+  "content.alsoDirectedBy": "同一导演的作品",
+  "content.fieldLanguages": "语言",
+  "content.fieldPicture": "画面",
+  "content.fieldSound": "声音",
+  "content.namesAndMore": "{names}，另有 {count} 种",
+  "content.seasonEpisode": "第 {season} 季第 {episode} 集",
+  "content.seasonNotHere": "此服务器上尚无",
+  "content.seasonNotOut": "尚未播出",
+  "content.soundStereo": "立体声",
+  "content.soundSurround": "{channels} 环绕声"
+}

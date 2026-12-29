@@ -8,6 +8,7 @@ use crate::api::test_support::{
 };
 
 mod kv1;
+mod louder;
 
 // A Chromecast HD declares one limit for both axes.
 const HD_ONLY: &str = "maxw=1920&maxh=1920";

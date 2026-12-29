@@ -4,7 +4,10 @@ import {
   isKnownFarAway,
   MSE_CAPS,
   masterNeedsAac,
+  type PictureQuality,
   type PlayEnv,
+  qualityFrame,
+  qualityOf,
   SAFARI_CAPS,
   selectEngine,
 } from '@kromatv/core';
@@ -41,19 +44,30 @@ export interface EngineChoice {
   throughShaka: boolean;
   /** Keeps the choice for this device, and forgets a fall back to HLS. */
   pickEngine: (pref: WebEnginePref) => void;
+  quality: PictureQuality;
+  pickQuality: (quality: PictureQuality) => void;
   /** Plays this title through the HLS master, for a file the element refused. */
   fallBackToHls: () => void;
 }
 
-function decide(item: MovieView, env: PlayEnv, pref: WebEnginePref): EngineDecision {
+interface Wanted {
+  pref: WebEnginePref;
+  quality: PictureQuality;
+}
+
+function streamed(item: MovieView, { safari }: PlayEnv): EngineDecision {
+  return { kind: 'web-mse', aacMaster: masterNeedsAac(item, safari ? SAFARI_CAPS : MSE_CAPS) };
+}
+
+function decide(item: MovieView, env: PlayEnv, { pref, quality }: Wanted): EngineDecision {
+  const maxFrame = qualityFrame(item, quality);
+  if (maxFrame) {
+    return { ...streamed(item, env), maxFrame };
+  }
   if (pref === 'direct') {
     return { kind: 'direct', aacMaster: false };
   }
-  if (pref === 'auto') {
-    return selectEngine(item, env);
-  }
-  const caps = env.safari ? SAFARI_CAPS : MSE_CAPS;
-  return { kind: 'web-mse', aacMaster: masterNeedsAac(item, caps) };
+  return pref === 'auto' ? selectEngine(item, env) : streamed(item, env);
 }
 
 /** Picks direct-play against the HLS remux for this browser, honouring the
@@ -63,16 +77,15 @@ export function useEngineDecision(item: MovieView): EngineChoice {
   const [env] = useState(() => detectWebEnv(client.route.media()));
   const [refusedFile, setRefusedFile] = useState<MovieView['id'] | null>(null);
   const [enginePref, setEnginePref] = useState<WebEnginePref>(getWebEnginePref);
-  const forceHls = refusedFile === item.id;
-  const decision = useMemo(
-    () => decide(item, env, forceHls ? 'remux' : enginePref),
-    [item, env, forceHls, enginePref],
-  );
+  const [picked, setPicked] = useState<PictureQuality>('auto');
+  const quality = qualityOf(item, picked);
+  const pref = refusedFile === item.id ? 'remux' : enginePref;
+  const decision = useMemo(() => decide(item, env, { pref, quality }), [item, env, pref, quality]);
 
-  const pickEngine = (pref: WebEnginePref) => {
-    setWebEnginePref(pref);
+  const pickEngine = (wanted: WebEnginePref) => {
+    setWebEnginePref(wanted);
     setRefusedFile(null);
-    setEnginePref(pref);
+    setEnginePref(wanted);
   };
   const fallBackToHls = () => setRefusedFile(item.id);
 
@@ -84,6 +97,8 @@ export function useEngineDecision(item: MovieView): EngineChoice {
     throughShaka: !nativeHls && enginePref !== 'remux',
     nativeSource: decision.kind === 'direct' || nativeHls,
     pickEngine,
+    quality,
+    pickQuality: setPicked,
     fallBackToHls,
   };
 }

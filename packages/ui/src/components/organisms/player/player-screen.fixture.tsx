@@ -8,7 +8,12 @@ import type { UpNextData, UpNextItem } from './parts/up-next-sheet';
 import { Player } from './player.component';
 import { fakeController } from './player.fixture';
 import { NO_GEN } from './player.fixtures';
-import { type PlayerCloseDetails, type PlayerController, WEB_FLAGS } from './types';
+import {
+  type PlayerCloseDetails,
+  type PlayerController,
+  type PlayerFlags,
+  WEB_FLAGS,
+} from './types';
 
 export const NO_UP_NEXT: UpNextData = { nextEpisodes: [], recommendations: [] };
 
@@ -23,6 +28,7 @@ export const media = (
 export interface PlayerSetup {
   onClose?: (details: PlayerCloseDetails) => void;
   controller?: PlayerController;
+  flags?: PlayerFlags;
   ref?: Ref<View>;
   onPlayNext?: () => void;
   nextTitle?: CreditsCardItem;
@@ -36,14 +42,14 @@ const nothing = () => {};
 
 export const noTile = () => null;
 
-/** A web player with every setting written down, and `children` beside them. */
+/** A web player, unless `flags` says otherwise, with every setting written down, and `children` beside them. */
 export function player(children: ReactNode, over: PlayerSetup = {}) {
   return (
     <I18nProvider locale="en">
       <Player.Root
         ref={over.ref}
         controller={over.controller ?? fakeController()}
-        flags={WEB_FLAGS}
+        flags={over.flags ?? WEB_FLAGS}
         title="Blade Runner 2049"
         onClose={over.onClose ?? nothing}
       >

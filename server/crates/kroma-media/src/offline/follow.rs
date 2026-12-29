@@ -6,6 +6,7 @@ use axum::body::{Body, Bytes};
 use tokio::fs::File;
 use tokio::io::AsyncReadExt;
 
+use super::light::is_held;
 use super::recipe::Recipe;
 use super::store::{Job, Store};
 use super::{lock, shelf};
@@ -27,6 +28,7 @@ pub struct Follow {
     pass: u64,
     sent: u64,
     made: bool,
+    _counted: Option<Arc<()>>,
 }
 
 pub(super) enum Pass {
@@ -104,11 +106,16 @@ impl Store {
         let key = shelf::key(recipe)?;
         let jobs = lock(&self.jobs);
         let Some(Job::Running {
-            pass: Some(pass), ..
+            pass: Some(pass),
+            light,
+            ..
         }) = jobs.get(&key)
         else {
             return None;
         };
+        if light.is_some() && is_held() {
+            return None;
+        }
         let file = std::fs::File::open(shelf::written(&self.root, &key, *pass)).ok()?;
         Some(Follow {
             file: File::from_std(file),
@@ -117,6 +124,7 @@ impl Store {
             key,
             sent: 0,
             made: false,
+            _counted: light.as_ref().map(|interest| interest.follow()),
         })
     }
 

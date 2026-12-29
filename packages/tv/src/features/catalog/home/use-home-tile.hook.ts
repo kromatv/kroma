@@ -1,6 +1,7 @@
 import { type HomeEntry, posterColors } from '@kromatv/core';
 import { useWatched } from '#tv/shared/providers/watched.component';
-import { useNav } from '#tv/shared/navigation/router';
+import { expectFilm } from '#tv/features/catalog/full-item';
+import { useClient, useNav } from '#tv/shared/navigation/router';
 import type { HeldTitle } from '#tv/features/catalog/title-menu.hook';
 
 interface HomeTile {
@@ -10,12 +11,15 @@ interface HomeTile {
   progress: number | null;
   onPress: () => void;
   onLongPress: () => void;
+  onFocus: () => void;
 }
 
 /** What a home tile says and does for its entry, whichever card draws it: OK
  * opens the title's page and a held OK hands the title to `onHold`. */
 export function useHomeTile(onHold: (title: HeldTitle) => void): (entry: HomeEntry) => HomeTile {
-  const { go } = useNav();
+  const client = useClient();
+  const nav = useNav();
+  const { go, expect } = nav;
   const { has: isWatched } = useWatched();
   return (entry) => {
     if (entry.type === 'show') {
@@ -27,6 +31,7 @@ export function useHomeTile(onHold: (title: HeldTitle) => void): (entry: HomeEnt
         progress: show.progress == null ? null : show.progress / 100,
         onPress: () => go('show', { show }),
         onLongPress: () => onHold({ kind: 'show', item: show }),
+        onFocus: () => expect('show', { show }),
       };
     }
     const { item } = entry;
@@ -37,6 +42,7 @@ export function useHomeTile(onHold: (title: HeldTitle) => void): (entry: HomeEnt
       progress: null,
       onPress: () => go('movie', { item }),
       onLongPress: () => onHold({ kind: 'movie', item }),
+      onFocus: () => expectFilm(nav, client, item),
     };
   };
 }

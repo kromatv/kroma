@@ -1,8 +1,10 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
-import { resumeSeconds } from '@kromatv/core';
+import { whenAnswered } from '@kromatv/core/react';
 import { useEffect, useState } from 'react';
 import { usePlayerRoom } from '#tv/features/playback/room/player-room';
+import { useOpensAt } from '#tv/shared/playback/player-dock';
+import { whereLeft } from '#tv/shared/playback/where-left';
 
 export interface ResolvedStart {
   startSec: number | null;
@@ -21,52 +23,38 @@ const spotAt = (sec: number | null, id: string): Spot | null => (sec === null ? 
 
 const secOf = (spot: Spot | null, id: string) => (spot?.id === id ? spot.sec : null);
 
-// A stalled read must not block playback.
-function askWhereLeft(
-  client: KromaClient,
-  { id, durationMs }: MediaItem,
-  settle: (sec: number) => void,
-): () => void {
-  let done = false;
-  const once = (sec: number) => {
-    if (!done) {
-      done = true;
-      settle(sec);
-    }
-  };
-  const timer = setTimeout(() => once(0), WAITS_MS);
-  client.playback
-    .itemProgress(id)
-    .then((progress) => once(resumeSeconds(progress, durationMs)))
-    .catch(() => once(0));
-  return () => {
-    done = true;
-    clearTimeout(timer);
-  };
+const pastStart = (sec: number | null) => (sec === 0 ? null : sec);
+
+function useSpots(id: string) {
+  const roomSec = usePlayerRoom()?.startSec ?? null;
+  const opensAt = useOpensAt();
+  const [resolved, setResolved] = useState(() => spotAt(roomSec ?? opensAt, id));
+  const [resumed, setResumed] = useState(() => spotAt(roomSec === null ? opensAt : null, id));
+  const isKnown = roomSec !== null || resolved?.id === id;
+  return { resolved, setResolved, resumed, setResumed, isKnown };
 }
 
 export function useResolvedStart(client: KromaClient, item: MediaItem): ResolvedStart {
   // Known before the engine is built: loading at 0 and seeking loads the stream twice. Keyed by
   // id, as it is stale for one render after a swap.
-  const heldSec = usePlayerRoom()?.startSec ?? null;
-  const [resolved, setResolved] = useState(() => spotAt(heldSec, item.id));
-  const [resumed, setResumed] = useState<Spot | null>(null);
+  const { resolved, setResolved, resumed, setResumed, isKnown } = useSpots(item.id);
   useEffect(() => {
-    if (!client.hasAuth || heldSec !== null) {
+    if (!client.hasAuth || isKnown) {
       return undefined;
     }
-    return askWhereLeft(client, item, (sec) => {
-      setResolved({ id: item.id, sec });
-      setResumed({ id: item.id, sec });
-    });
-  }, [client, item, heldSec]);
+    const open = (left: number | null) => {
+      const spot = { id: item.id, sec: left ?? 0 };
+      setResolved(spot);
+      setResumed(spot);
+    };
+    return whenAnswered(whereLeft(client, item, WAITS_MS), open, () => open(null));
+  }, [client, item, isKnown, setResolved, setResumed]);
 
   const setStartSec = (sec: number) => setResolved({ id: item.id, sec });
 
-  const leftAt = secOf(resumed, item.id);
   return {
     startSec: secOf(resolved, item.id) ?? (client.hasAuth ? null : 0),
-    resumedAt: leftAt === 0 ? null : leftAt,
+    resumedAt: pastStart(secOf(resumed, item.id)),
     setStartSec,
   };
 }

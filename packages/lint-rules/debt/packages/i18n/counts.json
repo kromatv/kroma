@@ -17,7 +17,7 @@
     "packages/i18n/src/namespaces.ts": 2
   },
   "typescript/consistent-type-assertions": {
-    "packages/i18n/src/define.test.ts": 10,
+    "packages/i18n/src/define.test.ts": 8,
     "packages/i18n/src/define.ts": 3,
     "packages/i18n/src/dev-overrides.ts": 1,
     "packages/i18n/src/i18n.test.ts": 3,
@@ -47,14 +47,14 @@
     "packages/i18n/src/store.ts": 2
   },
   "typescript/no-unnecessary-type-assertion": {
-    "packages/i18n/src/define.test.ts": 6,
+    "packages/i18n/src/define.test.ts": 5,
     "packages/i18n/src/define.ts": 1,
     "packages/i18n/src/i18n.ts": 3,
     "packages/i18n/src/locales.ts": 1,
     "packages/i18n/src/react/provider.component.tsx": 2
   },
   "typescript/no-unsafe-type-assertion": {
-    "packages/i18n/src/define.test.ts": 7,
+    "packages/i18n/src/define.test.ts": 6,
     "packages/i18n/src/define.ts": 1,
     "packages/i18n/src/dev-overrides.ts": 1,
     "packages/i18n/src/i18n.test.ts": 3,

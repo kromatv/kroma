@@ -87,9 +87,12 @@ person actually owns, not so KROMA can pretend any file suits any screen.
 - **PLAY-18** (AGREED) - An admin may **cap or disable** video transcode per server and per
   person ([`accounts/`](../accounts/), [`admin/`](../admin/)). Disabling it means an
   incompatible file reports as unplayable on that client rather than degrading.
-- **PLAY-19** (AGREED) - KROMA ships no adaptive multi-bitrate ladder, no quality knobs and no
-  bandwidth-based auto-transcode. The product's answer to "it won't play" is "use a client that
-  direct-plays it", and the honest message below says exactly that.
+- **PLAY-19** (AGREED) - KROMA ships no adaptive multi-bitrate ladder and no bandwidth-based
+  auto-transcode. The product's answer to "it won't play" is "use a client that direct-plays
+  it", and the honest message below says exactly that.
+- **PLAY-172** (SHIPPED) - A person can ask for a smaller picture while they watch, 1080p or
+  720p, out of those below the picture of the file. It holds for that title only, goes on from
+  the second they were at, and every title opens on the picture of its file.
 
 ## What is never done silently
 

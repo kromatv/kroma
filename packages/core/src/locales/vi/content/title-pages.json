@@ -1,0 +1,13 @@
+{
+  "content.allPeople": "Xem tất cả {count} người",
+  "content.alsoDirectedBy": "Cùng đạo diễn",
+  "content.fieldLanguages": "Ngôn ngữ",
+  "content.fieldPicture": "Hình ảnh",
+  "content.fieldSound": "Âm thanh",
+  "content.namesAndMore": "{names} và {count} ngôn ngữ khác",
+  "content.seasonEpisode": "Phần {season}, tập {episode}",
+  "content.seasonNotHere": "Chưa có trên máy chủ này",
+  "content.seasonNotOut": "Chưa phát hành",
+  "content.soundStereo": "Âm thanh nổi",
+  "content.soundSurround": "Âm thanh vòm {channels}"
+}

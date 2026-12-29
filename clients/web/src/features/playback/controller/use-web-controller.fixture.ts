@@ -69,6 +69,8 @@ export function makePb(over: Record<string, unknown> = {}) {
     shakaRef: { current: null },
     enginePref: 'auto',
     setEnginePref: vi.fn(),
+    pictureQuality: 'auto',
+    setPictureQuality: vi.fn(),
     togglePlay: vi.fn(),
     seekTo: vi.fn(),
     skip: vi.fn(),

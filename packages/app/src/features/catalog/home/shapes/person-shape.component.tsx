@@ -13,7 +13,6 @@ import type { ShapeProps } from './shape-props';
 import { ShapeRail } from './shape-rail.component';
 
 const GAP = 14;
-const DOT = 11;
 const POSTER = { narrow: 108, wide: 156 } as const;
 const PORTRAIT = 240;
 
@@ -28,9 +27,6 @@ const s = styles({
   portraitFace: { w: '100%', h: 188, radius: 'xl', overflow: 'hidden' },
   words: { gap: 4 },
   years: { flex: true },
-  year: { row: true, align: 'center', gap: 8, mt: 8, mb: 14 },
-  dot: { w: DOT, h: DOT, radius: 'pill', border: 'textMuted', borderWidth: 2 },
-  line: { grow: 1, h: 2, bg: 'border', me: -GAP },
 });
 
 function Face({ person, style }: Readonly<{ person: Somebody; style: StyleProp<ViewStyle> }>) {
@@ -63,20 +59,16 @@ function YearTile({ row, width }: Readonly<{ row: RowEntry; width: number }>) {
   const { entry } = row;
   const year = entryYear(entry);
   const length = entry.type === 'movie' ? titleRuntime(t, entry.item) : t('content.series');
-  const spoken = [entryTitle(entry), year].filter(Boolean).join(', ');
 
   return (
     <Box w="100%">
-      <Text variant="cardTitle" tabular aria-hidden>
-        {year ?? '\u00a0'}
-      </Text>
-      <Box style={s.year} aria-hidden>
-        <Box style={s.dot} />
-        <Box style={s.line} />
-      </Box>
-      <PosterTile row={row} width={width} label={spoken} />
-      <Text variant="meta" color="textMuted" lines={1} mt={8}>
-        {length}
+      <PosterTile
+        row={row}
+        width={width}
+        label={[entryTitle(entry), year].filter(Boolean).join(', ')}
+      />
+      <Text variant="meta" color="textMuted" lines={1} mt={8} aria-hidden>
+        {[year, length].filter(Boolean).join(' · ')}
       </Text>
     </Box>
   );
@@ -136,7 +128,7 @@ function Beside({ person, entries, room: { gutters, beside } }: Readonly<CareerP
   );
 }
 
-/** Somebody the viewer keeps coming back to: their face and name, then their titles along the years. */
+/** Somebody the viewer keeps coming back to: their face and name, then their titles from the first to the last. */
 export function PersonShape({ lead, renderHeading, entries }: Readonly<ShapeProps>) {
   const person = lead?.type === 'person' ? lead : null;
 

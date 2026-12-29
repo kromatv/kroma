@@ -13,7 +13,7 @@ import { openingCore, openingView } from './opening';
 import type { Engine, EngineRig } from './types';
 import { useView } from './view.hook';
 
-export type { AudioFilterMode, Engine, EngineState, Transport } from './types';
+export type { Engine, EngineState, Transport } from './types';
 
 /** What to play: `localUri` is a download, played instead of the server, and
  * `audioIndex` the track the title opens on. */

@@ -1,0 +1,15 @@
+{
+  "content.allPeople": "Voir les {count} personnes",
+  "content.allPeople_one": "{count} personne",
+  "content.alsoDirectedBy": "Également réalisé par",
+  "content.fieldLanguages": "Langues",
+  "content.fieldPicture": "Image",
+  "content.fieldSound": "Son",
+  "content.namesAndMore": "{names} et {count} autres",
+  "content.namesAndMore_one": "{names} et {count} autre",
+  "content.seasonEpisode": "Saison {season}, épisode {episode}",
+  "content.seasonNotHere": "Pas encore sur ce serveur",
+  "content.seasonNotOut": "Pas encore sortie",
+  "content.soundStereo": "Stéréo",
+  "content.soundSurround": "Surround {channels}"
+}

@@ -7,6 +7,8 @@ const STILL: Omit<Playback, 'videoRef' | 'engineRef' | 'objectRef'> = {
   surface: 'video',
   enginePref: 'auto',
   setEngine: nothing,
+  pictureQuality: 'auto',
+  setPictureQuality: nothing,
   setPlaneRect: nothing,
   setAudioFilter: nothing,
   audioFilterSupported: false,

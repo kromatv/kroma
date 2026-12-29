@@ -10,9 +10,6 @@ export function episodeContext(media: MediaItem): string | undefined {
   return [media.showTitle, episodeTag(media)].filter(Boolean).join(' · ');
 }
 
-/** An episode as its series page names it: its number, then its own title, or
- *  its file's when it has none. */
-export function episodeName({ episode, episodeTitle, title }: MediaItem): string {
-  const name = episodeTitle ?? title;
-  return episode === null ? name : `${episode}. ${name}`;
-}
+/** An episode as its series page names it: its own title, or its file's when it
+ *  has none. */
+export const episodeName = ({ episodeTitle, title }: MediaItem): string => episodeTitle ?? title;

@@ -11,6 +11,7 @@ use crate::ffmpeg_gate::Footprint;
 use crate::hls::{Pipeline, NVENC};
 use crate::input;
 
+mod light;
 mod line_starts;
 pub(super) mod sent;
 mod switched;

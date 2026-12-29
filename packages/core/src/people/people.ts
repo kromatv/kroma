@@ -9,13 +9,6 @@ export function directorsOf(crew: readonly CrewMember[] | null | undefined): Cre
   return (crew ?? []).filter((c) => c.job === 'Director' || c.job === 'Creator');
 }
 
-/** The URL segment one person is reached by: the provider's id when their
- * credit kept one, the folded name when it did not. Every credit stored before
- * the id was kept has none, which is why a person URL is not always a number. */
-export function personSegment(person: Readonly<{ name: string; tmdbId?: number | null }>): string {
-  return person.tmdbId == null ? slugify(person.name) : String(person.tmdbId);
-}
-
 function samePerson(a: string, b: string): boolean {
   const slug = slugify(a);
   return slug !== '' && slug === slugify(b);

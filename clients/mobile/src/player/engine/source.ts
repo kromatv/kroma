@@ -1,3 +1,4 @@
+import { qualityFrame, servedAudioFilter } from '@kromatv/core';
 import type { VideoSource } from 'expo-video';
 import { downloadCopyCodecs, mobileVideoCodecs, streamingVideoCodecs } from '#mobile/player/caps';
 import { videoAt } from '../../../modules/film-file';
@@ -13,9 +14,10 @@ export function sourceUrl({ client, item, localUri, core }: EngineRig, anchorSec
     return client.media.streamUrl(item.id);
   }
   return client.media.hlsMasterUrl(item.id, core.forceAac, anchorSec, core.audioIndex, {
-    filter: core.filter === 'off' ? undefined : core.filter,
+    ...servedAudioFilter(core.filter),
     videoCodecs: core.av1Refused ? mobileVideoCodecs() : streamingVideoCodecs(),
     copyCodecs: downloadCopyCodecs(),
+    maxFrame: qualityFrame(item, core.quality),
     subtitle: core.subtitle ?? undefined,
   });
 }

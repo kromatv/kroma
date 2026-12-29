@@ -54,15 +54,21 @@ function List({ pitch, height, children }: Readonly<RailListProps>) {
   );
 }
 
+function chunkOf(grow: boolean | number, total: number): number {
+  if (grow === false) {
+    return total;
+  }
+  return grow === true ? RAIL_CHUNK : grow;
+}
+
 function GrowingRow({
   grow: growing,
   children,
-}: Readonly<{ grow: boolean; children: readonly ReactNode[] }>) {
+}: Readonly<{ grow: boolean | number; children: readonly ReactNode[] }>) {
   const { gap, inset, report } = useRail('Root');
-  // `grow={false}`: one chunk holds the whole strip.
   const { count, isNearEnd, grow } = useGrowingCount(
     children.length,
-    growing ? RAIL_CHUNK : children.length,
+    chunkOf(growing, children.length),
   );
   const scoped = useInsideFocusScope();
   const rightToLeft = useDirection() === 'rtl';

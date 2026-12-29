@@ -52,6 +52,7 @@ function watching({ item, kind = 'web-mse', paused = false, bufEnd = 160 }: Watc
         throughShaka: true,
         audioIndex: 0,
         baseSec: STARTS_AT,
+        isWhole: false,
       },
       cur: STARTS_AT,
       bufEnd,

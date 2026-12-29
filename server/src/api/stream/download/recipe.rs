@@ -1,6 +1,6 @@
 use axum::response::Response;
 use kroma_media::ffmpeg_gate::Footprint;
-use kroma_media::hls::Pipeline;
+use kroma_media::hls::{declares, Pipeline};
 use kroma_media::offline::{Recipe, Subtitle, Video};
 use kroma_media::VideoEngine;
 
@@ -11,14 +11,17 @@ use crate::api::stream::external_subtitles::every_beside;
 use crate::api::stream::media_file::mounted_file;
 use crate::api::visibility::{item_in_scope, Viewer};
 use crate::infra::subtitles::text_tracks;
+use crate::model::flags::Flag;
 use crate::model::MediaItem;
-use crate::services::video_engine;
+use crate::services::{flags, video_engine};
 use crate::state::SharedState;
 
 pub(super) struct Downloadable {
     pub item: MediaItem,
     pub input: String,
     pub engine: VideoEngine,
+    /// Whether a smaller download is made light at once, where that can be done.
+    pub is_light: bool,
 }
 
 pub(super) async fn downloadable(
@@ -29,25 +32,32 @@ pub(super) async fn downloadable(
     let item = item_in_scope(state, viewer, id).await?;
     let input = mounted_file(&item).await?.to_string();
     let engine = video_engine::given_to(state, &viewer.user);
-    Ok(Downloadable { item, input, engine })
+    let is_light = flags::is_on(state, Flag::LightDownloads, &viewer.user);
+    Ok(Downloadable {
+        item,
+        input,
+        engine,
+        is_light,
+    })
 }
 
 pub(super) async fn recipe_of(
     state: &SharedState,
-    Downloadable { item, input, engine }: &Downloadable,
+    source: &Downloadable,
     q: &DownloadQuery,
 ) -> Result<Recipe, Response> {
-    let subtitles = subtitles_of(state, item, input).await;
+    let item = &source.item;
+    let subtitles = subtitles_of(state, item, &source.input).await;
     let (video, copy) = match q.size {
-        Some(Size::Small) => (small::picture_of(state, input).await?, Some("")),
+        Some(Size::Small) => (small::picture_of(state, source, q).await?, Some("")),
         None => (video_of(item, q.video.as_deref()).await, q.copy.as_deref()),
     };
     let footprint = match video {
         Video::Copy { .. } | Video::Small(_) => Footprint::LIGHT,
-        Video::Reencode(_) => Footprint::decoding(item.video.as_ref()),
+        Video::Reencode(_) | Video::Light(_) => Footprint::decoding(item.video.as_ref()),
     };
     Ok(Recipe {
-        input: input.into(),
+        input: source.input.as_str().into(),
         video,
         audio: download_audio(
             &kept_tracks(&item.audio_tracks, q.audio.as_deref()),
@@ -57,7 +67,7 @@ pub(super) async fn recipe_of(
         subtitles,
         duration_ms: item.duration_ms,
         footprint,
-        engine: *engine,
+        engine: source.engine,
     })
 }
 
@@ -101,7 +111,7 @@ async fn video_of(item: &MediaItem, decodes: Option<&str>) -> Video {
 fn copies(decodes: Option<&str>, codec: Option<&str>) -> bool {
     match (decodes, codec) {
         (None, _) => true,
-        (Some(set), Some(codec)) => set.split(',').any(|c| c.trim().eq_ignore_ascii_case(codec)),
+        (Some(set), Some(codec)) => declares(set, codec),
         (Some(_), None) => false,
     }
 }

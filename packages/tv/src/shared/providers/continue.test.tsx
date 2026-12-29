@@ -30,6 +30,8 @@ const DUNE: ContinueItem = {
 const continueWatching = vi.fn(async () => [DUNE]);
 const launcher = { setContinueWatching: vi.fn<(json: string) => void>(), setHomeChannel: vi.fn() };
 
+const LATER_MS = 2000;
+
 const published = () =>
   launcher.setContinueWatching.mock.calls.map(([json]) =>
     JSON.parse(json).map(({ id }: { id: string }) => id),
@@ -44,6 +46,11 @@ async function open(backend: typeof launcher | null = launcher) {
   const view = renderHook(() => useContinue(), { wrapper });
   await act(async () => {});
   return view;
+}
+
+async function comeBackLater(revisit: () => void) {
+  vi.setSystemTime(Date.now() + LATER_MS);
+  await act(async () => revisit());
 }
 
 beforeEach(() => {
@@ -61,14 +68,23 @@ describe('what a viewer goes on watching', () => {
     expect(result.current.items).toEqual([DUNE]);
   });
 
-  it('is read again on demand, and kept when the server does not answer', async () => {
+  it('is read again when a screen opens later, and kept when the server does not answer', async () => {
     const { result } = await open();
     continueWatching.mockRejectedValueOnce(new Error('offline'));
 
-    await act(async () => result.current.refresh());
+    await comeBackLater(result.current.revisit);
 
     expect(continueWatching).toHaveBeenCalledTimes(2);
     expect(result.current.items).toEqual([DUNE]);
+  });
+
+  it('is read again at once when a title is taken out of it', async () => {
+    const { result } = await open();
+    continueWatching.mockResolvedValueOnce([]);
+
+    await act(async () => result.current.refresh());
+
+    expect(result.current.items).toEqual([]);
   });
 
   it('is gone once they sign out, and not asked for', async () => {
@@ -76,7 +92,7 @@ describe('what a viewer goes on watching', () => {
 
     session.user = null;
     rerender();
-    await act(async () => result.current.refresh());
+    await comeBackLater(result.current.revisit);
 
     expect(result.current.items).toEqual([]);
     expect(continueWatching).toHaveBeenCalledOnce();
@@ -94,7 +110,7 @@ describe('the row on the home screen of the television', () => {
     const { result } = await open();
     continueWatching.mockResolvedValueOnce([{ ...DUNE }]);
 
-    await act(async () => result.current.refresh());
+    await comeBackLater(result.current.revisit);
 
     expect(published()).toHaveLength(2);
   });

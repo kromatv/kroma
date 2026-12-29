@@ -5,6 +5,7 @@ import { createContext, type ReactNode, useCallback, useEffect, useRef, useState
 import { useLauncherBackend } from '#tv/shared/launcher/launcher';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useConnection } from '#tv/shared/providers/connection';
+import { useRevisit } from '#tv/shared/revisit.hook';
 import { useResetWhenOff } from '#tv/shared/switched-off.hook';
 import { buildHomeChannels } from '#tv/shared/launcher/cards';
 
@@ -25,6 +26,8 @@ interface Rows {
 
 interface Recommend extends Rows {
   refresh: () => void;
+  /** Asks for the rows again when the home opens. */
+  revisit: () => void;
 }
 
 const NO_ROWS: Rows = { sections: [], featured: null, isAnswered: false };
@@ -60,28 +63,21 @@ function ask({ client, current, show }: Request): void {
     });
 }
 
-function useHomeRequest(show: Request['show']): () => void {
+function useHomeRequest(show: Request['show']): ReturnType<typeof useRevisit> {
   const { user, ready } = useAuth();
   const { client } = useConnection();
   const asked = useRef(0);
 
-  const refresh = useCallback(() => {
+  const askAgain = useCallback(() => {
+    asked.current += 1;
     if (!ready || !user || !client) {
       return;
     }
-    asked.current += 1;
     const mine = asked.current;
     ask({ client, current: () => mine === asked.current, show });
   }, [ready, user, client, show]);
 
-  useEffect(() => {
-    refresh();
-    return () => {
-      asked.current += 1;
-    };
-  }, [refresh]);
-
-  return refresh;
+  return useRevisit(askAgain);
 }
 
 function useHomeRows(): Recommend {
@@ -92,8 +88,7 @@ function useHomeRows(): Recommend {
   useResetWhenOff({ on: ready && !!user && !!client, reset: () => setRows(NO_ROWS) });
 
   const show = (part: Partial<Rows>) => setRows((was) => ({ ...was, ...part }));
-  const refresh = useHomeRequest(show);
-  return { ...rows, refresh };
+  return { ...rows, ...useHomeRequest(show) };
 }
 
 /** Bearer-scoped, so it must be mounted inside auth + connection; stays empty

@@ -10,6 +10,8 @@ import type { PlayerSub } from '#ui/components/organisms/player/types';
 import { style, useStyleScope } from '#ui/core';
 import { useCueLine } from './cue-line.hook';
 import { useCueTrack } from './cue-track.hook';
+import { SUBTITLE_LAYER_ID } from './layer-id';
+import { PictureSubtitles } from './picture-subtitles.component';
 
 const NO_POINTER = style({ pointerEvents: 'none' });
 
@@ -23,7 +25,7 @@ interface SubtitleRendererProps {
   appearance: SubtitleAppearance;
   /** Height of the controls drawn over the picture's foot, 0 when none are up. */
   clearance: number;
-  /** The active track's WebVTT could not be fetched, or held zero cues. The
+  /** The active track could not be fetched, or held zero cues. The
    *  HOST decides what that means (mark the picker row unavailable, fall back
    *  to off) - a renderer that swallows the failure leaves a settings row that
    *  silently does nothing, which reads as a broken app. */
@@ -31,27 +33,51 @@ interface SubtitleRendererProps {
 }
 
 /**
- * One position-driven subtitle renderer for web AND TV. It fetches the active
- * track's WebVTT itself (cross-origin `<track>` cues never load when the app and
- * media server differ in origin), caches the parsed cues per url, and renders the
- * cue that contains the current position. The position is interpolated locally
- * while playing so coarse engine clocks (AVPlay/timeupdate) stay in sync.
+ * One position-driven subtitle renderer for web AND TV. It reads the active track
+ * itself (cross-origin `<track>` cues never load when the app and media server
+ * differ in origin) and draws what the current position holds: a line of text, or
+ * the pictures of a disc. The position is interpolated locally while playing so
+ * coarse engine clocks (AVPlay/timeupdate) stay in sync.
  */
 export function SubtitleRenderer({
-  positionSec,
-  playing,
   subtitles,
   activeIndex,
   appearance,
-  clearance,
   onTrackFailed,
+  ...on
 }: Readonly<SubtitleRendererProps>) {
-  const url = subtitles.find((s) => s.index === activeIndex)?.url ?? null;
-  const cues = useCueTrack(url, () => {
+  const track = subtitles.find((s) => s.index === activeIndex);
+  const url = track?.url ?? null;
+  const reportFailed = () => {
     if (activeIndex != null) {
       onTrackFailed?.(activeIndex);
     }
-  });
+  };
+
+  return url && track?.pictures ? (
+    <PictureSubtitles
+      {...on}
+      key={url}
+      url={url}
+      seconds={track.pictures}
+      onFailed={reportFailed}
+    />
+  ) : (
+    <TextSubtitles {...on} url={url} appearance={appearance} onFailed={reportFailed} />
+  );
+}
+
+interface TextSubtitlesProps extends Pick<
+  SubtitleRendererProps,
+  'positionSec' | 'playing' | 'appearance' | 'clearance'
+> {
+  url: string | null;
+  onFailed: () => void;
+}
+
+function TextSubtitles({ url, onFailed, ...props }: Readonly<TextSubtitlesProps>) {
+  const { positionSec, playing, appearance, clearance } = props;
+  const cues = useCueTrack(url, onFailed);
   const text = useCueLine({ cues, positionSec, playing });
 
   return text ? <CueBand text={text} appearance={appearance} clearance={clearance} /> : null;
@@ -87,8 +113,3 @@ function CueBand({ text, appearance, clearance }: Readonly<CueBandProps>) {
     </Box>
   );
 }
-
-/** The cue band's DOM id, present only while a cue is on screen. A shell drawing
- * the picture on a plane behind the page measures it to keep the band out of the
- * plane's way. */
-export const SUBTITLE_LAYER_ID = 'kroma-player-subtitles';
