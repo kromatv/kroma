@@ -10,7 +10,7 @@ const H = vi.hoisted(() => {
   const go = vi.fn();
   const itemProgress = vi.fn();
   const client = { hasAuth: false, media: { item }, playback: { itemProgress } };
-  return { item, go, itemProgress, client, nav: { go } };
+  return { item, go, itemProgress, client, nav: { goFromHere: go } };
 });
 vi.mock('#tv/shared/navigation/router', () => ({ useClient: () => H.client, useNav: () => H.nav }));
 
@@ -75,15 +75,29 @@ it('plays a card once its item has been fetched', async () => {
   await waitFor(() => expect(H.go).toHaveBeenCalledWith('player', { item: DUNE }));
 });
 
-it('asks where the viewer left a title as Play is pressed, and waits for the item alone', async () => {
+it('plays a title from where the viewer left it, asked while the item is fetched', async () => {
   H.client.hasAuth = true;
-  H.itemProgress.mockReturnValue(new Promise(() => undefined));
+  H.itemProgress.mockResolvedValue({ positionMs: 90_000, durationMs: 360_000 });
   const { result } = renderHook(() => usePlayTitle());
 
   result.current(CARD);
 
   expect(H.itemProgress).toHaveBeenCalledWith('m1');
-  await waitFor(() => expect(H.go).toHaveBeenCalledWith('player', { item: DUNE }));
+  await waitFor(() => expect(H.go).toHaveBeenCalledWith('player', { item: DUNE, startSec: 90 }));
+});
+
+it('opens the player after a tenth of a second when the server has not said where', async () => {
+  vi.useFakeTimers();
+  H.client.hasAuth = true;
+  H.itemProgress.mockReturnValue(new Promise(() => undefined));
+  const { result } = renderHook(() => usePlayTitle());
+
+  result.current(DUNE);
+  await vi.advanceTimersByTimeAsync(99);
+  expect(H.go).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+
+  expect(H.go).toHaveBeenCalledWith('player', { item: DUNE });
 });
 
 it('opens one player for a Play pressed twice before the server answers', async () => {

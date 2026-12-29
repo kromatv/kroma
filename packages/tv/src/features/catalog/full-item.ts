@@ -5,6 +5,8 @@ import { askWhereLeft } from '#tv/shared/playback/where-left';
 import { useAnswer } from '#tv/shared/use-answer.hook';
 import { type TvNav, useClient, useNav } from '#tv/shared/navigation/router';
 
+const UNSEEN_WAIT_MS = 100;
+
 const isFullItem = (title: MediaCard): title is MediaItem => 'files' in title;
 
 /** The playable item behind a catalogue card: the card itself when it already is
@@ -25,8 +27,9 @@ export function useFullItem(title: MediaCard): MediaItem | null {
   return isFullItem(title) ? title : value;
 }
 
-/** Opens the player on a catalogue title, fetching what it plays first when the
- * card does not carry it. Where the viewer left it is asked at once. */
+/** Opens the player on a catalogue title, where the viewer left it, unless they
+ * leave the screen meanwhile. It fetches what it plays first when the card does
+ * not carry it. */
 export function usePlayTitle(): (title: MediaCard) => void {
   const client = useClient();
   const nav = useNav();
@@ -36,10 +39,9 @@ export function usePlayTitle(): (title: MediaCard) => void {
       return;
     }
     isOpening.current = true;
-    askWhereLeft(client, title);
-    fullItem(client, title)
+    Promise.all([fullItem(client, title), askWhereLeft(client, title, UNSEEN_WAIT_MS)])
       .then(
-        (item) => nav.go('player', { item }),
+        ([item, startSec]) => nav.goFromHere('player', { item, startSec: startSec ?? undefined }),
         () => undefined,
       )
       .finally(() => {

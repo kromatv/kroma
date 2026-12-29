@@ -6,13 +6,13 @@ const FRESH_MS = 10_000;
 
 type Title = Pick<MediaCard, 'id' | 'durationMs'>;
 
-interface Asked {
+interface Late {
   id: string;
   staleAt: number;
   said: Promise<number | null>;
 }
 
-const askedAtPress = new WeakMap<KromaClient, Asked>();
+const lateAnswers = new WeakMap<KromaClient, Late>();
 
 function ask(client: KromaClient, { id, durationMs }: Title): Promise<number | null> {
   return client.playback.itemProgress(id).then(
@@ -21,19 +21,31 @@ function ask(client: KromaClient, { id, durationMs }: Title): Promise<number | n
   );
 }
 
-function takeAsked(client: KromaClient, id: string): Promise<number | null> | null {
-  const asked = askedAtPress.get(client);
-  askedAtPress.delete(client);
-  return asked?.id === id && Date.now() < asked.staleAt ? asked.said : null;
+const within = (said: Promise<number | null>, waitsMs: number) =>
+  Promise.race([said, new Promise<null>((settle) => setTimeout(settle, waitsMs, null))]);
+
+function takeLate(client: KromaClient, id: string): Promise<number | null> | null {
+  const late = lateAnswers.get(client);
+  lateAnswers.delete(client);
+  return late?.id === id && Date.now() < late.staleAt ? late.said : null;
 }
 
-/** Asks where the viewer left a title as they press Play on it. The player that opens reads the
- * answer with {@link whereLeft}. */
-export function askWhereLeft(client: KromaClient, title: Title): void {
-  if (client.hasAuth) {
-    const said = ask(client, title);
-    askedAtPress.set(client, { id: title.id, staleAt: Date.now() + FRESH_MS, said });
+/** Asks where the viewer left a title as they press Play on it. Null when the server has not said
+ * within `waitsMs`: the player that opens then reads the same answer with {@link whereLeft}. */
+export async function askWhereLeft(
+  client: KromaClient,
+  title: Title,
+  waitsMs: number,
+): Promise<number | null> {
+  if (!client.hasAuth) {
+    return null;
   }
+  const said = ask(client, title);
+  const soon = await within(said, waitsMs);
+  if (soon === null) {
+    lateAnswers.set(client, { id: title.id, staleAt: Date.now() + FRESH_MS, said });
+  }
+  return soon;
 }
 
 /** Where the viewer left a title, in seconds, 0 for its beginning. Null when nobody is signed in,
@@ -46,6 +58,5 @@ export async function whereLeft(
   if (!client.hasAuth) {
     return null;
   }
-  const said = takeAsked(client, title.id) ?? ask(client, title);
-  return Promise.race([said, new Promise<null>((settle) => setTimeout(settle, waitsMs, null))]);
+  return within(takeLate(client, title.id) ?? ask(client, title), waitsMs);
 }

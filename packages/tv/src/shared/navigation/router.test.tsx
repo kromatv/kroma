@@ -67,6 +67,32 @@ function mount(screens = stubScreens(), onExit?: () => void) {
   );
 }
 
+const late = () => {
+  mount();
+  act(() => nav.reset('home'));
+  act(() => nav.go('movie', { item: film('m1') }));
+  return nav.goFromHere;
+};
+
+describe('a screen that opens another once it has an answer', () => {
+  it('opens it while the viewer is still there', () => {
+    const answer = late();
+
+    act(() => answer('search'));
+
+    expect(nav.route.name).toBe('search');
+  });
+
+  it('opens nothing once they have left', () => {
+    const answer = late();
+    act(() => nav.back());
+
+    act(() => answer('search'));
+
+    expect(nav.route.name).toBe('home');
+  });
+});
+
 describe('browse chrome', () => {
   it('keeps its instance across a section change', () => {
     mount();

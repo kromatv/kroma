@@ -85,6 +85,9 @@ export interface TvNav {
   canGoBack: boolean;
   canExit: boolean;
   go: <K extends RouteName>(...args: GoArgs<K>) => void;
+  /** `go` for an answer that comes late: it does nothing once the viewer has
+   *  left the screen it is called from. */
+  goFromHere: <K extends RouteName>(...args: GoArgs<K>) => void;
   back: () => void;
   reset: <K extends RouteName>(...args: GoArgs<K>) => void;
   replace: <K extends RouteName>(...args: GoArgs<K>) => void;
@@ -149,6 +152,8 @@ function navMoves(
     expect: (name, params, whole) =>
       ahead.expect(make(name, params), whole && (() => whole().then((all) => make(name, all)))),
     go: (name, params?) => to((stack) => pushed(stack, make(name, params))),
+    goFrom: (key, name, params?) =>
+      to((stack) => (stack.top.key === key ? pushed(stack, make(name, params)) : stack)),
     reset: (name, params?) => to((stack) => reseated(stack, make(name, params))),
     replace: (name, params?) => to((stack) => replaced(stack, make(name, params))),
     swap: (name, params?) => to((stack) => swapped(stack, make(name, params))),

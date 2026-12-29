@@ -1,6 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import { fakeClient } from '@kromatv/client/test';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pendingAnswer } from '#tv/shared/pending-answer.fixture';
 import { movie } from '#tv/shared/playback/engine.fixture';
 import { askWhereLeft, whereLeft } from '#tv/shared/playback/where-left';
 
@@ -51,50 +52,71 @@ describe('where the viewer left a title', () => {
   });
 });
 
-const asks = (...minutes: number[]) => {
-  const itemProgress = vi.fn<ItemProgress>();
-  minutes.forEach((at) => itemProgress.mockImplementationOnce(leftAt(at * 60_000)));
-  return { itemProgress, client: signedIn(itemProgress) };
+const late = (itemProgress: ItemProgress) => {
+  const { answer, land } = pendingAnswer<Awaited<ReturnType<ItemProgress>>>();
+  const asked = vi.fn(itemProgress).mockReturnValueOnce(answer);
+  const client = signedIn(asked);
+  const press = async () => {
+    const said = askWhereLeft(client, ITEM, 100);
+    await vi.advanceTimersByTimeAsync(100);
+    land(await leftAt(60_000)());
+    return said;
+  };
+  return { asked, client, press };
 };
 
 describe('where they left it, asked as they press Play', () => {
-  it('is what the player reads, once', async () => {
-    const { client, itemProgress } = asks(1, 2);
+  beforeEach(() => void vi.useFakeTimers());
 
-    askWhereLeft(client, ITEM);
+  it('is what the server says, asked for once', async () => {
+    const asked = vi.fn(leftAt(90_000));
 
-    expect(await whereLeft(client, ITEM, 100)).toBe(60);
-    expect(itemProgress).toHaveBeenCalledOnce();
+    expect(await askWhereLeft(signedIn(asked), ITEM, 100)).toBe(90);
+    expect(asked).toHaveBeenCalledOnce();
+  });
+
+  it('is asked again by the player of a later press', async () => {
+    const asked = vi.fn(leftAt(120_000)).mockImplementationOnce(leftAt(60_000));
+    const client = signedIn(asked);
+
+    await askWhereLeft(client, ITEM, 100);
+
     expect(await whereLeft(client, ITEM, 100)).toBe(120);
   });
 
-  it('is asked again for another title', async () => {
-    const { client, itemProgress } = asks(1, 2);
+  it('is read by the player that opens when the server is slow, once', async () => {
+    const { asked, client, press } = late(leftAt(120_000));
 
-    askWhereLeft(client, ITEM);
+    expect(await press()).toBeNull();
+
+    expect(await whereLeft(client, ITEM, 100)).toBe(60);
+    expect(asked).toHaveBeenCalledOnce();
+    expect(await whereLeft(client, ITEM, 100)).toBe(120);
+  });
+
+  it('is not read for another title', async () => {
+    const { asked, client, press } = late(leftAt(120_000));
+    await press();
 
     expect(await whereLeft(client, movie('m2'), 100)).toBe(120);
-    expect(itemProgress.mock.calls).toEqual([['m1'], ['m2']]);
+    expect(asked.mock.calls).toEqual([['m1'], ['m2']]);
   });
 
   it.each([
     [9_999, 60],
     [10_000, 120],
   ])('is asked again after ten seconds', async (elapsed, said) => {
-    vi.useFakeTimers();
-    const { client } = asks(1, 2);
-
-    askWhereLeft(client, ITEM);
+    const { client, press } = late(leftAt(120_000));
+    await press();
     vi.advanceTimersByTime(elapsed);
 
     expect(await whereLeft(client, ITEM, 100)).toBe(said);
   });
 
-  it('is not asked while nobody is signed in', () => {
+  it('is not asked while nobody is signed in', async () => {
     const itemProgress = vi.fn<ItemProgress>();
 
-    askWhereLeft(fakeClient({ playback: { itemProgress } }), ITEM);
-
+    expect(await askWhereLeft(fakeClient({ playback: { itemProgress } }), ITEM, 100)).toBeNull();
     expect(itemProgress).not.toHaveBeenCalled();
   });
 });
