@@ -14,6 +14,7 @@ use super::super::hwaccel::devices::SOFTWARE;
 use super::super::hwaccel::Pipeline;
 use super::super::live::Plan;
 use super::super::naming::session_dir;
+use super::super::shelf::Shelf;
 use super::super::software::Effort;
 use super::super::window::Window;
 use super::super::{AudioMode, StreamMode, VideoMode};
@@ -75,10 +76,10 @@ pub(in crate::hls) fn fake_session(
     let plan = Plan::new(key, 0, mode_of(key), ON_THE_CPU, None, child.id(), 0.0);
     Arc::new(Session {
         input: film_of(key),
-        carried: Carried::in_dir(dir.clone()),
+        carried: Carried::on(Shelf::Folder(dir.clone())),
         prelude: None,
-        dir,
-        child: Mutex::new(child),
+        shelf: Shelf::Folder(dir),
+        child: Some(Mutex::new(child)),
         opened_at: last,
         last_access: Mutex::new(last),
         rest: Default::default(),
@@ -120,6 +121,13 @@ pub(in crate::hls) async fn seed(s: &Sessions, key: &str, age: Duration, opener:
         .lock()
         .await
         .insert(key.to_string(), fake_session(key, dir, age, opener));
+}
+
+/// A session with no ffmpeg behind it: its film is read by this process.
+pub(in crate::hls) async fn seed_here(s: &Sessions, key: &str, age: Duration) {
+    let mut session = fake_session(key, s.root.join(session_dir(key)), age, None);
+    Arc::get_mut(&mut session).expect("a session nobody holds").child = None;
+    s.inner.lock().await.insert(key.to_string(), session);
 }
 
 /// Give a session's directory a measurable size, so the byte budget has

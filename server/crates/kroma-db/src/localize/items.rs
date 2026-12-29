@@ -24,10 +24,7 @@ pub fn overlay_each<'a>(
         return Ok(());
     }
     let conn = pool.get()?;
-    let ask = Ask {
-        conn: &conn,
-        locale,
-    };
+    let ask = Ask::new(&conn, locale)?;
     let movie_ids = ids_where(&items, |i| i.kind != Kind::Episode);
     let movies = ask.layer(metadata_core::ITEM, &movie_ids)?;
     let episode_ids = ids_where(&items, |i| i.kind == Kind::Episode);
@@ -73,10 +70,7 @@ pub fn overlay_section_items(pool: &Pool, items: &mut [SectionItem], locale: &st
     }
     let conn = pool.get()?;
     let (movie_ids, show_ids) = ids_of(items);
-    let ask = Ask {
-        conn: &conn,
-        locale,
-    };
+    let ask = Ask::new(&conn, locale)?;
     let movies = ask.layer(metadata_core::ITEM, &movie_ids)?;
     let shows = ask.layer(metadata_core::SHOW, &show_ids)?;
     for entry in items.iter_mut() {

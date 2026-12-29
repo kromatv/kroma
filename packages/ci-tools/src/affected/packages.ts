@@ -21,7 +21,7 @@ export interface Package {
   imports: Readonly<Record<string, readonly string[]>>;
 }
 
-const MANIFEST = /^(?:apps|clients|modules|packages)\/[^/]+\/package\.json$/;
+const MANIFEST = /^(?:apps|clients|packages)\/[^/]+\/package\.json$/;
 
 function leaves(target: unknown): string[] {
   if (typeof target === 'string') {

@@ -1,4 +1,8 @@
 {
+  "flags.kv1": "KV1 视频引擎",
+  "flags.kv1Hint": "影片开始播放更快，服务器负担更小。它无法读取的文件会照旧播放。",
+  "flags.newLayouts": "新首页",
+  "flags.newLayoutsHint": "首页以幻灯片开场，每个栏目都有自己的样式。",
   "flags.previewClips": "预览短片",
   "flags.previewClipsHint": "停留在作品上时，自动播放几秒片段。服务器会在无人使用 KROMA 时制作这些短片。",
   "flags.watchTogether": "一起看",

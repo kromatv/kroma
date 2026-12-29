@@ -36,6 +36,7 @@ fn program<'a>(video: Option<&'a VideoStream>, tracks: &'a [AudioStream]) -> Pro
         video,
         audio_tracks: tracks,
         duration_ms: Some(8_000),
+        engine: VideoEngine::Ffmpeg,
     }
 }
 
@@ -105,6 +106,22 @@ fn a_frame_over_what_the_decoder_takes_comes_down_to_a_rung_under_it() {
     let mode = program(Some(&uhd), &tracks).effective_mode(COPY, 0, &declared);
 
     assert_eq!(mode.video, VideoMode::H264At(Rung::P1080));
+}
+
+#[test]
+fn a_4k_picture_the_device_cannot_draw_is_made_again_at_1080p_with_kv1() {
+    let tracks = [audio(0, "aac")];
+    let uhd = video("hevc", 3840, 2160, Some(10));
+    let declared = ClientDecoders {
+        video: Some("h264".into()),
+        ..Default::default()
+    };
+
+    let on_ffmpeg = program(Some(&uhd), &tracks);
+    let on_kv1 = Program { engine: VideoEngine::Kv1, ..program(Some(&uhd), &tracks) };
+
+    assert_eq!(on_kv1.effective_mode(COPY, 0, &declared).video, VideoMode::H264At(Rung::P1080));
+    assert_eq!(on_ffmpeg.effective_mode(COPY, 0, &declared).video, VideoMode::H264);
 }
 
 #[test]

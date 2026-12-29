@@ -103,10 +103,10 @@ describe('SubtitleAppearancePanel', () => {
 
   it('says which size and which colour are the current ones', () => {
     panel({ size: 'lg' });
-    expect(screen.getByLabelText('L').getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByLabelText('M').getAttribute('aria-selected')).toBe('false');
+    expect(screen.getByLabelText('L').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByLabelText('M').getAttribute('aria-pressed')).toBe('false');
     const [chosen] = screen.getAllByLabelText(DEFAULT_SUB_APPEARANCE.color);
-    expect(chosen?.getAttribute('aria-selected')).toBe('true');
+    expect(chosen?.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('names each stepper for the row it steps', () => {

@@ -170,7 +170,7 @@ The conformance suite runs every method of a point against your routes: is it
 mounted, does it answer in its envelope, does it read `{}`, an empty body and
 an ask with an unknown key, and does the contract read everything it answers.
 This is the trailers module's, in
-[`serve/tests/conformance.rs`](../../modules/tv.kroma.trailers/server/src/serve/tests/conformance.rs):
+[`serve/tests/conformance.rs`](https://github.com/kromatv/modules/blob/main/modules/tv.kroma.trailers/server/src/serve/tests/conformance.rs):
 
 ```rust
 #[kroma::test]
@@ -194,7 +194,7 @@ asks a method with an ask of your own. `assert` fails with every finding, and
 
 To test a module that calls a point, stand up a `Fake` provider. The VPN
 module's page reads the engine's traffic through the `vpn` point, in
-[`routes/tests.rs`](../../modules/tv.kroma.vpn/server/src/routes/tests.rs):
+[`routes/tests.rs`](https://github.com/kromatv/modules/blob/main/modules/tv.kroma.vpn/server/src/routes/tests.rs):
 
 ```rust
 #[tokio::test]
@@ -281,7 +281,7 @@ import { mergeConfig } from 'vitest/config';
 export default mergeConfig(moduleTests, { test: { testTimeout: 10_000 } });
 ```
 
-Inside the KROMA repository, `moduleHost` comes from
+In a checkout of KROMA, `moduleHost` comes from
 `@kromatv/module-sdk/testing`, and the root's Vitest runs the page tests with
 the rest: `bun run test modules/tv.acme.notes`. A test with no `vi.mock` runs in
 its fast shared project.
@@ -315,13 +315,12 @@ When none of a file's tests can, its module says so once:
 mod tests;
 ```
 
-Inside the KROMA repository, these run every module:
+A repository that holds several modules runs them all when no folder is given:
 
 ```bash
-bun run modules:test       # cargo test in every module
-bun run modules:test:wasm  # the same tests, each built as a component
-bun run modules:clippy     # cargo clippy --all-targets in every module
-bun run modules:check      # kroma check over every module
+bun run kroma check              # manifests, frontend types, clippy
+bun run kroma test               # the cargo tests, then the page's
+bun run kroma test --component   # the cargo tests, each as a component
 ```
 
 ## Next steps

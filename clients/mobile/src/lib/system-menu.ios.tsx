@@ -1,6 +1,7 @@
 import {
   type HeldAreaProps,
   type HeldGroup,
+  type HeldLift,
   type HeldLine,
   type HeldLinesProps,
   type HeldMenuBackend,
@@ -17,6 +18,7 @@ import {
 import { systemSymbol } from './system-symbols';
 
 const LIFT_STARTS_MS = 150;
+const PAGE_RIM = 8;
 
 const actionOf = ({ icon, groups, ...line }: HeldLine): HeldAction => ({
   ...line,
@@ -24,17 +26,26 @@ const actionOf = ({ icon, groups, ...line }: HeldLine): HeldAction => ({
   groups: groups.map(sectionOf),
 });
 
-const sectionOf = ({ label = '', lines }: HeldGroup): Section => ({
+const sectionOf = ({ label = '', row, lines }: HeldGroup): Section => ({
   label,
+  row,
   actions: lines.map(actionOf),
 });
 
-function Area({ lift, onHold, onOpenChange, children }: Readonly<HeldAreaProps>) {
+function usePlate(lift: HeldLift) {
   const { colors } = useTheme();
-  const card = lift === 'card' ? { fill: colors.surface1, corner: radius.md } : { corner: 0 };
+  const plates = {
+    card: { fill: colors.surface1, corner: radius.md, rim: 0 },
+    page: { fill: colors.bg, corner: radius.sm + PAGE_RIM, rim: PAGE_RIM },
+    bare: { corner: 0, rim: 0 },
+  };
+  return plates[lift];
+}
+
+function Area({ lift, onHold, onOpenChange, children }: Readonly<HeldAreaProps>) {
   return (
     <HeldMenu
-      {...card}
+      {...usePlate(lift)}
       dark={useGround() === 'dark'}
       onHold={onHold}
       onOpenChange={({ nativeEvent }) => onOpenChange(nativeEvent.open)}

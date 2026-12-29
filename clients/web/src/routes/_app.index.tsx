@@ -1,21 +1,29 @@
 import { HeroCarousel, HeroSkeleton, sectionRows } from '@kromatv/app';
 import type { ContinueItem } from '@kromatv/client/media';
 import type { HomeEntry } from '@kromatv/core';
+import { useFlag } from '@kromatv/core/react';
 import { useT } from '@kromatv/ui';
 import { EmptyState } from '@kromatv/ui/kit';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { type ReactNode, Suspense } from 'react';
+import { lazy, type ReactNode, Suspense } from 'react';
 import { ContinueRow } from '#web/features/catalog/home/continue-row.component';
 import { HomeSections, SectionsSkeleton } from '#web/features/catalog/home/home-sections.component';
 import { useLibrary } from '#web/features/catalog/library';
 import { HomeAhead } from '#web/features/playback/ahead/home-ahead.component';
 import { RoomsRow } from '#web/features/together/rooms-row.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
+import { useHomeSections } from '#web/shared/lib/catalog/home-sections.hook';
+import { layoutsAhead } from '#web/shared/lib/catalog/layouts-ahead';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { useHomeLiveRefresh } from '#web/shared/lib/events/use-live-refresh.hook';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { PageFrame } from '#web/shared/ui';
+
+const HomeOpening = lazy(async () => {
+  const { HomeOpening: Opening } = await import('#web/features/catalog/home/home-opening');
+  return { default: Opening };
+});
 
 export const Route = createFileRoute('/_app/')({
   loader: ({ context: { runtime: webRuntime, queryClient } }) => {
@@ -24,7 +32,7 @@ export const Route = createFileRoute('/_app/')({
       return;
     }
     const { userQueries } = webRuntime.queries;
-    void queryClient.prefetchQuery(userQueries.home());
+    void queryClient.prefetchQuery(userQueries.home(layoutsAhead()));
     void queryClient.prefetchQuery(userQueries.continueWatching());
   },
   component: HomePage,
@@ -64,11 +72,12 @@ function useResumable(): readonly ContinueItem[] {
 }
 
 function HeroSlot() {
-  const { data: sections } = useSuspenseQuery(useWebRuntime().queries.userQueries.home());
+  const sections = useHomeSections();
+  const Opening = useFlag('newLayouts') ? HomeOpening : HeroCarousel;
   const resumable = useResumable();
   const hero = sections.find((section) => section.layout === 'hero' && section.items.length > 0);
   return hero ? (
-    <HeroCarousel entries={sectionRows(hero)} title={hero.title} resumable={resumable} />
+    <Opening entries={sectionRows(hero)} title={hero.title} resumable={resumable} />
   ) : (
     <FeaturedHero />
   );

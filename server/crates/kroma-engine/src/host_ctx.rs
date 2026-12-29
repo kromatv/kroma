@@ -465,6 +465,7 @@ mod tests {
                     kind: "movies".into(),
                     folders: vec!["/media/films".into(), "/media/films2".into()],
                     auto_scan: true,
+                    languages: Default::default(),
                 },
                 LibraryDef {
                     id: "lib-series".into(),
@@ -472,6 +473,7 @@ mod tests {
                     kind: "shows".into(),
                     folders: vec!["/media/series".into()],
                     auto_scan: false,
+                    languages: Default::default(),
                 },
             ],
         );

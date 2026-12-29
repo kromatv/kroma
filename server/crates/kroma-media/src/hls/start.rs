@@ -13,6 +13,8 @@ use tracing::info;
 
 use crate::input;
 
+use super::shelf::Shelf;
+
 use written::first_shown;
 
 const STEPS_BACK: [f64; 6] = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0];
@@ -56,11 +58,11 @@ impl Start {
         self.written.get().copied().unwrap_or(self.probed)
     }
 
-    pub(super) async fn settle(&self, session: &str, dir: &Path) -> f64 {
+    pub(super) async fn settle(&self, session: &str, shelf: &Shelf) -> f64 {
         if let Some(secs) = self.written.get() {
             return *secs;
         }
-        let written = first_shown(dir).await;
+        let written = first_shown(shelf).await;
         written.map_or(self.probed, |secs| self.keep(session, secs))
     }
 

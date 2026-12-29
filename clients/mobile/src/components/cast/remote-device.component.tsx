@@ -23,7 +23,7 @@ export function RemoteDevice({ device }: Readonly<{ device: CastReceiver }>) {
 
   return (
     <>
-      <Pressable onPress={() => picker.current?.present()} style={s.row}>
+      <Pressable accessibilityRole="button" onPress={() => picker.current?.present()} style={s.row}>
         <Icon name="cast" size={18} thickness={1.8} color={playing ? 'accent' : 'textMuted'} />
         <Text style={[s.name, !playing && s.nameIdle]}>
           {t(playing ? 'cast.playingOn' : 'cast.connectedTo', { device: name })}

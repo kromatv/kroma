@@ -23,7 +23,7 @@ const subjectKey = (kind: 'item' | 'show', id: string, webRuntime: WebRuntime): 
     : webRuntime.queries.catalogQueries.item(ItemId.parse(id)).queryKey;
 
 const homeKeys = ({ queries: { userQueries, catalogQueries } }: WebRuntime): QueryKey[] => [
-  userQueries.home().queryKey,
+  userQueries.homeOf(),
   userQueries.bandsOf('movies'),
   userQueries.bandsOf('shows'),
   catalogQueries.featured().queryKey,

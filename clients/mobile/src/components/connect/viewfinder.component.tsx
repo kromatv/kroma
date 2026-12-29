@@ -66,6 +66,7 @@ function CameraOff({ onPress }: Readonly<{ onPress: () => void }>) {
 
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       disabled={!camera}
       style={({ pressed }) => [s.off, pressed && s.offPressed]}

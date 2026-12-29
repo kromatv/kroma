@@ -98,9 +98,7 @@ function packageVersion(projectRoot: string): string | null {
   }
 }
 
-// Up from a client to the repo: every client is two levels down (clients/web,
-// apps/kit, modules/<id>/ui is three, and lands on the repo either way because
-// `productVersion` simply fails to read a Cargo.toml that is not there).
+// Up from a client to the repo: every client is two levels down (clients/web, apps/kit).
 function repoRootOf(projectRoot: string): string {
   return path.resolve(projectRoot, '..', '..');
 }

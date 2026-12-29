@@ -1,5 +1,6 @@
 import type { HeroCarouselProps } from '@kromatv/app';
 import { entryId } from '@kromatv/core';
+import { FlagsProvider } from '@kromatv/core/react';
 import { I18nProvider } from '@kromatv/ui';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
@@ -9,7 +10,7 @@ import { announce, openedSockets } from '#web/shared/lib/events/event-socket.fix
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
-const session = vi.hoisted(() => ({ signedIn: true }));
+const session = vi.hoisted(() => ({ signedIn: true, newLayouts: false }));
 
 vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ ready: true, user: session.signedIn ? { id: 'u1' } : null }),
@@ -19,6 +20,7 @@ vi.mock('@kromatv/app', async (importOriginal) => ({
   HeroCarousel: ({ entries }: HeroCarouselProps) => (
     <p>{`hero ${entries.map(({ entry }) => entryId(entry)).join(' ')}`}</p>
   ),
+  HomeOpening: ({ entries }: HeroCarouselProps) => <p>{`opening on ${entries.length}`}</p>,
   HeroSkeleton: () => <p>hero pending</p>,
 }));
 vi.mock('#web/features/catalog/home/continue-row.component', () => ({
@@ -60,6 +62,7 @@ const section = (id: string, layout: string, items: unknown[]) => ({
 
 afterEach(() => {
   session.signedIn = true;
+  session.newLayouts = false;
 });
 
 async function mount(
@@ -85,7 +88,9 @@ async function mount(
       <WebRuntimeProvider value={runtime}>
         <QueryClientProvider client={runtime.queryClient}>
           <I18nProvider locale="en">
-            <Page />
+            <FlagsProvider value={{ newLayouts: session.newLayouts }}>
+              <Page />
+            </FlagsProvider>
           </I18nProvider>
         </QueryClientProvider>
       </WebRuntimeProvider>,
@@ -112,6 +117,15 @@ it('opens on the hero the server sent', async () => {
 
   expect(await screen.findByText('hero s1 s2')).toBeTruthy();
   expect(await screen.findByText('sections')).toBeTruthy();
+});
+
+it('opens on a slideshow for an account that has the new layouts, and asks for them', async () => {
+  session.newLayouts = true;
+
+  const fetched = await mount([section('hero', 'hero', [show('s1'), show('s2')])]);
+
+  expect(await screen.findByText('opening on 2')).toBeTruthy();
+  expect(fetched.mock.calls.flat().map(String)).toContainEqual(expect.stringContaining('shelf'));
 });
 
 it('falls back to the pick of the day for a server that sends no hero', async () => {

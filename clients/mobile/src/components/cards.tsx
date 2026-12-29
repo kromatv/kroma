@@ -3,9 +3,11 @@ import type { KromaClient } from '@kromatv/client';
 import type { MediaCard, Show } from '@kromatv/client/media';
 import { type HomeEntry, sizedImageUrl } from '@kromatv/core';
 import { Box, styles, Text, VirtualRail, WatchedBadge } from '@kromatv/ui/kit';
+import type { Translate } from '@kromatv/i18n';
 import { useRouter } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
+import { useT } from '#mobile/lib/i18n';
 import { useGutters, usePageWidth } from '#mobile/lib/layout';
 import {
   POSTER_LABEL_GROWTH,
@@ -14,7 +16,7 @@ import {
 } from '#mobile/lib/poster-label';
 import { radius, type } from '#mobile/lib/theme';
 import { FadeImage } from './fade-image.component';
-import type { MenuTitle } from './title-menu/quick-actions.hook';
+import type { MenuTitle } from './title-menu/menu-title';
 import { TitleMenu } from './title-menu/title-menu.component';
 
 const GAP = 12;
@@ -66,6 +68,9 @@ export const posterHeight = (width: number): number => Math.round(width * 1.5);
 const badgeSize = (width: number | '100%') =>
   typeof width === 'number' ? Math.round(Math.min(40, Math.max(24, width * 0.27))) : 32;
 
+const spokenCard = ({ title, subtitle, watched }: CardModel, t: Translate): string =>
+  [title, subtitle, watched ? t('content.watched') : ''].filter(Boolean).join(', ');
+
 interface PosterTileProps {
   card: CardModel;
   width: number | '100%';
@@ -74,6 +79,7 @@ interface PosterTileProps {
 }
 
 function PosterTile({ card, width, labelled, hold }: Readonly<PosterTileProps>) {
+  const t = useT();
   const router = useRouter();
   const size =
     typeof width === 'number'
@@ -82,6 +88,8 @@ function PosterTile({ card, width, labelled, hold }: Readonly<PosterTileProps>) 
   return (
     <Pressable
       {...hold}
+      accessibilityRole="button"
+      accessibilityLabel={spokenCard(card, t)}
       onPress={() => router.push(card.route)}
       style={({ pressed }) => [{ width, opacity: pressed ? 0.75 : 1 }]}
     >
@@ -113,7 +121,11 @@ export const PosterCard = memo(function PosterCard({
   if (!card.held) {
     return <PosterTile {...tile} />;
   }
-  return <TitleMenu title={card.held}>{(hold) => <PosterTile {...tile} hold={hold} />}</TitleMenu>;
+  return (
+    <TitleMenu title={card.held} lift={labelled ? 'page' : 'bare'}>
+      {(hold) => <PosterTile {...tile} hold={hold} />}
+    </TitleMenu>
+  );
 });
 
 function PosterLabel({ card }: Readonly<{ card: CardModel }>) {

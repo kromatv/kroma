@@ -12,7 +12,7 @@ It does four things:
 3. Range-streams the original media files to clients.
 4. Hosts the modules: it runs each installed `.kmod` as a WebAssembly component
    and reverse-proxies `/api/module/<id>/*` to it. See
-   [`modules/README.md`](../modules/README.md).
+   [the module guides](../docs/modules/README.md).
 
 `server/` is a cargo workspace, and the layers are its crates: `kroma-domain`
 holds the entities below, `kroma-db` all the SQL, `kroma-media` reading and
@@ -28,6 +28,12 @@ nothing else, and without it the server still runs and infers the codec from the
 file extension. None of that machinery is the core's alone: it is `kroma-media`,
 which links no database, so a module holding a media file describes and
 re-encodes it with the same engine (`kroma-module-sdk/transcode`).
+
+ffmpeg writes such a session, or [KV1](crates/kv1/README.md) does, in the server's
+own process, for the accounts that have the `kv1`
+[feature](../docs/feature-flags.md): it keeps the picture, makes the sound AAC and
+answers each piece of the film as it is asked for, with no file on the disk. A film
+it does not read is left to ffmpeg.
 
 To install and run the server, follow the
 [setup guides](../docs/setup/README.md). This page is the developer's view:

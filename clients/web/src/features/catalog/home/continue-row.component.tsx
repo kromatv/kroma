@@ -1,7 +1,6 @@
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
-import { ContinueRail, LandscapeSkeleton } from '@kromatv/app';
-import { useT } from '@kromatv/ui';
+import { ContinueTitles, LandscapeSkeleton } from '@kromatv/app';
 import { Box, Skeleton } from '@kromatv/ui/kit';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Suspense } from 'react';
@@ -31,8 +30,6 @@ function ContinueSkeleton() {
 
 function ContinueSection() {
   const webRuntime = useWebRuntime();
-
-  const t = useT();
   const { data: items } = useSuspenseQuery(webRuntime.queries.userQueries.continueWatching());
 
   if (items.length === 0) {
@@ -41,8 +38,7 @@ function ContinueSection() {
 
   return (
     <section>
-      <SectionHeading title={t('content.continueWatching')} />
-      <ContinueRail entries={items} />
+      <ContinueTitles entries={items} renderHeading={(title) => <SectionHeading title={title} />} />
     </section>
   );
 }

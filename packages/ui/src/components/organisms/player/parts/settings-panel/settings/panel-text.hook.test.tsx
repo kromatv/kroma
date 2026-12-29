@@ -32,7 +32,7 @@ const panel: ReactNode = (
     />
     <AppearanceRow label="Position" autoFocus={false} onStep={noop}>
       <Choice label="Bottom" />
-      <Meter value={40} />
+      <Meter label="Opacity" value={40} />
     </AppearanceRow>
     <CycleField label="Spoken language" value="French" onStep={noop} />
     <GenerationRow

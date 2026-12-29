@@ -27,6 +27,7 @@
   "offline.noticeEmptyHint": "No se puede conectar con tu servidor y todavía no tienes descargas para ver sin conexión.",
   "offline.noticeHint": "No se puede conectar con tu servidor. Tus descargas se pueden ver igualmente.",
   "offline.noticeTitle": "Modo sin conexión",
+  "offline.noticeWifiHint": "No se puede conectar con tu servidor. Si está funcionando, puede que esta red wifi bloquee su dirección: prueba con los datos móviles u otra red.",
   "offline.ofSize": "{done} de {total}",
   "offline.onDevice": "En este dispositivo",
   "offline.onlyMyAudio": "Solo mi idioma de audio",

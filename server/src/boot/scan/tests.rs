@@ -75,6 +75,7 @@ fn library(root: &std::path::Path) -> Vec<services::settings::LibraryDef> {
         kind: "movies".into(),
         folders: vec![root.to_string_lossy().into_owned()],
         auto_scan: true,
+        languages: Default::default(),
     }]
 }
 
