@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const sources = path.join(import.meta.dirname, 'tizen');
+const sources = path.join(import.meta.dirname, 'common');
 const build = mkdtempSync(path.join(tmpdir(), 'kroma-discovery-'));
 const binary = path.join(build, 'discovery');
 
@@ -21,7 +21,7 @@ execFileSync('/usr/bin/c++', [
 
 const cases = execFileSync(binary, { encoding: 'utf8' }).trim().split('\n');
 
-describe('the Tizen server discovery', () => {
+describe('the server discovery of the native televisions', () => {
   it.each(cases)('%s', (name) => {
     const run = spawnSync(binary, [name], { encoding: 'utf8' });
 

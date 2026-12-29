@@ -462,18 +462,16 @@ fn stable_feed_at(build: Arc<AtomicU64>) -> String {
 }
 
 #[test]
-fn an_automatic_install_that_finds_a_newer_build_waits_for_the_next_run() {
+fn an_automatic_install_takes_the_build_published_since_the_last_check() {
     let build = Arc::new(AtomicU64::new(3_600_000));
     let state = updater_on(&stable_feed_at(build.clone()));
     enable_automatic(&state);
     check(&state).unwrap();
     build.store(3_600_002, Ordering::SeqCst);
 
-    let first = install_automatically(&state).unwrap().unwrap();
-    let second = install_automatically(&state).unwrap().unwrap();
+    let started = install_automatically(&state).unwrap().unwrap();
 
-    assert!(first.operation.is_none());
-    assert_eq!(second.operation.unwrap().target.build, 3_600_002);
+    assert_eq!(started.operation.unwrap().target.build, 3_600_002);
 }
 
 #[test]
