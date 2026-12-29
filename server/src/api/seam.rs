@@ -28,8 +28,8 @@ pub fn router(
         .route("/module/{id}/{*rest}", axum::routing::any(peer_proxy))
         .layer(Extension(supervisor.clone()))
         .route_layer(axum::middleware::from_fn_with_state(
-            (state.clone(), supervisor),
-            super::profiling::profile,
+            supervisor,
+            super::profiling::profile_callback,
         ));
     Router::new()
         .nest("/api", api)
