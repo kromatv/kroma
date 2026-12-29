@@ -35,7 +35,12 @@ const ROOM = Room.parse({
   seq: 1,
   members: [],
 });
-const SCREEN = vi.hoisted(() => ({ focused: true, play: vi.fn(), toggle: vi.fn() }));
+const SCREEN = vi.hoisted(() => ({
+  focused: true,
+  introIsOver: true,
+  play: vi.fn(),
+  toggle: vi.fn(),
+}));
 const GUTTERS = vi.hoisted(() => ({ paddingLeft: 47, paddingRight: 16 }));
 const INSETS = vi.hoisted(() => ({ top: 59, bottom: 0, left: 0, right: 0 }));
 
@@ -48,6 +53,9 @@ vi.mock('#mobile/lib/session', () => ({
 vi.mock('#mobile/components/sign-in-hooks', () => ({ useClientCache: () => app.clientFor }));
 vi.mock('@kromatv/lan-beacon', () => ({ lanBeacon: BEACON }));
 vi.mock('expo-router', () => ({ useRouter: () => ROUTER, useIsFocused: () => SCREEN.focused }));
+vi.mock('#mobile/lib/brand-film', () => ({
+  useBrandFilm: () => ({ isOver: SCREEN.introIsOver }),
+}));
 vi.mock('#mobile/lib/play.hook', () => ({ usePlay: () => ({ play: SCREEN.play }) }));
 vi.mock('#mobile/lib/my-list.hook', () => ({
   useMyList: (id: string) => ({ inList: id === 'itm_saved', toggle: SCREEN.toggle }),
@@ -64,6 +72,7 @@ const { useMobileAppPlatform } = await import('./app-platform.hook');
 
 beforeEach(() => {
   SCREEN.focused = true;
+  SCREEN.introIsOver = true;
   app.clientFor.mockReturnValue({ media: { artwork: { resolve: app.resolve } } });
   app.resolve.mockImplementation((path: string) => `https://nas.local${path}`);
   app.buzz.mockResolvedValue(undefined);
@@ -255,15 +264,19 @@ describe('the phone platform the shared screens read', () => {
     expect(drawn).toHaveBeenCalledWith({ inList: true, toggle: SCREEN.toggle });
   });
 
-  it('says a page is behind while another screen is on top of it', () => {
-    SCREEN.focused = false;
+  it.each([
+    ['in front', { focused: true, introIsOver: true }, true],
+    ['behind while another screen is on top of it', { focused: false, introIsOver: true }, false],
+    ['behind while the brand film plays over it', { focused: true, introIsOver: false }, false],
+  ])('says a page is %s', (_, screenIs, inFront) => {
+    Object.assign(SCREEN, screenIs);
     const { result } = renderHook(() => useMobileAppPlatform());
     const { PageInFront } = result.current;
     const drawn = vi.fn(() => null);
 
     render(<PageInFront>{drawn}</PageInFront>);
 
-    expect(drawn).toHaveBeenCalledWith(false);
+    expect(drawn).toHaveBeenCalledWith(inFront);
   });
 
   it('answers a selection moving under a finger with a light tick', () => {
