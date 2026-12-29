@@ -21,6 +21,8 @@ pub(super) struct Window {
     // what someone is actually reading. `u64::MAX` = nothing asked for yet.
     low: AtomicU64,
     pruned: AtomicU64,
+    // One past the furthest segment anybody ever asked for.
+    reached: AtomicU64,
 }
 
 impl Window {
@@ -28,7 +30,23 @@ impl Window {
         Window {
             low: AtomicU64::new(u64::MAX),
             pruned: AtomicU64::new(0),
+            reached: AtomicU64::new(0),
         }
+    }
+
+    pub(super) fn reach(&self, idx: u64) {
+        self.reached
+            .fetch_max(idx.saturating_add(1), Ordering::Relaxed);
+    }
+
+    /// The seconds of `playlist` that come after all that was asked for.
+    pub(super) fn unread(&self, playlist: &str) -> f64 {
+        let reached = self.reached.load(Ordering::Relaxed);
+        segments_of(playlist)
+            .iter()
+            .filter(|segment| seg_index(segment.name).is_some_and(|idx| idx >= reached))
+            .map(|segment| segment.seconds)
+            .sum()
     }
 
     /// Folds a request into the retention floor. `false` when the segment is
@@ -135,6 +153,19 @@ mod tests {
     #[test]
     fn a_playlist_that_cannot_be_read_keeps_everything() {
         assert_eq!(kept_from("", 5_000), None);
+    }
+
+    #[test]
+    fn what_is_unread_comes_after_the_reader_who_is_furthest() {
+        let w = window(None);
+        let film = playlist(&[6.0; 10]);
+
+        assert_eq!(w.unread(&film), 60.0);
+        w.reach(3);
+        w.reach(1);
+        assert_eq!(w.unread(&film), 36.0);
+        w.reach(20);
+        assert_eq!(w.unread(&film), 0.0);
     }
 
     #[test]
