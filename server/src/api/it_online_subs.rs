@@ -2,7 +2,8 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use crate::api::test_support::{
-    TestApp, demo_item_id, household_where_the_viewer_only_sees_films, test_app, text, ticketed,
+    TestApp, demo_item_id, household_where_the_viewer_only_sees_films, media_ticket_for, test_app,
+    text, ticketed,
 };
 use crate::db;
 use crate::services::subtitles::{Admission, GenRequest};
@@ -87,6 +88,23 @@ async fn a_visible_items_track_is_still_served() {
     assert_eq!(status, StatusCode::OK);
 }
 
+#[tokio::test]
+async fn a_track_whose_file_is_gone_is_not_found() {
+    let t = test_app();
+    let film = demo_item_id("The Matrix");
+    std::fs::remove_file(track_on(&t, &film, "film-track")).unwrap();
+    let ticket = media_ticket_for(&t.state, &t.token);
+
+    let uri = ticketed(
+        &format!("/api/items/{film}/subtitles/dl/film-track.vtt"),
+        &ticket,
+    );
+    let (status, answer) = text(&t.app, "GET", &uri, None, None).await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert!(answer.contains("subtitle file missing"), "{answer}");
+}
+
 pub(super) fn generation_by(
     t: &TestApp,
     item_id: &str,
@@ -139,6 +157,19 @@ async fn a_generation_is_cancelled_by_the_account_that_started_it_and_no_other()
     assert!(!cancelled_early);
     assert_eq!(by_starter, StatusCode::NO_CONTENT);
     assert!(handle.cancelled());
+}
+
+#[tokio::test]
+async fn a_generation_cannot_be_cancelled_through_another_item() {
+    let t = test_app();
+    let handle = generation_by(&t, &demo_item_id("The Matrix"), &t.user_id);
+    let (other, id) = (demo_item_id("Sintel"), handle.id());
+
+    let uri = format!("/api/items/{other}/subtitles/generations/{id}");
+    let (status, _) = t.owner().delete(&uri).await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert!(!handle.cancelled());
 }
 
 #[tokio::test]

@@ -53,6 +53,10 @@ fn an_edit_left_blank_follows_the_provider_in_every_field() {
             name: " ".into(),
             role: None,
         }]),
+        crew: Some(vec![CrewCredit {
+            name: " ".into(),
+            job: "Writer".into(),
+        }]),
         studios: Some(vec![" ".into()]),
         countries: Some(vec![" ".into()]),
         original_language: Some(" ".into()),

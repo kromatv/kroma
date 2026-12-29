@@ -32,7 +32,13 @@ macro_rules! written {
                     json_each(e.directors) d \
               WHERE NOT EXISTS (SELECT 1 FROM json_each(t.metadata,'$.crew') p \
                      WHERE json_extract(p.value,'$.job') IN ('Director','Creator') \
-                       AND lower(json_extract(p.value,'$.name')) = lower(d.value))"
+                       AND lower(json_extract(p.value,'$.name')) = lower(d.value)) \
+             UNION \
+             SELECT json_extract(m.value,'$.name') FROM ", $table, " t \
+               JOIN title_shown e ON e.subject_kind = '", $kind, "' AND e.subject_id = t.id, \
+                    json_each(e.crew) m \
+              WHERE NOT EXISTS (SELECT 1 FROM json_each(t.metadata,'$.crew') p \
+                     WHERE lower(json_extract(p.value,'$.name')) = lower(json_extract(m.value,'$.name')))"
         )
     };
 }
@@ -131,7 +137,8 @@ impl People {
 fn names(edit: &TitleEdit) -> impl Iterator<Item = &str> {
     let cast = edit.cast.iter().flatten().map(|actor| actor.name.as_str());
     let directors = edit.directors.iter().flatten().map(String::as_str);
-    cast.chain(directors)
+    let crew = edit.crew.iter().flatten().map(|credit| credit.name.as_str());
+    cast.chain(directors).chain(crew)
 }
 
 #[cfg(test)]

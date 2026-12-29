@@ -21,6 +21,7 @@ fn heat() -> Value {
         "directors": ["Michael Mann"],
         "contentRating": " Rated R ",
         "cast": [{ "name": " Al Pacino ", "role": "Vincent Hanna" }, { "name": " " }],
+        "crew": [{ "name": " Art Linson ", "job": " Producer " }, { "name": " " }],
         "studios": [" Forward Pass ", ""],
         "countries": ["US", " "],
         "originalLanguage": " en ",
@@ -79,6 +80,9 @@ async fn what_an_admin_writes_about_a_film_is_what_its_page_shows_after_a_refres
         shown["metadata"]["cast"][0]["character"],
         json!("Vincent Hanna")
     );
+    let producer = json!({ "name": "Art Linson", "job": "Producer" });
+    assert_eq!(kept["crew"], json!([producer]));
+    assert_eq!(shown["metadata"]["crew"][1], producer);
     assert_eq!(kept["studios"], json!(["Forward Pass"]));
     assert_eq!(shown["metadata"]["studios"], json!(["Forward Pass"]));
     assert_eq!(kept["countries"], json!(["US"]));
@@ -151,20 +155,19 @@ async fn an_edit_for_no_known_title_is_not_found() {
     assert_eq!(person, StatusCode::NOT_FOUND);
 }
 
-async fn shown_once_matched(t: &TestApp, film: &str) -> Value {
+async fn shown_once_matched(t: &TestApp, film: &str, credits: &str) -> Value {
     let uri = format!("/api/items/{film}");
     for _ in 0..100 {
         let (_, shown) = t.owner().get(&uri).await;
-        if shown["metadata"]["cast"][0]["tmdbId"].is_u64() {
+        if shown["metadata"][credits][0]["tmdbId"].is_u64() {
             return shown;
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
-    panic!("the actor written was never matched");
+    panic!("the person written was never matched");
 }
 
-#[tokio::test]
-async fn an_actor_written_by_hand_gets_the_page_tmdb_has_for_the_name() {
+async fn a_person_written_in(credits: &str) {
     let t = test_app_with_tmdb();
     let _tmdb = FakeTmdb::start_shared(|path| match path {
         "/search/person" => (
@@ -177,15 +180,25 @@ async fn an_actor_written_by_hand_gets_the_page_tmdb_has_for_the_name() {
     let fetched = json!({ "tmdbId": 949, "genres": [], "tmdbUrl": "", "title": "Heat" });
     let meta = serde_json::from_value(fetched).expect("metadata literal");
     db::set_item_metadata(&t.state.db, &film, &meta).expect("metadata");
-    let cast = json!({ "cast": [{ "name": "Jane Doe" }] });
+    let written = json!({ credits: [{ "name": "Jane Doe" }] });
 
-    edit(&t, &format!("/api/edits/item/{film}"), &t.token, cast).await;
-    let shown = shown_once_matched(&t, &film).await;
+    edit(&t, &format!("/api/edits/item/{film}"), &t.token, written).await;
+    let shown = shown_once_matched(&t, &film, credits).await;
     let (_, page) = t.owner().get("/api/people?name=42").await;
 
-    assert_eq!(shown["metadata"]["cast"][0]["tmdbId"], json!(42));
+    assert_eq!(shown["metadata"][credits][0]["tmdbId"], json!(42));
     assert_eq!(page["name"], json!("Jane Doe"));
     assert_eq!(page["results"].as_array().map(Vec::len), Some(1));
+}
+
+#[tokio::test]
+async fn an_actor_written_by_hand_gets_the_page_tmdb_has_for_the_name() {
+    a_person_written_in("cast").await;
+}
+
+#[tokio::test]
+async fn a_person_of_the_crew_written_by_hand_gets_the_page_tmdb_has_for_the_name() {
+    a_person_written_in("crew").await;
 }
 
 #[tokio::test]

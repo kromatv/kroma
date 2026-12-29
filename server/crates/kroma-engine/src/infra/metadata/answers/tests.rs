@@ -154,6 +154,16 @@ fn a_failed_first_read_keeps_nothing() {
 }
 
 #[test]
+fn an_answer_that_cannot_be_kept_is_answered_all_the_same() {
+    let pool = temp_pool("answers-not-kept");
+    pool.sql("DROP TABLE tmdb_answers");
+
+    let (value, _) = answered(&pool, &ask("lost"), || Ok(4_u32)).unwrap();
+
+    assert_eq!(value, 4);
+}
+
+#[test]
 fn keeping_an_answer_drops_those_read_more_than_a_week_before() {
     let pool = temp_pool("answers-pruned");
     read_at(&pool, "old", 1, NOW - KEPT_FOR_MS - 1);

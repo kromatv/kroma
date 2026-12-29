@@ -1,6 +1,6 @@
 import type { SearchHit, TmdbCredit } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
-import { knownJobLabel } from './people';
+import { knownJobLabel } from './crew-jobs';
 
 const creditKey = (kind: TmdbCredit['mediaType'], tmdbId: number) => `${kind}:${tmdbId}`;
 

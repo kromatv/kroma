@@ -257,4 +257,18 @@ mod tests {
         assert_eq!(pick_logo(&images.logos, "fr").as_deref(), Some("/fr.png"));
         assert_eq!(pick_logo(&images.logos, "en").as_deref(), Some("/en.png"));
     }
+
+    #[test]
+    fn a_logo_in_no_language_is_picked_over_one_in_a_third() {
+        let images: Images = serde_json::from_str(
+            r#"{"logos":[
+                {"file_path":"/de.png","iso_639_1":"de","vote_average":9.0},
+                {"file_path":"/blank.png","iso_639_1":""},
+                {"file_path":"/none.png","iso_639_1":null,"vote_average":5.0}
+            ]}"#,
+        )
+        .unwrap();
+
+        assert_eq!(pick_logo(&images.logos, "fr").as_deref(), Some("/none.png"));
+    }
 }

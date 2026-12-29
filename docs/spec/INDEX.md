@@ -626,9 +626,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **LIB-96** (SHIPPED) - A film or a show shows the directors a person writes, or its `.nfo` <sub>[README.md](library/README.md)</sub>
 - **LIB-97** (SHIPPED) - A film or a show shows the age rating a person writes, or its `.nfo` <sub>[README.md](library/README.md)</sub>
 - **LIB-98** (SHIPPED) - A film or a show shows the cast a person writes, or its `.nfo` file <sub>[README.md](library/README.md)</sub>
-- **LIB-99** (SHIPPED) - An actor or a director written for a film or a show, by a person or in <sub>[README.md](library/README.md)</sub>
+- **LIB-99** (SHIPPED) - An actor, a director or a person of the crew written for a film or a show, <sub>[README.md](library/README.md)</sub>
 - **LIB-100** (SHIPPED) - A film or a show shows the studios that made it, as Plex and Jellyfin <sub>[README.md](library/README.md)</sub>
-- **LIB-101** (SHIPPED) - While a person writes a title's directors, cast or studios, the form <sub>[README.md](library/README.md)</sub>
+- **LIB-101** (SHIPPED) - While a person writes a title's directors, cast, crew or studios, the form <sub>[README.md](library/README.md)</sub>
 - **LIB-102** (SHIPPED) - A film or a show shows the countries that made it and the language it <sub>[README.md](library/README.md)</sub>
 - **LIB-103** (SHIPPED) - A season shows its own name and its summary wherever it is named, on <sub>[README.md](library/README.md)</sub>
 - **LIB-104** (SHIPPED) - A film or a show can carry tags, words a person files it under, such as <sub>[README.md](library/README.md)</sub>
@@ -654,6 +654,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **LIB-124** (AGREED) - An episode an open request has already received is switched like any other, <sub>[monitoring.md](library/monitoring.md)</sub>
 - **LIB-125** (AGREED) - Asking for more of a show whose request is still open leaves an episode a <sub>[monitoring.md](library/monitoring.md)</sub>
 - **LIB-126** (SHIPPED) - A show's `tvshow.nfo` file (LIB-84) names its seasons in <sub>[README.md](library/README.md)</sub>
+- **LIB-127** (SHIPPED) - A film or a show shows the crew a person writes, its directors aside <sub>[README.md](library/README.md)</sub>
+- **LIB-128** (SHIPPED) - A title's page names the people behind it in one row, on every device: <sub>[README.md](library/README.md)</sub>
 
 ## MEDIA - [media](media/)
 

@@ -1,134 +1,17 @@
-import { I18nProvider } from '@kromatv/ui';
-import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, press } from '@kromatv/ui/testing';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { createCallable } from 'react-call';
-import { expect, it, vi } from 'vitest';
-import { TitleInfoPanel } from './title-info-panel.component';
-import type { TitleShown } from './title-shown';
-
-const TitleInfoDialog = createCallable(TitleInfoPanel);
-
-const edits = vi.hoisted(() => ({
-  get: vi.fn(),
-  put: vi.fn(),
-  people: vi.fn(),
-  studios: vi.fn(),
-}));
-
-vi.mock('#web/shared/lib/providers/auth', () => ({
-  useAuth: () => ({ client: { media: { titleEdits: edits } } }),
-}));
-
-const view = vi.hoisted(() => (key: string, metadata: object) => () => ({
-  queryKey: [key],
-  queryFn: () =>
-    Promise.resolve([
-      { title: key, year: null, addedAt: '', metadata },
-      { title: `${key} never matched`, year: null, addedAt: '', metadata: null },
-    ]),
-}));
-
-vi.mock('#web/shared/lib/providers/web-runtime', () => ({
-  useWebRuntime: () => ({
-    queries: {
-      catalogQueries: {
-        moviesView: view('movies', {
-          genres: ['Thriller', 'Western'],
-          tags: ['Noir', 'Christmas', 'Anime'],
-        }),
-        showsView: view('shows', {
-          genres: ['Western', ' '],
-          tmdbGenreIds: [37, 27],
-          tags: ['christmas'],
-        }),
-      },
-    },
-  }),
-}));
-
-const inputHost = createInputTestHost();
-
-const NOTHING_WRITTEN = {
-  title: null,
-  originalTitle: null,
-  sortTitle: null,
-  tagline: null,
-  overview: null,
-  year: null,
-  released: null,
-  genres: null,
-  directors: null,
-  contentRating: null,
-  cast: null,
-  studios: null,
-  countries: null,
-  originalLanguage: null,
-  runtime: null,
-  tags: null,
-};
-
-const WRITTEN = { ...NOTHING_WRITTEN, title: 'Heat', year: 1995, genres: ['Crime'] };
-
-const SHOWN = {
-  title: 'Sehnsucht Nach Youkali',
-  originalTitle: 'Sehnsucht nach Youkali',
-  tagline: 'Songs for a lost paradise.',
-  year: 2020,
-  overview: 'A return to nature in songs and dance.',
-  genres: ['Drama', 'Music'],
-  directors: [{ name: 'Barbara Kusa' }, { name: 'Lotte Lenya' }],
-  cast: [
-    { name: 'Lotte Lenya', character: 'Jenny' },
-    { name: 'Kurt Weill', character: null },
-  ],
-  ageRating: { label: 'TP' },
-  studios: ['Kurt Weill Foundation', 'Arte'],
-  countries: ['DE', 'FR'],
-  tags: ['Seen at Cannes'],
-  originalLanguage: 'de',
-  runtimeMin: 52,
-  poster: null,
-  backdrop: null,
-};
-
-function open(kind: 'item' | 'show' | 'season' | 'episode', id: string, shown?: TitleShown) {
-  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  inputHost.render(
-    <QueryClientProvider client={queries}>
-      <I18nProvider locale="en">
-        <KitProvider config={{ entry: { physicalKeyboard: true } }}>
-          <TitleInfoDialog />
-        </KitProvider>
-      </I18nProvider>
-    </QueryClientProvider>,
-  );
-  let closed: Promise<void> = Promise.resolve();
-  act(() => {
-    closed = TitleInfoDialog.call({ kind, id, title: 'heat.1995', shown });
-  });
-  return closed;
-}
-
-function type(label: string, text: string) {
-  fireEvent.change(screen.getByLabelText(label), { target: { value: text } });
-}
-
-function add(label: string, name: string) {
-  const entry = screen.getByRole('combobox', { name: label });
-  fireEvent.change(entry, { target: { value: name } });
-  fireEvent.keyDown(entry, { key: 'Enter' });
-}
-
-const held = () =>
-  screen
-    .queryAllByRole('button', { name: /^Remove (?!actor)/ })
-    .map((remove) => remove.getAttribute('aria-label')?.slice(7));
-
-function save() {
-  press('Save');
-}
+import { press } from '@kromatv/ui/testing';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import {
+  add,
+  edits,
+  held,
+  NOTHING_WRITTEN,
+  open,
+  SHOWN,
+  save,
+  type,
+  WRITTEN,
+} from './title-info-stage.fixture';
 
 it('shows what was written and saves what changed', async () => {
   edits.get.mockResolvedValue(WRITTEN);
@@ -162,6 +45,7 @@ it('shows what was written and saves what changed', async () => {
     directors: ['Michael Mann'],
     contentRating: 'Rated R',
     cast: null,
+    crew: null,
     studios: ['Forward Pass'],
     countries: null,
     originalLanguage: null,
@@ -221,7 +105,7 @@ it('names the title once, under what it edits, beside a close button', async () 
   await screen.findByDisplayValue('Heat');
   expect(screen.getAllByText('heat.1995')).toHaveLength(1);
   expect(screen.getByText('Info')).toBeTruthy();
-  press('Close');
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
   await closed;
   expect(edits.put).not.toHaveBeenCalled();
@@ -399,82 +283,10 @@ it('names the title once and closes from its own header', async () => {
 
   await screen.findByDisplayValue('Heat');
   expect(screen.getAllByText('heat.1995')).toHaveLength(1);
-  press('Close');
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
   await closed;
   expect(edits.put).not.toHaveBeenCalled();
-});
-
-it('starts the cast from the one the page shows and leaves it to the provider until it changes', async () => {
-  edits.get.mockResolvedValue(NOTHING_WRITTEN);
-  edits.put.mockImplementation((_kind, _id, edit) => Promise.resolve(edit));
-  const closed = open('item', 'm1', SHOWN);
-
-  expect(await screen.findByDisplayValue('Jenny')).toBeTruthy();
-  expect(screen.getByDisplayValue('Kurt Weill')).toBeTruthy();
-  save();
-
-  await closed;
-  expect(edits.put).toHaveBeenCalledWith('item', 'm1', expect.objectContaining({ cast: null }));
-});
-
-it('writes the cast in credit order once a row changes, is added or is removed', async () => {
-  edits.get.mockResolvedValue({ ...NOTHING_WRITTEN, cast: [{ name: 'Al Pacino', role: null }] });
-  edits.put.mockImplementation((_kind, _id, edit) => Promise.resolve(edit));
-  const closed = open('item', 'm1', SHOWN);
-
-  expect(await screen.findByDisplayValue('Al Pacino')).toBeTruthy();
-  type("Actor 1's role", ' Vincent Hanna ');
-  press('Add an actor');
-  add('Actor 2', 'Robert De Niro');
-  press('Add an actor');
-  press('Remove actor 3');
-  save();
-
-  await closed;
-  expect(edits.put).toHaveBeenCalledWith(
-    'item',
-    'm1',
-    expect.objectContaining({
-      cast: [
-        { name: 'Al Pacino', role: 'Vincent Hanna' },
-        { name: 'Robert De Niro', role: null },
-      ],
-    }),
-  );
-});
-
-it('puts the person picked from TMDB in a cast row, as one name', async () => {
-  edits.get.mockResolvedValue({ ...NOTHING_WRITTEN, cast: [{ name: 'Al', role: null }] });
-  edits.put.mockImplementation((_kind, _id, edit) => Promise.resolve(edit));
-  edits.people.mockResolvedValue({
-    results: [
-      {
-        tmdbId: 1158,
-        name: 'Al Pacino',
-        photoUrl: '/tmdb/w185/pacino.jpg',
-        department: 'Acting',
-        knownFor: ['Heat'],
-      },
-    ],
-  });
-  const closed = open('item', 'm1', SHOWN);
-
-  await screen.findByDisplayValue('Al');
-  fireEvent.change(screen.getByRole('combobox', { name: 'Actor 1' }), {
-    target: { value: 'Al P' },
-  });
-  fireEvent.click(await screen.findByRole('option', { name: /Al Pacino/ }));
-
-  expect(screen.getByRole('combobox', { name: 'Actor 1' })).toHaveProperty('value', 'Al Pacino');
-  expect(edits.people).toHaveBeenCalledWith('Al P');
-  save();
-  await closed;
-  expect(edits.put).toHaveBeenCalledWith(
-    'item',
-    'm1',
-    expect.objectContaining({ cast: [{ name: 'Al Pacino', role: null }] }),
-  );
 });
 
 it('offers the studios TMDB knows under what is typed, with their country', async () => {
@@ -490,45 +302,6 @@ it('offers the studios TMDB knows under what is typed, with their country', asyn
   expect(await screen.findByRole('option', { name: /A24/ })).toBeTruthy();
   expect(screen.getByText('US')).toBeTruthy();
   expect(edits.studios).toHaveBeenCalledWith('a2');
-});
-
-it('gives a written cast back to the .nfo or TMDB with Reset', async () => {
-  edits.get.mockResolvedValue({ ...NOTHING_WRITTEN, cast: [{ name: 'Al Pacino', role: null }] });
-  edits.put.mockImplementation((_kind, _id, edit) => Promise.resolve(edit));
-  const closed = open('item', 'm1', SHOWN);
-
-  await screen.findByDisplayValue('Al Pacino');
-  press('Reset');
-
-  expect(screen.queryByDisplayValue('Al Pacino')).toBeNull();
-  expect(screen.getByText('When you save, the field goes back to the .nfo or TMDB.')).toBeTruthy();
-  save();
-
-  await closed;
-  expect(edits.put).toHaveBeenCalledWith('item', 'm1', expect.objectContaining({ cast: null }));
-});
-
-it('puts back the cast the page shows once a changed one is reset', async () => {
-  edits.get.mockResolvedValue(NOTHING_WRITTEN);
-  void open('item', 'm1', SHOWN);
-
-  await screen.findByDisplayValue('Jenny');
-  press('Remove actor 1');
-  expect(screen.queryByDisplayValue('Jenny')).toBeNull();
-  press('Reset');
-
-  expect(screen.getByDisplayValue('Jenny')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull();
-});
-
-it('asks an episode for no cast', async () => {
-  edits.get.mockResolvedValue(WRITTEN);
-  void open('episode', 'e1');
-
-  await screen.findByDisplayValue('Heat');
-
-  expect(screen.queryByText('Cast')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Add an actor' })).toBeNull();
 });
 
 it('writes the runtime, and the language and countries by their codes', async () => {

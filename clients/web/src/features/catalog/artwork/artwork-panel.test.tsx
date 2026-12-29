@@ -1,6 +1,7 @@
+import { press } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { art, openArtwork, pictures, press, turnTo } from './artwork-dialog.fixture';
+import { art, openArtwork, pictures, turnTo } from './artwork-dialog.fixture';
 
 const PICKED = new File(['picture'], 'poster.png', { type: 'image/png' });
 const PICKED_URL = 'blob:http://localhost/picked';

@@ -32,7 +32,9 @@ pub fn build_http(
 }
 
 pub trait LlmClient: Send + Sync {
-    fn available(&self) -> bool;
+    fn available(&self) -> bool {
+        true
+    }
 
     // Blocking call; must be made from a blocking context.
     fn complete(&self, system: &str, user: &str, max_tokens: u32) -> anyhow::Result<String>;

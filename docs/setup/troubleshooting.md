@@ -109,7 +109,7 @@ file, which comes before the one from the internet. To show another one, choose
 A home video or a film TMDB does not know has no match to fix. Open it, choose
 **Manage** > **Edit info**, and write its title, release date, runtime,
 original language, countries, summary, genres, tags, directors, studios, age
-rating and cast. When
+rating, cast and crew. When
 **Fix the match** finds nothing, its **Edit info** button opens the same form. For the
 release date, write the year alone, as `1995`, or the day, as `1995-12-15`. A
 sort title files the title under another name, such as
@@ -124,9 +124,11 @@ as you type. Tags are words of your own the title is filed under, such as
 lists of names: type, then pick a suggestion, or choose **Add** to keep a name
 nothing suggests. Genres and tags are suggested from your library, countries
 from every country, people and studios from TMDB, with their photo or logo. Under **Cast**, each row holds an actor
-and the part they play, in credit order. An actor or a
-director TMDB did not give for the title gets the photo and the page TMDB has
-under that exact name, a few moments later. What you
+and the part they play, in credit order. Under **Crew**, each row holds a
+person and their job: pick one, such as **Writer**, **Producer** or
+**Composer**, or write another. An actor, a director or a person of the crew
+TMDB did not give for the title gets the photo and the page TMDB has under that
+exact name, a few moments later. What you
 write there shows in every language and stays through a rescan. **Reset**,
 beside a field you changed, gives it back to the `.nfo` or TMDB when you save.
 **Movies** and **Series** sort and filter by what you

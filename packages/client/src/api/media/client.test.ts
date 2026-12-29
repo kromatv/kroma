@@ -23,6 +23,7 @@ const HEAT_EDIT = {
   directors: ['Michael Mann'],
   contentRating: 'FR-12',
   cast: [{ name: 'Al Pacino', role: 'Vincent Hanna' }],
+  crew: [{ name: 'Art Linson', job: 'Producer' }],
   studios: ['Forward Pass'],
   countries: ['US'],
   originalLanguage: 'en',

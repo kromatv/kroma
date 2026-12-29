@@ -10,11 +10,8 @@ import {
 import { useLocale, useT } from '@kromatv/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import {
-  type CastDraft,
-  castDraftOf,
-  castOf,
-} from '#web/features/catalog/title-info/title-cast-draft';
+import { creditsOf } from '#web/features/catalog/title-info/title-credits-draft';
+import { crewOf } from '#web/features/catalog/title-info/title-crew-draft';
 import {
   draftOf,
   editOf,
@@ -23,6 +20,7 @@ import {
 } from '#web/features/catalog/title-info/title-info-draft';
 import { codedOrigin, namedOrigin } from '#web/features/catalog/title-info/title-origin-draft';
 import type { TitleShown } from '#web/features/catalog/title-info/title-shown';
+import { useCredits } from '#web/features/catalog/title-info/use-credits.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
 /** The title a dialog edits: a film or a show, a season (`{show id}:{number}`)
@@ -103,36 +101,29 @@ function useDraft(loaded: TitleDraft | undefined) {
   return { draft: edited ?? loaded, change, setNames };
 }
 
-function useCast(written: TitleEdit['cast'] | undefined, shown: TitleShown | undefined) {
-  const [edited, setEdited] = useState<CastDraft | null>(null);
-  const onPage = shown?.cast ?? [];
-  const cast = edited ?? castDraftOf(written ?? null, onPage);
-  const reset = () => setEdited(castDraftOf(null, written ? [] : onPage));
-  return { cast, onCast: setEdited, resetCast: reset };
-}
-
 /** Everything the Edit info form reads and does: what was written when it
- * opened (`loaded`), the draft, how each field changes, the cast, and the save
- * that resolves `onDone` once the server kept the edit. */
+ * opened (`loaded`), the draft, how each field changes, the cast, the crew, and the
+ * save that resolves `onDone` once the server kept the edit. */
 export function useTitleInfo(subject: InfoSubject, onDone: () => void) {
   const words = { t: useT(), locale: useLocale() };
   const { data, error, save } = useTitleEdit(subject);
   const loaded = data ? namedOrigin(draftOf(data), words) : undefined;
   const { draft, change, setNames } = useDraft(loaded);
-  const { cast, onCast, resetCast } = useCast(data?.cast, subject.shown);
+  const { cast, crew } = useCredits(data, subject.shown);
   const { busy, failure, submit: send } = useSave(save, onDone);
   const submit = (asked: TitleDraft) =>
-    send({ ...codedOrigin(editOf(asked), words), cast: castOf(cast) });
-  const castWritten = Boolean(data?.cast);
+    send({
+      ...codedOrigin(editOf(asked), words),
+      cast: creditsOf(cast.draft),
+      crew: crewOf(words.t, crew.draft),
+    });
   return {
     loaded,
     draft,
     change,
     setNames,
     cast,
-    onCast,
-    resetCast,
-    castWritten,
+    crew,
     busy,
     failure,
     submit,

@@ -42,9 +42,7 @@ pub(super) fn write(
 }
 
 pub(super) fn append(data_dir: &Path, key: &Key, sized: Option<&SizedRendition>) {
-    let Some(line) = line(key, sized) else {
-        return;
-    };
+    let line = line(key, sized).unwrap_or_default();
     let _writing = locked(&WRITING);
     let list = OpenOptions::new().append(true).open(list_path(data_dir));
     let _ = list.and_then(|mut list| list.write_all(line.as_bytes()));

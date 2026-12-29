@@ -1,10 +1,12 @@
 use std::process::Command;
 
+use kroma_media::ffmpeg_run::Cancel;
 use kroma_media::input;
 use kroma_media::storyboard::{Plan, TILE_H, TILE_W};
 use kroma_testing::TempDir;
 
 use super::*;
+use crate::infra::image::test_support::scoped_dir;
 
 const CLIP_S: u32 = 12;
 
@@ -16,6 +18,12 @@ struct Bench {
 fn bench() -> Bench {
     let dir = kroma_testing::temp_dir("storyboard");
     let storyboard = Storyboard::new(dir.path());
+    Bench { dir, storyboard }
+}
+
+fn bench_with_fake_tools(data_dir: &str) -> Bench {
+    let dir = scoped_dir();
+    let storyboard = Storyboard::new(&dir.path().join(data_dir));
     Bench { dir, storyboard }
 }
 
@@ -42,6 +50,10 @@ impl Bench {
             .unwrap();
         assert!(made.success());
         film
+    }
+
+    fn draw(&self, film: &MediaItem, cancel: Cancel) -> Result<(), String> {
+        self.storyboard.generate_blocking_cancellable(film, cancel)
     }
 
     async fn settled(&self, film: &MediaItem) -> Status {
@@ -176,9 +188,7 @@ async fn a_film_with_no_file_or_no_length_has_no_storyboard() {
         ..gone
     })
     .is_some());
-    let refused = bench
-        .storyboard
-        .generate_blocking_cancellable(&endless, &|| false);
+    let refused = bench.draw(&endless, &|| false);
     assert_eq!(refused.unwrap_err(), "no media file or unknown duration");
 }
 
@@ -186,11 +196,7 @@ async fn a_film_with_no_file_or_no_length_has_no_storyboard() {
 fn a_storyboard_is_made_once_and_again_after_it_is_thrown_away() {
     let bench = bench();
     let film = bench.clip();
-    let make = |cancelled: bool| {
-        bench
-            .storyboard
-            .generate_blocking_cancellable(&film, &move || cancelled)
-    };
+    let make = |cancelled: bool| bench.draw(&film, &move || cancelled);
 
     let stopped = make(true);
     let left: Vec<_> = std::fs::read_dir(&bench.storyboard.dir).unwrap().collect();
@@ -205,4 +211,48 @@ fn a_storyboard_is_made_once_and_again_after_it_is_thrown_away() {
     assert_eq!((made, kept), (Ok(()), Ok(())));
     assert!(gone);
     assert!(again.is_err());
+}
+
+#[test]
+fn a_box_with_no_webp_encoder_draws_a_jpeg_and_says_what_failed_when_it_cannot_either() {
+    let bench = bench_with_fake_tools("cwebp-fails-no-libwebp");
+    let film = bench.film("film.mp4");
+    let [_, webp, jpeg] = bench.storyboard.files(&film).try_into().unwrap();
+
+    let drawn = bench.draw(&film, &|| false);
+    let made = (webp.exists(), jpeg.exists());
+    bench.storyboard.invalidate(&film);
+    std::fs::create_dir(&jpeg).unwrap();
+    let refused = bench.draw(&film, &|| false).unwrap_err();
+
+    assert_eq!((drawn, made), (Ok(()), (false, true)));
+    assert!(refused.contains("no WebP encoder"), "{refused}");
+    assert!(refused.contains("could not publish the jpg"), "{refused}");
+}
+
+#[test]
+fn a_drawing_cancelled_with_some_tiles_done_is_not_published() {
+    const FOLDERS: usize = 2;
+    const DRAWN_AT_ONCE: usize = 8;
+    let bench = bench_with_fake_tools("");
+    let film = MediaItem {
+        duration_ms: Some(60_000),
+        ..bench.film("film.mp4")
+    };
+    let written = || walkdir::WalkDir::new(&bench.storyboard.dir).into_iter().count();
+
+    let stopped = bench.draw(&film, &|| written() > FOLDERS + DRAWN_AT_ONCE);
+
+    assert_eq!(stopped, Err("cancelled".to_string()));
+    assert!(!bench.storyboard.is_cached(&film));
+}
+
+#[test]
+fn a_drawing_with_nowhere_to_work_says_so() {
+    let bench = bench();
+    std::fs::write(&bench.storyboard.dir, "a file").unwrap();
+
+    let refused = bench.draw(&bench.film("film.mp4"), &|| false);
+
+    assert!(refused.unwrap_err().contains("scratch dir"));
 }
