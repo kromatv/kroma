@@ -682,6 +682,7 @@ dependencies = [
  "kroma-sqlite-guest",
  "kroma-testing",
  "rusqlite",
+ "rustix",
  "serde",
  "serde_json",
  "tracing",
