@@ -61,7 +61,7 @@ describe('the episodes on disk', () => {
 
     await show(heldShow({ seasons: [heldSeason(1, { cast })] }));
 
-    const episode = screen.getByText('1. Part 1.1');
+    const episode = screen.getByText('Part 1.1');
     const heading = screen.getByRole('heading', { name: 'Cast and crew' });
     expect(
       episode.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -77,7 +77,7 @@ describe('the episodes on disk', () => {
   it('play when pressed', async () => {
     await show(heldShow());
 
-    await press('1. Part 1.1');
+    await press(/^Part 1.1/);
 
     expect(onPlay).toHaveBeenCalledWith('s1e1');
   });
@@ -109,7 +109,7 @@ describe('the row of an episode on disk', () => {
 
     await show(heldShow({ seasons: [heldSeason(1, { episodes: [pilot] })] }));
 
-    expect(screen.getByText('57min')).toBeTruthy();
+    expect(screen.getByText('Episode 1 · 57min')).toBeTruthy();
     expect(screen.getByText('Mark wakes up.')).toBeTruthy();
   });
 
@@ -146,7 +146,7 @@ describe('the row of an episode on disk', () => {
 
   it('lifts its play button under the pointer', async () => {
     await show(heldShow());
-    const row = screen.getByRole('button', { name: /^1. Part 1.1/ });
+    const row = screen.getByRole('button', { name: /^Part 1.1/ });
     const lifted = () =>
       [...row.querySelectorAll('div')].some((one) => declared(one, 'transform') === 'scale(1.1)');
     const idle = lifted();
@@ -201,14 +201,14 @@ describe('the banner over the episodes', () => {
   it('is there for a season that has one', async () => {
     await show(heldShow({ seasons: [heldSeason(1, { bannerUrl: '/api/images/banner.webp' })] }));
 
-    const episode = screen.getByText('1. Part 1.1');
+    const episode = screen.getByText('Part 1.1');
     expect(banner()?.compareDocumentPosition(episode)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('is left out for a season that has none', async () => {
     await show(heldShow());
 
-    expect(screen.getByText('1. Part 1.1')).toBeTruthy();
+    expect(screen.getByText('Part 1.1')).toBeTruthy();
     expect(banner()).toBeNull();
   });
 });
@@ -218,25 +218,25 @@ describe('the season on screen', () => {
 
   it('is the first one, until another is picked', async () => {
     await show(twoSeasons);
-    const first = screen.queryByText('1. Part 1.1');
+    const first = screen.queryByText('Part 1.1');
 
     await press(/Season 2/);
 
     expect(first).toBeTruthy();
-    expect(screen.queryByText('1. Part 1.1')).toBeNull();
-    expect(screen.getByText('1. Part 2.1')).toBeTruthy();
+    expect(screen.queryByText('Part 1.1')).toBeNull();
+    expect(screen.getByText('Part 2.1')).toBeTruthy();
   });
 
   it('is the one the address names', async () => {
     await show(twoSeasons, 2);
 
-    expect(screen.getByText('1. Part 2.1')).toBeTruthy();
+    expect(screen.getByText('Part 2.1')).toBeTruthy();
   });
 
   it('is the first one when the address names one the show does not have', async () => {
     await show(twoSeasons, 7);
 
-    expect(screen.getByText('1. Part 1.1')).toBeTruthy();
+    expect(screen.getByText('Part 1.1')).toBeTruthy();
   });
 
   it('is none for a show with no season', async () => {
@@ -270,7 +270,7 @@ describe('picking the episodes a season lacks', () => {
 
     await press('Episode 2', 'checkbox');
     await press('Episode 3', 'checkbox');
-    await press('Ask for 2 episodes');
+    await press('Request 2 episodes');
 
     expect(requestsIn(asked)).toEqual([
       {
@@ -322,7 +322,7 @@ describe('picking the episodes a season lacks', () => {
     await show({ ...partHeld, canRequest: false });
 
     expect(gaps()).toEqual([]);
-    expect(screen.queryByRole('button', { name: 'Every season' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Request every season' })).toBeNull();
   });
 });
 
@@ -341,7 +341,7 @@ describe('what TMDB says of the episodes a season lacks', () => {
 
     await show(wantedShow());
 
-    expect(await screen.findByText('1. Good News About Hell')).toBeTruthy();
+    expect(await screen.findByText('Good News About Hell')).toBeTruthy();
     expect(screen.getByText('A new hire arrives.')).toBeTruthy();
     expect(screen.getByText('Episode 2')).toBeTruthy();
   });
@@ -363,21 +363,21 @@ describe('asking for whole seasons', () => {
     const asked = titleServer(PENDING);
     await show(wantedShow());
 
-    await press('The whole season 1');
+    await press('Request season 1');
 
     expect(requestsIn(asked)).toEqual([{ kind: 'show', tmdbId: 95396, seasons: [1] }]);
-    expect(screen.queryByRole('button', { name: 'The whole season 1' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Every season' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Request season 1' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Request every season' })).toBeTruthy();
   });
 
   it('asks for every one still missing', async () => {
     const asked = titleServer(PENDING);
     await show(wantedShow());
 
-    await press('Every season');
+    await press('Request every season');
 
     expect(requestsIn(asked)).toEqual([{ kind: 'show', tmdbId: 95396, seasons: null }]);
-    expect(screen.queryByRole('button', { name: 'Every season' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Request every season' })).toBeNull();
   });
 });
 
@@ -396,7 +396,7 @@ describe('a season with no episode to list', () => {
     await show(unlisted());
 
     expect(screen.getByRole('button', { name: 'Season 1' })).toBeTruthy();
-    expect(screen.getByText('0 episodes')).toBeTruthy();
+    expect(screen.getByText('Not out yet')).toBeTruthy();
   });
 
   it('lights its plus under the pointer', async () => {

@@ -124,7 +124,7 @@ function Line({ entry, height }: Readonly<{ entry: ContinueItem; height: number 
         <Box style={s.line} h={height}>
           <PictureFrame src={src} tint={entry.item.id} hovered={hovered} style={s.still} />
           <Box style={s.grow}>
-            <Text variant="label" lines={1}>
+            <Text variant="label" lines={2}>
               {title}
             </Text>
             <Text variant="meta" color="textMuted" lines={1}>

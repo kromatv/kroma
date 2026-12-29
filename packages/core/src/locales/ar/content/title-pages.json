@@ -1,0 +1,16 @@
+{
+  "content.allPeople": "عرض {count} شخصًا",
+  "content.allPeople_few": "عرض {count} أشخاص",
+  "content.allPeople_one": "شخص واحد",
+  "content.allPeople_two": "عرض الشخصين",
+  "content.alsoDirectedBy": "من إخراج المخرج نفسه",
+  "content.fieldLanguages": "اللغات",
+  "content.fieldPicture": "الصورة",
+  "content.fieldSound": "الصوت",
+  "content.namesAndMore": "{names} و{count} أخرى",
+  "content.seasonEpisode": "الموسم {season}، الحلقة {episode}",
+  "content.seasonNotHere": "ليس على هذا الخادم بعد",
+  "content.seasonNotOut": "لم يصدر بعد",
+  "content.soundStereo": "ستيريو",
+  "content.soundSurround": "صوت محيطي {channels}"
+}

@@ -2,6 +2,7 @@ import { posterColors, seasonCaption } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { classes, PosterCard, ringRoomBlock, styles } from '@kromatv/ui/kit';
 
+import { episodesLabel } from '#web/features/catalog/detail/seasons/season-card';
 import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 
 const SEASON_WIDTH = 132;
@@ -51,7 +52,7 @@ function SeasonPoster({
   return (
     <PosterCard
       width={SEASON_WIDTH}
-      {...seasonCaption(t, words, season.episodeCount)}
+      {...seasonCaption(t, words, episodesLabel(t, season))}
       caption="under"
       art={season.poster}
       tint={posterColors(String(season.number))}

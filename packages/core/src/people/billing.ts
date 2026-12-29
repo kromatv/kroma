@@ -13,13 +13,21 @@ export interface TitleCredits {
 export interface BilledPerson {
   name: string;
   role: string;
+  /** Whether playing in it is all they did, so `role` is a character. */
+  acts: boolean;
   profileUrl: string | null;
   tmdbId: number | null;
 }
 
+/** The two lines a credit is written on: the character over who plays it, or the name of who made
+ *  the title over what they did. */
+export const creditWords = ({ name, role, acts }: BilledPerson) =>
+  acts && role ? { first: role, second: name } : { first: name, second: role };
+
 const acting = ({ name, character, profileUrl, tmdbId }: CastMember): BilledPerson => ({
   name,
   role: character ?? '',
+  acts: true,
   profileUrl: profileUrl ?? null,
   tmdbId: tmdbId ?? null,
 });
@@ -29,6 +37,7 @@ const making =
   ({ name, job, profileUrl, tmdbId }: CrewMember): BilledPerson => ({
     name,
     role: jobLabel(t, job),
+    acts: false,
     profileUrl: profileUrl ?? null,
     tmdbId: tmdbId ?? null,
   });
@@ -45,6 +54,7 @@ function eachOnce(people: readonly BilledPerson[]): BilledPerson[] {
   return [...byName].map(([name, credits]) => ({
     name,
     role: rolesOf(credits),
+    acts: credits.every((credit) => credit.acts),
     profileUrl: credits.find((credit) => credit.profileUrl)?.profileUrl ?? null,
     tmdbId: credits.find((credit) => credit.tmdbId !== null)?.tmdbId ?? null,
   }));

@@ -183,13 +183,13 @@ describe('a show in the library', () => {
   it('opens on the season the address names', async () => {
     await show(heldShow({ seasons: [heldSeason(1), heldSeason(2)] }), { season: 2 });
 
-    expect(screen.getByText('1. Part 2.1')).toBeTruthy();
+    expect(screen.getByText('Part 2.1')).toBeTruthy();
   });
 
   it('plays the episode pressed', async () => {
     const router = await show(heldShow());
 
-    await press('1. Part 1.1');
+    await press(/^Part 1.1/);
 
     expect(router.state.location.pathname).toBe('/watch/s1e1');
   });

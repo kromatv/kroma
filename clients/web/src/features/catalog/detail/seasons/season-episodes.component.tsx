@@ -52,32 +52,39 @@ function GapRow({
   );
 }
 
-/** The episodes of the season on screen: those on disk to play, and between
- * them the ones it lacks, to pick for the request bar. */
-export function SeasonEpisodes({ season, rows, request, onPlay }: Props) {
+/** The lines of a season: its episodes on disk to play, and between them the ones it lacks, to pick
+ *  for the request bar. */
+export function EpisodeRows({ season, rows, request, onPlay }: Props) {
   const { isWatched, toggleWatched } = useWatched();
   const watchedShare = useWatchedShares({ enabled: request.view.localId !== null });
   return (
+    <div className={classes(page.gutter)}>
+      <Box gap={14}>
+        {rows.map(({ number, held }) =>
+          held ? (
+            <EpisodeRow
+              key={held.id}
+              episode={held}
+              watched={isWatched(held.id)}
+              progress={watchedShare(held.id)}
+              onPlay={() => onPlay(held.id)}
+              onToggleWatched={() => toggleWatched(held.id)}
+            />
+          ) : (
+            <GapRow key={`m-${number}`} season={season} number={number} request={request} />
+          ),
+        )}
+      </Box>
+    </div>
+  );
+}
+
+/** The episodes of the season on screen, under how many there are. */
+export function SeasonEpisodes(props: Props) {
+  return (
     <>
-      <EpisodeCount season={season} request={request} />
-      <div className={classes(page.gutter)}>
-        <Box gap={14}>
-          {rows.map(({ number, held }) =>
-            held ? (
-              <EpisodeRow
-                key={held.id}
-                episode={held}
-                watched={isWatched(held.id)}
-                progress={watchedShare(held.id)}
-                onPlay={() => onPlay(held.id)}
-                onToggleWatched={() => toggleWatched(held.id)}
-              />
-            ) : (
-              <GapRow key={`m-${number}`} season={season} number={number} request={request} />
-            ),
-          )}
-        </Box>
-      </div>
+      <EpisodeCount season={props.season} request={props.request} />
+      <EpisodeRows {...props} />
     </>
   );
 }
