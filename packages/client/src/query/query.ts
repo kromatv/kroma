@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { domains } from '../api/discover';
-import type { Domains } from '../core/client';
+import { bindDomains, type Domains, lazily } from '../core/client';
 import { createRequestContext, type KromaClientOptions } from '../core/http';
 import { assembleClient, type KromaClient, kromaClientParts } from '../kroma-client';
 import { isNamespace, readAt } from './read-at';
@@ -67,18 +67,18 @@ export function createQueryClient(options: KromaClientOptions): QueryClient {
   const { config, controls } = kromaClientParts(options);
   const client = assembleClient(config, controls);
   const baseUrl = config.route.canonical;
-  const namespaces = Object.entries(domains).map(([name, factory]) => {
-    const ask: Ask = (path, args) =>
-      queryOptions({
-        queryKey: keyOf(baseUrl, path, args),
-        queryFn: ({ signal }: { signal: AbortSignal }) => {
-          const tree = { [name]: factory(createRequestContext({ ...config, signal })) };
-          return readAt(tree, path)(...args);
-        },
-      });
-    return [name, walk(client[name as keyof Domains], [name], ask)];
-  });
-  const query = Object.fromEntries(namespaces) as Queries<Domains>;
+  const ask: Ask = (path, args) =>
+    queryOptions({
+      queryKey: keyOf(baseUrl, path, args),
+      queryFn: ({ signal }: { signal: AbortSignal }) => {
+        const tree = bindDomains(createRequestContext({ ...config, signal }), domains);
+        return readAt(tree, path)(...args);
+      },
+    });
+  const reads = Object.keys(domains).map(
+    (name) => [name, () => walk(client[name as keyof Domains], [name], ask)] as const,
+  );
+  const query = lazily(Object.fromEntries(reads)) as Queries<Domains>;
 
   return Object.defineProperty(client, 'query', { value: query, enumerable: true }) as QueryClient;
 }

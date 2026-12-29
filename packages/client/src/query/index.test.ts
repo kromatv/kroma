@@ -13,6 +13,17 @@ describe('query options', () => {
     expect(typeof client.query.accounts.passkeys.list).toBe('function');
   });
 
+  it('works out the reads of a domain once, when they are first asked for', () => {
+    const { query } = options();
+
+    const waiting = Object.getOwnPropertyDescriptor(query, 'media');
+    const asked = query.media;
+
+    expect(Object.keys(query)).toContain('accounts');
+    expect(waiting?.value).toBeUndefined();
+    expect(query.media).toBe(asked);
+  });
+
   it('offers no URL builder: one answers a string, which is not a request', () => {
     const client = options();
 
