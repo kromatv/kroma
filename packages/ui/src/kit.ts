@@ -129,6 +129,8 @@ export { useFocusNav } from './lib/focus/focus-nav.hook';
 export type { FocusDirection, FocusOwner } from './lib/focus/focus-platform';
 export { usePlatformFocus } from './lib/focus/focus-platform';
 export { useHardwareKeys } from './lib/focus/focus-remote.hook';
+export type { FocusPlaceProps } from './lib/focus/focus-place.component';
+export { FocusPlace } from './lib/focus/focus-place.component';
 export type { FocusScopeProps, ScreenScopeProps } from './lib/focus/focus-scope.component';
 export { FocusColumn, FocusRegion, FocusScope } from './lib/focus/focus-scope.component';
 export type { FocusScreenProps } from './lib/focus/focus-screen.component';

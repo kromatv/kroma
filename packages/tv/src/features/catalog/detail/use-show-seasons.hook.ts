@@ -13,14 +13,15 @@ export interface ShowSeasonsState {
 
 const readShow = (client: KromaClient, id: ShowId) => client.media.show(id);
 
-/** The seasons of a series, opened on the first until another is picked. */
-export function useShowSeasons(showId: ShowId): ShowSeasonsState {
+/** The seasons of a series, on the one numbered `opening`, or on the first, until another is
+ *  picked. */
+export function useShowSeasons(showId: ShowId, opening?: number | null): ShowSeasonsState {
   const { value: detail, error } = useAnswer(readShow, showId);
   const [picked, setPicked] = useState<{ showId: ShowId; number: number } | null>(null);
   const pickSeason = (number: number) => setPicked({ showId, number });
 
   const seasons = detail?.seasons ?? [];
-  const chosen = picked?.showId === showId ? picked.number : null;
+  const chosen = picked?.showId === showId ? picked.number : opening;
   const season = seasons.find(({ number }) => number === chosen) ?? seasons[0] ?? null;
   return { detail, error, season, pickSeason };
 }

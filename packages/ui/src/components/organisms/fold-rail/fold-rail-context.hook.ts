@@ -20,13 +20,14 @@ export function useFold(index: number) {
   const { at, folds } = useFoldRail('Item');
   const along = useTowardsEnd(1);
   const corners = cornersOf(folds, index);
-  const track = (part: keyof ReturnType<typeof placesAt>) =>
-    trackPages(at, corners, (page) => along * placesAt(folds, index, page)[part]);
+  const track = (part: keyof ReturnType<typeof placesAt>, way = along) =>
+    trackPages(at, corners, (page) => way * placesAt(folds, index, page)[part]);
 
   return {
     item: track('item'),
     cut: track('cut'),
     picture: track('picture'),
     folded: track('folded'),
+    cover: track('cover', 1),
   };
 }

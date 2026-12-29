@@ -97,3 +97,36 @@ describe('a row with a preferred child', () => {
     expect(nav.focusedId).toBe('t0');
   });
 });
+
+function beside(items: readonly string[]) {
+  const nav = new SpatialNavigator();
+  nav.registerNode('page', { orientation: 'vertical' });
+  nav.registerNode('above', { parent: 'page', focusable: true });
+  nav.registerNode('row', { parent: 'page', orientation: 'horizontal' });
+  nav.registerNode('index', { parent: 'row', orientation: 'vertical' });
+  nav.registerNode('one', { parent: 'index', focusable: true });
+  nav.registerNode('list', { parent: 'row', orientation: 'vertical', preferred: () => true });
+  for (const id of items) {
+    nav.registerNode(id, { parent: 'list', focusable: true, preferred: () => id === 'b' });
+  }
+  nav.focus('above');
+  return nav;
+}
+
+describe('a page with a preferred list beside its index', () => {
+  it('is entered in the list, on what the list prefers', () => {
+    const nav = beside(['a', 'b']);
+
+    nav.handle('down');
+
+    expect(nav.focusedId).toBe('b');
+  });
+
+  it('is entered on the index while the list is empty', () => {
+    const nav = beside([]);
+
+    nav.handle('down');
+
+    expect(nav.focusedId).toBe('one');
+  });
+});

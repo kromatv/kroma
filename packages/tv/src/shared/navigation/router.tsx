@@ -4,7 +4,8 @@ import type { DiscoverEntry, TmdbKind } from '@kromatv/client/discovery';
 import type { MediaCard, Show } from '@kromatv/client/media';
 import type { ReportSubjectKind } from '@kromatv/client/reports';
 import type { Trailer } from '@kromatv/client/trailers';
-import { Box, PageMain, PerfHud, useRequiredContext } from '@kromatv/ui/kit';
+import { Feature } from '@kromatv/core/react';
+import { Box, type NodeHandle, PageMain, PerfHud, useRequiredContext } from '@kromatv/ui/kit';
 import {
   type ComponentType,
   createContext,
@@ -13,7 +14,9 @@ import {
   startTransition,
   use,
   useContext,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { ARTWORK_SCALE, useArtworkPref, useStoredPref } from '#tv/shared/settings/store';
@@ -23,18 +26,17 @@ import { PlayerDockProvider, PlayerSlot } from '#tv/shared/playback/player-dock'
 import type { Playing } from '#tv/shared/playback/playing';
 import type { Ahead } from './ahead';
 import { EntryNavCtx, type NavMoves, NavMovesCtx, navAt } from './entry-nav.component';
-import {
-  mounted,
-  type NavStack,
-  popped,
-  pushed,
-  replaced,
-  reseated,
-  stackOf,
-  swapped,
-} from './nav-stack';
+import { type NavStack, popped, pushed, replaced, reseated, stackOf, swapped } from './nav-stack';
+import { type Scene, settled } from './move-stages';
+import { createMoveStore } from './move-store';
+import { MoveStoreCtx, SceneCtx } from './moves-context';
 import { useAhead } from './use-ahead.hook';
 import { groupsOf, ScreenScope } from './screen-scope.component';
+import { TitleGrowth } from './title-growth.component';
+import { TopBarCtx } from './focus-places';
+import { TvClientContext } from './tv-client';
+
+export { useClient } from './tv-client';
 
 export interface TvRoutes {
   connect: undefined;
@@ -105,7 +107,6 @@ export interface TvNav {
 const PROFILES = { name: 'profiles', params: undefined } as TvRoute;
 const HOME = { name: 'home', params: undefined } as TvRoute;
 const NavCtx = createContext<TvNav | null>(null);
-const StackCtx = createContext<NavStack | null>(null);
 
 /** The route → component registry. Screens take no props; they read their own
  * params and data from hooks. */
@@ -146,7 +147,7 @@ function navMoves(
 ): NavMoves {
   const to = (step: Step) => {
     ahead.forget();
-    startTransition(() => take(step));
+    take(step);
   };
   return {
     expect: (name, params, whole) =>
@@ -164,35 +165,58 @@ function navMoves(
   };
 }
 
+interface History {
+  screens: TvScreens;
+  onExit?: () => void;
+}
+
+function storeOf(stack: NavStack, setScene: (scene: Scene) => void) {
+  const store = createMoveStore(stack);
+  const draw = (scene: Scene) => startTransition(() => setScene(scene));
+  return {
+    store,
+    take: (step: Step) => store.take(step, draw),
+    beside: (step: Step) => store.beside(step, draw),
+  };
+}
+
+function useHistory({ screens, onExit }: History) {
+  const [scene, setScene] = useState(() => settled(stackOf(loadDevStack(screens) ?? [PROFILES])));
+  const { stack, front } = scene;
+  const [{ store, take, beside }] = useState(() => storeOf(stack, setScene));
+  const ahead = useAhead(beside, front.key);
+  const moves = useMemo(() => navMoves(take, ahead, onExit), [take, ahead, onExit]);
+  const nav = useMemo(() => navAt(front, moves), [front, moves]);
+
+  useDevStackMirror(stack);
+  useLayoutEffect(() => store.drew(scene), [store, scene]);
+  return { moves, store, nav, scene };
+}
+
 export function TvNavProvider({
   screens,
   chrome = NO_CHROME,
   onExit,
   children,
-}: Readonly<{
-  screens: TvScreens;
-  chrome?: readonly TvChrome[];
-  onExit?: () => void;
-  children: ReactNode;
-}>) {
-  const [stack, setStack] = useState(() => stackOf(loadDevStack(screens) ?? [PROFILES]));
-  const ahead = useAhead(setStack, stack.top.key);
-  const moves = useMemo(() => navMoves(setStack, ahead, onExit), [ahead, onExit]);
-  const nav = useMemo(() => navAt(stack.top, moves), [stack.top, moves]);
-
-  useDevStackMirror(stack);
+}: Readonly<History & { chrome?: readonly TvChrome[]; children: ReactNode }>) {
+  const { moves, store, nav, scene } = useHistory({ screens, onExit });
+  const bar = useRef<NodeHandle>(null);
 
   return (
     <NavMovesCtx.Provider value={moves}>
-      <NavCtx.Provider value={nav}>
-        <StackCtx.Provider value={stack}>
-          <ScreensCtx.Provider value={screens}>
-            <ChromeCtx.Provider value={chrome}>
-              <PlayerDockProvider>{children}</PlayerDockProvider>
-            </ChromeCtx.Provider>
-          </ScreensCtx.Provider>
-        </StackCtx.Provider>
-      </NavCtx.Provider>
+      <MoveStoreCtx.Provider value={store}>
+        <NavCtx.Provider value={nav}>
+          <SceneCtx.Provider value={scene}>
+            <ScreensCtx.Provider value={screens}>
+              <ChromeCtx.Provider value={chrome}>
+                <TopBarCtx.Provider value={bar}>
+                  <PlayerDockProvider>{children}</PlayerDockProvider>
+                </TopBarCtx.Provider>
+              </ChromeCtx.Provider>
+            </ScreensCtx.Provider>
+          </SceneCtx.Provider>
+        </NavCtx.Provider>
+      </MoveStoreCtx.Provider>
     </NavMovesCtx.Provider>
   );
 }
@@ -214,8 +238,6 @@ export function useParams<K extends RouteName>(name: K): TvRoutes[K] {
   return route.params as TvRoutes[K];
 }
 
-const ClientCtx = createContext<KromaClient | null>(null);
-
 export function TvClientProvider({
   client,
   children,
@@ -223,29 +245,24 @@ export function TvClientProvider({
   client: KromaClient | null;
   children: ReactNode;
 }>) {
-  return <ClientCtx.Provider value={client}>{children}</ClientCtx.Provider>;
-}
-
-/** The KromaClient; throws if read before a server is reached. */
-export function useClient(): KromaClient {
-  return useRequiredContext(ClientCtx, 'useClient() called before the server was reached');
+  return <TvClientContext.Provider value={client}>{children}</TvClientContext.Provider>;
 }
 
 const OUTSIDE = '<TvOutlet> must be inside <TvNavProvider screens={…}>';
 
 export function TvOutlet() {
-  const stack = useRequiredContext(StackCtx, OUTSIDE);
+  const scene = useRequiredContext(SceneCtx, OUTSIDE);
   const screens = useRequiredContext(ScreensCtx, OUTSIDE);
   const chrome = useContext(ChromeCtx);
-  const { top } = stack;
-  const under = chrome.filter((layer) => layer.under && layer.routes.includes(top.route.name));
+  const { front } = scene;
+  const under = chrome.filter((layer) => layer.under && layer.routes.includes(front.route.name));
   const groups = useMemo(
     () =>
       groupsOf(
-        mounted(stack).filter((entry) => entry.route.name !== 'player'),
+        scene,
         chrome.filter((layer) => !layer.under),
       ),
-    [stack, chrome],
+    [scene, chrome],
   );
   return (
     <PageMain>
@@ -255,19 +272,17 @@ export function TvOutlet() {
         <layer.render key={layer.routes[0]} />
       ))}
       <PlayerSlot
-        top={top.route.name === 'player' ? top.route.params : null}
+        top={front.route.name === 'player' ? front.route.params : null}
         Screen={screens.player}
       />
       <Suspense fallback={<Box fill bg="bg" />}>
         {groups.map((group) => (
-          <ScreenScope
-            key={group.key}
-            group={group}
-            shown={group.front === top}
-            screens={screens}
-          />
+          <ScreenScope key={group.key} group={group} screens={screens} />
         ))}
       </Suspense>
+      <Feature flag="newTv">
+        <TitleGrowth />
+      </Feature>
       {/* Outside the scope: the remote must not land on it. */}
       <PerfHud
         enabled={usePerfHud()}

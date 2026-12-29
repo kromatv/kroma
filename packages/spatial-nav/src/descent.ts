@@ -10,15 +10,13 @@ function heldBy(tree: FocusTree, node: TreeNode): TreeNode | null {
   return only && others.length === 0 ? heldBy(tree, only) : null;
 }
 
-/** The focusable child that asks to be where `node` is entered, if any, whether or not each child
- *  stands in a slot of its own. */
+const asks = (node: TreeNode | null) => node?.config.preferred?.() === true;
+
+/** Where `node` is entered when one of its children asks for it, if any: that focusable, whether
+ *  or not each child stands in a slot of its own, or what a container that asks stands for. */
 export function preferredIn(tree: FocusTree, node: TreeNode): TreeNode | undefined {
-  return (
-    tree
-      .childrenOf(node.id)
-      .map((child) => heldBy(tree, child))
-      .find((child) => child?.config.preferred?.() === true) ?? undefined
-  );
+  const asking = tree.childrenOf(node.id).find((child) => asks(child) || asks(heldBy(tree, child)));
+  return (asking && focusableIn(tree, asking)) ?? undefined;
 }
 
 /** The focusable node `node` stands for: itself when it is focusable, else its

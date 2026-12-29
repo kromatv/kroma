@@ -101,11 +101,11 @@ export function Picture({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-/** What an item shows while it is folded, as wide as a folded one, in place of its picture. */
+/** What an item shows while it is folded, in place of its picture. It fills what is seen of the item on the way. */
 export function Folded({ children }: Readonly<{ children: ReactNode }>) {
   const { at, folds } = useFoldRail('Folded');
   const { index } = useFoldRailItem('Folded');
-  const { folded } = useFold(index);
+  const { folded, cover } = useFold(index);
   const corners = [-2, -1, -FOLDED_FROM, 0, FOLDED_FROM, 1, 2].map((by) => index + by);
   const opacity = trackPages(at, corners, (page) => {
     const away = Math.min(1, Math.abs(index - page));
@@ -114,7 +114,10 @@ export function Folded({ children }: Readonly<{ children: ReactNode }>) {
 
   return (
     <MovingView
-      style={[s.folded, { width: folds.slice, opacity, transform: [{ translateX: folded }] }]}
+      style={[
+        s.folded,
+        { width: folds.slice, opacity, transform: [{ translateX: folded }, { scale: cover }] },
+      ]}
     >
       {children}
     </MovingView>

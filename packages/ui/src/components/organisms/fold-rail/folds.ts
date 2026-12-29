@@ -41,7 +41,7 @@ function startsAt(folds: Folds, index: number, page: number): number {
   );
 }
 
-/** Where an item and what it holds stand, in px, while the row stands on `page`. `cut` is what is folded away of it, at its start. */
+/** Where an item and what it holds stand, in px, while the row stands on `page`. `cut` is what is folded away of it, at its start. `cover` is how much larger its folded face is drawn, to fill what is seen of it. */
 export function placesAt(folds: Folds, index: number, page: number) {
   const cut = foldedAt(folds, index, page);
   return {
@@ -49,5 +49,6 @@ export function placesAt(folds: Folds, index: number, page: number) {
     cut,
     picture: -cut / 2,
     folded: (folds.open - folds.slice - cut) / 2,
+    cover: (folds.open - cut) / folds.slice,
   };
 }
