@@ -162,6 +162,21 @@ async fn one_librarys_card_view_lists_its_films_as_the_whole_list_draws_them() {
 }
 
 #[tokio::test]
+async fn one_librarys_card_view_lists_its_shows_as_the_whole_list_draws_them() {
+    let t = test_app();
+    let (films, shows) = demo_library_ids();
+    let in_library = |id: &str| format!("/api/shows?view=card&library={id}");
+
+    let (_, every) = t.owner().get("/api/shows?view=card").await;
+    let (_, in_shows) = t.owner().get(&in_library(&shows)).await;
+    let (_, in_films) = t.owner().get(&in_library(&films)).await;
+
+    assert!(!ids(&every).is_empty());
+    assert_eq!(in_shows, every);
+    assert_eq!(in_films, json!([]));
+}
+
+#[tokio::test]
 async fn a_reader_of_another_ratings_country_gets_its_badge_on_a_card() {
     let t = test_app();
     let reader = t.member("reader").1;

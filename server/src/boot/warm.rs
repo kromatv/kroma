@@ -36,7 +36,8 @@ pub fn spawn(path: PathBuf) -> FirstPass {
         program.pass().await;
         database.pass().await;
         let _ = passed.send(true);
-        tokio::join!(program.on_a_timer(), database.on_a_timer());
+        tokio::spawn(program.on_a_timer());
+        tokio::spawn(database.on_a_timer());
     });
     FirstPass(first)
 }

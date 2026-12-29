@@ -143,3 +143,14 @@ async fn a_server_with_no_web_client_keeps_nothing() {
 
     assert!(!data.path().join(BUILDS).exists());
 }
+
+#[test]
+fn a_file_that_cannot_be_linked_is_copied() {
+    let web = build(&["a-AAAA1111.js"]);
+    let taken = web.path().join("taken.js");
+    std::fs::write(&taken, "of another build").unwrap();
+
+    put(&web.path().join("assets/a-AAAA1111.js"), None, &taken).unwrap();
+
+    assert_eq!(std::fs::read_to_string(taken).unwrap(), "a-AAAA1111.js");
+}
