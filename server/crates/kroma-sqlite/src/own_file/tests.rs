@@ -47,6 +47,13 @@ fn a_folder_reached_through_a_link_still_opens() {
 }
 
 #[test]
+fn a_journal_deleted_while_it_is_looked_at_has_no_other_name() {
+    assert!(!shared(0));
+    assert!(!shared(1));
+    assert!(shared(2));
+}
+
+#[test]
 fn a_link_named_like_the_database_is_refused_and_its_target_left_alone() {
     let dir = kroma_testing::temp_dir("owned-link");
     let target = victim(dir.path());
