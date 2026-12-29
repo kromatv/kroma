@@ -5,8 +5,7 @@ use kroma_testing::alone;
 use serde_json::Value;
 
 use crate::api::test_support::{
-    demo_item_id, demo_library_ids, grant_libraries, opened, seed_playable_item, test_app,
-    TestApp,
+    demo_item_id, demo_library_ids, grant_libraries, opened, seed_playable_item, test_app, TestApp,
 };
 
 const SRT: &[u8] = b"1\n00:00:00,200 --> 00:00:01,500\nBonjour\n";
@@ -82,6 +81,8 @@ async fn a_prepared_download_is_served_with_a_length_and_resumes_from_its_etag()
         .owner()
         .get_with(&uri, &[("range", "bytes=10-"), ("if-range", &etag)])
         .await;
+    let past_the_end = [("range", "bytes=99999999-")];
+    let (refused, nameless, _) = t.owner().get_with(&uri, &past_the_end).await;
 
     assert_eq!(made["status"], "ready", "{made}");
     let bytes = made["bytes"].as_u64().expect("a length");
@@ -96,6 +97,8 @@ async fn a_prepared_download_is_served_with_a_length_and_resumes_from_its_etag()
         part["content-range"],
         format!("bytes 10-{}/{bytes}", bytes - 1).as_str()
     );
+    assert_eq!(refused, StatusCode::RANGE_NOT_SATISFIABLE);
+    assert!(!nameless.contains_key("content-disposition"));
 }
 
 fn with_an_ffmpeg_that_waits(dir: &std::path::Path) -> std::ffi::OsString {

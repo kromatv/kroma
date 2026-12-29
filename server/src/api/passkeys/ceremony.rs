@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
@@ -43,39 +43,37 @@ impl Entry {
 static CEREMONIES: LazyLock<Mutex<HashMap<String, Entry>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
+fn ceremonies() -> MutexGuard<'static, HashMap<String, Entry>> {
+    CEREMONIES.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 pub(super) fn stash(ceremony: Ceremony) -> String {
+    keep(&mut ceremonies(), ceremony)
+}
+
+fn keep(live: &mut HashMap<String, Entry>, ceremony: Ceremony) -> String {
     let id = auth::random_token();
-    if let Ok(mut m) = CEREMONIES.lock() {
-        let n = now_secs();
-        m.retain(|_, e| e.lives_at(n));
-        // Past the ceiling, drop the soonest-to-expire entries. A started
-        // ceremony nobody finishes is worthless, so shedding the oldest costs a
-        // flood its slots before it costs a real login its own.
-        while m.len() >= MAX_CEREMONIES {
-            let Some(oldest) = m
-                .iter()
-                .min_by_key(|(_, e)| e.expires)
-                .map(|(k, _)| k.clone())
-            else {
-                break;
-            };
-            m.remove(&oldest);
-        }
-        m.insert(
-            id.clone(),
-            Entry {
-                expires: n + CEREMONY_TTL_SECS,
-                ceremony,
-            },
-        );
+    let now = now_secs();
+    live.retain(|_, entry| entry.lives_at(now));
+    while live.len() >= MAX_CEREMONIES {
+        shed_the_oldest(live);
     }
+    let expires = now + CEREMONY_TTL_SECS;
+    live.insert(id.clone(), Entry { expires, ceremony });
     id
 }
 
+// A started ceremony nobody finishes is worthless, so shedding the oldest costs
+// a flood its slots before it costs a real login its own.
+fn shed_the_oldest(live: &mut HashMap<String, Entry>) {
+    let oldest = live.iter().min_by_key(|(_, entry)| entry.expires);
+    let oldest = oldest.map(|(id, _)| id.clone());
+    oldest.and_then(|id| live.remove(&id));
+}
+
 pub(super) fn take(id: &str) -> Option<Ceremony> {
-    let mut m = CEREMONIES.lock().ok()?;
-    let e = m.remove(id)?;
-    e.lives_at(now_secs()).then_some(e.ceremony)
+    let entry = ceremonies().remove(id)?;
+    entry.lives_at(now_secs()).then_some(entry.ceremony)
 }
 
 // Deterministic, so re-registration keeps the same WebAuthn user handle.
@@ -103,6 +101,10 @@ pub(crate) fn allowed_origins(state: &SharedState) -> Vec<String> {
     origins
 }
 
+pub(super) fn refused(loc: &str, code: &'static str) -> Response {
+    lerr(loc, StatusCode::BAD_REQUEST, code)
+}
+
 pub(super) fn relying_party(
     headers: &HeaderMap,
     loc: &str,
@@ -111,34 +113,30 @@ pub(super) fn relying_party(
     let origin = headers
         .get(axum::http::header::ORIGIN)
         .and_then(|v| v.to_str().ok())
-        .ok_or_else(|| lerr(loc, StatusCode::BAD_REQUEST, "passkey.originMissing"))?;
-    // When the operator has pinned the origins, an assertion from anywhere else
-    // is refused before it is ever built into a ceremony.
-    if !allowed.is_empty() {
-        let seen = origin.trim().trim_end_matches('/');
-        if !allowed.iter().any(|o| o == seen) {
-            return Err(lerr(loc, StatusCode::BAD_REQUEST, "passkey.originInvalid"));
-        }
-    }
-    let url = Url::parse(origin)
-        .map_err(|_| lerr(loc, StatusCode::BAD_REQUEST, "passkey.originInvalid"))?;
-    let rp_id = url
-        .host_str()
-        .ok_or_else(|| lerr(loc, StatusCode::BAD_REQUEST, "passkey.originInvalid"))?
-        .to_string();
-    // `allow_any_port` is kept only when nothing is pinned: a pinned origin
-    // carries its own port, and matching it exactly is the point.
+        .ok_or_else(|| refused(loc, "passkey.originMissing"))?;
+    relying_party_at(origin, allowed).ok_or_else(|| refused(loc, "passkey.originInvalid"))
+}
+
+// When the operator has pinned the origins, an assertion from anywhere else is
+// refused before it is ever built into a ceremony. `allow_any_port` is kept only
+// when nothing is pinned: a pinned origin carries its own port, and matching it
+// exactly is the point.
+fn relying_party_at(origin: &str, allowed: &[String]) -> Option<Webauthn> {
+    let seen = origin.trim().trim_end_matches('/');
     let any_port = allowed.is_empty();
-    WebauthnBuilder::new(&rp_id, &url)
-        .and_then(|b| b.allow_any_port(any_port).rp_name("KROMA").build())
-        .map_err(|_| lerr(loc, StatusCode::BAD_REQUEST, "passkey.originInvalid"))
+    if !any_port && !allowed.iter().any(|pinned| pinned == seen) {
+        return None;
+    }
+    let url = Url::parse(origin).ok()?;
+    let party = WebauthnBuilder::new(url.host_str()?, &url).ok()?;
+    party.allow_any_port(any_port).rp_name("KROMA").build().ok()
 }
 
 pub(super) fn require_discoverable(ccr: &mut CreationChallengeResponse) {
-    if let Some(selection) = ccr.public_key.authenticator_selection.as_mut() {
-        selection.resident_key = Some(ResidentKeyRequirement::Required);
-        selection.require_resident_key = true;
-    }
+    let selection = &mut ccr.public_key.authenticator_selection;
+    let selection = selection.get_or_insert_default();
+    selection.resident_key = Some(ResidentKeyRequirement::Required);
+    selection.require_resident_key = true;
 }
 
 pub(super) fn parse_passkeys(blobs: &[String]) -> Vec<(String, Passkey)> {
@@ -172,17 +170,31 @@ mod tests {
     }
 
     #[test]
-    fn the_ceremony_store_never_grows_past_its_ceiling() {
-        if let Ok(mut m) = CEREMONIES.lock() {
-            m.clear();
+    fn past_the_ceiling_the_ceremony_that_would_expire_first_makes_room() {
+        let mut live = HashMap::new();
+        let first = keep(&mut live, sign_in_started());
+        live.get_mut(&first).unwrap().expires -= 1;
+        for _ in 1..MAX_CEREMONIES {
+            keep(&mut live, sign_in_started());
         }
+        let full = (live.len(), live.contains_key(&first));
 
-        for _ in 0..(MAX_CEREMONIES + 500) {
-            stash(sign_in_started());
-        }
+        let last = keep(&mut live, sign_in_started());
 
-        let len = CEREMONIES.lock().unwrap().len();
-        assert!(len <= MAX_CEREMONIES, "{len} live ceremonies");
+        assert_eq!(full, (MAX_CEREMONIES, true));
+        assert_eq!(live.len(), MAX_CEREMONIES);
+        assert!(!live.contains_key(&first) && live.contains_key(&last));
+    }
+
+    #[test]
+    fn a_new_ceremony_sweeps_out_those_that_are_over() {
+        let mut live = HashMap::new();
+        let over = keep(&mut live, sign_in_started());
+        live.get_mut(&over).unwrap().expires = 0;
+
+        let fresh = keep(&mut live, sign_in_started());
+
+        assert_eq!(live.into_keys().collect::<Vec<_>>(), [fresh]);
     }
 
     fn headers_with_origin(origin: &str) -> HeaderMap {
@@ -201,6 +213,14 @@ mod tests {
         assert!(relying_party(&headers_with_origin("https://kroma.example"), "en", &allowed).is_ok());
         assert!(relying_party(&headers_with_origin("https://kroma.example:8443"), "en", &allowed).is_err());
         assert!(relying_party(&headers_with_origin("https://evil.example"), "en", &allowed).is_err());
+    }
+
+    #[test]
+    fn an_origin_no_passkey_can_be_bound_to_is_refused() {
+        for origin in ["not an address", "data:text/plain,hello", "http://192.168.1.20:4040"] {
+            assert!(relying_party(&headers_with_origin(origin), "en", &[]).is_err(), "{origin}");
+        }
+        assert!(relying_party(&HeaderMap::new(), "en", &[]).is_err());
     }
 
     #[test]

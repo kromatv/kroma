@@ -59,6 +59,24 @@ async fn an_unattended_plan_does_not_replace_a_module_no_catalog_installed() {
 }
 
 #[tokio::test]
+async fn an_unattended_plan_does_not_move_a_module_kept_at_its_version() {
+    let t = test_app();
+    installed_module(&t, "tv.kroma.torrents", r#", "library": true"#);
+    let dir = t.state.config.data_dir.join("installed/tv.kroma.torrents");
+    let record = r#"{ "kind": "registry", "installedAt": 0, "official": true, "held": true }"#;
+    std::fs::write(dir.join("origin.json"), record).unwrap();
+    let modules = [official("0.7.0").0];
+    let mut planner = Planner::new(&t.state, &modules);
+    planner.roots(&["tv.kroma.torrents"]).unwrap();
+    let op = Op::begin(&t.state, "update", "", serde_json::Value::Null);
+
+    let kept = run_unattended(&t.supervisor, &op, &planner.plan).await;
+
+    let why = "it needs 'tv.kroma.torrents' 0.7.0, and that module is kept at the version it is at";
+    assert_eq!(kept.unwrap_err().to_string(), why);
+}
+
+#[tokio::test]
 async fn a_module_that_is_not_installed_is_refused_before_anything_is_fetched() {
     let t = test_app();
 

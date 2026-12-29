@@ -1,7 +1,7 @@
 //! Integration tests for the artwork endpoints (`images.rs`): the poster
 //! redirect, the composited preview card's art selection and the cache miss.
-//! No network or ffmpeg is reached: the card 404s before compositing, a miss
-//! has no provider to refill from, and a sized image is one already on disk.
+//! No network is reached: the card 404s before compositing, a miss has no
+//! provider to refill from, and a sized image is one already on disk.
 
 use std::sync::Mutex;
 
@@ -182,6 +182,39 @@ async fn a_sized_image_whose_file_went_away_is_served_whole_then_looked_up_again
         (first, whole, again),
         (json!("first"), json!("master"), json!("again"))
     );
+}
+
+#[tokio::test]
+async fn a_samsung_tile_is_cut_as_a_jpeg_from_its_kept_master() {
+    let t = test_app();
+    kept_image(&t, "feed.webp", png(640, 360));
+    let kept_type = async |name: &str| {
+        let uri = format!("/api/images/{name}");
+        let (status, headers, _) = fetch(&t.app, &uri, None, &[]).await;
+        (
+            status,
+            headers[header::CONTENT_TYPE].to_str().unwrap().to_string(),
+        )
+    };
+
+    let cut = kept_type("feed.webp.jpg").await;
+    let again = kept_type("feed.webp.jpg").await;
+    let without_a_master = kept_type("none.webp.jpg").await;
+
+    assert_eq!(cut, (StatusCode::OK, "image/jpeg".to_string()));
+    assert_eq!(again, cut);
+    assert_eq!(without_a_master.0, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn a_logo_is_sent_as_the_png_it_is() {
+    let t = test_app();
+    kept_image(&t, "logo.png", png(30, 6));
+
+    let (status, headers, _) = fetch(&t.app, "/api/images/logo.png", None, &[]).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers[header::CONTENT_TYPE], "image/png");
 }
 
 const W500_WEBP: &[u8] = b"RIFF\xfa\x02\0\0WEBPVP8 \xee\x02\0\0PT\0\x9d\x01\x2a\xf4\x01\xee\x02";

@@ -3,7 +3,7 @@ use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
 use crate::api::test_support::{
-    TestApp, demo_item_id, demo_show_id, seed_playable_item, test_app, test_app_with_tmdb, upload,
+    TestApp, demo_item_id, demo_show_id, seed_playable_item, test_app, test_app_with_tmdb,
 };
 use crate::db;
 use crate::db::art_beside::POSTER;
@@ -28,13 +28,10 @@ async fn a_poster_an_admin_uploads_is_the_one_a_film_never_matched_shows() {
     let t = test_app();
     let film = seed_playable_item(&t.state, "Heat", b"film");
 
-    let status = upload(
-        &t.app,
-        &format!("/api/art/item/{film}/poster"),
-        &t.token,
-        PNG.to_vec(),
-    )
-    .await;
+    let (status, _) = t
+        .owner()
+        .upload(&format!("/api/art/item/{film}/poster"), PNG.to_vec())
+        .await;
     let url = chosen_poster(&t, &film);
     let poster = fetched(&t, &format!("/api/items/{film}/poster")).await;
     let picture = fetched(&t, &url).await;
@@ -57,7 +54,7 @@ async fn a_backdrop_an_admin_uploads_replaces_the_fetched_one_and_can_be_reset()
     db::set_item_metadata(&t.state.db, &film, &meta).expect("set item metadata");
     let art = format!("/api/art/item/{film}/backdrop");
 
-    upload(&t.app, &art, &t.token, PNG.to_vec()).await;
+    t.owner().upload(&art, PNG.to_vec()).await;
     let (_, chosen) = t.owner().get(&format!("/api/art/item/{film}")).await;
     let (_, shown) = t.owner().get(&format!("/api/items/{film}")).await;
     let (reset, _) = t.owner().delete(&art).await;
@@ -83,13 +80,10 @@ async fn a_logo_an_admin_uploads_replaces_the_fetched_one() {
     let meta = serde_json::from_value(fetched_art).expect("metadata literal");
     db::set_item_metadata(&t.state.db, &film, &meta).expect("set item metadata");
 
-    let status = upload(
-        &t.app,
-        &format!("/api/art/item/{film}/logo"),
-        &t.token,
-        PNG.to_vec(),
-    )
-    .await;
+    let (status, _) = t
+        .owner()
+        .upload(&format!("/api/art/item/{film}/logo"), PNG.to_vec())
+        .await;
 
     let (_, chosen) = t.owner().get(&format!("/api/art/item/{film}")).await;
     let (_, shown) = t.owner().get(&format!("/api/items/{film}")).await;
@@ -200,13 +194,10 @@ async fn a_thumbnail_an_admin_uploads_shows_on_the_episode() {
         .expect("an episode")
         .to_string();
 
-    let status = upload(
-        &t.app,
-        &format!("/api/art/item/{episode}/still"),
-        &t.token,
-        PNG.to_vec(),
-    )
-    .await;
+    let (status, _) = t
+        .owner()
+        .upload(&format!("/api/art/item/{episode}/still"), PNG.to_vec())
+        .await;
 
     let (_, chosen) = t.owner().get(&format!("/api/art/item/{episode}")).await;
     let (_, after) = t.owner().get(&show).await;
@@ -236,7 +227,10 @@ async fn a_season_poster_an_admin_uploads_shows_on_the_season() {
     let t = test_app();
     let (show, art) = first_season(&t).await;
 
-    let status = upload(&t.app, &format!("{art}/poster"), &t.token, PNG.to_vec()).await;
+    let (status, _) = t
+        .owner()
+        .upload(&format!("{art}/poster"), PNG.to_vec())
+        .await;
 
     let (_, chosen) = t.owner().get(&art).await;
     let (_, after) = t.owner().get(&show).await;
@@ -255,11 +249,17 @@ async fn a_shows_banner_heads_every_season_that_has_none_of_its_own() {
     let (show, season) = first_season(&t).await;
     let of_show = format!("/api/art/show/{}", demo_show_id("The Office"));
 
-    let shows = upload(&t.app, &format!("{of_show}/banner"), &t.token, PNG.to_vec()).await;
+    let (shows, _) = t
+        .owner()
+        .upload(&format!("{of_show}/banner"), PNG.to_vec())
+        .await;
     let (_, chosen) = t.owner().get(&of_show).await;
     let (_, inherited) = t.owner().get(&season).await;
     let (_, before) = t.owner().get(&show).await;
-    let seasons = upload(&t.app, &format!("{season}/banner"), &t.token, PNG.to_vec()).await;
+    let (seasons, _) = t
+        .owner()
+        .upload(&format!("{season}/banner"), PNG.to_vec())
+        .await;
     let (_, own) = t.owner().get(&season).await;
     let (_, after) = t.owner().get(&show).await;
 
@@ -280,21 +280,18 @@ async fn a_season_takes_no_backdrop_and_only_with_an_episode_on_disk() {
     let (_, art) = first_season(&t).await;
     let show = demo_show_id("The Office");
 
-    let backdrop = upload(&t.app, &format!("{art}/backdrop"), &t.token, PNG.to_vec()).await;
-    let away = upload(
-        &t.app,
-        &format!("/api/art/season/{show}:99/poster"),
-        &t.token,
-        PNG.to_vec(),
-    )
-    .await;
-    let unnumbered = upload(
-        &t.app,
-        &format!("/api/art/season/{show}/poster"),
-        &t.token,
-        PNG.to_vec(),
-    )
-    .await;
+    let (backdrop, _) = t
+        .owner()
+        .upload(&format!("{art}/backdrop"), PNG.to_vec())
+        .await;
+    let (away, _) = t
+        .owner()
+        .upload(&format!("/api/art/season/{show}:99/poster"), PNG.to_vec())
+        .await;
+    let (unnumbered, _) = t
+        .owner()
+        .upload(&format!("/api/art/season/{show}/poster"), PNG.to_vec())
+        .await;
 
     assert_eq!(backdrop, StatusCode::NOT_FOUND);
     assert_eq!(away, StatusCode::NOT_FOUND);
@@ -307,13 +304,10 @@ async fn a_member_who_cannot_manage_the_library_cannot_choose_art() {
     let film = seed_playable_item(&t.state, "Heat", b"film");
     let (_, member) = t.member("ana");
 
-    let status = upload(
-        &t.app,
-        &format!("/api/art/item/{film}/poster"),
-        &member,
-        PNG.to_vec(),
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&member)
+        .upload(&format!("/api/art/item/{film}/poster"), PNG.to_vec())
+        .await;
 
     assert_eq!(status, StatusCode::FORBIDDEN);
     assert_eq!(
@@ -327,21 +321,18 @@ async fn a_picture_for_no_known_title_or_role_is_not_found_nor_is_a_film_s_banne
     let t = test_app();
     let film = seed_playable_item(&t.state, "Heat", b"film");
 
-    let banner = upload(
-        &t.app,
-        &format!("/api/art/item/{film}/banner"),
-        &t.token,
-        PNG.to_vec(),
-    )
-    .await;
-    let ghost = upload(&t.app, "/api/art/show/ghost/poster", &t.token, PNG.to_vec()).await;
-    let person = upload(
-        &t.app,
-        &format!("/api/art/person/{film}/poster"),
-        &t.token,
-        PNG.to_vec(),
-    )
-    .await;
+    let (banner, _) = t
+        .owner()
+        .upload(&format!("/api/art/item/{film}/banner"), PNG.to_vec())
+        .await;
+    let (ghost, _) = t
+        .owner()
+        .upload("/api/art/show/ghost/poster", PNG.to_vec())
+        .await;
+    let (person, _) = t
+        .owner()
+        .upload(&format!("/api/art/person/{film}/poster"), PNG.to_vec())
+        .await;
 
     assert_eq!(banner, StatusCode::NOT_FOUND);
     assert_eq!(ghost, StatusCode::NOT_FOUND);
@@ -354,8 +345,8 @@ async fn a_file_that_is_not_a_picture_is_refused() {
     let film = seed_playable_item(&t.state, "Heat", b"film");
     let uri = format!("/api/art/item/{film}/poster");
 
-    let unreadable = upload(&t.app, &uri, &t.token, b"not a picture".to_vec()).await;
-    let empty = upload(&t.app, &uri, &t.token, Vec::new()).await;
+    let (unreadable, _) = t.owner().upload(&uri, b"not a picture".to_vec()).await;
+    let (empty, _) = t.owner().upload(&uri, Vec::new()).await;
 
     assert_eq!(unreadable, StatusCode::UNSUPPORTED_MEDIA_TYPE);
     assert_eq!(empty, StatusCode::BAD_REQUEST);

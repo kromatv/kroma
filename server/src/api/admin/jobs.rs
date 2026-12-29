@@ -56,10 +56,9 @@ pub async fn job_detail(
             .and_then(|job| st.jobs.detail(&st, job)))
     })
     .await?;
-    match detail {
-        Some(d) => Ok(Json(d).into_response()),
-        None => Err(json_error(StatusCode::NOT_FOUND, "job not found")),
-    }
+    detail
+        .map(|d| Json(d).into_response())
+        .ok_or_else(no_such_job)
 }
 
 /// `POST /api/admin/jobs/:key/run` → trigger the job now (manual). Returns the
@@ -69,17 +68,22 @@ pub async fn run_job(
     _: SettingsManager,
     AxPath(key): AxPath<String>,
 ) -> Result<Response, Response> {
-    let job = state
+    let started = state
         .jobs
         .resolve(&key)
-        .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "job not found"))?;
-    match state.jobs.trigger(state.clone(), job, "manual") {
+        .ok_or(TriggerError::Unknown)
+        .and_then(|job| state.jobs.trigger(state.clone(), job, "manual"));
+    match started {
         Ok(run_id) => Ok(Json(json!({ "runId": run_id })).into_response()),
-        Err(TriggerError::Unknown) => Err(json_error(StatusCode::NOT_FOUND, "job not found")),
+        Err(TriggerError::Unknown) => Err(no_such_job()),
         Err(TriggerError::AlreadyRunning) => {
             Err(json_error(StatusCode::CONFLICT, "job already running"))
         }
     }
+}
+
+fn no_such_job() -> Response {
+    json_error(StatusCode::NOT_FOUND, "job not found")
 }
 
 /// `POST /api/admin/jobs/:key/cancel` → request cancellation of the current run.
@@ -120,10 +124,7 @@ pub async fn update_job(
             ));
         }
     }
-    let job = state
-        .jobs
-        .resolve(&key)
-        .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "job not found"))?;
+    let job = state.jobs.resolve(&key).ok_or_else(no_such_job)?;
     let st = state.clone();
     let (schedule, enabled) = (body.schedule, body.enabled);
     blocking(move || st.jobs.update_schedule(&st.db, job, schedule, enabled)).await?;

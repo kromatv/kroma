@@ -16,7 +16,6 @@ use crate::state::SharedState;
 pub(super) struct CastEnds {
     receiver: Option<String>,
     controller_id: String,
-    controlling: bool,
 }
 
 impl CastEnds {
@@ -24,7 +23,6 @@ impl CastEnds {
         Self {
             receiver: None,
             controller_id: random_token(),
-            controlling: false,
         }
     }
 
@@ -52,7 +50,7 @@ impl CastEnds {
             ClientMessage::Control { receiver_id, name } => {
                 self.control((state, who), receiver_id, name);
             }
-            ClientMessage::Release => self.release(state),
+            ClientMessage::Release => release_controller(state, &self.controller_id),
             ClientMessage::Kick { controller_id } => self.kick((state, who), controller_id),
         }
     }
@@ -65,16 +63,15 @@ impl CastEnds {
         }
     }
 
-    pub(super) fn close(mut self, (state, who): (&SharedState, &Viewer)) {
-        if let Some(receiver_id) = self.receiver.take() {
-            if state.cast.remove_owned(&receiver_id, who.id()) {
-                let gone = ServerEvent::CastReceiverGone { receiver_id };
-                state.events.publish_to(who.id(), gone);
-            }
+    pub(super) fn close(self, (state, who): (&SharedState, &Viewer)) {
+        let gone = self
+            .receiver
+            .filter(|id| state.cast.remove_owned(id, who.id()));
+        if let Some(receiver_id) = gone {
+            let gone = ServerEvent::CastReceiverGone { receiver_id };
+            state.events.publish_to(who.id(), gone);
         }
-        if self.controlling {
-            self.release(state);
-        }
+        release_controller(state, &self.controller_id);
     }
 
     async fn play(&self, (state, who): (&SharedState, &Viewer), playback: Option<CastPlayback>) {
@@ -89,27 +86,16 @@ impl CastEnds {
         }
     }
 
-    fn control(
-        &mut self,
-        (state, who): (&SharedState, &Viewer),
-        receiver_id: String,
-        name: String,
-    ) {
+    fn control(&self, (state, who): (&SharedState, &Viewer), receiver_id: String, name: String) {
         if !who.can_cast() {
             return;
         }
-        self.controlling = true;
         let seat = Seat {
             controller_id: self.controller_id.clone(),
             receiver_id,
             name,
         };
         cast_control(state, who, seat);
-    }
-
-    fn release(&mut self, state: &SharedState) {
-        self.controlling = false;
-        release_controller(state, &self.controller_id);
     }
 
     fn kick(&self, (state, who): (&SharedState, &Viewer), controller_id: String) {
