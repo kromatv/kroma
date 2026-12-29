@@ -35,7 +35,6 @@ const s = styles({
 function RailHeading({ title, children }: Readonly<{ title: string; children?: ReactNode }>) {
   return (
     <Row between gap={12} mt={36} mb={16}>
-      {/* Still an <h2>: <Text accessibilityRole="header"> can only render an h1. */}
       <h2 className={classes(s.heading)}>
         <Row gap={8}>
           <Icon name="flame" size={20} thickness={2} color="accent" />

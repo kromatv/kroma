@@ -23,11 +23,11 @@ import {
 } from '#ui/core';
 import { useStyleScope } from '#ui/core/style-context';
 import type { StyleScope } from '#ui/core/style-scope';
-import { languageProps } from '#ui/lib/language/language-props';
 import { type HostPlace, useHostPlace } from '#ui/lib/host/host-place.hook';
 import { isStaticText, staticText } from '#ui/lib/host/static-text';
 import { followsGroup } from '#ui/lib/style/coat-of';
 import { useGroupCoats } from '#ui/lib/style/group-coats.hook';
+import { type HeadingLevel, spokenProps } from './text-heading';
 import { sizeFix } from './text-size-fix';
 
 interface TextProps extends Omit<RNTextProps, 'style' | 'role'>, TextLayoutProps {
@@ -49,6 +49,9 @@ interface TextProps extends Omit<RNTextProps, 'style' | 'role'>, TextLayoutProps
    *  interface's: it picks the glyphs (Japanese and Chinese draw some Han
    *  characters apart) and the voice a screen reader uses. */
   lang?: string;
+  /** Makes the string a heading of this level, 1 being the page's own. A
+   *  `header` without one takes it from its `variant`. */
+  level?: HeadingLevel;
   /** Set on artwork: a soft dark halo under the glyphs (`artHalo`) keeps the
    *  string legible when the picture behind it is light. */
   onArt?: boolean;
@@ -62,15 +65,13 @@ function Text({
   lines,
   lang,
   onArt,
+  level,
   maxFontSizeMultiplier,
   ...props
 }: Readonly<TextProps>) {
   const scope = useStyleScope();
   const host = useHostPlace();
-  const split = splitShorthand(
-    lang ? { ...props, ...languageProps(lang) } : props,
-    TEXT_STYLE_PROPS,
-  );
+  const split = splitShorthand(spokenProps(props, { variant, level, lang }), TEXT_STYLE_PROPS);
   const grow = maxFontSizeMultiplier ?? undefined;
   const paint = { variant, color, font, style, lines, onArt, grow, split };
   return split.breakpoints !== 0 || followsGroup(style) ? (
