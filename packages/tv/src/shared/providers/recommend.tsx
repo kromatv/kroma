@@ -6,13 +6,14 @@ import { useRequiredContext } from '@kromatv/ui/kit';
 import {
   createContext,
   type ReactNode,
+  startTransition,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { useLauncherBackend } from '#tv/shared/launcher/launcher';
+import { type LauncherBackend, useLauncherBackend } from '#tv/shared/launcher/launcher';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useConnection } from '#tv/shared/providers/connection';
 import { useRevisit } from '#tv/shared/revisit.hook';
@@ -30,8 +31,10 @@ const DRAWN_LAYOUTS: readonly SectionLayoutRequest[] = [
 interface Rows {
   sections: CardSection[];
   featured: SectionItem | null;
-  /** The server answered for all of them, or did not. */
+  /** The top of them is there, or the server did not answer. */
   isAnswered: boolean;
+  /** The rows under the top are still being read. */
+  isPartial: boolean;
 }
 
 interface Recommend extends Rows {
@@ -40,41 +43,48 @@ interface Recommend extends Rows {
   revisit: () => void;
 }
 
-const NO_ROWS: Rows = { sections: [], featured: null, isAnswered: false };
+const NO_ROWS: Rows = { sections: [], featured: null, isAnswered: false, isPartial: false };
 
 const Ctx = createContext<Recommend | null>(null);
 
-interface Request {
+interface Shown {
+  show: (rows: Partial<Rows>) => void;
+  showTop: (top: CardSection) => void;
+}
+
+interface Request extends Shown {
   client: KromaClient;
   layouts: readonly SectionLayoutRequest[];
   current: () => boolean;
-  show: (rows: Partial<Rows>) => void;
 }
 
-function ask({ client, layouts, current, show }: Request): void {
-  client.media
-    .homeCards({ layouts })
-    .then((home) => {
-      if (!current()) {
-        return null;
-      }
+const isHero = ({ layout }: CardSection) => layout === 'hero';
+
+const DONE = { isAnswered: true, isPartial: false } as const;
+
+async function ask({ client, layouts, current, show, showTop }: Request): Promise<void> {
+  let showWhole = show;
+  const first = (top: CardSection) => {
+    if (current() && isHero(top)) {
+      showTop(top);
+      showWhole = (rows) => startTransition(() => show(rows));
+    }
+  };
+  try {
+    const home = await client.media.homeCards({ layouts, first });
+    if (current() && home.some(isHero)) {
+      showWhole({ sections: home, ...DONE });
+    } else if (current()) {
       show({ sections: home });
-      return home.some((section) => section.layout === 'hero') ? null : client.media.featured();
-    })
-    .then((pick) => {
-      if (current() && pick) {
-        show({ featured: pick });
-      }
-    })
-    .catch(() => undefined)
-    .finally(() => {
-      if (current()) {
-        show({ isAnswered: true });
-      }
-    });
+      const featured = await client.media.featured();
+      show(current() ? { featured, ...DONE } : {});
+    }
+  } catch {
+    show(current() ? DONE : {});
+  }
 }
 
-function useHomeRequest(show: Request['show']): ReturnType<typeof useRevisit> {
+function useHomeRequest({ show, showTop }: Shown): ReturnType<typeof useRevisit> {
   const { user, ready } = useAuth();
   const { client } = useConnection();
   const flags = useFlagValues();
@@ -87,8 +97,8 @@ function useHomeRequest(show: Request['show']): ReturnType<typeof useRevisit> {
       return;
     }
     const mine = asked.current;
-    ask({ client, layouts, current: () => mine === asked.current, show });
-  }, [ready, user, client, layouts, show]);
+    void ask({ client, layouts, current: () => mine === asked.current, show, showTop });
+  }, [ready, user, client, layouts, show, showTop]);
 
   return useRevisit(askAgain);
 }
@@ -101,8 +111,21 @@ function useHomeRows(): Recommend {
   useResetWhenOff({ on: ready && !!user && !!client, reset: () => setRows(NO_ROWS) });
 
   const show = (part: Partial<Rows>) => setRows((was) => ({ ...was, ...part }));
-  return { ...rows, ...useHomeRequest(show) };
+  const showTop = (top: CardSection) =>
+    setRows((was) =>
+      was.isAnswered ? was : { ...was, sections: [top], isAnswered: true, isPartial: true },
+    );
+  return { ...rows, ...useHomeRequest({ show, showTop }) };
 }
+
+interface Pushed {
+  backend: LauncherBackend;
+  json: string;
+}
+
+/** An empty push only clears what was published before. */
+const isNews = (last: Pushed | null, { backend, json }: Pushed): boolean =>
+  last ? last.backend !== backend || last.json !== json : json !== '[]';
 
 /** Bearer-scoped, so it must be mounted inside auth + connection; stays empty
  * until there is a session and a reachable server. */
@@ -110,25 +133,22 @@ export function RecommendProvider({ children }: Readonly<{ children: ReactNode }
   const launcher = useLauncherBackend();
   const { client } = useConnection();
   const value = useHomeRows();
-  const { sections } = value;
+  const { sections, isPartial } = value;
 
-  // The same payload is not pushed again.
-  const lastPushed = useRef<{ backend: typeof launcher; json: string } | null>(null);
+  const lastPushed = useRef<Pushed | null>(null);
   useEffect(() => {
-    if (!launcher || !client) {
+    if (!launcher || !client || isPartial) {
       return;
     }
-    const json = JSON.stringify(buildHomeChannels(sections, client));
-    if (lastPushed.current?.backend === launcher && json === lastPushed.current.json) {
-      return;
+    const push = {
+      backend: launcher,
+      json: JSON.stringify(buildHomeChannels(sections, client)),
+    };
+    if (isNews(lastPushed.current, push)) {
+      lastPushed.current = push;
+      launcher.setHomeChannel(push.json);
     }
-    // An empty push only clears what was published before.
-    if (json === '[]' && lastPushed.current === null) {
-      return;
-    }
-    lastPushed.current = { backend: launcher, json };
-    launcher.setHomeChannel(json);
-  }, [sections, client, launcher]);
+  }, [sections, isPartial, client, launcher]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

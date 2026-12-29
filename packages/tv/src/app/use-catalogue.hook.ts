@@ -1,6 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import { useDeviceStore } from '@kromatv/ui/device-store';
-import { useMemo, useState } from 'react';
+import { whenIdle } from '@kromatv/ui/kit';
+import { useEffect, useMemo, useState } from 'react';
 import type { ServerBrowse } from '#tv/app/server-browse';
 import { useAppLink } from '#tv/app/use-app-link.hook';
 import { useLiveServer } from '#tv/app/use-live-server.hook';
@@ -41,10 +42,18 @@ function useServerClient(url: string | null, shell: string, artworkScale?: () =>
   );
 }
 
+/** How long the whole library may wait for the first screen to be drawn in full. */
+const REST_WITHIN_MS = 3000;
+
 function useBootStage() {
   const [signedIn, setSignedIn] = useState(false);
   const [isDrawn, setIsDrawn] = useState(false);
-  return { signedIn, setSignedIn, isDrawn, setIsDrawn };
+  const [isAtRest, setIsAtRest] = useState(false);
+  useEffect(
+    () => (isDrawn ? whenIdle(() => setIsAtRest(true), REST_WITHIN_MS) : undefined),
+    [isDrawn],
+  );
+  return { signedIn, setSignedIn, isDrawn, setIsDrawn, isAtRest };
 }
 
 /** Owns the TV's multi-server connection + catalogue state: discovery, the
@@ -62,8 +71,8 @@ export function useCatalogue(
   const stage = useBootStage();
   const discovery = useServerDiscovery(list, browse);
   const { link, openLink } = useAppLink(suppliedDeepLinks);
-  const { signedIn } = stage;
-  const areTitlesNeeded = signedIn && (stage.isDrawn || link.deepLink !== null);
+  const { signedIn, isAtRest } = stage;
+  const areTitlesNeeded = signedIn && (isAtRest || link.deepLink !== null);
   const { loaded, refresh } = useLoadedTitles(areTitlesNeeded ? client : null);
   const live = useLiveServer(client, { signedIn, refresh });
   usePreviewRow(client, loaded);

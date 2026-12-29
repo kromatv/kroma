@@ -10,7 +10,7 @@ import {
   useFocusNav,
   useGrowingCount,
 } from '@kromatv/ui/kit';
-import { type ReactNode, useCallback, useEffect, useMemo } from 'react';
+import { type ReactNode, useCallback, useDeferredValue, useEffect, useMemo } from 'react';
 import { useConnection } from '#tv/shared/providers/connection';
 import { useContinue } from '#tv/shared/providers/continue';
 import { useMyList } from '#tv/shared/providers/mylist.component';
@@ -45,7 +45,7 @@ const s = styles({
 export function TvHome() {
   const { movies } = useConnection();
   const { items: continueItems, revisit: revisitContinue } = useContinue();
-  const { sections, featured, revisit: revisitRows } = useRecommend();
+  const { sections, featured, isAnswered, revisit: revisitRows } = useRecommend();
   const { revisit: revisitWatched } = useWatched();
   const { revisit: revisitMyList } = useMyList();
   const { go, expect } = useNav();
@@ -95,6 +95,7 @@ export function TvHome() {
     isNearEnd: nearLastRow,
     grow: growRows,
   } = useGrowingCount(rows.length, ROW_CHUNK);
+  const isHeroDrawn = useDeferredValue(isAnswered, false);
 
   return (
     <Box fill overflow="hidden">
@@ -117,7 +118,7 @@ export function TvHome() {
             </FocusSlot>
             {/* Rails mount as the focus comes near: 480 controls run at 46 fps on a throttled CPU,
                 128 run clean (clients/tv-build/perf-bench.ts). */}
-            {rows.slice(0, rowCount).map((row, index) => (
+            {rows.slice(0, isHeroDrawn ? rowCount : 0).map((row, index) => (
               <FocusSlot
                 // oxlint-disable-next-line react/no-array-index-key -- the index IS the slot - see <FocusSlot>.
                 key={index}

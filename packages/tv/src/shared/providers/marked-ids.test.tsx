@@ -112,7 +112,7 @@ describe('the marks a viewer puts on titles', () => {
     await waitFor(() => expect(load).toHaveBeenCalledOnce());
     held = [DUNE];
 
-    vi.setSystemTime(Date.now() + 2000);
+    vi.setSystemTime(Date.now() + 5000);
     act(() => result.current.revisit());
 
     await waitFor(() => expect(result.current.has(DUNE)).toBe(true));

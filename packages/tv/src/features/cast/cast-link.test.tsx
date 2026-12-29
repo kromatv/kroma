@@ -36,6 +36,7 @@ vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
 vi.mock('#tv/shared/providers/auth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('#tv/shared/navigation/router', () => ({ useNav: () => ({}) }));
 
+const FIRST_MS = 1500;
 const BEAT_MS = 10_000;
 const PAUSE = { type: 'pause' } as const;
 const RESUME = { type: 'resume' } as const;
@@ -74,7 +75,7 @@ async function receive({ hasAuth = false, hint }: Receiver = {}) {
     () => useCastLink({ client, deviceId, ...PRESENCE, wake, listening: true }),
     { wrapper },
   );
-  await act(async () => {});
+  await act(() => vi.advanceTimersByTimeAsync(FIRST_MS));
   return { bridge, remotes, unmount, socket: dialled() };
 }
 

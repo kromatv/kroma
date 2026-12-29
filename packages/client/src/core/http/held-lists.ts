@@ -15,6 +15,7 @@ interface ListCall {
   target: string;
   schema: z.ZodArray;
   init: RequestInit;
+  first?: (entry: unknown) => void;
 }
 
 type ListRead = z.ZodSafeParseResult<unknown[]>;
@@ -49,12 +50,13 @@ const BUSY_MS = 8;
 
 const breath = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
+interface Sent extends Pick<ListCall, 'schema' | 'first'> {
+  sent: unknown[];
+}
+
 /** Reads a long list a little at a time, so that the screen answers a key in between. */
-async function readInTurns(
-  schema: z.ZodArray,
-  sent: unknown[],
-  data: unknown[] = [],
-): Promise<ListRead> {
+async function readInTurns(list: Sent, data: unknown[] = []): Promise<ListRead> {
+  const { schema, sent, first } = list;
   const until = Date.now() + BUSY_MS;
   while (data.length < sent.length && Date.now() < until) {
     const read = z.safeParse(schema.element, sent[data.length]);
@@ -62,18 +64,22 @@ async function readInTurns(
       return schema.safeParse(sent);
     }
     data.push(read.data);
+    if (first && data.length === 1) {
+      first(read.data);
+      break;
+    }
   }
   if (data.length === sent.length) {
     return { success: true, data };
   }
   await breath();
-  return readInTurns(schema, sent, data);
+  return readInTurns(list, data);
 }
 
 const textsOf = (sent: unknown[]) => sent.map((entry) => JSON.stringify(entry));
 
-async function readAll(schema: z.ZodArray, sent: unknown[]): Promise<Reading> {
-  return { read: await readInTurns(schema, sent), texts: () => textsOf(sent) };
+async function readAll(list: Sent): Promise<Reading> {
+  return { read: await readInTurns(list), texts: () => textsOf(list.sent) };
 }
 
 async function readBeside(schema: z.ZodArray, sent: unknown[], last: HeldList): Promise<Reading> {
@@ -82,12 +88,9 @@ async function readBeside(schema: z.ZodArray, sent: unknown[], last: HeldList): 
   const added = texts
     .map((text, at) => ({ text, entry: sent[at] }))
     .filter(({ text }) => !known.has(text));
-  const fresh = await readInTurns(
-    schema,
-    added.map(({ entry }) => entry),
-  );
+  const fresh = await readInTurns({ schema, sent: added.map(({ entry }) => entry) });
   if (!fresh.success) {
-    return readAll(schema, sent);
+    return readAll({ schema, sent });
   }
   added.forEach(({ text }, at) => known.set(text, fresh.data[at]));
   const data = texts.map((text) => known.get(text));
@@ -97,7 +100,7 @@ async function readBeside(schema: z.ZodArray, sent: unknown[], last: HeldList): 
 export function createHeldLists(): HeldLists {
   const held = new Map<string, HeldList>();
   return {
-    async read({ target, schema, init }, ask) {
+    async read({ target, schema, init, first }, ask) {
       const last = held.get(target);
       const res = await ask(unlessHeld(init, last));
       if (last && isStillHeld(res, last)) {
@@ -110,7 +113,7 @@ export function createHeldLists(): HeldLists {
       }
       const { read, texts } = last
         ? await readBeside(schema, sent.data, last)
-        : await readAll(schema, sent.data);
+        : await readAll({ schema, sent: sent.data, first });
       const tag = res.headers.get('ETag');
       if (tag && read.success) {
         held.set(target, { tag, texts, read: read.data });

@@ -4,7 +4,7 @@ import { useCatalogueSync } from '#tv/app/use-catalogue-sync.hook';
 import { useServerHealth } from '#tv/shared/health/use-server-health.hook';
 import type { Connection } from '#tv/shared/providers/connection';
 
-type LiveServer = Pick<Connection, 'online' | 'serverVersion' | 'compat' | 'activity' | 'events'>;
+type LiveServer = Pick<Connection, 'online' | 'serverVersion' | 'compat' | 'events'>;
 
 interface LiveServerOptions {
   signedIn: boolean;
@@ -22,7 +22,7 @@ export function useLiveServer(
   const { online, recheck, serverVersion, compat } = useServerHealth(client, signedIn, () =>
     direct.recheck(),
   );
-  const { activity, events } = useCatalogueSync(client, signedIn, refresh, recheck);
+  const events = useCatalogueSync(client, signedIn, refresh, recheck);
 
-  return { online, serverVersion, compat, activity, events };
+  return { online, serverVersion, compat, events };
 }

@@ -79,7 +79,8 @@ function decodedOver(checked: Transport['checked'], held: HeldLists): Transport[
   return async ({ target, response, options }, init) => {
     const ask = (asked: RequestInit) => checked(target, asked, options);
     if (options?.hold && response instanceof z.ZodArray) {
-      return dataOf(target, await held.read({ target, schema: response, init }, ask));
+      const first = options.first?.bind(options);
+      return dataOf(target, await held.read({ target, schema: response, init, first }, ask));
     }
     const res = await ask(init);
     return response && dataOf(target, z.safeParse(response, await readBoundedJson(res, target)));

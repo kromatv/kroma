@@ -12,6 +12,7 @@ export type { TvAppProps } from '#tv/app/tv-app.component';
 export { TvApp } from '#tv/app/tv-app.component';
 export type { VoiceSearchBackend, VoiceSessionProps } from '#tv/shared/search/voice-search';
 export type { VlcPlaneProps } from '#tv/shared/playback/vlc-plane';
+export { openKeptSession, type SessionAhead } from '#tv/shared/providers/session-ahead';
 export type { DeepLink } from '#tv/shared/preview';
 export { createDeepLinks, type DeepLinks } from '#tv/shared/preview';
 export type { RoomCallParts } from '#tv/features/playback/player/playback-backend';

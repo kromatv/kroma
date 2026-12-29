@@ -9,6 +9,7 @@ import {
 import { adoptBearer, relockToken, revokeToken } from '@kromatv/core';
 import { type DeviceSession, heldOnDevice, useRememberedSession, useUserPatch } from '@kromatv/ui';
 import { useCallback, useEffect, useMemo } from 'react';
+import type { SessionAhead } from '#tv/shared/providers/session-ahead';
 import { signOutClient, useBearer } from '#tv/shared/providers/use-bearer.hook';
 import {
   type ProfileOnServer,
@@ -35,6 +36,7 @@ export interface TvServer {
   client: KromaClient | null;
   activeServerUrl: string | null;
   setActiveServer: (url: string) => void;
+  sessionAhead?: SessionAhead;
 }
 
 interface Held {
@@ -128,9 +130,9 @@ function useSessionHere({ client, activeServerUrl }: TvServer) {
  * than `activeServerUrl` is dropped before any screen sees it: a token for server A
  * must never ride a request to server B. */
 export function useTvSession(server: TvServer): TvSession {
-  const { client } = server;
+  const { client, sessionAhead } = server;
   const { session, accounts, device, drop, add, has } = useSessionHere(server);
-  const { ready, heldFor } = useBearer({ client, session, device, drop });
+  const { ready, heldFor } = useBearer({ client, session, device, drop, sessionAhead });
   const signIn = useSignIn(server, { device, add, heldFor });
   const signOut = useSignOut({ client, session, device, drop });
 

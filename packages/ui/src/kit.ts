@@ -238,6 +238,7 @@ export { useCopy } from './lib/dom/use-copy.hook';
 export type { GrowingCount } from './lib/scroll/use-growing-count.hook';
 export { useGrowingCount } from './lib/scroll/use-growing-count.hook';
 export { useSettledValue } from './lib/motion/use-settled-value.hook';
+export { whenIdle } from './lib/when-idle';
 export type { WheelSpin } from './lib/brand/wheel-paths';
 export {
   KROMA_WHEEL_COLORS,

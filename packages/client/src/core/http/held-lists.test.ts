@@ -20,11 +20,11 @@ function answerOf({ tag, films, status = 200 }: Answer): Response {
   });
 }
 
-function reading() {
+function reading(first?: (entry: unknown) => void) {
   const lists = createHeldLists();
   const sent: Headers[] = [];
   const read = (answer: Answer) =>
-    lists.read(call, async (init) => {
+    lists.read({ ...call, first }, async (init) => {
       sent.push(new Headers(init.headers));
       return answerOf(answer);
     });
@@ -109,6 +109,45 @@ describe('an answer that does not fit', () => {
     const { success } = await read({ tag: '"a"', films: film('m1') });
 
     expect(success).toBe(false);
+  });
+});
+
+describe('the first entry of a list', () => {
+  it('is given before the entries under it are read', async () => {
+    const order: string[] = [];
+    const Told = z.string().transform((id) => {
+      order.push(id);
+      return id;
+    });
+    const first = (id: unknown) => order.push(`${String(id)} given`);
+
+    await createHeldLists().read(
+      { target: '/home', schema: Told.array(), init: {}, first },
+      async () => answerOf({ films: ['hero', 'recent'] }),
+    );
+
+    expect(order).toEqual(['hero', 'hero given', 'recent']);
+  });
+
+  it('is given as it was read, once for a list the reader then holds', async () => {
+    const first = vi.fn();
+    const { films } = reading(first);
+
+    await films({ tag: '"a"', films: [film('m1', ' Dune '), film('m2')] });
+    await films({ tag: '"b"', films: [film('m3'), film('m2')] });
+    await films({ status: 304 });
+
+    expect(first).toHaveBeenCalledExactlyOnceWith(film('m1', 'Dune'));
+  });
+
+  it('is not given when there is none, or when it is wrong', async () => {
+    const first = vi.fn();
+    const { films } = reading(first);
+
+    await films({ films: [] });
+    await films({ films: [{ id: 7 }, film('m2')] });
+
+    expect(first).not.toHaveBeenCalled();
   });
 });
 

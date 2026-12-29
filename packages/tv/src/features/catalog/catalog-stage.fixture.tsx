@@ -36,7 +36,7 @@ const answered = () => act(() => Promise.resolve());
 export function catalogClient(api: FakeApi = {}): KromaClient {
   return fakeClient({
     ...api,
-    media: { artwork: ARTWORK, item: async (id) => mediaItem({ id }), ...api.media },
+    media: { artwork: ARTWORK, item: (id) => Promise.resolve(mediaItem({ id })), ...api.media },
     playback: {
       progress: () => Promise.resolve([]),
       upNext: () => Promise.resolve(null),

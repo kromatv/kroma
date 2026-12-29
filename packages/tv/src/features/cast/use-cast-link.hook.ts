@@ -1,4 +1,5 @@
 import { useT } from '@kromatv/ui';
+import { whenIdle } from '@kromatv/ui/kit';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { CastLink, type CastReceiverNow } from '#tv/features/cast/cast-link';
 import { createCastOrders } from '#tv/features/cast/cast-orders';
@@ -8,6 +9,8 @@ import { useCastControllerStore } from '#tv/shared/cast/controllers';
 import type { DeviceIdentity } from '#tv/shared/device/device-identity';
 import { useNav } from '#tv/shared/navigation/router';
 import { useAuth } from '#tv/shared/providers/auth';
+
+const OPEN_WITHIN_MS = 3000;
 
 type Say = Pick<CastReceiverNow, 'client' | 'name' | 'platform'>;
 
@@ -30,7 +33,8 @@ function useReceiverNow(said: Say): RefObject<CastReceiverNow> {
 }
 
 /** Keeps this television on its server's list of receivers while `listening`,
- * and carries out what a remote asks of it. */
+ * from the first moment it has nothing to draw, and carries out what a remote
+ * asks of it. */
 export function useCastLink(host: CastLinkHost): void {
   const { client, deviceId, name, platform, wake, listening } = host;
   const remotes = useCastControllerStore();
@@ -43,7 +47,10 @@ export function useCastLink(host: CastLinkHost): void {
     }
     const now = () => latest.current;
     const link = new CastLink({ client, receiverId: deviceId(), now, orders, remotes, wake });
-    link.open();
-    return () => link.close();
+    const stopWaiting = whenIdle(() => link.open(), OPEN_WITHIN_MS);
+    return () => {
+      stopWaiting();
+      link.close();
+    };
   }, [listening, client, deviceId, orders, remotes, wake, latest]);
 }

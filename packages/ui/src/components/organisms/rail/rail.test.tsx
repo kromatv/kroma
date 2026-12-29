@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Chip } from '#ui/components/atoms/chip';
 import { Text } from '#ui/components/atoms/text';
-import { onScreen } from '#ui/testing';
+import { onScreen, steer } from '#ui/testing';
 import { Rail } from './rail.component';
 
 const CHIPS = Array.from({ length: 14 }, (_, at) => `Chip ${at + 1}`).map((label) => (
@@ -90,6 +90,29 @@ describe('<Rail> mounting', () => {
 
     expect(screen.getAllByText('Chip 12').length).toBeGreaterThan(0);
     expect(screen.queryAllByText('Chip 13')).toHaveLength(0);
+  });
+
+  it('has the next ones there once the focus is on the row, before it nears their edge', async () => {
+    const faces = Array.from({ length: 14 }, (_, at) => `Face ${at + 1}`);
+    render(
+      onScreen(
+        <>
+          <Chip label="Above" autoFocus onPress={vi.fn()} />
+          <Rail.Root grow={12}>
+            {faces.map((name) => (
+              <Chip key={name} label={name} onPress={vi.fn()} />
+            ))}
+          </Rail.Root>
+        </>,
+        { remote: true },
+      ),
+    );
+    const early = screen.queryByLabelText('Face 13');
+
+    await steer('ArrowDown');
+
+    expect(early).toBeNull();
+    expect(screen.getByLabelText('Face 14')).toBeTruthy();
   });
 
   it('is a plain scrolled row, whole, where no navigator is mounted', () => {

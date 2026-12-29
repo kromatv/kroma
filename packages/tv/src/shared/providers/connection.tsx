@@ -1,6 +1,5 @@
 import type { KromaClient } from '@kromatv/client';
 import type { SavedServer } from '@kromatv/client/accounts';
-import type { Activity } from '@kromatv/client/admin';
 import type { MediaCard, ShowCard } from '@kromatv/client/media';
 import type { CompatVerdict } from '@kromatv/core';
 import { useRequiredContext } from '@kromatv/ui/kit';
@@ -23,7 +22,6 @@ export interface Connection {
   events: EventTap;
   movies: MediaCard[];
   shows: ShowCard[];
-  activity: Activity | null;
   discovering: boolean;
   discovered: string[];
   deepLink: AppLink | null;
