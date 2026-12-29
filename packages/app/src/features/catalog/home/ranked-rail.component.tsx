@@ -70,6 +70,7 @@ function RankedTile({ row, size }: Readonly<RankedTileProps>) {
       row={row}
       label={`${t('content.rankOf', { rank: row.rank })}, ${entryTitle(row.entry)}`}
       hitStyle={s.hit}
+      lift="page"
     >
       {(hovered) => <RankedFace row={row} size={size} hovered={hovered} />}
     </TitleTile>

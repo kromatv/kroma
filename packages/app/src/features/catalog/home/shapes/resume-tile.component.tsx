@@ -1,5 +1,5 @@
 import type { ContinueItem } from '@kromatv/client/media';
-import { Box, Focusable, styles, useHover } from '@kromatv/ui/kit';
+import { Box, Focusable, type HeldLift, styles, useHover } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
@@ -22,11 +22,14 @@ interface ResumeTileProps {
   label: string;
   /** The tile's own box. */
   style?: StyleProp<ViewStyle>;
+  /** What it is lifted on while held: `page` where words stand outside its picture. Defaults to `bare`. */
+  lift?: HeldLift;
   children: (hovered: boolean) => ReactNode;
 }
 
 /** A title left part way as one stop: a press plays on, a long press opens its quick actions. */
-export function ResumeTile({ entry, label, style, children }: Readonly<ResumeTileProps>) {
+export function ResumeTile(props: Readonly<ResumeTileProps>) {
+  const { entry, label, style, lift = 'bare', children } = props;
   const { PlayLink, PlayPress, TitleMenu } = useAppPlatform();
   const { hovered, hoverProps } = useHover();
   const { id } = entry.item;
@@ -35,7 +38,7 @@ export function ResumeTile({ entry, label, style, children }: Readonly<ResumeTil
     <Box {...hoverProps} style={style}>
       <PlayPress>
         {(play) => (
-          <TitleMenu title={{ kind: 'resume', item: entry.item }}>
+          <TitleMenu title={{ kind: 'resume', item: entry.item }} lift={lift}>
             {(hold) => (
               <Focusable {...hold} label={label} onPress={() => play(id)} style={s.hit} asChild>
                 <PlayLink id={id}>{children(hovered)}</PlayLink>

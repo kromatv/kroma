@@ -1,8 +1,8 @@
 import { sizedBy, windowWidth } from '@kromatv/ui/testing';
 import { act, screen } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HeldTitle } from '#app/shared/platform/app-platform';
-import { recordingMenus } from '#app/shared/platform/app-platform.fixture';
+import type { HeldTitle, TitleMenuProps } from '#app/shared/platform/app-platform';
+import { recordingLifts, recordingMenus } from '#app/shared/platform/app-platform.fixture';
 import { drawInShell } from '../home-shell.fixture';
 import { startedEpisode, startedFilm } from '../row-entry.fixture';
 import { ResumeShape } from './resume-shape.component';
@@ -73,6 +73,15 @@ describe('what the viewer left part way', () => {
 
     expect(screen.getByRole('link').getAttribute('href')).toBe('/watch/itm_heat');
     expect(held[0]).toMatchObject({ kind: 'resume', item: { id: 'itm_heat' } });
+  });
+
+  it('lifts the large one as it stands, and a line with the ground under its words', () => {
+    const lifts: TitleMenuProps['lift'][] = [];
+    windowWidth(1440);
+
+    drawInShell(<ResumeShape entries={[film, episode]} />, recordingLifts(lifts));
+
+    expect(new Set(lifts)).toEqual(new Set(['bare', 'page']));
   });
 
   it('draws no picture before its server is known', () => {
