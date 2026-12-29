@@ -11,8 +11,8 @@ import type { PlayerSurface } from '../types';
  *
  * There is no third answer. A native view React lays out takes a transform only
  * if it draws inside the view hierarchy, so a surface that would need its BOX
- * moved instead (an Android SurfaceView) is given a texture-backed one on the
- * shell side rather than a shrink of its own.
+ * moved instead (such as libVLC's Android SurfaceView) is given a texture-backed
+ * one on the shell side rather than a shrink of its own.
  */
 export type SurfaceShrink = 'transform' | 'plane';
 

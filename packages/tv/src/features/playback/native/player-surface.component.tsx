@@ -32,9 +32,10 @@ export function PlayerSurface({ pb, title, pip }: Readonly<SurfaceProps>): React
         player={player}
         style={StyleSheet.absoluteFill}
         contentFit="contain"
-        // Android: a SurfaceView is a window of its own that no parent clips or moves, and it left
-        // the settings card black. A TextureView costs HDR passthrough.
-        surfaceType="textureView"
+        // Android: SurfaceView keeps 10-bit HDR passthrough; TextureView drops the HDR dataspace
+        // and crushes HDR10 to near-black. StageCornerMask rounds the settings card without an
+        // offscreen borderRadius clip.
+        surfaceType="surfaceView"
         // The platform's controls would answer the remote before the chrome.
         nativeControls={false}
         accessibilityLabel={title}
