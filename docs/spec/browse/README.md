@@ -175,7 +175,8 @@ highest, learnt every night from the homes they would have found, for the househ
 then for each viewer. It is followed only while it does better than the order written by hand,
 for certain and not by chance. No row disappears for it, two rows of one kind never follow each
 other while another is left, and the order sways a little from one day to the next. The rows of
-the Films and Series pages follow it too, after the one the page's order gives a sense to.
+the Films and Series pages follow it too, after the one the page's order gives a sense to. An
+order an admin chose for the home comes before it (BROWSE-157).
 
 **BROWSE-53** (SHIPPED) - The first home, Films page and Series page of each day are noted for
 each viewer, as the rows they held and the titles at their head, on the server alone and for 120
@@ -259,10 +260,29 @@ what the household watched.
 **BROWSE-32** (SHIPPED) - What the viewer saved and has not finished is a row of the home, the
 latest save first.
 
-**BROWSE-33** (SHIPPED) - An admin can turn the recently added rows off ([`admin/`](../admin/)).
+**BROWSE-33** (SHIPPED) - An admin can hide the recently added rows, like every other kind of row
+(BROWSE-155). A server whose owner had turned them off before then keeps them hidden.
 
 **BROWSE-61** (SHIPPED) - While a scan runs, the home gains each title as the scan matches it,
 without a reload. A new owner watches the library arrive ([`admin/setup.md`](../admin/setup.md)).
+
+## The rows an admin arranges
+
+Status: **SHIPPED**
+
+**BROWSE-155** (SHIPPED) - An admin can hide each kind of row the home has under its hero, and
+choose the order they stand in. It is one arrangement for the whole server: every account sees
+it, on every app. The hero always comes first, and Continue watching under it.
+
+**BROWSE-156** (SHIPPED) - Until an admin arranges it, the home holds the rows it always did, in
+the order the server learns (BROWSE-84). Hiding a kind of row leaves the others in that order.
+
+**BROWSE-157** (SHIPPED) - An order the admin chose stands for everyone, whatever the server
+learns, until the admin gives the order back to it. A kind that has several rows keeps them
+together, and a kind the admin did not place comes after the ones they did.
+
+**BROWSE-158** (SHIPPED) - An app released before the home could be arranged follows the
+arrangement too. No app draws a row of its own where the admin hid one.
 
 ## Search
 

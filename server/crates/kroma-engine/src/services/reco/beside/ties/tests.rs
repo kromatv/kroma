@@ -119,7 +119,7 @@ fn two_films_are_as_well_known_as_each_other_whichever_of_them_is_asked_about() 
     let catalog = Catalog::build(vec![rated("known", 30_000), rated("unknown", 0)]);
     let (known, unknown) = (&catalog.titles[0], &catalog.titles[1]);
 
-    let of = |a, b| between(a, b)[Tie::SameFame as usize];
+    let of = |a: &Title, b| between(a, b, &a.likeness(b))[Tie::SameFame as usize];
 
     assert_eq!((of(known, unknown), of(unknown, known)), (0.0, 0.0));
     assert_eq!(of(known, known), 1.0);

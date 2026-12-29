@@ -1,6 +1,6 @@
 import type { RoomMessage, RoomMoved } from '@kromatv/core';
-import { useT } from '@kromatv/ui';
-import { formatClock, formatTimecodeMs } from '@kromatv/ui/intl';
+import { useFormat, useT } from '@kromatv/ui';
+import { formatTimecodeMs } from '@kromatv/ui/intl';
 import { Box, Bubble, Message, Text } from '@kromatv/ui/kit';
 import { MOVE_SAID } from '@kromatv/core/react';
 import type { MessageRun, TimelineRow } from '#app/features/together/room/timeline-rows';
@@ -22,9 +22,10 @@ export function RoomTimelineRow({ row }: Readonly<{ row: TimelineRow }>) {
 }
 
 function TimeCaption({ atMs }: Readonly<{ atMs: number }>) {
+  const format = useFormat();
   return (
     <Text variant="meta" color="textDim" textAlign="center">
-      {formatClock(new Date(atMs))}
+      {format.time(atMs)}
     </Text>
   );
 }

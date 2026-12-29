@@ -1,4 +1,4 @@
-import type { SearchCard, SearchCards } from '@kromatv/client/media';
+import type { SearchHit, SearchResponse } from '@kromatv/client/media';
 import type { QueryClient } from '@kromatv/client/query';
 import { useDebouncedValue } from '@kromatv/core/react';
 import { useQuery } from '@tanstack/react-query';
@@ -14,9 +14,9 @@ export const SHORTEST_SEARCH = 2;
 
 const ASK_AFTER_MS = 200;
 
-const NOTHING: SearchCards = { query: '', results: [], people: [] };
+const NOTHING: SearchResponse = { query: '', results: [], people: [] };
 
-const cardOf = (client: QueryClient, cardW: number) => (hit: SearchCard) =>
+const cardOf = (client: QueryClient, cardW: number) => (hit: SearchHit) =>
   hit.type === 'show' ? showCard(hit.show, client, cardW) : movieCard(hit.item, client, cardW);
 
 const goesOn = (one: string, other: string) => one.startsWith(other) || other.startsWith(one);
@@ -34,7 +34,7 @@ function useServerMatches({ typed, asked, isHeld }: Typing) {
     isFetching,
     error,
   } = useQuery({
-    ...useClient().query.media.searchCards(asked, { limit: 60 }),
+    ...useClient().query.media.search(asked, { limit: 60 }),
     enabled: asked.length >= SHORTEST_SEARCH,
     placeholderData: (previous) => previous,
   });

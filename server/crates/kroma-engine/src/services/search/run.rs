@@ -1,5 +1,5 @@
 use std::cmp::Reverse;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use tantivy::collector::TopDocs;
@@ -8,6 +8,7 @@ use tantivy::query::Query;
 use tantivy::{DocId, Score, Searcher, SegmentReader};
 
 use super::entry::Entry;
+use super::favoured::Favours;
 use super::hit::{collapse_episodes, Hit, Ranked, CANDIDATE_FACTOR, MAX_CANDIDATES};
 use super::index::Active;
 use super::parse::Parsed;
@@ -25,7 +26,7 @@ pub(super) struct Run<'a> {
     pub(super) searcher: Searcher,
     pub(super) visible: Arc<HashSet<String>>,
     pub(super) titles: Option<Arc<HashSet<String>>>,
-    pub(super) favoured: Arc<HashMap<String, f32>>,
+    pub(super) favoured: Arc<Favours>,
     pub(super) limit: usize,
 }
 
@@ -122,7 +123,7 @@ impl Shelf {
     }
 }
 
-fn favour(favoured: &HashMap<String, f32>, entry: &Entry) -> f32 {
+fn favour(favoured: &Favours, entry: &Entry) -> f32 {
     favoured
         .get(&entry.id)
         .or_else(|| entry.show_id.as_ref().and_then(|show| favoured.get(show)))

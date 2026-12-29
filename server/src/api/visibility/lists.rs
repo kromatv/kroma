@@ -12,6 +12,7 @@ use crate::db;
 use crate::model::{
     ContinueItem, DiscoverEntry, Kind, Lead, MediaCard, MediaItem, Section, SectionItem, Show,
 };
+use crate::services::sections::Served;
 use crate::state::SharedState;
 
 /// A row of a listing that carries one catalogue item: the item itself, or a
@@ -75,20 +76,17 @@ pub fn keep_shows(viewer: &Viewer, shows: &mut Vec<Show>) {
 /// titled row with nothing in it announces what was removed. A caller held to
 /// nothing, who reads the household's labels, gets the shared rails back
 /// without a copy.
-pub fn keep_sections(viewer: &Viewer, sections: Arc<Vec<Section>>) -> Arc<Vec<Section>> {
+pub fn keep_sections(viewer: &Viewer, sections: Arc<Served>) -> Arc<Served> {
     if viewer.takes_shared_lists() {
         return sections;
     }
-    let mut kept = Vec::clone(&sections);
-    for section in kept.iter_mut() {
-        keep_section_entries(viewer, section);
-    }
-    kept.retain(|section| !section.items.is_empty());
-    Arc::new(kept)
+    let mut kept = sections.to_vec();
+    kept.retain_mut(|section| keep_section_entries(viewer, section));
+    Arc::new(kept.into())
 }
 
-fn keep_section_entries(viewer: &Viewer, section: &mut Section) {
-    section.keep(|entry| viewer.sees_entry(entry));
+fn keep_section_entries(viewer: &Viewer, section: &mut Section) -> bool {
+    let stands = section.keep(|entry| viewer.sees_entry(entry));
     let started = match &mut section.lead {
         Some(Lead::Title { entry }) => Some(entry),
         _ => None,
@@ -98,6 +96,7 @@ fn keep_section_entries(viewer: &Viewer, section: &mut Section) {
         .iter_mut()
         .chain(started)
         .for_each(|entry| viewer.relabel_entry(entry));
+    stands
 }
 
 pub fn keep_section_item(viewer: &Viewer, entry: Option<SectionItem>) -> Option<SectionItem> {

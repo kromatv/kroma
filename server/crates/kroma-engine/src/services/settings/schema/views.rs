@@ -45,7 +45,6 @@ fn preferences(page: &Page) -> Vec<SettingRow> {
             value: channel,
             ..page.select("updateChannel", ["Stable", "Canary"])
         },
-        page.toggle("showRecentHome"),
         page.toggle("publicUserList"),
         page.toggle("themeSongs"),
         page.choice("introDetection", &INTRO_DETECTION),

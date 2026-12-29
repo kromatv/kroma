@@ -64,7 +64,7 @@ async fn transcodes(State(state): State<SharedState>, _: AnyAdmin) -> Result<Res
     .await?;
     Ok(Json(Transcodes {
         hardware: hardware(),
-        encoding: live.iter().filter(|t| t.transcodes_video).count(),
+        encoding: encoding(&live),
         sessions: live
             .into_iter()
             .map(|session| LiveTranscode {
@@ -75,6 +75,12 @@ async fn transcodes(State(state): State<SharedState>, _: AnyAdmin) -> Result<Res
         cache_bytes,
     })
     .into_response())
+}
+
+fn encoding(live: &[Transcode]) -> usize {
+    live.iter()
+        .filter(|t| t.transcodes_video && t.resting.is_none())
+        .count()
 }
 
 fn hardware() -> Hardware {
@@ -107,3 +113,6 @@ fn items_of(pool: &db::Pool, ids: HashSet<String>) -> HashMap<String, MediaItem>
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

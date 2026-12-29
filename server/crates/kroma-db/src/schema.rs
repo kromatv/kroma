@@ -36,6 +36,7 @@ pub fn init(path: &Path) -> Result<Pool> {
     let pool = open_with(path, 8)?;
     let mut conn = pool.get()?;
     kroma_sqlite::migrate(&mut conn, &CORE, Some(path))?;
+    crate::planner::assume_a_library(&conn)?;
     drop(conn);
     Ok(pool)
 }

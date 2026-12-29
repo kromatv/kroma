@@ -14,6 +14,7 @@ export const DOC_NAV_LABEL: Record<DocSlug, () => string> = {
   'lg-tv': m.docs_nav_lg_tv,
   'android-tv': m.docs_nav_android_tv,
   'apple-tv': m.docs_nav_apple_tv,
+  'steam-deck': m.docs_nav_steam_deck,
   mobile: m.docs_nav_mobile,
   desktop: m.docs_nav_desktop,
   'hardware-transcoding': m.docs_nav_hardware_transcoding,

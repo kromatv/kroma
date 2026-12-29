@@ -1,9 +1,13 @@
 import { z } from 'zod';
 import { Prose } from './prose';
-import { EpisodeHit, MediaCard, MovieHit, ShowHit } from './schemas';
+import { MediaCard, ShowHit } from './schemas';
 
-/** One ranked `GET /api/search` result. */
-export const SearchHit = z.discriminatedUnion('type', [MovieHit, ShowHit, EpisodeHit]);
+/** One title a search or a person's page found, as much of it as a poster draws. */
+export const SearchHit = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('movie'), item: MediaCard }),
+  ShowHit,
+  z.object({ type: z.literal('episode'), item: MediaCard }),
+]);
 export type SearchHit = z.infer<typeof SearchHit>;
 
 /** Somebody the catalogue credits whose name matches the query. `titles`
@@ -23,18 +27,6 @@ export const SearchResponse = z.object({
   people: z.array(PersonHit).default([]),
 });
 export type SearchResponse = z.infer<typeof SearchResponse>;
-
-/** One ranked result as a poster draws it. */
-export const SearchCard = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('movie'), item: MediaCard }),
-  ShowHit,
-  z.object({ type: z.literal('episode'), item: MediaCard }),
-]);
-export type SearchCard = z.infer<typeof SearchCard>;
-
-/** `GET /api/search?view=card&q=…`; hits are in descending relevance. */
-export const SearchCards = SearchResponse.extend({ results: z.array(SearchCard) });
-export type SearchCards = z.infer<typeof SearchCards>;
 
 /** One person's provider profile; TMDB fills the optional fields in for the
  * best-known names only. */

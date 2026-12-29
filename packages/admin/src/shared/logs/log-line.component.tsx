@@ -1,6 +1,5 @@
 import type { LogEntry } from '@kromatv/client/admin';
-import { intlLocale } from '@kromatv/i18n';
-import { useLocaleDefault } from '@kromatv/ui';
+import { useFormat } from '@kromatv/ui';
 import { Box, type ColorValue, Row, Text, useBreakpoint } from '@kromatv/ui/kit';
 import { useModuleName } from '#admin/shared/module-api/module-name.hook';
 import { lineParts, shortTarget } from '#admin/shared/logs/log-line-parts';
@@ -25,16 +24,17 @@ const LEVEL_TONE: Readonly<Record<string, Tone>> = {
 const LEVEL_W = 60;
 const LEVEL_H = 20;
 const MESSAGE_MIN = 160;
+const TO_THE_SECOND = { hour: '2-digit', minute: '2-digit', second: '2-digit' } as const;
 
 function toneOf(level: string): Tone {
   return LEVEL_TONE[level] ?? INFO_TONE;
 }
 
 function Clock({ ts }: Readonly<{ ts: number }>) {
-  const locale = useLocaleDefault();
+  const format = useFormat();
   return (
     <Text variant="meta" font="mono" color="textDim" tabular shrink={0}>
-      {new Date(ts).toLocaleTimeString(intlLocale(locale), { hour12: false })}
+      {format.time(ts, TO_THE_SECOND)}
     </Text>
   );
 }

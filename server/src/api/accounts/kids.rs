@@ -128,12 +128,15 @@ impl FromRequestParts<SharedState> for AuthMember {
     }
 }
 
-/// `user` as its own session's routes answer it, with whether the session
-/// wears the Kids experience and which features it has.
+/// `user` as its own session's routes answer it, with how the account reads a
+/// time of day, whether the session wears the Kids experience and which
+/// features it has.
 pub(crate) async fn session_user(state: &SharedState, user: User) -> Result<SessionUser, Response> {
     let kids = wears_kids(state, &user).await?;
     let flags = flags::of(state, &user);
-    Ok(SessionUser { user, kids, flags })
+    let id = user.id.clone();
+    let time_format = query(&state.db, move |pool| db::time_format(&pool, &id)).await?;
+    Ok(SessionUser { user, time_format, kids, flags })
 }
 
 /// Whether `user`'s session wears the Kids experience: a Kids profile held at
@@ -171,7 +174,7 @@ async fn refuse_kids_session(
 }
 
 /// Refuse a change of name, address or picture on a Kids profile's own session: it has
-/// no account settings (ACCT-137). Its player languages stay its own.
+/// no account settings (ACCT-137). Its player languages and its time format stay its own.
 pub(crate) async fn refuse_kids_identity(
     state: &SharedState,
     user: &User,

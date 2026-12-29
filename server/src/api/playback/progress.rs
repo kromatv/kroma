@@ -3,15 +3,18 @@
 
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
+use axum::response::IntoResponse;
 use axum::Json;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use crate::api::sent::held;
 use crate::api::util::{Answer, query};
 use crate::api::visibility::{self, AuthViewer, Title};
 use crate::db::{self, ItemMarks};
 use crate::i18n::ContentLocale;
-use crate::model::{ContinueItem, ProgressEntry};
+use crate::model::ProgressEntry;
+use crate::services::pages::{self, Watching};
 use crate::services::progress::Reported;
 use crate::services::settings;
 use crate::state::SharedState;
@@ -109,17 +112,16 @@ pub async fn get_progress(
 pub async fn list_progress(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
-) -> Answer<Json<Vec<ProgressEntry>>> {
-    let uid = viewer.user.id.clone();
-    let thresholds = settings::watch_thresholds(&state.settings);
-    let mut entries = query(&state.db, move |pool| {
-        db::list_progress(&pool, &uid, thresholds)
-    })
-    .await?;
+) -> Answer {
+    let whose = Watching::of(&state, &viewer);
+    if viewer.keeps_nothing() {
+        return held(state, move |state| state.listings.pages.positions(&state.db, &whose)).await;
+    }
+    let mut entries = query(&state.db, move |pool| pages::positions(&pool, &whose)).await?;
     let ids = entries.iter().map(|e| e.item_id.clone()).collect();
     let visible = visibility::visible_item_ids(&state, &viewer, ids).await?;
     entries.retain(|e| visible.contains(&e.item_id));
-    Ok(Json(entries))
+    Ok(Json(entries).into_response())
 }
 
 /// `GET /api/continue` (Bearer) → `ContinueItem[]` (resumable, newest first).
@@ -127,15 +129,12 @@ pub async fn continue_watching(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
     ContentLocale(locale): ContentLocale,
-) -> Answer<Json<Vec<ContinueItem>>> {
-    let uid = viewer.user.id.clone();
-    let thresholds = settings::watch_thresholds(&state.settings);
-    let mut rows = query(&state.db, move |pool| {
-        let mut rows = db::continue_watching(&pool, &uid, thresholds)?;
-        db::localize::overlay_each(&pool, rows.iter_mut().map(|r| &mut r.item), locale)?;
-        Ok(rows)
-    })
-    .await?;
+) -> Answer {
+    let page = Watching::of(&state, &viewer).read_in(locale);
+    if viewer.takes_shared_lists() {
+        return held(state, move |state| state.listings.pages.continuing(&state.db, &page)).await;
+    }
+    let mut rows = query(&state.db, move |pool| pages::continuing(&pool, &page)).await?;
     visibility::keep_items(&state, &viewer, &mut rows).await?;
-    Ok(Json(rows))
+    Ok(Json(rows).into_response())
 }

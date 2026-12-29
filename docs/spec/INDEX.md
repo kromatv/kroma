@@ -196,6 +196,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-217** (SHIPPED) - An invited person makes their account in a browser or in the phone <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-218** (SHIPPED) - A person can take a server off the list their phone or their <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-219** (SHIPPED) - A person can take any profile off the picker of their phone, once a <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-220** (SHIPPED) - A person chooses how every app they are signed in to writes a time of <sub>[README.md](accounts/README.md)</sub>
 
 ## ADMIN - [admin](admin/)
 
@@ -438,7 +439,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-30** (SHIPPED) - "New episodes" lists the shows that were already in the library and <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-31** (SHIPPED) - "Trending" is a ranked row of at most ten. A household of several <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-32** (SHIPPED) - What the viewer saved and has not finished is a row of the home, the <sub>[README.md](browse/README.md)</sub>
-- **BROWSE-33** (SHIPPED) - An admin can turn the recently added rows off ([`admin/`](../admin/)). <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-33** (SHIPPED) - An admin can hide the recently added rows, like every other kind of row <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-34** (SHIPPED) - Every word of a query has to land somewhere in a result: its title in <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-35** (SHIPPED) - The last word may be unfinished, and a typo is forgiven in a title or <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-36** (SHIPPED) - A query that is the whole title comes before the titles that only <sub>[README.md](browse/README.md)</sub>
@@ -517,6 +518,10 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-150** (SHIPPED) - The Films and Series pages can be narrowed to one library, ahead of <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-151** (SHIPPED) - The library filter is there only when the titles on the page come from <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-152** (SHIPPED) - Once a library is picked, the page offers the genres and the languages <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-155** (SHIPPED) - An admin can hide each kind of row the home has under its hero, and <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-156** (SHIPPED) - Until an admin arranges it, the home holds the rows it always did, in <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-157** (SHIPPED) - An order the admin chose stands for everyone, whatever the server <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-158** (SHIPPED) - An app released before the home could be arranged follows the <sub>[README.md](browse/README.md)</sub>
 
 ## DISC - [discovery](discovery/)
 

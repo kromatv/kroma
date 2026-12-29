@@ -11,16 +11,32 @@ use super::produced::PLAYLIST;
 use super::session::{Session, Sessions};
 
 impl Sessions {
-    /// A finished playlist gains `#EXT-X-ENDLIST` so it becomes seekable VOD; a
-    /// not-yet-produced segment is polled for until ffmpeg flushes it.
     pub async fn file(&self, key: &str, name: &str) -> Option<(Vec<u8>, &'static str)> {
+        let (pieces, content_type) = self.pieces(key, name).await?;
+        Some((pieces.concat(), content_type))
+    }
+
+    /// What `name` is made of, one after the other. A finished playlist gains
+    /// `#EXT-X-ENDLIST` so it becomes seekable VOD; a not-yet-produced segment is
+    /// polled for until ffmpeg flushes it.
+    pub(super) async fn pieces(
+        &self,
+        key: &str,
+        name: &str,
+    ) -> Option<(Vec<Vec<u8>>, &'static str)> {
         if !is_safe_name(name) {
             return None;
         }
         let (session, answer) = self.serving_session(key).await?;
+        if let Some(last) = last_segment_of(name) {
+            session.window.reach(last);
+        }
         session.touch().await;
-        let bytes = session.bytes_of(name, answer.as_ref()).await?;
-        Some((bytes, content_type(name)))
+        let pieces = match seg_span(name) {
+            Some(span) => session.segments(span, answer.as_ref()).await?,
+            None => vec![session.bytes_of(name, answer.as_ref()).await?],
+        };
+        Some((pieces, content_type(name)))
     }
 
     pub(super) async fn starts_at(&self, key: &str, name: &str) -> Option<f64> {
@@ -47,10 +63,10 @@ impl Session {
     async fn cut(&self, name: &str, answer: Option<&Answer>) -> Option<Vec<u8>> {
         let rest = rest_named(name);
         let Some(part) = rest.or_else(|| Part::of_name(name)) else {
-            return self.whole(name, answer).await;
+            return self.whole(name).await;
         };
         self.shelf.taken_apart(part.segment, part.is_last());
-        let mut segment = self.joined(part.segment..=part.segment, answer).await?;
+        let mut segment = self.segment(part.segment, answer).await?;
         if rest.is_some() {
             segment = self.past_the_prelude(part, segment).await?;
         }
@@ -67,10 +83,7 @@ impl Session {
         Some(rest)
     }
 
-    async fn whole(&self, name: &str, answer: Option<&Answer>) -> Option<Vec<u8>> {
-        if let Some(span) = seg_span(name) {
-            return self.joined(span, answer).await;
-        }
+    async fn whole(&self, name: &str) -> Option<Vec<u8>> {
         let bytes = self.produced(name, None).await?;
         if !name.ends_with(".m3u8") {
             return Some(bytes);
@@ -108,6 +121,12 @@ impl Session {
         }
         written
     }
+}
+
+fn last_segment_of(name: &str) -> Option<u64> {
+    let part = rest_named(name).or_else(|| Part::of_name(name));
+    part.map(|part| part.segment)
+        .or_else(|| seg_span(name).map(|span| *span.end()))
 }
 
 #[cfg(test)]

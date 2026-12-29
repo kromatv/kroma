@@ -2794,6 +2794,7 @@ dependencies = [
  "flate2",
  "fontdue",
  "hex",
+ "http-body",
  "http-body-util",
  "jpeg-encoder",
  "kroma-avatars",
@@ -2968,6 +2969,7 @@ dependencies = [
  "kroma-testing",
  "kv1-sound",
  "kv1-subtitles",
+ "rustix",
 ]
 
 [[package]]

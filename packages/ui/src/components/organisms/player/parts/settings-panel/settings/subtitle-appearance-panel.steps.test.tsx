@@ -110,7 +110,7 @@ describe('a pick in the subtitle appearance', () => {
   ])('gives the colour pressed in row %i to %s', (row, key) => {
     const changed = panel(VISIBLE);
 
-    fireEvent.click(screen.getAllByLabelText('#FF0000')[row] ?? document.body);
+    fireEvent.click(screen.getAllByLabelText('Red')[row] ?? document.body);
 
     expect(changed.mock.calls).toEqual([[{ [key]: '#FF0000' }]]);
   });

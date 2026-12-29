@@ -61,4 +61,16 @@ fn a_filter_whose_sound_never_fades_is_not_steady() {
     assert!(!is_steady(&[4096, 0, 0]));
     assert!(!is_steady(&[0, 0, -4200]));
     assert!(!is_steady(&[-3000, -4000, -4050]));
+    assert!(!is_steady(&[-1684, 4090]));
+}
+
+#[test]
+fn a_filter_far_too_strong_is_cut_to_what_fits() {
+    let mut long = [0; 10];
+    (long[1], long[9]) = (1 << 23, 1 << 30);
+
+    let filter = shorten(&mut long);
+
+    assert!(filter.contains(&i32::from(i16::MAX)), "{filter:?}");
+    assert_eq!(long.map(|whole| whole >> 5), filter[..10]);
 }

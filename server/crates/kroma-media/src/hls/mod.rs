@@ -66,6 +66,7 @@ pub use hwaccel::{
 };
 pub use live::Transcode;
 pub use mode::{AudioMode, Rung, StreamMode, VideoMode};
+pub use rest::Resting;
 pub use variant::Variant;
 
 use std::path::{Path, PathBuf};
@@ -127,7 +128,7 @@ impl HlsEngine {
     pub fn spawn_reaper(&self) {
         self.sessions.end_leftovers();
         self.sessions.spawn_reaper();
-        self.sessions.keep_resting_unread();
+        self.sessions.keep_resting();
         self.sessions.keep_releasing_films();
     }
 
@@ -258,6 +259,16 @@ impl HlsEngine {
     ) -> Option<(Vec<u8>, &'static str)> {
         let key = session_key(item_id, mode, anchor, audio);
         self.sessions.file(&key, name).await
+    }
+
+    pub(crate) async fn pieces(
+        &self,
+        item_id: &str,
+        (mode, anchor, audio): (StreamMode, u64, u32),
+        name: &str,
+    ) -> Option<(Vec<Vec<u8>>, &'static str)> {
+        let key = session_key(item_id, mode, anchor, audio);
+        self.sessions.pieces(&key, name).await
     }
 
     /// The second of the film the media segment `name` of a session starts at,

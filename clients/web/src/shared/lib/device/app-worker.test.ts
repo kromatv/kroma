@@ -21,11 +21,10 @@ function browser({ readyState = 'complete', known = false }: Browser = {}) {
   return { register, worker };
 }
 
-function failToLoadPart(): Event {
-  const event = new Event('vite:preloadError', { cancelable: true });
-  globalThis.dispatchEvent(event);
-  return event;
-}
+const BUILDS = {
+  runs: { version: '0.1.41', build: 1, commit: 'a1b2c3d', dirty: false },
+  readHealth: () => new Promise<never>(() => undefined),
+};
 
 beforeEach(() => {
   listen = vi.spyOn(globalThis, 'addEventListener');
@@ -60,7 +59,7 @@ describe('keepAppHere', () => {
   it('registers the worker on a page that has loaded', async () => {
     const { register } = browser();
 
-    keepAppHere();
+    keepAppHere(BUILDS);
 
     await vi.waitFor(() => expect(register).toHaveBeenCalledTimes(1));
   });
@@ -69,16 +68,16 @@ describe('keepAppHere', () => {
     const { register } = browser();
     register.mockRejectedValue(new Error('denied'));
 
-    keepAppHere();
+    keepAppHere(BUILDS);
     await vi.waitFor(() => expect(register).toHaveBeenCalledTimes(1));
 
-    expect(failToLoadPart().defaultPrevented).toBe(true);
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it('leaves the line to a page that is still loading', async () => {
     const { register } = browser({ readyState: 'interactive' });
 
-    keepAppHere();
+    keepAppHere(BUILDS);
     await Promise.resolve();
     const before = register.mock.calls.length;
     globalThis.dispatchEvent(new Event('load'));
@@ -87,27 +86,33 @@ describe('keepAppHere', () => {
     await vi.waitFor(() => expect(register).toHaveBeenCalledTimes(1));
   });
 
-  it('asks for no worker where the browser has none', () => {
+  it('asks for no worker where the browser has none', async () => {
     const { register } = browser();
     vi.stubGlobal('isSecureContext', false);
 
-    keepAppHere();
+    keepAppHere(BUILDS);
+    await new Promise((resolve) => setTimeout(resolve));
 
     expect(listen.mock.calls.map(([type]) => type)).toEqual(['vite:preloadError']);
     expect(register).not.toHaveBeenCalled();
   });
 
-  it('starts again, once, when a newer build took the place of a part of this one', async () => {
+  it('leaves the page as it is when a part fetched ahead of its use is missing', () => {
     browser();
-    keepAppHere();
+    keepAppHere(BUILDS);
+    const missing = Object.assign(new Event('vite:preloadError', { cancelable: true }), {
+      payload: new TypeError('Failed to fetch dynamically imported module: /assets/films.js'),
+    });
 
-    const first = failToLoadPart();
-    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
-    const second = failToLoadPart();
+    globalThis.dispatchEvent(missing);
 
-    expect(first.defaultPrevented).toBe(true);
-    expect(second.defaultPrevented).toBe(false);
-    expect(reload).toHaveBeenCalledTimes(1);
+    expect(missing.defaultPrevented).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    expect(
+      sessionStorage.getItem(
+        'tanstack_router_reload:Failed to fetch dynamically imported module: /assets/films.js',
+      ),
+    ).toBe('1');
   });
 });
 

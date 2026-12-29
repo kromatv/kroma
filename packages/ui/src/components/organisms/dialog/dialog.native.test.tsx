@@ -1,7 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createInputTestHost } from '#ui/testing-input';
-import { onScreen } from '#ui/testing';
+import { onScreen, pressBesidePanel } from '#ui/testing';
 import { Dialog } from './dialog.component';
 
 const { render } = createInputTestHost();
@@ -11,7 +11,7 @@ describe('<Dialog> under Metro resolution', () => {
     const onClose = vi.fn();
     render(<Dialog.Root open onClose={onClose} title="Rate" titleHidden />);
 
-    fireEvent.click(screen.getByLabelText('Close', { selector: ':not(button)' }));
+    pressBesidePanel();
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });

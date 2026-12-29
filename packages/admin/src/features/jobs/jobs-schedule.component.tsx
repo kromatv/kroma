@@ -1,7 +1,7 @@
 import { KromaApiError } from '@kromatv/client';
 import type { JobInfo } from '@kromatv/client/jobs';
 import { useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
-import { useLocale, useT } from '@kromatv/ui';
+import { useT } from '@kromatv/ui';
 import {
   Badge,
   Box,
@@ -16,7 +16,7 @@ import {
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { createCallable } from 'react-call';
-import { cronInWords } from '#admin/features/jobs/jobs-cron';
+import { useCronWords } from '#admin/features/jobs/jobs-state';
 
 const s = styles({
   mono: { font: 'mono' },
@@ -25,15 +25,9 @@ const s = styles({
 
 const PRESETS = ['0 * * * *', '0 4 * * *', '0 5 * * *', '0 3 * * 0', '0 3 1 * *'] as const;
 
-function useScheduleWords(): (expr: string) => string | null {
-  const t = useT();
-  const locale = useLocale();
-  return (expr) => cronInWords(expr, { locale, t });
-}
-
 function Presets({ onPick }: Readonly<{ onPick: (expr: string) => void }>) {
   const t = useT();
-  const wordsOf = useScheduleWords();
+  const wordsOf = useCronWords();
   return (
     <Row wrap gap={8}>
       {PRESETS.map((expr) => (
@@ -51,7 +45,7 @@ function Presets({ onPick }: Readonly<{ onPick: (expr: string) => void }>) {
 
 function ResetDefault({ schedule, onReset }: Readonly<{ schedule: string; onReset: () => void }>) {
   const t = useT();
-  const wordsOf = useScheduleWords();
+  const wordsOf = useCronWords();
   return (
     <Box self="flex-start">
       <Button variant="ghost" size="sm" label={t('jobs.resetDefault')} onPress={onReset}>
@@ -87,7 +81,7 @@ function CronField({
   onChange,
 }: Readonly<{ value: string; onChange: (v: string) => void }>) {
   const t = useT();
-  const reading = useScheduleWords()(value);
+  const reading = useCronWords()(value);
   return (
     <Field.Root label={t('jobs.cronExpr')}>
       <Field.Input

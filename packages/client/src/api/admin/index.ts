@@ -6,6 +6,7 @@ export type {
 } from './backup';
 export { BackupSchedule } from './backup';
 export * from './client';
+export * from './home-rows';
 export * from './logs';
 export * from './metrics';
 export * from './restrictions';

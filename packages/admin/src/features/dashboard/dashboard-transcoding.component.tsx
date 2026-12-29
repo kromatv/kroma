@@ -15,7 +15,14 @@ import {
   Text,
   styles,
 } from '@kromatv/ui/kit';
-import { effortName, encoderName } from '#admin/features/dashboard/dashboard-encoder-name';
+import {
+  effortName,
+  encoderName,
+  engineName,
+  KV1,
+} from '#admin/features/dashboard/dashboard-encoder-name';
+import { RestingGroup } from '#admin/features/dashboard/dashboard-resting.component';
+import { transcodeName } from '#admin/features/dashboard/dashboard-transcode-name';
 import { firstRead, Polled, type PolledState } from '#admin/shared/page/poll-status.component';
 import { Pill, PillDot } from '#admin/shared/pills/pill.component';
 import { StatField } from '#admin/features/dashboard/stat-field.component';
@@ -62,17 +69,6 @@ function soundLabel(s: LiveTranscode, t: ReturnType<typeof useT>) {
   return s.audio === 'aac' ? 'AAC' : `AAC · ${s.audio.replace('aac-', '')}`;
 }
 
-function title(s: LiveTranscode, t: ReturnType<typeof useT>) {
-  const name = s.showTitle ?? s.title;
-  if (!name) {
-    return t('admin.tcUnknownTitle');
-  }
-  if (s.season == null) {
-    return name;
-  }
-  return `${name} · ${t('admin.episodeShort', { season: s.season, episode: s.episode ?? '' })}`;
-}
-
 function producedSpan(s: LiveTranscode, t: ReturnType<typeof useT>, fmt: Format) {
   const fromMs = (s.startSecs ?? s.anchorSecs) * 1000;
   if (s.outTimeMs <= 0 || s.outTimeMs < fromMs) {
@@ -94,21 +90,47 @@ function HardwareLine({ hardware }: Readonly<Pick<Transcodes, 'hardware'>>) {
   );
 }
 
-function TranscodeStats({ s }: Readonly<{ s: LiveTranscode }>) {
+function MadeBy({ s }: Readonly<{ s: LiveTranscode }>) {
+  const t = useT();
+  return (
+    <>
+      {s.engine ? (
+        <StatField label={t('admin.tcEngine')} ink={s.engine === KV1 ? 'success' : undefined}>
+          {engineName(s.engine)}
+        </StatField>
+      ) : null}
+      {s.transcodesVideo ? (
+        <StatField label={t('admin.tcPipeline')} ink={s.onTheCpu ? 'accent' : 'success'}>
+          {encoderName(s.accel, t)}
+          {s.onTheCpu ? ` · ${effortName(s.effort, t)}` : ''}
+        </StatField>
+      ) : null}
+    </>
+  );
+}
+
+function ProcessStats({ s }: Readonly<{ s: LiveTranscode }>) {
   const t = useT();
   const fmt = useFormat();
   return (
-    <Row wrap gapX={26} gapY={10}>
-      <StatField label={t('admin.tcPipeline')} ink={s.onTheCpu ? 'accent' : 'success'}>
-        {encoderName(s.accel, t)}
-        {s.onTheCpu ? ` · ${effortName(s.effort, t)}` : ''}
-      </StatField>
+    <>
       <StatField label={t('admin.tcCpu')} style={TABULAR}>
         {s.cpu == null ? '-' : `${fmt.decimal(s.cpu, 1)} %`}
       </StatField>
       <StatField label={t('admin.tcFps')} style={TABULAR}>
         {fmt.decimal(s.fps, 1)}
       </StatField>
+    </>
+  );
+}
+
+function TranscodeStats({ s }: Readonly<{ s: LiveTranscode }>) {
+  const t = useT();
+  const fmt = useFormat();
+  return (
+    <Row wrap gapX={26} gapY={10}>
+      <MadeBy s={s} />
+      {s.engine === KV1 ? null : <ProcessStats s={s} />}
       <StatField label={t('admin.tcProduced')} style={TABULAR}>
         {producedSpan(s, t, fmt)}
       </StatField>
@@ -131,7 +153,7 @@ function TranscodeRow({ s }: Readonly<{ s: LiveTranscode }>) {
   const fmt = useFormat();
   const tone = speedTone(s.speed);
   const heavy = s.transcodesVideo && s.onTheCpu;
-  const name = title(s, t);
+  const name = transcodeName(s, t);
 
   return (
     <Surface elevated pad="none" border="border" px={20} py={16} gap={12}>
@@ -171,22 +193,26 @@ function TranscodeRow({ s }: Readonly<{ s: LiveTranscode }>) {
   );
 }
 
+const isAtWork = (s: LiveTranscode) => !s.resting;
+
 function Transcoding({ data }: Readonly<{ data: Transcodes }>) {
   const t = useT();
   const { sessions, hardware } = data;
+  const atWork = sessions.filter(isAtWork);
   return (
     <Box gap={14}>
       <ListRow.Group>
         <HardwareLine hardware={hardware} />
-        {sessions.length === 0 ? (
+        {atWork.length === 0 ? (
           <ListRow.Root icon="transform">
             <ListRow.Label>{t('admin.tcNone')}</ListRow.Label>
           </ListRow.Root>
         ) : null}
       </ListRow.Group>
-      {sessions.map((s) => (
+      {atWork.map((s) => (
         <TranscodeRow key={s.id} s={s} />
       ))}
+      <RestingGroup sessions={sessions} />
     </Box>
   );
 }
@@ -206,7 +232,7 @@ export function TranscodingSection({ poll }: Readonly<{ poll: PolledState<Transc
       {data ? (
         <Section.Footer>
           {t('admin.tcSummary', {
-            live: data.sessions.length,
+            live: data.sessions.filter(isAtWork).length,
             encoding: data.encoding,
             cache: fmt.bytes(data.cacheBytes),
           })}

@@ -13,6 +13,7 @@ and signs in once the app is installed.
 | Android TV, Google TV, NVIDIA Shield, Philips, Sony, TCL | [Android TV](android-tv.md) | a Google account, or the `.apk` file, or a computer |
 | Amazon Fire TV with Fire OS | [Android TV: Fire TV](android-tv.md#amazon-fire-tv) | the Downloader app |
 | Apple TV | [Apple TV](apple-tv.md) | an iPhone or iPad, and TestFlight |
+| Steam Deck, on its own screen or docked to a TV | [Steam Deck](steam-deck.md) | nothing else, about 5 minutes |
 
 Some TVs cannot run KROMA: LG sets from 2016 and 2017 (webOS 3), Philips sets
 that run Saphi or Titan OS, and the newest Fire TV sticks, which run Vega OS

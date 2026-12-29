@@ -17,7 +17,8 @@ use serde::Serialize;
 use super::hwaccel::Pipeline;
 use super::key::program_of;
 use super::naming::seg_index;
-use super::session::Sessions;
+use super::rest::Resting;
+use super::session::{Session, Sessions};
 use super::shelf::Shelf;
 use super::{AudioMode, StreamMode, VideoMode};
 
@@ -79,6 +80,8 @@ pub struct Transcode {
     /// Whether the picture is being re-encoded, which is the expensive axis.
     pub transcodes_video: bool,
     pub transcodes_audio: bool,
+    /// `kv1` | `ffmpeg`: what makes it, whichever was asked for.
+    pub engine: &'static str,
     /// `videotoolbox` | `qsv` | `vaapi` | `nvenc` | `software`.
     pub accel: String,
     /// `quality` | `realtime`; only means anything on the software path.
@@ -107,59 +110,72 @@ pub struct Transcode {
     pub bytes: u64,
     /// False once ffmpeg has exited, which for a whole film means it finished.
     pub running: bool,
+    /// Why ffmpeg is paused, `null` while it is at work.
+    pub resting: Option<Resting>,
 }
 
 impl Sessions {
     /// Every session that has not been reclaimed yet, newest first. The disk
     /// reads run off the reactor: this is polled by the admin dashboard.
     pub async fn live(&self) -> Vec<Transcode> {
-        let mut plans = Vec::new();
+        let mut seen = Vec::new();
         {
             let map = self.inner.lock().await;
             for session in map.values() {
-                plans.push((
-                    session.plan.clone(),
-                    session.shelf.clone(),
-                    !session.finished().await,
-                    session.start.secs(),
-                    session.rest.share_at_work(session.opened_at),
-                ));
+                seen.push(Seen::of(session).await);
             }
         }
-        let mut out: Vec<Transcode> = tokio::task::spawn_blocking(move || {
-            plans
-                .into_iter()
-                .map(|(plan, shelf, running, start, at_work)| {
-                    let mut told = report(&plan, &shelf, running, start);
-                    told.speed /= at_work;
-                    told
-                })
-                .collect()
-        })
-        .await
-        .unwrap_or_default();
+        let reported =
+            tokio::task::spawn_blocking(move || seen.iter().map(Seen::report).collect::<Vec<_>>());
+        let mut out = reported.await.unwrap_or_default();
         out.sort_by_key(|t| std::cmp::Reverse(t.started_at));
         out
     }
 }
 
-fn report(plan: &Plan, shelf: &Shelf, running: bool, start_secs: f64) -> Transcode {
-    let p = shelf.progress();
-    let (segments, bytes) = match shelf.folder() {
-        Some(dir) => dir_stats(dir),
-        None => shelf.given(),
-    };
-    Transcode {
-        start_secs,
-        speed: p.speed,
-        fps: p.fps,
-        frames: p.frames,
-        dropped: p.dropped,
-        out_time_ms: p.out_time_ms,
-        segments,
-        bytes,
-        running: running && !p.ended,
-        ..planned(plan)
+struct Seen {
+    plan: Plan,
+    shelf: Shelf,
+    is_running: bool,
+    start_secs: f64,
+    share_at_work: f32,
+    resting: Option<Resting>,
+}
+
+impl Seen {
+    async fn of(session: &Session) -> Self {
+        Self {
+            plan: session.plan.clone(),
+            shelf: session.shelf.clone(),
+            is_running: !session.finished().await,
+            start_secs: session.start.secs(),
+            share_at_work: session.rest.share_at_work(session.opened_at),
+            resting: session.rest.now(),
+        }
+    }
+
+    fn report(&self) -> Transcode {
+        let p = self.shelf.progress();
+        let running = self.is_running && !p.ended;
+        let before_ms = (self.start_secs * 1000.0) as u64;
+        let (engine, (segments, bytes), speed, out_time_ms) = match self.shelf.folder() {
+            Some(dir) => ("ffmpeg", dir_stats(dir), p.speed / self.share_at_work, p.out_time_ms),
+            None => ("kv1", self.shelf.given(), p.speed, before_ms + p.out_time_ms),
+        };
+        Transcode {
+            engine,
+            start_secs: self.start_secs,
+            speed,
+            fps: p.fps,
+            frames: p.frames,
+            dropped: p.dropped,
+            out_time_ms,
+            segments,
+            bytes,
+            running,
+            resting: self.resting.filter(|_| running),
+            ..planned(&self.plan)
+        }
     }
 }
 

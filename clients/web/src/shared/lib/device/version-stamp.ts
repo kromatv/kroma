@@ -47,6 +47,11 @@ export function serverStamp(health: Health): VersionStamp {
   };
 }
 
+/** The stamp as one word, to remember it by. */
+export function stampName({ version, build, commit }: VersionStamp): string {
+  return `${version}+${build}+${commit}`;
+}
+
 /** Whether the two are one build, which is the case whenever the server
  *  serves its own web client. Local builds share no build number, so their
  *  commits decide. */

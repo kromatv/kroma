@@ -67,7 +67,8 @@ serve both sides of that reason.
 What is exposed: **sources** and their scan schedules ([`library/`](../library/));
 **users** and invitations (below); **metadata provider** credentials where a provider needs
 a key; **modules** and their configuration ([`modules/`](../modules/)); **server identity**
-(a display name for the server on the network); and the **backup** controls (below).
+(a display name for the server on the network); the **home page**, for the kinds of row it shows
+and their order ([`browse/`](../browse/)); and the **backup** controls (below).
 
 What is deliberately not exposed: transcoding ladders, cache sizes and eviction policy,
 thread and worker counts, database tuning, port and bind internals, log verbosity as a

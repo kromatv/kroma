@@ -247,7 +247,7 @@
     "status": "SHIPPED",
     "text": "**Per-server**: the libraries and their contents, metadata and",
     "file": "docs/spec/accounts/README.md",
-    "line": 382
+    "line": 387
   },
   {
     "id": "ACCT-26",
@@ -257,7 +257,7 @@
     "status": "SHIPPED",
     "text": "Watch state is per user and never per device: resume a film on the",
     "file": "docs/spec/accounts/README.md",
-    "line": 386
+    "line": 391
   },
   {
     "id": "ACCT-27",
@@ -267,7 +267,7 @@
     "status": "SHIPPED",
     "text": "Deletion destroys the account's credentials, all of its sessions and",
     "file": "docs/spec/accounts/README.md",
-    "line": 396
+    "line": 401
   },
   {
     "id": "ACCT-28",
@@ -277,7 +277,7 @@
     "status": "SHIPPED",
     "text": "Everything per-server survives. Libraries, media, metadata and",
     "file": "docs/spec/accounts/README.md",
-    "line": 400
+    "line": 405
   },
   {
     "id": "ACCT-29",
@@ -287,7 +287,7 @@
     "status": "SHIPPED",
     "text": "The owner account cannot be deleted while it is the only admin.",
     "file": "docs/spec/accounts/README.md",
-    "line": 404
+    "line": 409
   },
   {
     "id": "ACCT-30",
@@ -297,7 +297,7 @@
     "status": "SHIPPED",
     "text": "A person deletes their own account from its settings, on the phone and",
     "file": "docs/spec/accounts/README.md",
-    "line": 408
+    "line": 413
   },
   {
     "id": "ACCT-31",
@@ -307,7 +307,7 @@
     "status": "SHIPPED",
     "text": "Revocation stops a session doing anything new. It cannot fetch, refresh",
     "file": "docs/spec/accounts/README.md",
-    "line": 425
+    "line": 430
   },
   {
     "id": "ACCT-32",
@@ -317,7 +317,7 @@
     "status": "AGREED",
     "text": "Bytes already downloaded for offline viewing sit in local storage the",
     "file": "docs/spec/accounts/README.md",
-    "line": 428
+    "line": 433
   },
   {
     "id": "ACCT-33",
@@ -327,7 +327,7 @@
     "status": "AGREED",
     "text": "The guarantee is that a revoked device gains nothing new and loses its",
     "file": "docs/spec/accounts/README.md",
-    "line": 432
+    "line": 437
   },
   {
     "id": "ACCT-34",
@@ -1797,7 +1797,7 @@
     "status": "SHIPPED",
     "text": "A person who deletes their own account takes their plays out of the",
     "file": "docs/spec/accounts/README.md",
-    "line": 412
+    "line": 417
   },
   {
     "id": "ACCT-211",
@@ -1807,7 +1807,7 @@
     "status": "SHIPPED",
     "text": "The phone an account is deleted from also loses what that account",
     "file": "docs/spec/accounts/README.md",
-    "line": 416
+    "line": 421
   },
   {
     "id": "ACCT-212",
@@ -1888,6 +1888,16 @@
     "text": "A person can take any profile off the picker of their phone, once a",
     "file": "docs/spec/accounts/README.md",
     "line": 244
+  },
+  {
+    "id": "ACCT-220",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 220,
+    "status": "SHIPPED",
+    "text": "A person chooses how every app they are signed in to writes a time of",
+    "file": "docs/spec/accounts/README.md",
+    "line": 382
   },
   {
     "id": "ADMIN-1",
@@ -2677,7 +2687,7 @@
     "status": "AGREED",
     "text": "A reset is a single-use, time-limited link plus a short one-time",
     "file": "docs/spec/admin/README.md",
-    "line": 146
+    "line": 147
   },
   {
     "id": "ADMIN-80",
@@ -2687,7 +2697,7 @@
     "status": "AGREED",
     "text": "The code is eight characters from a thirty-two-symbol alphabet with",
     "file": "docs/spec/admin/README.md",
-    "line": 152
+    "line": 153
   },
   {
     "id": "ADMIN-81",
@@ -2697,7 +2707,7 @@
     "status": "AGREED",
     "text": "A new reset invalidates any unused previous one for the same account.",
     "file": "docs/spec/admin/README.md",
-    "line": 156
+    "line": 157
   },
   {
     "id": "ADMIN-82",
@@ -2707,7 +2717,7 @@
     "status": "AGREED",
     "text": "Delivery is the owner's choice, per server: copy the link and code",
     "file": "docs/spec/admin/README.md",
-    "line": 160
+    "line": 161
   },
   {
     "id": "ADMIN-83",
@@ -2717,7 +2727,7 @@
     "status": "AGREED",
     "text": "The kroma.tv relay carries what the server wrote; it writes nothing",
     "file": "docs/spec/admin/README.md",
-    "line": 168
+    "line": 169
   },
   {
     "id": "ADMIN-84",
@@ -2727,7 +2737,7 @@
     "status": "AGREED",
     "text": "The owner can clear a user's profile PIN. Clearing is the only PIN",
     "file": "docs/spec/admin/README.md",
-    "line": 225
+    "line": 226
   },
   {
     "id": "ADMIN-85",
@@ -2737,7 +2747,7 @@
     "status": "AGREED",
     "text": "An address on an account is unverified until the mailbox proves",
     "file": "docs/spec/admin/README.md",
-    "line": 235
+    "line": 236
   },
   {
     "id": "ADMIN-86",
@@ -2747,7 +2757,7 @@
     "status": "AGREED",
     "text": "The owner sends a verification from the member editor, with the",
     "file": "docs/spec/admin/README.md",
-    "line": 240
+    "line": 241
   },
   {
     "id": "ADMIN-87",
@@ -2757,7 +2767,7 @@
     "status": "AGREED",
     "text": "Changing the address clears the verified state: the proof belongs",
     "file": "docs/spec/admin/README.md",
-    "line": 246
+    "line": 247
   },
   {
     "id": "ADMIN-88",
@@ -2767,7 +2777,7 @@
     "status": "AGREED",
     "text": "A user who cannot sign in can ask for a reset from the sign-in",
     "file": "docs/spec/admin/README.md",
-    "line": 196
+    "line": 197
   },
   {
     "id": "ADMIN-89",
@@ -2777,7 +2787,7 @@
     "status": "AGREED",
     "text": "A server learns it is out of date by checking for a newer release and",
     "file": "docs/spec/admin/README.md",
-    "line": 382
+    "line": 383
   },
   {
     "id": "ADMIN-90",
@@ -2787,7 +2797,7 @@
     "status": "AGREED",
     "text": "A server update migrates the persistent store forward",
     "file": "docs/spec/admin/README.md",
-    "line": 395
+    "line": 396
   },
   {
     "id": "ADMIN-91",
@@ -2797,7 +2807,7 @@
     "status": "AGREED",
     "text": "Module updates are independent of the server and carry their own",
     "file": "docs/spec/admin/README.md",
-    "line": 399
+    "line": 400
   },
   {
     "id": "ADMIN-92",
@@ -2807,7 +2817,7 @@
     "status": "AGREED",
     "text": "Active playback neither blocks an update nor is stopped by one",
     "file": "docs/spec/admin/README.md",
-    "line": 402
+    "line": 403
   },
   {
     "id": "ADMIN-93",
@@ -2817,7 +2827,7 @@
     "status": "AGREED",
     "text": "The rule above is identical on every host. Only the delivery vehicle",
     "file": "docs/spec/admin/README.md",
-    "line": 407
+    "line": 408
   },
   {
     "id": "ADMIN-94",
@@ -2827,7 +2837,7 @@
     "status": "AGREED",
     "text": "A server speaks to the relay under an identity of its own: a key it",
     "file": "docs/spec/admin/README.md",
-    "line": 175
+    "line": 176
   },
   {
     "id": "ADMIN-95",
@@ -2837,7 +2847,7 @@
     "status": "AGREED",
     "text": "The relay carries a server's mail only after a person allowed that",
     "file": "docs/spec/admin/README.md",
-    "line": 181
+    "line": 182
   },
   {
     "id": "ADMIN-96",
@@ -3697,7 +3707,7 @@
     "status": "SHIPPED",
     "text": "The server sends an invitation to the one address the owner types,",
     "file": "docs/spec/admin/README.md",
-    "line": 207
+    "line": 208
   },
   {
     "id": "ADMIN-184",
@@ -3707,7 +3717,7 @@
     "status": "SHIPPED",
     "text": "The owner learns how the message left, or why it did not and what",
     "file": "docs/spec/admin/README.md",
-    "line": 212
+    "line": 213
   },
   {
     "id": "ADMIN-185",
@@ -3717,7 +3727,7 @@
     "status": "SHIPPED",
     "text": "Under Users, every invitation nobody has redeemed offers to send it,",
     "file": "docs/spec/admin/README.md",
-    "line": 218
+    "line": 219
   },
   {
     "id": "ADMIN-186",
@@ -3747,7 +3757,7 @@
     "status": "AGREED",
     "text": "A restore that is not a reset adds what the backup holds and removes",
     "file": "docs/spec/admin/README.md",
-    "line": 345
+    "line": 346
   },
   {
     "id": "ADMIN-189",
@@ -3757,7 +3767,7 @@
     "status": "AGREED",
     "text": "A restore that is a reset puts the backup's sources in place of the",
     "file": "docs/spec/admin/README.md",
-    "line": 349
+    "line": 350
   },
   {
     "id": "ADMIN-195",
@@ -3767,7 +3777,7 @@
     "status": "AGREED",
     "text": "The server saves a backup by itself on a schedule once the owner",
     "file": "docs/spec/admin/README.md",
-    "line": 358
+    "line": 359
   },
   {
     "id": "ADMIN-196",
@@ -3777,7 +3787,7 @@
     "status": "AGREED",
     "text": "Scheduled backups go to a folder the owner chose, or to a",
     "file": "docs/spec/admin/README.md",
-    "line": 361
+    "line": 362
   },
   {
     "id": "ADMIN-197",
@@ -3787,7 +3797,7 @@
     "status": "AGREED",
     "text": "The folder keeps the newest backups and the server removes the",
     "file": "docs/spec/admin/README.md",
-    "line": 366
+    "line": 367
   },
   {
     "id": "ADMIN-198",
@@ -3797,7 +3807,7 @@
     "status": "AGREED",
     "text": "A backup that could not be saved fails its task and tells the",
     "file": "docs/spec/admin/README.md",
-    "line": 371
+    "line": 372
   },
   {
     "id": "ADMIN-199",
@@ -3877,7 +3887,7 @@
     "status": "AGREED",
     "text": "The owner chooses who has each feature the server lists: everyone,",
     "file": "docs/spec/admin/README.md",
-    "line": 87
+    "line": 88
   },
   {
     "id": "ADMIN-234",
@@ -3887,7 +3897,7 @@
     "status": "AGREED",
     "text": "A finished feature is everyone's until the owner chooses. One still",
     "file": "docs/spec/admin/README.md",
-    "line": 90
+    "line": 91
   },
   {
     "id": "ADMIN-235",
@@ -3897,7 +3907,7 @@
     "status": "AGREED",
     "text": "An account without a feature finds no trace of it in any app: no",
     "file": "docs/spec/admin/README.md",
-    "line": 93
+    "line": 94
   },
   {
     "id": "ADMIN-236",
@@ -3907,7 +3917,7 @@
     "status": "AGREED",
     "text": "The server refuses a feature to an account that does not have it,",
     "file": "docs/spec/admin/README.md",
-    "line": 96
+    "line": 97
   },
   {
     "id": "ADMIN-237",
@@ -3917,7 +3927,7 @@
     "status": "AGREED",
     "text": "A choice reaches every signed-in app without signing out, reloading",
     "file": "docs/spec/admin/README.md",
-    "line": 99
+    "line": 100
   },
   {
     "id": "ADMIN-238",
@@ -3927,7 +3937,7 @@
     "status": "AGREED",
     "text": "A choice survives an update and a return to the version before. A",
     "file": "docs/spec/admin/README.md",
-    "line": 102
+    "line": 103
   },
   {
     "id": "BROWSE-1",
@@ -4147,7 +4157,7 @@
     "status": "SHIPPED",
     "text": "\"Because you watched X\" holds only titles that share a genre with X",
     "file": "docs/spec/browse/README.md",
-    "line": 189
+    "line": 190
   },
   {
     "id": "BROWSE-23",
@@ -4157,7 +4167,7 @@
     "status": "SHIPPED",
     "text": "A genre row holds only titles of that genre, and a person's row only",
     "file": "docs/spec/browse/README.md",
-    "line": 192
+    "line": 193
   },
   {
     "id": "BROWSE-24",
@@ -4167,7 +4177,7 @@
     "status": "SHIPPED",
     "text": "A themed row is a rule before it is a ranking. A title is a member",
     "file": "docs/spec/browse/README.md",
-    "line": 195
+    "line": 196
   },
   {
     "id": "BROWSE-25",
@@ -4177,7 +4187,7 @@
     "status": "SHIPPED",
     "text": "A slasher set at Christmas is therefore not in the Christmas row, and",
     "file": "docs/spec/browse/README.md",
-    "line": 202
+    "line": 203
   },
   {
     "id": "BROWSE-26",
@@ -4187,7 +4197,7 @@
     "status": "SHIPPED",
     "text": "An embedding may order the members of a theme. It never admits one.",
     "file": "docs/spec/browse/README.md",
-    "line": 205
+    "line": 206
   },
   {
     "id": "BROWSE-27",
@@ -4197,7 +4207,7 @@
     "status": "SHIPPED",
     "text": "A theme that is only a mood, which no rule can check, is shown only",
     "file": "docs/spec/browse/README.md",
-    "line": 207
+    "line": 208
   },
   {
     "id": "BROWSE-28",
@@ -4207,7 +4217,7 @@
     "status": "SHIPPED",
     "text": "Themes follow the calendar and the clock: a season's themes in its",
     "file": "docs/spec/browse/README.md",
-    "line": 211
+    "line": 212
   },
   {
     "id": "BROWSE-29",
@@ -4217,7 +4227,7 @@
     "status": "SHIPPED",
     "text": "New films and new shows are two rows. A show is new by when its",
     "file": "docs/spec/browse/README.md",
-    "line": 241
+    "line": 242
   },
   {
     "id": "BROWSE-30",
@@ -4227,7 +4237,7 @@
     "status": "SHIPPED",
     "text": "\"New episodes\" lists the shows that were already in the library and",
     "file": "docs/spec/browse/README.md",
-    "line": 244
+    "line": 245
   },
   {
     "id": "BROWSE-31",
@@ -4237,7 +4247,7 @@
     "status": "SHIPPED",
     "text": "\"Trending\" is a ranked row of at most ten. A household of several",
     "file": "docs/spec/browse/README.md",
-    "line": 248
+    "line": 249
   },
   {
     "id": "BROWSE-32",
@@ -4247,7 +4257,7 @@
     "status": "SHIPPED",
     "text": "What the viewer saved and has not finished is a row of the home, the",
     "file": "docs/spec/browse/README.md",
-    "line": 259
+    "line": 260
   },
   {
     "id": "BROWSE-33",
@@ -4255,9 +4265,9 @@
     "space": "browse",
     "number": 33,
     "status": "SHIPPED",
-    "text": "An admin can turn the recently added rows off ([`admin/`](../admin/)).",
+    "text": "An admin can hide the recently added rows, like every other kind of row",
     "file": "docs/spec/browse/README.md",
-    "line": 262
+    "line": 263
   },
   {
     "id": "BROWSE-34",
@@ -4267,7 +4277,7 @@
     "status": "SHIPPED",
     "text": "Every word of a query has to land somewhere in a result: its title in",
     "file": "docs/spec/browse/README.md",
-    "line": 271
+    "line": 291
   },
   {
     "id": "BROWSE-35",
@@ -4277,7 +4287,7 @@
     "status": "SHIPPED",
     "text": "The last word may be unfinished, and a typo is forgiven in a title or",
     "file": "docs/spec/browse/README.md",
-    "line": 275
+    "line": 295
   },
   {
     "id": "BROWSE-36",
@@ -4287,7 +4297,7 @@
     "status": "SHIPPED",
     "text": "A query that is the whole title comes before the titles that only",
     "file": "docs/spec/browse/README.md",
-    "line": 279
+    "line": 299
   },
   {
     "id": "BROWSE-37",
@@ -4297,7 +4307,7 @@
     "status": "SHIPPED",
     "text": "A year beside a title is read as the release year and picks the film",
     "file": "docs/spec/browse/README.md",
-    "line": 282
+    "line": 302
   },
   {
     "id": "BROWSE-38",
@@ -4307,7 +4317,7 @@
     "status": "SHIPPED",
     "text": "An episode can be named by its number, however it is written",
     "file": "docs/spec/browse/README.md",
-    "line": 285
+    "line": 305
   },
   {
     "id": "BROWSE-39",
@@ -4317,7 +4327,7 @@
     "status": "SHIPPED",
     "text": "A sequel is found however its number is written: \"2\", \"II\" and \"two\"",
     "file": "docs/spec/browse/README.md",
-    "line": 288
+    "line": 308
   },
   {
     "id": "BROWSE-40",
@@ -4327,7 +4337,7 @@
     "status": "SHIPPED",
     "text": "A title written with a hyphen is found typed as one word, and the",
     "file": "docs/spec/browse/README.md",
-    "line": 291
+    "line": 311
   },
   {
     "id": "BROWSE-41",
@@ -4337,7 +4347,7 @@
     "status": "SHIPPED",
     "text": "A word naming a kind (\"film\", \"series\") beside a title favours that",
     "file": "docs/spec/browse/README.md",
-    "line": 294
+    "line": 314
   },
   {
     "id": "BROWSE-42",
@@ -4347,7 +4357,7 @@
     "status": "SHIPPED",
     "text": "A full name ranks the titles of that person above a title that merely",
     "file": "docs/spec/browse/README.md",
-    "line": 297
+    "line": 317
   },
   {
     "id": "BROWSE-43",
@@ -4357,7 +4367,7 @@
     "status": "SHIPPED",
     "text": "A query nothing answers in full is read again more loosely, in this",
     "file": "docs/spec/browse/README.md",
-    "line": 300
+    "line": 320
   },
   {
     "id": "BROWSE-44",
@@ -4367,7 +4377,7 @@
     "status": "SHIPPED",
     "text": "A query that matches a credited person's name answers with the",
     "file": "docs/spec/browse/README.md",
-    "line": 304
+    "line": 324
   },
   {
     "id": "BROWSE-45",
@@ -4377,7 +4387,7 @@
     "status": "SHIPPED",
     "text": "Search obeys visibility ([`accounts/`](../accounts/)): a title in a",
     "file": "docs/spec/browse/README.md",
-    "line": 307
+    "line": 327
   },
   {
     "id": "BROWSE-46",
@@ -4387,7 +4397,7 @@
     "status": "SHIPPED",
     "text": "A title the asker is in the middle of, or saved, comes before its",
     "file": "docs/spec/browse/README.md",
-    "line": 316
+    "line": 336
   },
   {
     "id": "BROWSE-47",
@@ -4397,7 +4407,7 @@
     "status": "SHIPPED",
     "text": "A show that matches is listed once, without its episodes. A show",
     "file": "docs/spec/browse/README.md",
-    "line": 319
+    "line": 339
   },
   {
     "id": "BROWSE-48",
@@ -4407,7 +4417,7 @@
     "status": "SHIPPED",
     "text": "A title the library holds under two entries is listed once, in",
     "file": "docs/spec/browse/README.md",
-    "line": 322
+    "line": 342
   },
   {
     "id": "BROWSE-49",
@@ -4417,7 +4427,7 @@
     "status": "SHIPPED",
     "text": "A person's page lists the titles of the library that credit them,",
     "file": "docs/spec/browse/README.md",
-    "line": 424
+    "line": 444
   },
   {
     "id": "BROWSE-50",
@@ -4427,7 +4437,7 @@
     "status": "AGREED",
     "text": "Under them it lists the rest of the person's filmography, the titles",
     "file": "docs/spec/browse/README.md",
-    "line": 427
+    "line": 447
   },
   {
     "id": "BROWSE-51",
@@ -4437,7 +4447,7 @@
     "status": "SHIPPED",
     "text": "A guest spot as oneself on a talk show is not part of a filmography.",
     "file": "docs/spec/browse/README.md",
-    "line": 434
+    "line": 454
   },
   {
     "id": "BROWSE-52",
@@ -4457,7 +4467,7 @@
     "status": "SHIPPED",
     "text": "The first home, Films page and Series page of each day are noted for",
     "file": "docs/spec/browse/README.md",
-    "line": 180
+    "line": 181
   },
   {
     "id": "BROWSE-54",
@@ -4467,7 +4477,7 @@
     "status": "DESIGN, NOT IMPLEMENTED",
     "text": "Themes read from the provider's keywords. The",
     "file": "docs/spec/browse/README.md",
-    "line": 440
+    "line": 460
   },
   {
     "id": "BROWSE-55",
@@ -4477,7 +4487,7 @@
     "status": "SHIPPED",
     "text": "What the world is watching this week, as the metadata provider ranks",
     "file": "docs/spec/browse/README.md",
-    "line": 251
+    "line": 252
   },
   {
     "id": "BROWSE-56",
@@ -4487,7 +4497,7 @@
     "status": "SHIPPED",
     "text": "The provider's ranking never delays the home. It is read in the",
     "file": "docs/spec/browse/README.md",
-    "line": 255
+    "line": 256
   },
   {
     "id": "BROWSE-57",
@@ -4497,7 +4507,7 @@
     "status": "SHIPPED",
     "text": "Nothing the home or the search recognises in text depends on one",
     "file": "docs/spec/browse/README.md",
-    "line": 403
+    "line": 423
   },
   {
     "id": "BROWSE-58",
@@ -4507,7 +4517,7 @@
     "status": "SHIPPED",
     "text": "Adding a language is adding its copy. Its words join the vocabulary",
     "file": "docs/spec/browse/README.md",
-    "line": 409
+    "line": 429
   },
   {
     "id": "BROWSE-59",
@@ -4517,7 +4527,7 @@
     "status": "SHIPPED",
     "text": "A synopsis shown on the home is cut by sentence, never by the box:",
     "file": "docs/spec/browse/README.md",
-    "line": 412
+    "line": 432
   },
   {
     "id": "BROWSE-60",
@@ -4527,7 +4537,7 @@
     "status": "SHIPPED",
     "text": "A rank is drawn as a shape in the display face, the same on a",
     "file": "docs/spec/browse/README.md",
-    "line": 416
+    "line": 436
   },
   {
     "id": "BROWSE-61",
@@ -4537,7 +4547,7 @@
     "status": "SHIPPED",
     "text": "While a scan runs, the home gains each title as the scan matches it,",
     "file": "docs/spec/browse/README.md",
-    "line": 264
+    "line": 266
   },
   {
     "id": "BROWSE-62",
@@ -4547,7 +4557,7 @@
     "status": "SHIPPED",
     "text": "The home, search and a person's page obey the viewer's maturity",
     "file": "docs/spec/browse/README.md",
-    "line": 311
+    "line": 331
   },
   {
     "id": "BROWSE-63",
@@ -4557,7 +4567,7 @@
     "status": "SHIPPED",
     "text": "Under a maturity ceiling, a person's page lists only the titles the",
     "file": "docs/spec/browse/README.md",
-    "line": 431
+    "line": 451
   },
   {
     "id": "BROWSE-64",
@@ -4567,7 +4577,7 @@
     "status": "SHIPPED",
     "text": "The Films and Series pages filter by audio language and by subtitle",
     "file": "docs/spec/browse/README.md",
-    "line": 334
+    "line": 354
   },
   {
     "id": "BROWSE-65",
@@ -4577,7 +4587,7 @@
     "status": "SHIPPED",
     "text": "A subtitle file beside a video, and a subtitle downloaded for it,",
     "file": "docs/spec/browse/README.md",
-    "line": 341
+    "line": 361
   },
   {
     "id": "BROWSE-66",
@@ -4587,7 +4597,7 @@
     "status": "SHIPPED",
     "text": "With both filters set, a series passes only when one of its episodes",
     "file": "docs/spec/browse/README.md",
-    "line": 345
+    "line": 365
   },
   {
     "id": "BROWSE-67",
@@ -4597,7 +4607,7 @@
     "status": "SHIPPED",
     "text": "A viewer who may request titles searches TMDB as well as the",
     "file": "docs/spec/browse/README.md",
-    "line": 325
+    "line": 345
   },
   {
     "id": "BROWSE-68",
@@ -4617,7 +4627,7 @@
     "status": "SHIPPED",
     "text": "The Films page and the Series page lay sections across their grid,",
     "file": "docs/spec/browse/README.md",
-    "line": 378
+    "line": 398
   },
   {
     "id": "BROWSE-70",
@@ -4627,7 +4637,7 @@
     "status": "SHIPPED",
     "text": "A section is a title of that kind picked for the viewer, a collection",
     "file": "docs/spec/browse/README.md",
-    "line": 384
+    "line": 404
   },
   {
     "id": "BROWSE-71",
@@ -4637,7 +4647,7 @@
     "status": "SHIPPED",
     "text": "A section shows only titles the grid holds as filtered, none another",
     "file": "docs/spec/browse/README.md",
-    "line": 391
+    "line": 411
   },
   {
     "id": "BROWSE-72",
@@ -4647,7 +4657,7 @@
     "status": "SHIPPED",
     "text": "What the sections pick turns once a day, at the viewer's midnight, and",
     "file": "docs/spec/browse/README.md",
-    "line": 395
+    "line": 415
   },
   {
     "id": "BROWSE-73",
@@ -4697,7 +4707,7 @@
     "status": "SHIPPED",
     "text": "A film's page offers the films to watch beside it. The other parts of",
     "file": "docs/spec/browse/README.md",
-    "line": 219
+    "line": 220
   },
   {
     "id": "BROWSE-78",
@@ -4707,7 +4717,7 @@
     "status": "SHIPPED",
     "text": "What the viewer has already watched or started comes after what they",
     "file": "docs/spec/browse/README.md",
-    "line": 225
+    "line": 226
   },
   {
     "id": "BROWSE-79",
@@ -4717,7 +4727,7 @@
     "status": "SHIPPED",
     "text": "A film the library holds twice is offered once, and never beside",
     "file": "docs/spec/browse/README.md",
-    "line": 229
+    "line": 230
   },
   {
     "id": "BROWSE-80",
@@ -4777,7 +4787,7 @@
     "status": "SHIPPED",
     "text": "When the server has an AI model, a title's page also offers what the",
     "file": "docs/spec/browse/README.md",
-    "line": 232
+    "line": 233
   },
   {
     "id": "BROWSE-86",
@@ -4787,7 +4797,7 @@
     "status": "SHIPPED",
     "text": "The Films and Series pages offer every genre their titles carry in one",
     "file": "docs/spec/browse/README.md",
-    "line": 364
+    "line": 384
   },
   {
     "id": "BROWSE-87",
@@ -4797,7 +4807,7 @@
     "status": "SHIPPED",
     "text": "The list marks the genre that is set, and its first choice goes back to",
     "file": "docs/spec/browse/README.md",
-    "line": 368
+    "line": 388
   },
   {
     "id": "BROWSE-88",
@@ -4807,7 +4817,7 @@
     "status": "SHIPPED",
     "text": "On the web and on mobile, the page of a genre opens the same list, and",
     "file": "docs/spec/browse/README.md",
-    "line": 371
+    "line": 391
   },
   {
     "id": "BROWSE-89",
@@ -5017,7 +5027,7 @@
     "status": "SHIPPED",
     "text": "The Films and Series pages can be narrowed to one library, ahead of",
     "file": "docs/spec/browse/README.md",
-    "line": 348
+    "line": 368
   },
   {
     "id": "BROWSE-151",
@@ -5027,7 +5037,7 @@
     "status": "SHIPPED",
     "text": "The library filter is there only when the titles on the page come from",
     "file": "docs/spec/browse/README.md",
-    "line": 353
+    "line": 373
   },
   {
     "id": "BROWSE-152",
@@ -5037,7 +5047,47 @@
     "status": "SHIPPED",
     "text": "Once a library is picked, the page offers the genres and the languages",
     "file": "docs/spec/browse/README.md",
-    "line": 356
+    "line": 376
+  },
+  {
+    "id": "BROWSE-155",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 155,
+    "status": "SHIPPED",
+    "text": "An admin can hide each kind of row the home has under its hero, and",
+    "file": "docs/spec/browse/README.md",
+    "line": 273
+  },
+  {
+    "id": "BROWSE-156",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 156,
+    "status": "SHIPPED",
+    "text": "Until an admin arranges it, the home holds the rows it always did, in",
+    "file": "docs/spec/browse/README.md",
+    "line": 277
+  },
+  {
+    "id": "BROWSE-157",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 157,
+    "status": "SHIPPED",
+    "text": "An order the admin chose stands for everyone, whatever the server",
+    "file": "docs/spec/browse/README.md",
+    "line": 280
+  },
+  {
+    "id": "BROWSE-158",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 158,
+    "status": "SHIPPED",
+    "text": "An app released before the home could be arranged follows the",
+    "file": "docs/spec/browse/README.md",
+    "line": 284
   },
   {
     "id": "DISC-1",

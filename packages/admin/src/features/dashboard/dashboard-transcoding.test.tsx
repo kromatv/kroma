@@ -89,6 +89,87 @@ describe('a transcode session card', () => {
   });
 });
 
+describe('what makes a conversion', () => {
+  it('names KV1, without the figures of a process it does not start', () => {
+    stage(session({ engine: 'kv1', transcodesVideo: false, cpu: null, fps: 0 }));
+
+    expect(screen.getByText('ENGINE')).toBeTruthy();
+    expect(screen.getByText('KV1')).toBeTruthy();
+    expect(screen.queryByText('FPS')).toBeNull();
+    expect(screen.getByText('7:22 to 7:36')).toBeTruthy();
+  });
+
+  it('names ffmpeg, and no device where the picture is copied', () => {
+    stageOn(NO_DEVICE, [session({ engine: 'ffmpeg', transcodesVideo: false })]);
+
+    expect(screen.getByText('ffmpeg')).toBeTruthy();
+    expect(screen.queryByText('VideoToolbox')).toBeNull();
+    expect(screen.getByText('FPS')).toBeTruthy();
+  });
+
+  it('names the device beside the engine where the picture is made again', () => {
+    stageOn(NO_DEVICE, [session({ engine: 'ffmpeg' })]);
+
+    expect(screen.getByText('ffmpeg')).toBeTruthy();
+    expect(screen.getByText('VideoToolbox')).toBeTruthy();
+  });
+
+  it('names nothing where an older server does not say', () => {
+    stage(session());
+
+    expect(screen.queryByText('ENGINE')).toBeNull();
+  });
+});
+
+describe('a film the server has paused', () => {
+  const PAUSED = { resting: 'unread', id: 'tc-2', title: 'Heat', speed: 2.8 } as const;
+  const READY = { resting: 'beforePlay', id: 'tc-3', title: 'Ronin', speed: 0 } as const;
+
+  it('says that its opening waits for Play, not that it is starting', () => {
+    stage(session(READY));
+
+    expect(screen.getByText('Ronin')).toBeTruthy();
+    expect(screen.getByText('Opening prepared in advance, waiting for Play.')).toBeTruthy();
+    expect(screen.queryByText('Starting')).toBeNull();
+  });
+
+  it('gives no speed for one whose viewer stopped', () => {
+    stage(session(PAUSED));
+
+    expect(screen.getByText('Paused until playback resumes.')).toBeTruthy();
+    expect(screen.queryByText('2.80×')).toBeNull();
+  });
+
+  it('says that one far ahead of its player waits for it', () => {
+    stage(session({ ...PAUSED, resting: 'farAhead' }));
+
+    expect(screen.getByText('Paused, far enough ahead of playback.')).toBeTruthy();
+  });
+
+  it('leaves nothing being transcoded where every film is paused', () => {
+    stage(session(PAUSED), session(READY));
+
+    expect(screen.getByText('Nothing is being transcoded.')).toBeTruthy();
+    expect(screen.getByText(/^0 sessions/)).toBeTruthy();
+  });
+
+  it('stands under the one at work, which keeps its card', () => {
+    stage(session(READY), session());
+
+    expect(screen.getByText('1.80×')).toBeTruthy();
+    expect(screen.getByText(/^1 sessions/)).toBeTruthy();
+    expect(screen.queryByText('Nothing is being transcoded.')).toBeNull();
+    const [work, rest] = [screen.getByText(LONG_TITLE), screen.getByText('Ronin')];
+    expect(work.compareDocumentPosition(rest)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('is named by its series and its episode', () => {
+    stage(session({ ...READY, showTitle: 'Harry Potter', season: 1, episode: 2 }));
+
+    expect(screen.getByText(/^Harry Potter · /)).toBeTruthy();
+  });
+});
+
 describe('the encoder the host settled on', () => {
   it('names the processor rather than the software encoder id', () => {
     stageOn(NO_DEVICE, []);

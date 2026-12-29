@@ -50,4 +50,6 @@ pub(crate) fn is_intact(bytes: &[u8]) -> bool {
 }
 
 #[cfg(test)]
+pub(crate) mod testing;
+#[cfg(test)]
 mod tests;

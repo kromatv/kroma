@@ -70,6 +70,7 @@ fn module_keys(m: &mut Declared) {
     // One key for the whole blob: `{ "<id>": { "enabled": bool, "config": {..} } }`.
     m.core_only("moduleStates", json!({}));
     m.core_only(crate::modules::PLACES_KEY, json!({}));
+    m.minted(crate::services::sections::SAID_KEY);
     registry_keys(m);
 }
 
@@ -101,6 +102,11 @@ fn pipeline_keys(m: &mut Declared) {
     m.module_declared("pipelinePaused", json!(false));
 }
 
+fn home_keys(m: &mut Declared) {
+    m.module_declared("showRecentHome", json!(true));
+    m.core_only(crate::services::sections::HOME_ROWS_KEY, json!(null));
+}
+
 fn declared() -> Declared {
     let mut m = Declared::new();
     m.module_declared("serverName", json!("KROMA"));
@@ -126,7 +132,7 @@ fn declared() -> Declared {
     m.minted(crate::db::UNSETTLED_SHOWS_KEY);
     m.minted(crate::services::network::SETTING_KEY);
     m.minted(crate::services::network::MIDDLEWARE_SETTING);
-    m.module_declared("showRecentHome", json!(true));
+    home_keys(&mut m);
     // Security: exposes the account roster on the login screen. Off by default so
     // knowing the server URL does not reveal who has an account; when off,
     // `GET /api/users` returns an empty list.

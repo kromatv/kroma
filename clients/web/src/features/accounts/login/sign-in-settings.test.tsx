@@ -1,6 +1,7 @@
 import type { Locale } from '@kromatv/i18n';
 import { I18nProvider } from '@kromatv/ui';
-import { fireEvent, screen } from '@testing-library/react';
+import { pressBesidePanel } from '@kromatv/ui/testing';
+import { screen } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { press } from '#web/shared/lib/providers/page-stage.fixture';
@@ -17,7 +18,7 @@ const INFO = {
   buildDate: '2026-11-25T10:00:00',
   repository: null,
 };
-const LOCAL = { ...INFO, build: null, dirty: true, buildDate: 'just now' };
+const LOCAL = { ...INFO, build: null, dirty: true };
 
 const HEALTH = {
   status: 'ok',
@@ -72,7 +73,6 @@ describe("the gate's settings", () => {
 
     expect(screen.getByText('v0.1.40 · dev abc1234')).toBeTruthy();
     expect(screen.getByText('abc1234-dirty · main')).toBeTruthy();
-    expect(screen.getByText('just now')).toBeTruthy();
   });
 
   it('name the server and what it holds', async () => {
@@ -103,7 +103,7 @@ describe("the gate's settings", () => {
     expect(screen.queryByText('Interface language')).toBeNull();
 
     await press('Settings');
-    fireEvent.click(screen.getAllByLabelText('Close')[0] ?? document.body);
+    pressBesidePanel();
     expect(screen.queryByText('Interface language')).toBeNull();
   });
 

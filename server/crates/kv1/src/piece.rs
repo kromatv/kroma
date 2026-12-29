@@ -3,9 +3,11 @@ use std::ops::Range;
 use crate::film::Film;
 use crate::fragment::{Lines, Pictures, Runs, Shot, Sounds, head};
 use crate::track::{PICTURE, Sample};
+use crate::wanted::Sound;
 
 const BRAND: &[u8; 24] = b"\0\0\0\x18stypmsdh\0\0\0\0msdhmsix";
-const ROOM_FOR_HEADS: usize = 16 << 10;
+/// Room for the head of a piece, which begins it.
+pub(crate) const ROOM_FOR_HEADS: usize = 64 << 10;
 
 /// What was read of a piece of film, ready to be written for a player.
 pub(crate) struct Piece {
@@ -110,6 +112,43 @@ impl Piece {
         written
     }
 
+    /// The fragment that holds all of the piece, written over what was read of it
+    /// where there is room, so that no piece is in memory twice.
+    pub(crate) fn finished(mut self, film: &Film, sequence: u32) -> Vec<u8> {
+        let all = self.all();
+        let head = [&BRAND[..], &self.head(film, (sequence, &all, &[]))].concat();
+        let prefix = &film.picture().prefix;
+        if !self.leaves_room(head.len(), prefix.len()) {
+            return self.written(film, (sequence, &all));
+        }
+        let mut sounds = Vec::new();
+        self.put_sounds(film, &all, &mut sounds);
+        self.read[..head.len()].copy_from_slice(&head);
+        let mut at = head.len();
+        for picture in &self.pictures {
+            let begins = at + prefix.len();
+            self.read[at..begins].copy_from_slice(prefix);
+            self.read.copy_within(picture.range(), begins);
+            at = begins + picture.len;
+        }
+        self.read.truncate(at);
+        self.read.reserve_exact(sounds.len());
+        self.read.extend(sounds);
+        self.read
+    }
+
+    // Whether each picture, put after a head so long and the ones before it, comes
+    // no later than where it was read.
+    fn leaves_room(&self, head: usize, prefix: usize) -> bool {
+        let mut at = head;
+        let is_ahead = |picture: &Sample| {
+            let begins = at + prefix;
+            at = begins + picture.len;
+            begins <= picture.at && picture.range().end <= self.read.len()
+        };
+        head <= self.read.len() && self.pictures.iter().all(is_ahead)
+    }
+
     /// Writes the fragment that holds `share` of the piece and `texts`, each of
     /// them the lines it has in it and the bytes of them all.
     pub(crate) fn write(
@@ -118,29 +157,45 @@ impl Piece {
         (sequence, share, texts): (u32, &Share, &[(Lines, Vec<u8>)]),
         written: &mut Vec<u8>,
     ) {
-        let prefix = &film.picture().prefix;
-        let pictures = self.shown(share, prefix.len());
-        let each = || film.sounds().iter().zip(&self.sounds).zip(&share.sounds);
-        let sounds: Vec<Sounds> = each()
-            .map(|((sound, heard), share)| heard.sounds(share, sound.prefix().len()))
-            .collect();
         let lines: Vec<Lines> = texts.iter().map(|(lines, _)| lines.clone()).collect();
-        let runs = Runs {
-            pictures: &pictures,
-            sounds: &sounds,
-            texts: &lines,
-        };
         written.reserve(self.read.len() + ROOM_FOR_HEADS);
-        written.extend(head(sequence, &runs));
+        written.extend(self.head(film, (sequence, share, &lines)));
         let shown = self.pictures.get(share.pictures.clone());
         let places = shown.unwrap_or_default().iter().map(Sample::range);
-        put(written, prefix, (&self.read, places));
-        for ((sound, heard), share) in each() {
-            let places = heard.places.get(share.clone()).unwrap_or_default();
+        put(written, &film.picture().prefix, (&self.read, places));
+        self.put_sounds(film, share, written);
+        written.extend(texts.iter().flat_map(|(_, bytes)| bytes));
+    }
+
+    fn head(&self, film: &Film, (sequence, share, texts): (u32, &Share, &[Lines])) -> Vec<u8> {
+        let sounds: Vec<Sounds> = self
+            .heard(film, share)
+            .map(|(sound, heard, share)| heard.sounds(&share, sound.prefix().len()))
+            .collect();
+        let runs = Runs {
+            pictures: &self.shown(share, film.picture().prefix.len()),
+            sounds: &sounds,
+            texts,
+        };
+        head(sequence, &runs)
+    }
+
+    fn put_sounds(&self, film: &Film, share: &Share, written: &mut Vec<u8>) {
+        for (sound, heard, share) in self.heard(film, share) {
+            let places = heard.places.get(share).unwrap_or_default();
             let bytes = heard.made.as_ref().unwrap_or(&self.read);
             put(written, sound.prefix(), (bytes, places.iter().cloned()));
         }
-        written.extend(texts.iter().flat_map(|(_, bytes)| bytes));
+    }
+
+    fn heard<'a>(
+        &'a self,
+        film: &'a Film,
+        share: &'a Share,
+    ) -> impl Iterator<Item = (&'a Sound, &'a Heard, Range<usize>)> {
+        let sounds = film.sounds().iter().zip(&self.sounds);
+        let shares = sounds.zip(&share.sounds);
+        shares.map(|((sound, heard), share)| (sound, heard, share.clone()))
     }
 
     fn shown(&self, share: &Share, prefix: usize) -> Pictures {

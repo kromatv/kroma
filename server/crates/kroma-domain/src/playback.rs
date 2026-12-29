@@ -17,7 +17,7 @@ pub const DEFAULT_RESUME_PERCENT: i64 = 5;
 /// The two ends of a resumable position, each a percentage of the runtime: past
 /// `resume_percent` a title picks up where it was left, past `played_percent`
 /// (or its credits) it counts as watched.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct WatchThresholds {
     pub resume_percent: i64,
     pub played_percent: i64,
