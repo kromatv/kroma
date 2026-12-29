@@ -4,7 +4,10 @@
 import { Easing, type EasingFunction } from 'react-native';
 import { motion } from '#ui/core/tokens';
 
-type Curve = keyof typeof motion.bezier;
+const PICTURE_CURVES = { turn: [0.45, 0.05, 0.15, 1], drift: [0.3, 0.3, 0.5, 1] } as const;
+
+type Curve = keyof typeof motion.bezier | keyof typeof PICTURE_CURVES;
+type Points = readonly [number, number, number, number];
 
 /** One curve in both dialects: `css` for react-native-web's transition props,
  * `native` for `Animated.timing({ easing })`. */
@@ -13,7 +16,7 @@ export interface Ease {
   native: EasingFunction;
 }
 
-function compile(points: (typeof motion.bezier)[Curve]): Ease {
+function compile(points: Points): Ease {
   const [x1, y1, x2, y2] = points;
   return { css: `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})`, native: Easing.bezier(x1, y1, x2, y2) };
 }
@@ -27,6 +30,6 @@ export const ease: Record<Curve, Ease> = {
   out: compile(motion.bezier.out),
   spring: compile(motion.bezier.spring),
   glide: compile(motion.bezier.glide),
-  turn: compile(motion.bezier.turn),
-  drift: compile(motion.bezier.drift),
+  turn: compile(PICTURE_CURVES.turn),
+  drift: compile(PICTURE_CURVES.drift),
 };
