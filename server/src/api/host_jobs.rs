@@ -101,8 +101,7 @@ fn remote_run(supervisor: Arc<Supervisor>, module_id: String, key: String) -> Re
         let url = endpoint.url(&format!("/_job/run/{key}"));
         let resp = kroma_http::Loopback::new()
             .header("authorization", format!("Bearer {host_token}"))
-            // Imports move whole files across disks; allow up to 30 minutes.
-            .max_time(30 * 60)
+            .max_time(LONGEST_RUN_SECS)
             .post_json(&url, &serde_json::Value::Null)?;
         let done = (200..300).contains(&resp.status);
         anyhow::ensure!(
@@ -114,6 +113,9 @@ fn remote_run(supervisor: Arc<Supervisor>, module_id: String, key: String) -> Re
         Ok(())
     })
 }
+
+// Imports move whole files across disks.
+const LONGEST_RUN_SECS: u32 = 30 * 60;
 
 type KeyPool = Mutex<HashMap<String, &'static str>>;
 

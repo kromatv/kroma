@@ -59,21 +59,23 @@ async fn asked(t: &TestApp, uri: &str, body: Value) -> (StatusCode, Value) {
 #[tokio::test]
 async fn a_bundle_is_read_before_it_is_installed_and_then_installed() {
     let t = test_app();
+    let inspect = async |version: &str| {
+        let uri = "/api/admin/store/inspect";
+        let (_, shown) = t.owner().upload(uri, notes(version)).await;
+        let shown: Value = serde_json::from_str(&shown).expect("what the bundle says");
+        (shown["version"].clone(), shown["installedVersion"].clone())
+    };
 
-    let (read, shown) = t
-        .owner()
-        .upload("/api/admin/store/inspect", notes("1.0.0"))
-        .await;
+    let first = inspect("1.0.0").await;
     let before = installed(&t);
-    let (status, row) = t
-        .owner()
-        .upload("/api/admin/store/install", notes("1.0.0"))
-        .await;
+    let uri = "/api/admin/store/install";
+    let (status, row) = t.owner().upload(uri, notes("1.0.0")).await;
+    let next = inspect("1.1.0").await;
 
-    assert_eq!((read, status), (OK, OK), "{shown} {row}");
-    assert!(shown.contains(r#""version":"1.0.0""#), "{shown}");
-    assert!(before.is_empty());
+    assert_eq!(first, (json!("1.0.0"), Value::Null));
+    assert_eq!((status, before.is_empty()), (OK, true), "{row}");
     assert_eq!(installed(&t), ["tv.kroma.notes 1.0.0"]);
+    assert_eq!(next, (json!("1.1.0"), json!("1.0.0")));
 }
 
 #[tokio::test]
