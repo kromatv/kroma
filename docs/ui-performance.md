@@ -163,10 +163,15 @@ Three things a browser does to that page:
   (`packages/bundler/src/reveal-at-once.ts`), so a dialog or a module's page shows
   as soon as its code and its data are there. A React that holds it another way
   fails the build.
-- Three seconds after the first page, the web client fetches the code of the pages
-  of a title, of the player (`clients/web/src/app/use-pages-at-hand.hook.ts`) and of
-  the module pages the menu links to, with everything a module reads from the host
-  (`clients/web/src/modules/module-code-at-hand.component.tsx`).
+- Three seconds after the first page, the web client fetches the code of every page
+  a reader opens, with its words, and of the player
+  (`clients/web/src/app/use-pages-at-hand.hook.ts`), then of the module pages the
+  menu links to, with everything a module reads from the host
+  (`clients/web/src/modules/module-code-at-hand.component.tsx`). The console's own
+  pages wait for the first press.
+- A page whose data is not there after 150 ms shows its outline, and takes its place
+  the moment the data lands: the router holds no outline for a minimum time
+  (`defaultPendingMinMs` in `clients/web/src/router.tsx`).
 - The modules start from the list this browser kept of the last visit. When the
   server lists others, those are loaded and the gone ones leave.
 - The service worker hands out the page it kept when the server has not answered
