@@ -4,8 +4,7 @@ use kv1::{Film, Wanted};
 
 use super::super::hwaccel::devices::{SOFTWARE, VAAPI};
 use super::super::hwaccel::HwAccel;
-use super::super::naming::seg_name;
-use super::super::naming::session_dir;
+use super::super::naming::{seg_name, session_dir};
 use super::super::progress;
 use super::super::session::testing::{registry, LIVE, PLAYLIST};
 use super::super::software::Effort;
@@ -85,7 +84,7 @@ fn what_ffmpeg_writes_is_said_to_be_made_by_it() {
     let (_data, dir) = seeded_dir("hls-live-ffmpeg");
     let mode = StreamMode::new(VideoMode::Copy, AudioMode::Aac);
 
-    let t = report(&plan("it1:aac:0:a1", mode, VAAPI), &Shelf::Folder(dir), true, 0.0);
+    let t = seen(plan("it1:aac:0:a1", mode, VAAPI), dir).report();
 
     assert_eq!(t.engine, "ffmpeg");
 }
@@ -99,10 +98,17 @@ async fn a_film_read_here_is_said_to_be_made_by_kv1_from_where_it_was_begun() {
     let mode = StreamMode::new(VideoMode::Copy, AudioMode::Copy);
     let made = shelf.read(&seg_name(0)).await.expect("a segment");
 
-    let t = report(&plan("it1:copy:2:a0", mode, VAAPI), &shelf, true, showing.start());
+    let t = Seen {
+        shelf: shelf.clone(),
+        start_secs: showing.start(),
+        share_at_work: 0.5,
+        ..seen(plan("it1:copy:2:a0", mode, VAAPI), dir.path().to_owned())
+    }
+    .report();
 
     let lasting = showing.lasting().next().expect("one segment");
     assert_eq!(t.engine, "kv1");
+    assert_eq!(t.speed, shelf.progress().speed);
     assert_eq!((t.segments, t.bytes), (1, made.len() as u64));
     assert_eq!(t.out_time_ms, ((showing.start() + lasting) * 1000.0) as u64);
 }
