@@ -3,13 +3,15 @@ import { parseRamps, type Ramp } from './veil-ramps';
 
 const WIDTH = 96;
 const HEIGHT = 54;
+const MARGIN = 1.5;
+const INNER = { width: WIDTH - 2 * MARGIN, height: HEIGHT - 2 * MARGIN };
 const drawn = new Map<string, string | null>();
 
 function fillOf(g: CanvasRenderingContext2D, { angle, stops }: Ramp): CanvasGradient {
   const rad = (angle * Math.PI) / 180;
   const dx = Math.sin(rad);
   const dy = -Math.cos(rad);
-  const half = (Math.abs(WIDTH * dx) + Math.abs(HEIGHT * dy)) / 2;
+  const half = (Math.abs(INNER.width * dx) + Math.abs(INNER.height * dy)) / 2;
   const fill = g.createLinearGradient(
     WIDTH / 2 - dx * half,
     HEIGHT / 2 - dy * half,
@@ -51,7 +53,8 @@ function drawnRamps(css: string): string | null {
 }
 
 /** The ramp drawn once into a small PNG, as a data URL, or null where there is
- *  no canvas to draw it with or the ramp is not one this can draw. */
+ *  no canvas to draw it with or the ramp is not one this can draw. The ramp ends
+ *  a little inside the PNG: stretched past a box, it is whole at the box's edges. */
 export function veilBitmap(css: string): string | null {
   const known = drawn.get(css);
   if (known !== undefined) {

@@ -1,7 +1,17 @@
 import type { KromaClient } from '@kromatv/client';
 import type { CardSection, SectionItem, SectionLayoutRequest } from '@kromatv/client/media';
+import { homeLayouts } from '@kromatv/core';
+import { useFlagValues } from '@kromatv/core/react';
 import { useRequiredContext } from '@kromatv/ui/kit';
-import { createContext, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useLauncherBackend } from '#tv/shared/launcher/launcher';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useConnection } from '#tv/shared/providers/connection';
@@ -36,13 +46,14 @@ const Ctx = createContext<Recommend | null>(null);
 
 interface Request {
   client: KromaClient;
+  layouts: readonly SectionLayoutRequest[];
   current: () => boolean;
   show: (rows: Partial<Rows>) => void;
 }
 
-function ask({ client, current, show }: Request): void {
+function ask({ client, layouts, current, show }: Request): void {
   client.media
-    .homeCards({ layouts: DRAWN_LAYOUTS })
+    .homeCards({ layouts })
     .then((home) => {
       if (!current()) {
         return null;
@@ -66,6 +77,8 @@ function ask({ client, current, show }: Request): void {
 function useHomeRequest(show: Request['show']): ReturnType<typeof useRevisit> {
   const { user, ready } = useAuth();
   const { client } = useConnection();
+  const flags = useFlagValues();
+  const layouts = useMemo(() => homeLayouts(DRAWN_LAYOUTS, flags), [flags]);
   const asked = useRef(0);
 
   const askAgain = useCallback(() => {
@@ -74,8 +87,8 @@ function useHomeRequest(show: Request['show']): ReturnType<typeof useRevisit> {
       return;
     }
     const mine = asked.current;
-    ask({ client, current: () => mine === asked.current, show });
-  }, [ready, user, client, show]);
+    ask({ client, layouts, current: () => mine === asked.current, show });
+  }, [ready, user, client, layouts, show]);
 
   return useRevisit(askAgain);
 }
