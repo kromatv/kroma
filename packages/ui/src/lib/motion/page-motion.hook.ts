@@ -98,10 +98,11 @@ function useGlide(at: Animated.Value, { page, glide, onRest }: Readonly<PageMoti
   const bound = useRef<number | null>(page);
   const rest = useRef<number | null>(page);
   const settling = glide.ms === 0 ? glide : LET_GO;
+  const arrived = useStableCallback(() => onRest?.());
   const go = (to: number, how: PageGlide) => {
     if (bound.current !== to) {
       bound.current = to;
-      settle(at, rest, { to, ...how, onRest });
+      settle(at, rest, { to, ...how, onRest: arrived });
     }
   };
   const follow = useEffectEvent((to: number) => go(to, glide));

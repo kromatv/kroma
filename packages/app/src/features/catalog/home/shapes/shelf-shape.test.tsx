@@ -1,8 +1,9 @@
 import { metadata } from '@kromatv/client/test';
 import { Text } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
-import { fireEvent, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { Animated } from 'react-native';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { drawInShell } from '../home-shell.fixture';
 import { movieEntry, rowsOf } from '../row-entry.fixture';
 import { ShelfShape } from './shelf-shape.component';
@@ -53,6 +54,21 @@ describe('the list of a viewer', () => {
 
     expect(screen.getAllByRole('link')).toHaveLength(3);
     expect(screen.queryByText('Collateral')).toBeNull();
+  });
+
+  it('draws the title after the next one once the row has stopped', () => {
+    const ends: Animated.EndCallback[] = [];
+    const start = (end?: Animated.EndCallback) => void (end && ends.push(end));
+    const underWay = { start, stop: () => undefined, reset: () => undefined };
+    draw();
+    vi.spyOn(Animated, 'timing').mockReturnValue(underWay);
+
+    fireEvent.focusIn(link(/^Ronin/));
+    const onItsWay = screen.queryByText('Collateral');
+    act(() => ends.at(-1)?.({ finished: true }));
+
+    expect(onItsWay).toBeNull();
+    expect(screen.getByText('Collateral')).toBeTruthy();
   });
 
   it('opens the title the focus lands on', () => {

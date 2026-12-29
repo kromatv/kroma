@@ -102,7 +102,8 @@ function FoldedArt({ row, size }: Readonly<OpenProps>) {
 }
 
 interface ShelfTitleProps extends OpenProps {
-  /** Whether it is the open title or next to it, so its large picture is about to show. */
+  /** Whether it is the open title or next to where the row last stood, so its large picture shows
+   *  or is about to. */
   near: boolean;
 }
 
@@ -137,6 +138,7 @@ interface ShelfProps {
 
 function Shelf({ entries, room }: Readonly<ShelfProps>) {
   const [open, setOpen] = useState<string | null>(null);
+  const [rested, setRested] = useState(0);
   const ids: readonly string[] = entries.map(({ entry }) => entryId(entry));
   const page = open === null ? 0 : Math.max(0, ids.indexOf(open));
   const size = shelfRoom(room);
@@ -147,11 +149,16 @@ function Shelf({ entries, room }: Readonly<ShelfProps>) {
       count={entries.length}
       page={page}
       onPageChange={(next) => setOpen(ids[next] ?? null)}
+      onRest={() => setRested(page)}
       style={[s.row, room.across.margin, room.across.gutters]}
     >
       {entries.map((row, index) => (
         <FoldRail.Item key={ids[index]} index={index}>
-          <ShelfTitle row={row} size={size} near={Math.abs(index - page) <= 1} />
+          <ShelfTitle
+            row={row}
+            size={size}
+            near={index === page || Math.abs(index - rested) <= 1}
+          />
         </FoldRail.Item>
       ))}
     </FoldRail.Root>
