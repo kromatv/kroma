@@ -182,7 +182,7 @@ fn scope_row(key: &ScopeKey, stats: &ScopeStats, name: &dyn Fn(u64) -> Named) ->
             segment: name(stats.worst_repeat.key),
             count: stats.worst_repeat.count,
         }),
-        bytes_per_call: (stats.sized > 0).then(|| stats.bytes as f64 / stats.sized as f64),
+        bytes_per_call: (stats.sized > 0).then_some(stats.bytes as f64 / stats.sized as f64),
         parts: part_rows(stats, calls, name),
         flags: Vec::new(),
     };

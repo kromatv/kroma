@@ -4,7 +4,7 @@
 name = "kroma-import-emby"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.100"
+rust-version = "1.101"
 description = "KROMA Emby importer: a module answering the importer point by reading an Emby server, through the Jellyfin importer's Emby dialect."
 license = "AGPL-3.0-or-later"
 

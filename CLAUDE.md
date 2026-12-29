@@ -115,8 +115,8 @@ fails on a mutant the tests miss; run it before a push too.
 `bun run quality:report` and `bun run quality:mutate <path>` measure the
 whole tree and are a report: see [`docs/quality.md`](docs/quality.md).
 
-Rust is pinned by `rust-toolchain.toml` (1.100.0, with clippy + rustfmt), and
-every manifest's `rust-version` floor is that same 1.100. `cargo fmt --check` is
+Rust is pinned by `rust-toolchain.toml` (1.101.0, with clippy + rustfmt), and
+every manifest's `rust-version` floor is that same 1.101. `cargo fmt --check` is
 non-blocking: the codebase uses a custom import grouping, so do not reformat
 files wholesale.
 

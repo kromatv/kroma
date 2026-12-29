@@ -4,7 +4,7 @@
 name = "kroma-cleanup"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.100"
+rust-version = "1.101"
 description = "KROMA cleanup module (backend): lists what people have finished, and moves what an admin confirms to the recycle bin."
 license = "AGPL-3.0-or-later"
 

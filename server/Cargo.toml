@@ -34,7 +34,7 @@ members = ["crates/*", "crates/kroma-module-macros/tests/module/server"]
 edition = "2021"
 # The pinned toolchain (rust-toolchain.toml) is the floor: the code names 1.100
 # APIs (`!`, `str::trim_prefix`, `mem::DropGuard`).
-rust-version = "1.100"
+rust-version = "1.101"
 license = "AGPL-3.0-or-later"
 
 # Single source of truth for versions shared across workspace members. The root
