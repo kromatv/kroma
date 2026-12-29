@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
-import type { DirectPlayVerdict } from '@kromatv/core';
+import type { DirectPlayVerdict, PictureQuality } from '@kromatv/core';
 import { useDeviceStore } from '@kromatv/ui/device-store';
 import { useEffect, useRef } from 'react';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
@@ -19,7 +19,6 @@ import { useEngineSwitch } from '#tv/features/playback/player/use-engine-switch.
 import { useLoadWatchdog } from '#tv/features/playback/player/use-load-watchdog.hook';
 import { useLostRoute } from '#tv/features/playback/player/use-lost-route.hook';
 import { useResolvedStart } from '#tv/features/playback/player/use-resolved-start.hook';
-import { usePlaybackCapabilities } from '#tv/shared/providers/playback-capabilities';
 import { useStallGuard } from '#tv/features/playback/player/use-stall-guard.hook';
 
 export interface EngineLifecycle extends Omit<EngineState, 'loadBeat'> {
@@ -31,6 +30,8 @@ export interface EngineLifecycle extends Omit<EngineState, 'loadBeat'> {
   durationSec: number;
   enginePref: EnginePref;
   setEngine: (p: EnginePref) => void;
+  pictureQuality: PictureQuality;
+  setPictureQuality: (quality: PictureQuality) => void;
   verdict: DirectPlayVerdict | null;
   setCur: EngineStateSetters['setCur'];
   resumedAt: number | null;
@@ -52,12 +53,12 @@ export function useEngineLifecycle(
   } = useEngineState(item);
   const audio = useAudioPick(item, audioLanguage);
   const choice = useEnginePlan(item);
-  const { plan, nativeHls, pref, verdict, failure } = choice;
+  const { plan, nativeHls, pref, capabilities, quality, verdict, failure } = choice;
   const { startSec, resumedAt, setStartSec } = useResolvedStart(client, item);
   const { surface, playbackMode, deviceLabel } = plan;
   const durationSec = item.durationMs ? item.durationMs / 1000 : 0;
 
-  const { giveUp, setEngine } = useEngineSwitch({
+  const { giveUp, setEngine, setPictureQuality } = useEngineSwitch({
     engineRef,
     startedRef,
     choice,
@@ -75,7 +76,7 @@ export function useEngineLifecycle(
       durationSec,
       startSec,
       failureKey,
-      capabilities: usePlaybackCapabilities(),
+      capabilities,
       deviceStore: useDeviceStore(),
       audioIndexRef: audio.indexRef,
       videoRef,
@@ -117,6 +118,8 @@ export function useEngineLifecycle(
     durationSec,
     enginePref: pref,
     setEngine,
+    pictureQuality: quality,
+    setPictureQuality,
     verdict,
     resumedAt,
     audioIndex: audio.index,

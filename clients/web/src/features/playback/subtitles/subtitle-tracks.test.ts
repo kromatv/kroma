@@ -110,8 +110,8 @@ describe('generationRequest', () => {
     expect(stored).not.toHaveProperty('sourceTrack');
   });
 
-  it('asks for nothing when the track to translate has no text', () => {
-    const tracks = [track(2, { url: undefined })];
+  it.each([{ url: undefined }, { pictures: 60 }])('asks for nothing from a track of %o', (over) => {
+    const tracks = [track(2, over)];
 
     const request = generationRequest({ mode: 'translate', lang: 'fr', sourceIndex: 2 }, tracks);
 

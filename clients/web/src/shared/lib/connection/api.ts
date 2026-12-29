@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import { loadSession } from '@kromatv/client/accounts';
 import type { MediaCard, MediaItem, Show, ShowCard } from '@kromatv/client/media';
 import type { SubtitleId } from '@kromatv/client/subtitles';
-import { isTextSubtitle, resolveImageUrl } from '@kromatv/core';
+import { resolveImageUrl, subtitleSource } from '@kromatv/core';
 
 declare global {
   interface Window {
@@ -53,6 +53,7 @@ export interface SubtitleView {
   language: string | null;
   codec: string;
   url: string | null;
+  pictures?: number;
   title?: string | null;
   forced?: boolean;
   downloaded?: boolean;
@@ -100,7 +101,8 @@ export function toMovieView(c: KromaClient, item: MediaItem): MovieView {
     codec: s.codec,
     title: s.title,
     forced: s.forced,
-    url: isTextSubtitle(s.codec) ? c.media.subtitleUrl(item.id, index) : null,
+    url: null,
+    ...subtitleSource(c, item.id, { ...s, index }),
   }));
   return {
     ...item,

@@ -27,6 +27,20 @@ describe('qualityChoices', () => {
   });
 });
 
+describe('the smaller pictures of a film', () => {
+  it('come after its own', () => {
+    const film = movie({
+      video: { codec: 'hevc', width: 3840, height: 2160, hdr: false, bitDepth: 10 },
+    });
+
+    expect(qualityChoices(t, film, 'direct').map(({ id }) => id)).toEqual([
+      'auto',
+      '1080p',
+      '720p',
+    ]);
+  });
+});
+
 describe('engineChoices', () => {
   it('names each engine a person may ask for', () => {
     expect(engineChoices(t)).toEqual([

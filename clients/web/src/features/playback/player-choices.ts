@@ -1,11 +1,12 @@
 import type { PlaybackMode } from '@kromatv/client/playback';
-import { pictureBadge, streamNotice } from '@kromatv/core';
+import { pictureBadge, smallerQualities, streamNotice } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import type { PlayerController } from '@kromatv/ui';
 import type { StreamFailure } from '#web/features/playback/engine/stream-failure';
 import type { MovieView } from '#web/shared/lib/connection/api';
 
-/** The one quality there is: the file's own, with what a remux did to it. */
+/** The file's own picture, with what a remux did to it, then the smaller ones the
+ * server can make of it. */
 export function qualityChoices(
   t: Translate,
   item: MovieView,
@@ -19,6 +20,7 @@ export function qualityChoices(
       label: [t('player.qualityAuto'), badge].filter(Boolean).join(' · '),
       note: notice ? t(notice.messageKey, notice.messageVars) : undefined,
     },
+    ...smallerQualities(item).map((id) => ({ id, label: id })),
   ];
 }
 

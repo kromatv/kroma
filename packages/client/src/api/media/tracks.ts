@@ -63,8 +63,34 @@ export const SubtitleTrack = z.object({
   codec: z.string(),
   title: z.string().nullish(),
   forced: z.boolean().optional(),
+  pictures: z.boolean().optional(),
 });
 export type SubtitleTrack = z.infer<typeof SubtitleTrack>;
+
+/** What is on screen from one moment to the next one named, or to `until` where
+ * that comes sooner, in milliseconds since the film began. Each picture is a PNG
+ * in base64 with its place on a frame of `screen` pixels, which is laid over the
+ * film at `ratio`, its width over its height. */
+export const ShownPictures = z.object({
+  from: z.number(),
+  until: z.number().optional(),
+  screen: z.tuple([z.number().positive(), z.number().positive()]),
+  ratio: z.number().positive(),
+  pictures: z.array(
+    z.object({
+      x: z.number(),
+      y: z.number(),
+      width: z.number(),
+      height: z.number(),
+      png: z.string(),
+    }),
+  ),
+});
+export type ShownPictures = z.infer<typeof ShownPictures>;
+
+/** A stretch of a subtitle track made of pictures, in the order of the film. */
+export const SubtitlePictures = z.object({ shown: z.array(ShownPictures) });
+export type SubtitlePictures = z.infer<typeof SubtitlePictures>;
 
 /** What both a logical item and one of its files carry about the bytes on disk. */
 export const Tracks = z.object({

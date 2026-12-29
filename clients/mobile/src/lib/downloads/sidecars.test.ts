@@ -1,4 +1,5 @@
 import type { KromaClient } from '@kromatv/client';
+import { type User, UserId } from '@kromatv/client/accounts';
 import type { MediaItem, StoryboardManifest } from '@kromatv/client/media';
 import { type DownloadedSub, SubtitleId } from '@kromatv/client/subtitles';
 import { fakeClient, metadata } from '@kromatv/client/test';
@@ -30,6 +31,8 @@ vi.mock('../../../modules/film-file', () => ({
   },
 }));
 
+vi.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'en-GB' }] }));
+
 import { fetchSidecars } from './sidecars';
 
 const item = (codecs: string[]): MediaItem =>
@@ -43,9 +46,19 @@ const heat = (): MediaItem => ({
   metadata: metadata({ posterUrl: '/api/images/p.webp' }),
 });
 
+const ANA: User = {
+  id: UserId.parse('ana'),
+  username: 'Ana',
+  email: 'ana@kroma.test',
+  permissions: [],
+  createdAt: '2026-01-01T00:00:00Z',
+  hasPin: false,
+};
+
 type Media = KromaClient['media'];
 
 interface ServerStub {
+  me?: Partial<User>;
   downloaded?: KromaClient['subtitles']['downloaded'];
   storyboard?: Media['storyboard'];
   resolve?: Media['artwork']['resolve'];
@@ -55,6 +68,8 @@ function client(over: ServerStub = {}): KromaClient {
   return fakeClient({
     media: {
       subtitleUrl: (id, index) => `https://kroma.test/sub/${id}/${index}`,
+      subtitlePicturesUrl: (id, index, seconds) =>
+        `https://kroma.test/drawn/${id}/${index}/${seconds}/{nth}`,
       storyboard: over.storyboard ?? (async () => null),
       artwork: {
         resolve: over.resolve ?? ((url) => url ?? null),
@@ -62,6 +77,7 @@ function client(over: ServerStub = {}): KromaClient {
       },
     },
     subtitles: { downloaded: over.downloaded ?? (async () => []) },
+    accounts: { me: async () => ({ user: { ...ANA, ...over.me } }) },
   });
 }
 
@@ -99,7 +115,7 @@ describe('embedded subtitle tracks', () => {
     expect(subs[0]?.path).toMatch(/\.e0\.vtt$/);
   });
 
-  it('skips image subtitles, which cannot be converted at all', async () => {
+  it('skips image subtitles a server does not give the pictures of', async () => {
     const { subs } = await fetchSidecars(client(), item(['hdmv_pgs_subtitle', 'dvd_subtitle']));
     expect(subs).toEqual([]);
     expect(takeSmallFile).not.toHaveBeenCalled();
@@ -130,6 +146,52 @@ describe('embedded subtitle tracks', () => {
   it('survives every track failing', async () => {
     takeSmallFile.mockRejectedValue(new Error('offline'));
     const { subs } = await fetchSidecars(client(), item(['subrip', 'ass']));
+    expect(subs).toEqual([]);
+  });
+});
+
+const disc = (...languages: string[]): MediaItem => ({
+  ...item([]),
+  subtitles: languages.map((language) => ({ codec: 'pgs', language, pictures: true })),
+});
+
+describe('the subtitles of a disc', () => {
+  it('are taken as one file of the whole film', async () => {
+    const { subs } = await fetchSidecars(client(), disc('fre'));
+
+    const [track] = subs;
+    expect(track).toMatchObject({ index: 0, language: 'fre', pictures: 21_600 });
+    expect(takeSmallFile).toHaveBeenCalledWith(
+      'https://kroma.test/drawn/itm_1/0/21600/0',
+      track?.path,
+    );
+  });
+
+  it('are taken in the languages of the viewer alone', async () => {
+    const me = { subtitleLanguage: 'fr', audioLanguage: 'en', language: 'it' };
+
+    const { subs } = await fetchSidecars(client({ me }), disc('ger', 'fre', 'eng', 'spa', 'fre'));
+
+    expect(subs.map(({ index }) => index)).toEqual([1, 2, 4]);
+  });
+
+  it('are taken in the language of the phone for an account that names none', async () => {
+    const { subs } = await fetchSidecars(client({ me: {} }), disc('ger', 'eng', 'spa'));
+
+    expect(subs.map(({ language }) => language)).toEqual(['eng']);
+  });
+
+  it('are taken in their first language when none is one of the viewer', async () => {
+    const { subs } = await fetchSidecars(client({ me: { language: 'fr' } }), disc('ger', 'spa'));
+
+    expect(subs.map(({ language }) => language)).toEqual(['ger']);
+  });
+
+  it('are left out when the server answers that it cannot give them', async () => {
+    takeSmallFile.mockResolvedValue({ status: 404, mimeType: 'application/json' });
+
+    const { subs } = await fetchSidecars(client(), disc('fre'));
+
     expect(subs).toEqual([]);
   });
 });

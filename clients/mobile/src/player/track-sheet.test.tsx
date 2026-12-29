@@ -102,6 +102,34 @@ describe('the menu of the sheet', () => {
   });
 });
 
+describe('the quality of the picture', () => {
+  const uhd = MediaItem.parse({
+    ...FILM,
+    video: { codec: 'hevc', width: 3840, height: 2160, hdr: false, bitDepth: 10 },
+  });
+
+  it('offers the smaller pictures the server can make, and closes on the one picked', () => {
+    open({ initialView: 'quality', item: uhd, engine: { ...engine, quality: '1080p' } });
+    const offered = rows();
+
+    press('720p');
+
+    expect(offered.slice(1)).toEqual([
+      expect.stringContaining('player.qualityAuto'),
+      '1080p',
+      '720p',
+    ]);
+    expect(chosen()).toEqual(['1080p']);
+    expect(trail).toEqual(['quality "720p"', 'close']);
+  });
+
+  it('has only its own once the film is on the phone', () => {
+    open({ initialView: 'quality', item: uhd, engine: { ...engine, offline: true } });
+
+    expect(rows().slice(1)).toEqual([expect.stringContaining('player.qualityAuto')]);
+  });
+});
+
 describe('a view of the sheet', () => {
   it.each([
     { row: 'player.quality', shown: ['player.quality', 'player.qualityAuto'] },
@@ -116,6 +144,7 @@ describe('a view of the sheet', () => {
         'player.audioFilterOff',
         'player.audioFilterStandard',
         'player.audioFilterNight',
+        'player.audioFilterBoost',
       ],
     },
     {
@@ -193,7 +222,7 @@ describe('a view of the sheet', () => {
 
 describe('a choice in the sheet', () => {
   it.each([
-    { view: 'quality', row: 'player.qualityAuto', does: ['close'] },
+    { view: 'quality', row: 'player.qualityAuto', does: ['quality "auto"', 'close'] },
     {
       view: 'audio',
       row: 'lang.en · 2.0 · AAC',

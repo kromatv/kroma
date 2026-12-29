@@ -1,5 +1,10 @@
 import type { PlaybackMode } from '@kromatv/client/playback';
-import { type EngineDecision, restartBudget, type WaitReason } from '@kromatv/core';
+import {
+  type EngineDecision,
+  type PictureQuality,
+  restartBudget,
+  type WaitReason,
+} from '@kromatv/core';
 import { useCallback, useRef, useState } from 'react';
 import { useJumpAhead } from '#web/features/playback/ahead/use-jump-ahead.hook';
 import type { WebEnginePref } from '#web/features/playback/engine/engine-pref';
@@ -25,7 +30,7 @@ function modeOf(decision: EngineDecision): PlaybackMode {
   if (decision.kind === 'direct') {
     return 'direct';
   }
-  return decision.aacMaster ? 'transcode' : 'remux';
+  return decision.aacMaster || decision.maxFrame ? 'transcode' : 'remux';
 }
 
 interface Progress {
@@ -50,8 +55,8 @@ function progressOf({
 function useStreamPicks(
   stream: AnchoredStream,
   getPosition: () => number,
-): Pick<VideoPlayback, 'setAudio' | 'setEnginePref'> {
-  const { audioIndex, setAudioIndex, decision, restartAt, pickEngine } = stream;
+): Pick<VideoPlayback, 'setAudio' | 'setEnginePref' | 'setPictureQuality'> {
+  const { audioIndex, setAudioIndex, decision, restartAt, reopenAt } = stream;
   const setAudio = useCallback(
     (index: number) => {
       if (index === audioIndex) {
@@ -65,10 +70,16 @@ function useStreamPicks(
     [audioIndex, setAudioIndex, decision.kind, getPosition, restartAt],
   );
   const setEnginePref = (pref: WebEnginePref) => {
-    pickEngine(pref);
+    stream.pickEngine(pref);
     restartAt(Math.floor(getPosition()));
   };
-  return { setAudio, setEnginePref };
+  const setPictureQuality = (quality: PictureQuality) => {
+    if (quality !== stream.quality) {
+      stream.pickQuality(quality);
+      reopenAt(Math.floor(getPosition()));
+    }
+  };
+  return { setAudio, setEnginePref, setPictureQuality };
 }
 
 /** Owns the `<video>` element: playback state, source decision (direct-play vs
@@ -96,6 +107,7 @@ export function useVideoPlayback(latest: MovieView, held?: HeldStart): VideoPlay
     frame,
     decisionKind: decision.kind,
     baseSec,
+    isWhole: stream.isWhole,
     anchor,
     knownDurationMs,
     setAnchor: restartAt,
@@ -135,10 +147,11 @@ export function useVideoPlayback(latest: MovieView, held?: HeldStart): VideoPlay
     failure,
     aimAt,
     mode,
-    aac: mode === 'transcode',
+    aac: decision.kind !== 'direct' && decision.aacMaster,
     fs,
     nativeSource: stream.nativeSource,
     enginePref: stream.enginePref,
+    pictureQuality: stream.quality,
     audioTracks: stream.audioTracks,
     audioIndex: stream.audioIndex,
     anchor,

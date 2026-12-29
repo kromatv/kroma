@@ -37,6 +37,7 @@ describe('the picture of a phone player', () => {
         engine={result.current}
         item={ITEM}
         cue=""
+        pictures={null}
         appearance={DEFAULT_SUB_APPEARANCE}
         statsOn={false}
         onToggleStats={vi.fn()}

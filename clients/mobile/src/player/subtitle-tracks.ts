@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import type { DownloadedSub } from '@kromatv/client/subtitles';
-import { isTextSubtitle } from '@kromatv/core';
+import { subtitleSource } from '@kromatv/core';
 import type { DownloadEntry } from '#mobile/lib/downloads';
 
 const FIRST_GENERATED_INDEX = 1000;
@@ -15,6 +15,8 @@ export interface SubView {
   label?: string;
   title?: string | null;
   forced?: boolean;
+  /** The track is the pictures of a disc, as `SubtitleSource` tells it. */
+  pictures?: number;
   nativeSource?: string;
   generated?: boolean;
 }
@@ -25,20 +27,14 @@ export function downloadedTracks({ subs = [] }: DownloadEntry): SubView[] {
 }
 
 function fileTracks(client: KromaClient, item: MediaItem): SubView[] {
-  return item.subtitles.flatMap(({ language, title, forced, codec }, index) =>
-    isTextSubtitle(codec)
-      ? [
-          {
-            index,
-            language,
-            title,
-            forced,
-            nativeSource: String(index),
-            url: client.media.subtitleUrl(item.id, index),
-          },
-        ]
-      : [],
-  );
+  return item.subtitles.flatMap(({ language, title, forced, ...track }, index) => {
+    const source = subtitleSource(client, item.id, { ...track, index });
+    if (!source) {
+      return [];
+    }
+    const nativeSource = source.pictures ? undefined : String(index);
+    return [{ index, language, title, forced, nativeSource, ...source }];
+  });
 }
 
 function generatedTracks(client: KromaClient, generated: readonly DownloadedSub[]): SubView[] {
@@ -52,8 +48,8 @@ function generatedTracks(client: KromaClient, generated: readonly DownloadedSub[
   }));
 }
 
-/** The subtitles of a streamed title: the text tracks of its file, at their
- * place in it, then the ones the server generated. */
+/** The subtitles of a streamed title: the tracks of its file, at their place in
+ * it, then the ones the server generated. */
 export function streamedTracks(
   client: KromaClient,
   item: MediaItem,

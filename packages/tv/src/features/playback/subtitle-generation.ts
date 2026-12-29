@@ -4,11 +4,12 @@ import type { SubtitleGenRequest } from '@kromatv/ui';
 interface SourceTrack {
   index: number;
   url: string | null;
+  pictures?: number;
   subId?: SubtitleId;
 }
 
 function sourceOf(tracks: readonly SourceTrack[], index: number | undefined) {
-  const source = tracks.find((track) => track.index === index && track.url);
+  const source = tracks.find((track) => track.index === index && track.url && !track.pictures);
   if (!source) {
     return null;
   }

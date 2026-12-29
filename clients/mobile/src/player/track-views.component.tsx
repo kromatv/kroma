@@ -1,5 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { LANG_OFF } from '@kromatv/core';
+import { LANG_OFF, type PictureQuality, smallerQualities } from '@kromatv/core';
 import { AUDIO_FILTER_KEY, type SubtitleAppearance } from '@kromatv/ui';
 import { Box, ListRow } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
@@ -25,7 +25,7 @@ import type { SubView } from './subtitle-tracks';
 import type { Subtitles } from './use-subtitles.hook';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
-const FILTERS = ['off', 'standard', 'night'] as const;
+const FILTERS = ['off', 'standard', 'night', 'boost'] as const;
 
 type Translate = ReturnType<typeof useT>;
 
@@ -37,9 +37,11 @@ export interface SheetSubject {
     | 'localAudio'
     | 'audioIndex'
     | 'filter'
+    | 'quality'
     | 'rate'
     | 'setAudio'
     | 'setFilter'
+    | 'setQuality'
     | 'setRate'
   >;
   subs: Subtitles;
@@ -71,9 +73,12 @@ function Choice<Value>({
   return <PickRow {...row} onPress={() => onPick(value)} />;
 }
 
-function qualityLabel(t: Translate, item: MediaItem): string {
-  return `${t('player.qualityAuto')}${qualityBadge(item)}`;
+function qualityLabel(t: Translate, item: MediaItem, quality: PictureQuality): string {
+  return quality === 'auto' ? `${t('player.qualityAuto')}${qualityBadge(item)}` : quality;
 }
+
+const qualitiesOf = ({ engine, item }: Pick<ViewProps, 'engine' | 'item'>): PictureQuality[] =>
+  engine.offline ? ['auto'] : ['auto', ...smallerQualities(item)];
 
 export function MenuView({ engine, subs, item, onClose, ...at }: ViewProps) {
   const t = useT();
@@ -87,7 +92,7 @@ export function MenuView({ engine, subs, item, onClose, ...at }: ViewProps) {
   return (
     <SheetMenu
       t={t}
-      quality={qualityLabel(t, item)}
+      quality={qualityLabel(t, item, engine.quality)}
       audioCount={audio.length}
       audio={audio.find(({ index }) => index === engine.audioIndex)?.label}
       filter={engine.offline ? null : t(AUDIO_FILTER_KEY[engine.filter])}
@@ -102,13 +107,25 @@ export function MenuView({ engine, subs, item, onClose, ...at }: ViewProps) {
   );
 }
 
-export function QualityView({ item, onBack, onClose }: ViewProps) {
+export function QualityView({ engine, item, onBack, onClose }: ViewProps) {
   const t = useT();
+  const pick = (quality: PictureQuality) => {
+    engine.setQuality(quality);
+    onClose();
+  };
   return (
     <Box>
       <SubHeader title={t('player.quality')} onBack={onBack} />
       <ListRow.Group>
-        <PickRow label={qualityLabel(t, item)} selected onPress={() => onClose()} />
+        {qualitiesOf({ engine, item }).map((quality) => (
+          <Choice
+            key={quality}
+            label={qualityLabel(t, item, quality)}
+            selected={engine.quality === quality}
+            value={quality}
+            onPick={pick}
+          />
+        ))}
       </ListRow.Group>
     </Box>
   );

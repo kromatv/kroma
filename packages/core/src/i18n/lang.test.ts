@@ -141,6 +141,13 @@ describe('preferredSubIndex with forced tracks', () => {
     expect(preferredSubIndex(english, 'en')).toBe(1);
   });
 
+  it('prefers text over the pictures of a disc, but not a forced one', () => {
+    const pictures = sub(0, 'fra', { pictures: 60 });
+
+    expect(preferredSubIndex([pictures, sub(1, 'fra')], 'fr')).toBe(1);
+    expect(preferredSubIndex([pictures, sub(1, 'fra', { forced: true })], 'fr')).toBe(0);
+  });
+
   it('falls back to the forced track when it is the only one in that language', () => {
     expect(preferredSubIndex([sub(0, 'eng'), sub(1, 'fra', { forced: true })], 'fr')).toBe(1);
   });

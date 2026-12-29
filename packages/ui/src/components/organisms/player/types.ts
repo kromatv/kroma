@@ -78,11 +78,14 @@ export interface PlayerSub {
    *  drawn after the language so two tracks of one language are told apart. */
   title?: string | null;
   codec: string;
-  /** Resolved WebVTT url the renderer fetches (absent for picture subs). */
+  /** Where the renderer reads the track: a WebVTT, or what `pictures` says. */
   url?: string | null;
+  /** The track is the pictures of a disc: the seconds of the film each of its files
+   *  holds, `{nth}` in `url` standing for which one. */
+  pictures?: number;
   /** AI-generated (Whisper / translate) track, drawn with the violet badge. */
   ai?: boolean;
-  /** false = a picture sub (PGS/VobSub) we cannot render as text → disabled. */
+  /** false = a track nothing here can draw → disabled. */
   selectable: boolean;
   /** Deletable generated-track id (present only for AI tracks). */
   subId?: string | null;

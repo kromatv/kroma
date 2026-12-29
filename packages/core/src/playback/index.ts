@@ -1,5 +1,6 @@
 export * from './film-beginning';
 export * from './master-fetch';
+export * from './picture-quality';
 export * from './playback-buffer';
 export * from './playback-stall';
 export * from './playback-wait';
@@ -7,6 +8,7 @@ export * from './player';
 export * from './player-error-status';
 export * from './reported-state';
 export * from './resume';
+export * from './served-filter';
 export * from './shaka-master';
 export * from './stall-watch';
 export * from './stream-rescue';

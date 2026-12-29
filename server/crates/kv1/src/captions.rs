@@ -42,6 +42,12 @@ impl Captions {
         self.0.config(track)
     }
 
+    /// Width over height of a frame of `size` pixels laid over the film: the shape
+    /// the film is shown in where it is of that size, that of the pixels otherwise.
+    pub fn ratio(&self, size: (u16, u16)) -> f64 {
+        self.0.ratio(size)
+    }
+
     /// Whether the file tells where each subtitle of the track is. Without that the
     /// film around them is gone through.
     pub fn is_listed(&self, track: usize) -> bool {

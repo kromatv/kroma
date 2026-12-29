@@ -756,6 +756,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MEDIA-62** (SHIPPED) - A series can have a **banner**, a picture about five times as
 - **MEDIA-63** (SHIPPED) - The banner of a show is a picture named `banner` in the show's
 - **MEDIA-64** (SHIPPED) - A person who manages the library can upload a banner for a show,
+- **MEDIA-65** (SHIPPED) - The image subtitles of a Blu-ray or a DVD are drawn over the film by
 
 ## MOD - [modules](modules/)
 
@@ -929,7 +930,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-16** (AGREED) - Transcode is a tolerated last resort, not a headline feature. KROMA is <sub>[README.md](playback/README.md)</sub>
 - **PLAY-17** (AGREED) - Transcode is always the lowest rung and is never the default for a <sub>[README.md](playback/README.md)</sub>
 - **PLAY-18** (AGREED) - An admin may **cap or disable** video transcode per server and per <sub>[README.md](playback/README.md)</sub>
-- **PLAY-19** (AGREED) - KROMA ships no adaptive multi-bitrate ladder, no quality knobs and no <sub>[README.md](playback/README.md)</sub>
+- **PLAY-19** (AGREED) - KROMA ships no adaptive multi-bitrate ladder and no bandwidth-based <sub>[README.md](playback/README.md)</sub>
 - **PLAY-20** (SHIPPED) - Any rung below direct play is a compromise, and the client always shows <sub>[README.md](playback/README.md)</sub>
 - **PLAY-21** (AGREED) - **Video transcode** and **subtitle burn-in** are shown as *reduced <sub>[README.md](playback/README.md)</sub>
 - **PLAY-22** (SHIPPED) - **Audio downmix** and **audio transcode** are shown as *audio <sub>[README.md](playback/README.md)</sub>
@@ -1080,6 +1081,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-169** (SHIPPED) - On a phone, a title opens on the audio track and the subtitle the person <sub>[README.md](playback/README.md)</sub>
 - **PLAY-170** (SHIPPED) - Someone watching can also share a link. Whoever opens it, with an account <sub>[together.md](playback/together.md)</sub>
 - **PLAY-171** (SHIPPED) - KV1, KROMA's own video engine, does rungs 2 and 3 for the accounts the <sub>[README.md](playback/README.md)</sub>
+- **PLAY-172** (SHIPPED) - A person can ask for a smaller picture while they watch, 1080p or <sub>[README.md](playback/README.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 

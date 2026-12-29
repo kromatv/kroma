@@ -1,47 +1,9 @@
 import { type Cue, cueTextAt } from '@kromatv/core';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
+import { type PlaybackClock, useAtPosition } from './running-position.hook';
 
-const TICK_MS = 120;
-const MAX_LEAD_SEC = 1;
-
-interface PlaybackClock {
-  positionSec: number;
-  playing: boolean;
-}
-
-function useRunningPosition({ positionSec, playing }: PlaybackClock): () => number {
-  const report = useRef({ sec: 0, at: 0 });
-
-  useEffect(() => {
-    report.current = { sec: positionSec, at: performance.now() };
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a picture that starts again runs on from now, not from when it stopped.
-  }, [positionSec, playing]);
-
-  return () => {
-    const { sec, at } = report.current;
-    return playing ? sec + Math.min((performance.now() - at) / 1000, MAX_LEAD_SEC) : sec;
-  };
-}
-
-/** The line to draw, empty between two cues. The position runs on by itself for
- * up to a second between two reports, so a coarse engine clock stays in sync. */
+/** The line to draw, empty between two cues. */
 export function useCueLine({ cues, ...clock }: PlaybackClock & { cues: Cue[] }): string {
-  const [line, setLine] = useState('');
-  const runningPosition = useRunningPosition(clock);
-
-  if (cues.length === 0 && line !== '') {
-    setLine('');
-  }
-
-  useEffect(() => {
-    if (cues.length === 0) {
-      return undefined;
-    }
-    const tick = () => setLine(cueTextAt(cues, runningPosition()));
-    tick();
-    const id = setInterval(tick, TICK_MS);
-    return () => clearInterval(id);
-  }, [cues, runningPosition]);
-
-  return line;
+  const lineAt = useCallback((sec: number) => cueTextAt(cues, sec), [cues]);
+  return useAtPosition(clock, cues.length > 0 ? lineAt : null) ?? '';
 }

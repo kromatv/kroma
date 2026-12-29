@@ -95,6 +95,9 @@ pub struct SubtitleTrack {
     pub title: Option<String>,
     #[serde(default)]
     pub forced: bool,
+    /// Whether it is made of pictures the server gives a player.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pictures: bool,
 }
 
 #[cfg(test)]
