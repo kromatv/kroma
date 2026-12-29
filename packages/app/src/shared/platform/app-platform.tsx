@@ -2,7 +2,7 @@ import type { ItemId, MediaItem, ShowId, SubjectId } from '@kromatv/client/media
 import type { QueryClient } from '@kromatv/client/query';
 import type { Room } from '@kromatv/client/together';
 import type { CallMedia, FacePictureProps, LanDiscoveryBridge } from '@kromatv/core';
-import type { BreakpointName } from '@kromatv/ui/kit';
+import type { BreakpointName, HeldLift } from '@kromatv/ui/kit';
 import { type ComponentType, createContext, type ReactNode, useContext } from 'react';
 import type { ViewProps, ViewStyle } from 'react-native';
 
@@ -73,11 +73,13 @@ export interface TileHold {
   delayLongPress?: number;
 }
 
-/** What a shell's `TitleMenu` is handed: the title a tile stands for, and what to
- *  draw given the hold that opens its quick actions, left out where a link
- *  already carries the browser's own menu. */
+/** What a shell's `TitleMenu` is handed: the title a tile stands for, what the
+ *  system lifts the tile on, the ground of the page by default, and what to draw
+ *  given the hold that opens its quick actions, left out where a link already
+ *  carries the browser's own menu. */
 export interface TitleMenuProps {
   title: HeldTitle;
+  lift?: HeldLift;
   children: (hold: TileHold | undefined) => ReactNode;
 }
 

@@ -45,6 +45,7 @@
   "connect.tooManyAttempts": "시도 횟수가 너무 많습니다. 몇 분 기다린 뒤 다른 코드를 승인하세요.",
   "connect.tooManyPending": "연결을 기다리는 기기가 너무 많습니다. 잠시 후 다시 시도하세요.",
   "connect.unreachable": "이 주소에서 응답한 서버가 없습니다",
+  "connect.unreachableOnWifi": "이 주소에서 응답한 서버가 없습니다. 이 Wi-Fi에서 주소를 차단했을 수 있습니다. 모바일 데이터나 다른 네트워크로 연결해 보세요.",
   "connect.waitingApproval": "다른 기기에서 승인을 기다리는 중…",
   "connect.willConnectSoon": "TV가 곧 준비됩니다.",
   "connect.yourServers": "내 서버"

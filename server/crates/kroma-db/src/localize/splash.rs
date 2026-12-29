@@ -13,7 +13,7 @@ pub fn overlay_splash(
     entries: &mut [(String, SplashEntry)],
     locale: &str,
 ) -> Result<()> {
-    let ask = Ask { conn, locale };
+    let ask = Ask::new(conn, locale)?;
     for (subject, kind) in [
         (metadata_core::ITEM, "movie"),
         (metadata_core::SHOW, "show"),

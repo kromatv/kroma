@@ -54,7 +54,7 @@ describe('MediaCard', () => {
     expect(container.querySelector('[role="progressbar"]')).toBeNull();
     expect(screen.queryByLabelText('Watched')).toBeNull();
     rerender(onScreen(<MediaCard title="Dune" art={null} tint={TINT} watched progress={0.4} />));
-    expect(container.querySelector('[role="progressbar"]')).not.toBeNull();
+    expect(screen.getByRole('progressbar', { name: '40% watched' })).toBeTruthy();
     expect(screen.getByLabelText('Watched')).toBeTruthy();
   });
 

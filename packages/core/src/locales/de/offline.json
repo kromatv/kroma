@@ -27,6 +27,7 @@
   "offline.noticeEmptyHint": "Dein Server ist nicht erreichbar, und du hast noch keine Downloads, die du offline ansehen kannst.",
   "offline.noticeHint": "Dein Server ist nicht erreichbar. Deine Downloads kannst du trotzdem ansehen.",
   "offline.noticeTitle": "Offline-Modus",
+  "offline.noticeWifiHint": "Dein Server ist nicht erreichbar. Wenn er läuft, wird seine Adresse vielleicht in diesem WLAN blockiert. Versuche es mit mobilen Daten oder in einem anderen Netzwerk.",
   "offline.ofSize": "{done} von {total}",
   "offline.onDevice": "Auf diesem Gerät",
   "offline.onlyMyAudio": "Nur meine Audiosprache",

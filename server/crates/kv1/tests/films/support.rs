@@ -1,0 +1,126 @@
+//! Films made to be read, and what ffmpeg finds in them.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use kroma_testing::{TempDir, temp_dir};
+
+pub const PICTURE: &str = "v:0";
+// Sound that begins a little before the film is moved to begin with it.
+const AS_GOOD_AS_TOGETHER: f64 = 0.0071;
+
+/// One sample as ffmpeg reads it: when it is shown or heard, and what it is.
+pub type Packet = (f64, String);
+
+pub struct Made {
+    pub dir: TempDir,
+    pub at: PathBuf,
+}
+
+fn ffmpeg(args: &[&str], at: &Path) {
+    let status = Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin", "-y"])
+        .args(args)
+        .arg(at)
+        .status()
+        .expect("run ffmpeg");
+    assert!(status.success(), "ffmpeg could not write {}", at.display());
+}
+
+/// Twelve seconds of a test card with a tone, its sound coded as `sound` says.
+pub fn film(name: &str, sound: &[&str]) -> Made {
+    const PICTURES: [&str; 4] = [
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc=size=128x72:rate=25:duration=12",
+    ];
+    const TONE: [&str; 4] = [
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=12:sample_rate=48000",
+    ];
+    const CODED: [&str; 8] = [
+        "-c:v", "libx264", "-g", "60", "-bf", "3", "-pix_fmt", "yuv420p",
+    ];
+    let dir = temp_dir("faithful");
+    let at = dir.path().join(name);
+    ffmpeg(&[&PICTURES[..], &TONE, &CODED, sound].concat(), &at);
+    Made { dir, at }
+}
+
+/// Three seconds of a small one, in which something is said and written.
+pub fn spoken(name: &str) -> Made {
+    const PICTURES: [&str; 4] = ["-f", "lavfi", "-i", "testsrc=size=64x36:rate=25:duration=3"];
+    const TONE: [&str; 4] = [
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=3:sample_rate=48000",
+    ];
+    const LINES: &str =
+        "1\n00:00:00,500 --> 00:00:01,000\nOne.\n\n2\n00:00:02,000 --> 00:00:02,500\nTwo.\n";
+    let dir = temp_dir("spoken");
+    let (at, lines) = (dir.path().join(name), dir.path().join("lines.srt"));
+    std::fs::write(&lines, LINES).expect("write the lines");
+    let coded = [
+        "-i",
+        lines.to_str().expect("a path"),
+        "-c:v",
+        "libx264",
+        "-g",
+        "25",
+        "-c:a",
+        "ac3",
+    ];
+    let written = [
+        "-c:s",
+        if name.ends_with("mp4") {
+            "mov_text"
+        } else {
+            "srt"
+        },
+    ];
+    ffmpeg(&[&PICTURES[..], &TONE, &coded, &written].concat(), &at);
+    Made { dir, at }
+}
+
+pub fn packets(at: &Path, stream: &str) -> Vec<Packet> {
+    let told = Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-select_streams",
+            stream,
+            "-show_data_hash",
+            "md5",
+        ])
+        .args([
+            "-show_entries",
+            "packet=pts_time,data_hash",
+            "-of",
+            "csv=p=0",
+        ])
+        .arg(at)
+        .output()
+        .expect("run ffprobe");
+    let told = String::from_utf8(told.stdout).expect("text");
+    let packet = |line: &str| {
+        let (time, hash) = line.split_once(',')?;
+        Some((time.parse().ok()?, hash.trim_end_matches(',').to_owned()))
+    };
+    told.lines().filter_map(packet).collect()
+}
+
+pub fn is_the_same(given: &[Packet], film: &[Packet]) {
+    assert!(!given.is_empty());
+    assert_eq!(given.len(), film.len());
+    for ((given_at, given), (at, held)) in given.iter().zip(film) {
+        assert_eq!(given, held, "at {at}");
+        assert!(
+            (given_at - at).abs() <= AS_GOOD_AS_TOGETHER,
+            "{given_at} for {at}"
+        );
+    }
+}

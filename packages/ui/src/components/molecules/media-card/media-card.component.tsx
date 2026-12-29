@@ -7,6 +7,7 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { WatchedBadge } from '#ui/components/atoms/watched-badge';
+import { useTileName } from '#ui/lib/a11y/tile-name.hook';
 import { CardProgress } from '#ui/lib/progress/card-progress.component';
 
 const frameOf = (width: number | string, scope: StyleScope) =>
@@ -65,6 +66,7 @@ function MediaCard({
   children,
 }: Readonly<MediaCardProps>) {
   const scope = useStyleScope();
+  const name = useTileName({ title, overline, progress, watched });
 
   return (
     <Focusable
@@ -72,7 +74,7 @@ function MediaCard({
       onLongPress={onLongPress}
       onFocus={onFocus}
       autoFocus={autoFocus}
-      label={title}
+      label={name}
       focusScale={1.06}
       style={[frameOf(width, scope), tintFill(tint, scope)]}
     >

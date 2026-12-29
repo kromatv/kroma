@@ -27,6 +27,7 @@
   "offline.noticeEmptyHint": "Your server is out of reach, and you have no downloads to watch offline yet.",
   "offline.noticeHint": "Your server is out of reach. You can still watch your downloads.",
   "offline.noticeTitle": "You're offline",
+  "offline.noticeWifiHint": "Your server is out of reach. If it is running, this Wi-Fi may be blocking its address: try mobile data or another network.",
   "offline.ofSize": "{done} of {total}",
   "offline.onDevice": "On this device",
   "offline.onlyMyAudio": "Only my audio language",

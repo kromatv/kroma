@@ -26,8 +26,10 @@ pub mod tmp_file;
 pub mod video;
 
 mod credential;
+mod engine;
 mod json_error;
 mod meter;
 
 pub use credential::Credential;
+pub use engine::VideoEngine;
 pub use meter::{ByteMeter, Unmetered};

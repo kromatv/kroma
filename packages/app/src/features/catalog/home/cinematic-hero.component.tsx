@@ -3,11 +3,9 @@ import { useT } from '@kromatv/ui';
 import {
   Box,
   type BoxProps,
-  color,
   Img,
   Skeleton,
   styles,
-  type Theme,
   tintGradient,
   useBreakpoint,
   useLineKeys,
@@ -17,6 +15,7 @@ import {
 import { cinematicFrame } from '#app/shared/layout/cinematic-frame';
 import { usePageWidth } from '#app/shared/layout/page-width.hook';
 import { arrowStep } from '#app/shared/layout/pager';
+import { themeRamp } from '#app/shared/look/theme-ramp';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 import { CinematicCopy } from './cinematic-copy.component';
 import { PauseToggle, TurnButtons } from './hero-controls.component';
@@ -33,13 +32,10 @@ const s = styles({
   spacer: { grow: 1 },
 });
 
-function scrimRamp(theme: Theme): string {
-  const bg = (token: string) => color(token, theme);
-  return [
-    `linear-gradient(90deg, ${bg('bg')} 2%, ${bg('bg/62')} 30%, ${bg('bg/18')} 54%, ${bg('bg/0')} 72%)`,
-    `linear-gradient(0deg, ${bg('bg')} 0%, ${bg('bg/55')} 20%, ${bg('bg/0')} 52%)`,
-  ].join(', ');
-}
+const scrimRamp = themeRamp((bg) => [
+  `linear-gradient(90deg, ${bg('bg')} 2%, ${bg('bg/62')} 30%, ${bg('bg/18')} 54%, ${bg('bg/0')} 72%)`,
+  `linear-gradient(0deg, ${bg('bg')} 0%, ${bg('bg/55')} 20%, ${bg('bg/0')} 52%)`,
+]);
 
 function useStageFrame() {
   const { pagePadding } = useAppPlatform();
@@ -139,7 +135,7 @@ export function CinematicHero({
   }
 
   return (
-    <Stage {...turns.stage} accessibilityLabel={title} aria-roledescription="carousel">
+    <Stage {...turns.stage} accessibilityLabel={title} role="group" aria-roledescription="carousel">
       <StageArt entry={row.entry} />
       <CinematicCopy
         key={entryId(row.entry)}

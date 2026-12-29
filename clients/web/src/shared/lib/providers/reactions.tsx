@@ -57,7 +57,7 @@ function useChange(runtime: WebRuntime): (change: Change) => void {
       Promise.all(
         [
           list,
-          userQueries.home().queryKey,
+          userQueries.homeOf(),
           userQueries.bandsOf('movies'),
           userQueries.bandsOf('shows'),
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),

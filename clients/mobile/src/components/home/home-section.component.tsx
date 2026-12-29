@@ -1,5 +1,5 @@
-import { HeroCarousel, posterWidth, RankedRail, WideRail } from '@kromatv/app';
-import type { ContinueItem } from '@kromatv/client/media';
+import { posterWidth, RankedRail, SectionShape, WideRail } from '@kromatv/app';
+import { isShaped } from '@kromatv/core';
 import { Box } from '@kromatv/ui/kit';
 import { MediaRail, sectionCard } from '#mobile/components/cards';
 import { SectionTitle } from '#mobile/components/ui';
@@ -28,13 +28,21 @@ function SectionBody({ row }: Readonly<{ row: HomeRow }>) {
   return <PosterRail row={row} />;
 }
 
+function ShapedSection({ row }: Readonly<{ row: HomeRow }>) {
+  return (
+    <SectionShape
+      {...row}
+      renderHeading={(line) => <SectionTitle reason={line ?? row.reason}>{row.title}</SectionTitle>}
+    >
+      <SectionBody row={row} />
+    </SectionShape>
+  );
+}
+
 /** One section of the home, drawn the way its layout asks. */
-export function HomeSection({
-  row,
-  resumable,
-}: Readonly<{ row: HomeRow; resumable: readonly ContinueItem[] }>) {
-  if (row.layout === 'hero') {
-    return <HeroCarousel entries={row.entries} title={row.title} resumable={resumable} />;
+export function HomeSection({ row }: Readonly<{ row: HomeRow }>) {
+  if (isShaped(row.layout)) {
+    return <ShapedSection row={row} />;
   }
   return (
     <Box>

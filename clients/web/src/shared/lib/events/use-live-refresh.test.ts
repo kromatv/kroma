@@ -66,7 +66,7 @@ const COALESCE_MS = 600;
 const HOME_WINDOW_MS = 2500;
 
 const homeKeys = [
-  userQueries.home().queryKey,
+  userQueries.homeOf(),
   userQueries.bandsOf('movies'),
   userQueries.bandsOf('shows'),
   catalogQueries.featured().queryKey,

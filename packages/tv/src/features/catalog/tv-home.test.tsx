@@ -129,7 +129,7 @@ describe('TvHome', () => {
     home.sections = [hero(DUNE), section('a', { items: [{ type: 'movie', item: DUNE }] })];
     mount();
 
-    expect(screen.getByRole('button', { name: 'Dune' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Dune, Movie' })).toBeTruthy();
   });
 
   it('keeps continue watching right under the hero, ahead of the server rows', () => {
@@ -149,7 +149,7 @@ describe('TvHome', () => {
     home.resuming = [{ item: resumed, positionMs: 30, durationMs: null, updatedAt: '' }];
     const { nav } = mount();
 
-    await act(async () => press('Pilot'));
+    await act(async () => press('Pilot, Movie'));
 
     expect(nav().route).toEqual({ name: 'player', params: { item: resumed } });
   });
@@ -237,7 +237,7 @@ describe('TvHome', () => {
 
     await steer('ArrowDown');
     await act(async () => void (await vi.advanceTimersByTimeAsync(400)));
-    fireEvent.click(screen.getByRole('button', { name: 'Film a' }));
+    press('Film a, Movie');
 
     expect(item.mock.calls).toEqual([['a-1']]);
     expect(nav().route).toEqual({

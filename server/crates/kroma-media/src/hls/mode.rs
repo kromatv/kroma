@@ -2,6 +2,8 @@
 //! that spells it. The token is also part of the session key, so every distinct
 //! value is another ffmpeg and another copy of the segments on disk.
 
+use kv1::Levels;
+
 /// The boxes a downscale fits the picture inside. A BOX rather than a height,
 /// because a decoder's ceiling is two numbers and scope content hits the width
 /// one first: 3840x1604 is under a 1920-tall limit and still four times too wide.
@@ -108,6 +110,31 @@ impl AudioMode {
 
     pub(super) fn transcode(self) -> bool {
         !matches!(self, Self::Copy)
+    }
+
+    /// [`Self::filter_chain`] for sound that is made without ffmpeg.
+    pub(super) fn levels(self) -> Option<Levels> {
+        const STANDARD: Levels = Levels {
+            threshold: 0.063,
+            ratio: 4.0,
+            attack: 10.0,
+            release: 250.0,
+            knee: 6.0,
+            gain: 1.4,
+        };
+        const NIGHT: Levels = Levels {
+            threshold: 0.04,
+            ratio: 8.0,
+            attack: 4.0,
+            release: 250.0,
+            knee: 5.0,
+            gain: 0.9,
+        };
+        match self {
+            Self::Copy | Self::Aac => None,
+            Self::AacStandard => Some(STANDARD),
+            Self::AacNight => Some(NIGHT),
+        }
     }
 
     // Tuned to match the client Web Audio compressor (packages/ui

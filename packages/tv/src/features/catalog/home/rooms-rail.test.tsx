@@ -86,7 +86,7 @@ describe('RoomsRail', () => {
   it('opens the player where the others are', async () => {
     await home(() => [heldRoom()]);
 
-    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Clock' })));
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: /^Clock, / })));
 
     expect(screen.getByText('screen:player')).toBeTruthy();
   });

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { beforeEach, expect, it } from 'vitest';
 import { manifestOf } from '../module-files.fixture';
 import { readIconFile, writeIconFile } from './icon-file';
+import { moduleIcon } from './icon-subject';
 import { studioApp } from './studio-app';
 
 const ORIGIN = 'http://localhost:4141';
@@ -14,9 +15,9 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-studio-app-'));
 });
 
-const ask = (path: string, init?: RequestInit, description: string | null = 'Beside each film') =>
+const ask = (path: string, init?: RequestInit) =>
   studioApp({
-    project: { dir, manifest: manifestOf({ description }) },
+    subject: moduleIcon({ dir, manifest: manifestOf({ description: 'Beside each film' }) }),
     server: 'http://nas.local:4040',
     tabler: async () => '{"outline":{}}',
     page: async (request) => new Response(new URL(request.url).pathname),
@@ -42,12 +43,6 @@ it('hands the page the module and the icon it has', async () => {
     server: 'http://nas.local:4040',
   });
   expect(after).toMatchObject({ svg: '<svg></svg>' });
-});
-
-it('leaves the line under the name empty for a module that does not describe itself', async () => {
-  const answer = await ask('/api/desk', {}, null);
-
-  expect(await answer.json()).toMatchObject({ name: 'Notes', tagline: '' });
 });
 
 it('writes the icon the page sends', async () => {

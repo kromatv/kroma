@@ -13,6 +13,10 @@ const router = vi.hoisted(() => ({
 }));
 const session = vi.hoisted(() => ({ connect: vi.fn((_url: string) => Promise.resolve()) }));
 
+vi.mock('expo-network', () => ({
+  NetworkStateType: { WIFI: 'WIFI' },
+  useNetworkState: () => ({ type: 'WIFI' }),
+}));
 vi.mock('expo-router', () => ({ useRouter: () => router }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/session', () => ({ useSession: () => session }));
@@ -97,6 +101,16 @@ describe('adding a server by its address', () => {
 
     expect(screen.queryByText('connect.unreachable')).toBeNull();
     expect(screen.getByText('connect.connect')).toBeTruthy();
+  });
+
+  it('says the Wi-Fi may block an address outside it', async () => {
+    session.connect.mockRejectedValue(new Error('no answer'));
+    open();
+    type('max.kroma.direct');
+
+    enter();
+
+    expect(await screen.findByText('connect.unreachableOnWifi')).toBeTruthy();
   });
 
   it('says which address it asks for, by the name of the field and a line under it', () => {

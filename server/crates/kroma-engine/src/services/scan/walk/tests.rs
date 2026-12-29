@@ -70,6 +70,7 @@ fn scan_library(lib_id: &str, kind: &str, root: &Path) -> ScanOutcome {
         kind: kind.into(),
         folders: vec![root.to_string_lossy().into_owned()],
         auto_scan: true,
+        languages: Default::default(),
     };
     let mut found = Found::default();
     let mut lib = LibraryWalk::new(&def, &mut found);

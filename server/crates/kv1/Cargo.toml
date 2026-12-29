@@ -1,0 +1,28 @@
+[package]
+name = "kv1"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "A film repackaged for a player as it is asked for, in this process: Matroska and MP4 in, fragmented MP4 out, with nothing written to disk"
+license.workspace = true
+
+[lib]
+# `cargo bench` measures, and has no list of tests to go through.
+bench = false
+
+[dependencies]
+# What a Dolby track says of itself, and stereo AAC made out of it.
+kv1-sound = { workspace = true }
+# What its subtitles say or show.
+kv1-subtitles = { workspace = true }
+# Subtitles a film holds packed.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+
+[dev-dependencies]
+# The scratch files the readers' tests open.
+kroma-testing = { workspace = true }
+
+[[bench]]
+name = "against_ffmpeg"
+path = "benches/against_ffmpeg/main.rs"
+harness = false

@@ -18,6 +18,7 @@ import {
 import { systemSymbol } from './system-symbols';
 
 const LIFT_STARTS_MS = 150;
+const PAGE_RIM = 8;
 
 const actionOf = ({ icon, groups, ...line }: HeldLine): HeldAction => ({
   ...line,
@@ -34,9 +35,9 @@ const sectionOf = ({ label = '', row, lines }: HeldGroup): Section => ({
 function usePlate(lift: HeldLift) {
   const { colors } = useTheme();
   const plates = {
-    card: { fill: colors.surface1, corner: radius.md },
-    page: { fill: colors.bg, corner: radius.sm },
-    bare: { corner: 0 },
+    card: { fill: colors.surface1, corner: radius.md, rim: 0 },
+    page: { fill: colors.bg, corner: radius.sm + PAGE_RIM, rim: PAGE_RIM },
+    bare: { corner: 0, rim: 0 },
   };
   return plates[lift];
 }

@@ -100,7 +100,7 @@ describe('a film page under a remote', () => {
 
     const walked = await walk(['ArrowDown', 'ArrowDown']);
 
-    expect(walked).toEqual(['See titles with Denis Villeneuve', 'Arrival']);
+    expect(walked).toEqual(['See titles with Denis Villeneuve', 'Arrival, Movie']);
   });
 
   it('draws the faces that fit first, then the others as the ring gets near them', async () => {

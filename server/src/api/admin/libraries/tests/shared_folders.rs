@@ -115,6 +115,7 @@ async fn libraries_that_already_share_files_can_still_be_saved_as_they_are() {
             kind: "movies".into(),
             folders: vec!["/media/Films".into()],
             auto_scan: true,
+            languages: Default::default(),
         },
         LibraryDef {
             id: "films-4k".into(),
@@ -122,6 +123,7 @@ async fn libraries_that_already_share_files_can_still_be_saved_as_they_are() {
             kind: "movies".into(),
             folders: vec!["/media/Films/4K".into()],
             auto_scan: true,
+            languages: Default::default(),
         },
     ];
     settings::set_library_defs(&state.settings, &state.db, &overlapping);
