@@ -1,4 +1,5 @@
 import type { EntryReads } from '@kromatv/client/modules';
+import { i18n } from '@kromatv/core';
 import type { KromaModule } from '@kromatv/module-sdk';
 import { readDeclaration } from './read-declaration';
 import { provideEntryShared, provideShared } from './shared-scope';
@@ -12,8 +13,8 @@ export interface RemoteLoaders {
 }
 
 export const DEFAULT_LOADERS: RemoteLoaders = {
-  provideShared,
-  provideEntryShared,
+  provideShared: i18n.withWords(provideShared),
+  provideEntryShared: (reads) => i18n.withWords(() => provideEntryShared(reads))(),
   readDeclaration,
   importRemote: (entry) => import(/* @vite-ignore */ entry),
 };

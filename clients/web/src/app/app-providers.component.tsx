@@ -1,4 +1,5 @@
 import { AppPlatformContext } from '@kromatv/app';
+import { i18n } from '@kromatv/core';
 import { createIconLibrary, IconLibraryProvider } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { useBrowserPlatform } from '#web/app/use-browser-platform.hook';
@@ -31,8 +32,9 @@ const NAV_ACTIONS = (
 
 const ICONS = createIconLibrary({ loadGlyphs: everyGlyph });
 
-const loadCommandMenu = () =>
-  import('#web/command-menu.component').then((menu) => menu.CommandMenu);
+const loadCommandMenu = i18n.withWords(
+  async () => (await import('#web/command-menu.component')).CommandMenu,
+);
 
 function SessionProviders({ children }: Around) {
   return (

@@ -64,6 +64,26 @@ describe('a view already drawn', () => {
     expect(container.textContent).toBe('Hi');
   });
 
+  it('stays on screen when a part of it appears meanwhile', () => {
+    const i18n = build();
+    const page = (rows: number) => (
+      <I18nProvider i18n={i18n} locale="en">
+        <Suspense fallback="blank">
+          {Array.from({ length: rows }, (_, row) => (
+            <Bare key={row} />
+          ))}
+        </Suspense>
+      </I18nProvider>
+    );
+    const { container, rerender } = render(page(1));
+    i18n.drawn();
+    i18n.register('nav', { en: () => new Promise(() => undefined) });
+
+    rerender(page(2));
+
+    expect(container.textContent).toBe('HiHi');
+  });
+
   it('waits for the catalogs of the language it changes to', async () => {
     const i18n = build();
     i18n.register('nav', { fr: () => new Promise(() => undefined) });
