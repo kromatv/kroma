@@ -1,6 +1,7 @@
 import { SamsungIcon } from '#site/components/download/samsung-icon.component';
 import { LgIcon } from '#site/components/download/lg-icon.component';
 import { LinuxIcon } from '#site/components/download/linux-icon.component';
+import { SteamDeckIcon } from '#site/components/download/steam-deck-icon.component';
 import {
   IconBrandAndroid,
   IconBrandApple,
@@ -25,6 +26,9 @@ import type { IconComponent } from '#site/components/download/icon';
  * refuse a native library. LG's web `.ipk` (`tv.kroma.webos_*`) has no row: the
  * native one reaches every set it did.
  *
+ * The Steam Deck gets that same native app, an `.AppImage` that adds itself to
+ * Steam. The other `.AppImage` is the desktop app.
+ *
  * The Intel `.dmg` (`macos-intel`) stops at 0.1.39. Its row stays so the
  * archive still lists it for the Intel Macs; the download page offers it nowhere.
  */
@@ -33,6 +37,7 @@ export const TARGET_IDS = [
   'tizen-web',
   'webos',
   'androidtv',
+  'steamdeck',
   'macos',
   'macos-intel',
   'windows-exe',
@@ -85,6 +90,13 @@ export const TARGETS: Readonly<Record<TargetId, Target>> = {
     arch: null,
     asset: /^KROMA-androidtv-.+\.apk$/,
     icon: IconDeviceTvOld,
+  },
+  steamdeck: {
+    label: 'Steam Deck',
+    ext: '.AppImage',
+    arch: null,
+    asset: /^KROMA-\d.*-x86_64\.AppImage$/,
+    icon: SteamDeckIcon,
   },
   macos: {
     label: 'macOS',
