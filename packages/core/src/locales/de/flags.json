@@ -1,4 +1,6 @@
 {
+  "flags.kv1": "Video-Engine KV1",
+  "flags.kv1Hint": "Filme starten schneller und belasten den Server weniger. Eine Datei, die sie nicht lesen kann, läuft wie bisher.",
   "flags.watchTogether": "Gemeinsam schauen",
   "flags.watchTogetherHint": "Mehrere Personen sehen denselben Titel zur selben Zeit, jede auf dem eigenen Bildschirm."
 }

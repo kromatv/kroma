@@ -26,8 +26,7 @@ impl Sessions {
     pub(super) async fn starts_at(&self, key: &str, name: &str) -> Option<f64> {
         let first = seg_name(*seg_span(name)?.start());
         let (session, _) = self.serving_session(key).await?;
-        let written = tokio::fs::read_to_string(session.dir.join(PLAYLIST)).await;
-        let written = written.ok()?;
+        let written = session.shelf.text(PLAYLIST).await?;
         let segments = segments_of(&written);
         let asked = segments.iter().find(|segment| segment.name == first)?;
         Some(session.start.secs() + asked.starts_at())

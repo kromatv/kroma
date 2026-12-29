@@ -1,6 +1,7 @@
 use kroma_testing::TempDir;
 
 use super::{begins, first_shown};
+use crate::hls::shelf::Shelf;
 use crate::hls::delay::testing::{dubbed, edits, movie, trak};
 use crate::hls::retime::testing::{full, mp4, AUDIO, VIDEO};
 
@@ -186,12 +187,12 @@ async fn a_session_is_read_out_of_its_init_and_its_first_segment() {
     let segment = picture(EVERY_FIELD, &[4_560, 504, 107_590, 33_554_432, 1_328]);
     let dir = on_disk(&dubbed(), &segment);
 
-    assert_eq!(first_shown(dir.path()).await, Some(0.083));
+    assert_eq!(first_shown(&Shelf::Folder(dir.path().to_path_buf())).await, Some(0.083));
 }
 
 #[tokio::test]
 async fn a_session_with_no_segment_yet_has_no_beginning_to_tell() {
     let dir = kroma_testing::temp_dir("hls-first-shown-empty");
 
-    assert_eq!(first_shown(dir.path()).await, None);
+    assert_eq!(first_shown(&Shelf::Folder(dir.path().to_path_buf())).await, None);
 }

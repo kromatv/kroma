@@ -1,4 +1,6 @@
 {
+  "flags.kv1": "KV1 動画エンジン",
+  "flags.kv1Hint": "映画の再生がすぐに始まり、サーバーの負荷も軽くなります。読み取れないファイルは、これまでどおり再生されます。",
   "flags.watchTogether": "同時視聴",
   "flags.watchTogetherHint": "複数の人が同じ作品を、それぞれの画面で同時に視聴します。"
 }

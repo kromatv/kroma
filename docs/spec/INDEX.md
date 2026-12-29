@@ -1068,6 +1068,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-168** (AGREED) - Where the picture is too narrow for its title and every button of the <sub>[together.md](playback/together.md)</sub>
 - **PLAY-169** (SHIPPED) - On a phone, a title opens on the audio track and the subtitle the person <sub>[README.md](playback/README.md)</sub>
 - **PLAY-170** (SHIPPED) - Someone watching can also share a link. Whoever opens it, with an account <sub>[together.md](playback/together.md)</sub>
+- **PLAY-171** (SHIPPED) - KV1, KROMA's own video engine, does rungs 2 and 3 for the accounts the <sub>[README.md](playback/README.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 

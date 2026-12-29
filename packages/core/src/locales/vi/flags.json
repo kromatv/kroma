@@ -1,4 +1,6 @@
 {
+  "flags.kv1": "Bộ máy video KV1",
+  "flags.kv1Hint": "Phim bắt đầu nhanh hơn và máy chủ cũng nhẹ việc hơn. Tệp nào không đọc được sẽ phát như trước.",
   "flags.watchTogether": "Xem chung",
   "flags.watchTogetherHint": "Nhiều người cùng xem một nội dung vào cùng một lúc, mỗi người trên màn hình của mình."
 }

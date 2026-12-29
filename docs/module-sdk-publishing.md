@@ -61,9 +61,9 @@ delivers both halves at one version.
 
 The closure a module links is `kroma`, `kroma-macros`, `kroma-module-sdk`,
 `kroma-module-runtime`, `kroma-module-host`, `kroma-module-manifest`,
-`kroma-module-macros`, `kroma-module-wire`, `kroma-media`, `kroma-sqlite`,
-`kroma-sqlite-guest`, `kroma-http`, `kroma-i18n`, `kroma-primitives`,
-`kroma-testing`.
+`kroma-module-macros`, `kroma-module-wire`, `kroma-media`, `kv1`, `kv1-sound`,
+`kv1-subtitles`, `kroma-sqlite`, `kroma-sqlite-guest`, `kroma-http`,
+`kroma-i18n`, `kroma-primitives`, `kroma-testing`.
 
 Four more ride along for `kroma audit`, which starts a module the way the
 server does: `kroma-module-audit`, `kroma-module-supervisor`, `kroma-wasm-host`
@@ -95,7 +95,7 @@ dependency that is not in the closure.
 input and nothing else: a module that holds a media file gets ffprobe, the HLS
 engine and the per-request program over it without the database those used to
 arrive with. The crate's own dependency list is what proves it:
-`kroma-module-wire`, `kroma-module-host`, `kroma-primitives`, axum, tokio,
+`kroma-module-wire`, `kroma-module-host`, `kroma-primitives`, `kv1`, axum, tokio,
 serde, tracing, time and walkdir. No `rusqlite`, so `cargo tree` on the SDK with
 `transcode` alone finds no SQLite at all.
 

@@ -1953,6 +1953,8 @@
     "field.password": "114d2fc6 74ddeca2 mt",
     "field.url": "a4a67e07 a4a67e07 mt",
     "field.username": "99a634e6 dda5fb1b mt",
+    "flags.kv1": "b0e74e14 10193246 mt",
+    "flags.kv1Hint": "380cf31a 1f2b96b4 mt",
     "flags.watchTogether": "ab9c83a6 15030a59 mt",
     "flags.watchTogetherHint": "c5f6f428 57ed998e mt",
     "flow.continue": "8fbd0e25 e0c43d4c mt",
