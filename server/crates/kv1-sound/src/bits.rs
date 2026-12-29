@@ -35,7 +35,7 @@ impl<'a> Bits<'a> {
     #[inline(always)]
     fn ahead(&self) -> u64 {
         let first = self.at / 8;
-        let word = match self.bytes.get(first..).and_then(|rest| rest.first_chunk()) {
+        let word = match self.bytes.get(first..).and_then(<[u8]>::first_chunk) {
             Some(eight) => u64::from_be_bytes(*eight),
             None => self.last(first),
         };

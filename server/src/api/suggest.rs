@@ -70,7 +70,7 @@ pub async fn ai_suggest(
     let seed = id.clone();
     let reads = i18n::content_locale(locale);
     let answer = match query(&state.db, move |pool| cached(&pool, &seed)).await? {
-        Cached::Ready(row, _) if !llm::covers(&row, reads) && regenerating(&state, &id) => {
+        Cached::Ready(row, _) if !llm::covers(&row, reads) && regenerating(&state, &id, reads) => {
             generating()
         }
         Cached::Ready(row, items) => {
@@ -109,7 +109,7 @@ fn pending(state: SharedState, id: String, locale: &str) -> Response {
     if !crate::infra::llm::from_settings(&state.settings).available() {
         return empty(locale);
     }
-    spawn_generation(state, id);
+    spawn_generation(state, id, i18n::content_locale(locale));
     generating()
 }
 
@@ -135,11 +135,11 @@ fn section(locale: &str, reason: Option<String>, items: Vec<SectionItem>) -> Res
 // A cached row that was never asked for the reader's language is regenerated,
 // unless that cannot be tried now: no model, or one that just failed. It is
 // then served as it is, in the fallback text, rather than held back.
-fn regenerating(state: &SharedState, id: &str) -> bool {
+fn regenerating(state: &SharedState, id: &str, reads: &'static str) -> bool {
     if cooling_down(id) || !crate::infra::llm::from_settings(&state.settings).available() {
         return false;
     }
-    spawn_generation(state.clone(), id.to_string());
+    spawn_generation(state.clone(), id.to_string(), reads);
     true
 }
 
@@ -151,11 +151,11 @@ fn cooling_down(id: &str) -> bool {
         .is_some_and(|t| t.elapsed() < RETRY_COOLDOWN)
 }
 
-fn spawn_generation(state: SharedState, id: String) {
+fn spawn_generation(state: SharedState, id: String, reads: &'static str) {
     if cooling_down(&id) || !reserve(&mut in_flight().lock().unwrap(), &id) {
         return;
     }
-    tokio::task::spawn_blocking(move || in_the_slot_of(&id, || generate(&state, &id)));
+    tokio::task::spawn_blocking(move || in_the_slot_of(&id, || generate(&state, &id, reads)));
 }
 
 // A panic must not leak the in-flight reservation: it would then block every
@@ -168,7 +168,14 @@ fn in_the_slot_of(id: &str, work: impl FnOnce()) {
     }
 }
 
-fn generate(state: &SharedState, id: &str) {
+fn answered_meanwhile(state: &SharedState, id: &str, reads: &str) -> bool {
+    matches!(db::get_suggestion(&state.db, id), Ok(Some(row)) if llm::covers(&row, reads))
+}
+
+fn generate(state: &SharedState, id: &str, reads: &str) {
+    if answered_meanwhile(state, id, reads) {
+        return;
+    }
     // Floor the budget so the tool turns and the final JSON aren't truncated.
     let max_tokens = crate::services::settings::default_provider(&state.settings)
         .map(|p| p.max_tokens)
@@ -188,7 +195,8 @@ fn generate(state: &SharedState, id: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::test_support::test_app;
+    use crate::api::test_support::{seed_playable_item, store_settings, test_app};
+    use serde_json::json;
 
     fn reasons(pairs: &[(&str, &str)]) -> HashMap<String, String> {
         pairs
@@ -229,9 +237,31 @@ mod tests {
         let (id, failed) = ("failed-and-polled", Instant::now());
         cooldowns().lock().unwrap().insert(id.into(), failed);
 
-        spawn_generation(t.state.clone(), id.into());
+        spawn_generation(t.state.clone(), id.into(), "en");
 
         assert!(!in_flight().lock().unwrap().contains(id));
+    }
+
+    #[test]
+    fn a_seed_answered_while_a_poll_was_on_its_way_is_not_asked_about_again() {
+        let t = test_app();
+        let settings = [
+            ("llmEnabled", json!(true)),
+            ("llmProvider", json!("openai")),
+            ("llmBaseUrl", json!("http://127.0.0.1:9")),
+            ("llmModel", json!("test-model")),
+            ("llmApiKey", json!("test-key")),
+        ];
+        store_settings(&t, &settings);
+        let id = seed_playable_item(&t.state, "Polled Late", b"not really a film");
+        db::set_suggestion(&t.state.db, &id, &["m1".into()], &reasons(&[]), &["en"]).unwrap();
+
+        generate(&t.state, &id, "en");
+        let asked_in_english = cooling_down(&id);
+        generate(&t.state, &id, "fr");
+
+        assert!(!asked_in_english);
+        assert!(cooling_down(&id));
     }
 
     #[test]

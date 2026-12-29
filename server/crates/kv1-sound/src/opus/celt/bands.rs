@@ -90,12 +90,10 @@ impl Bands<'_> {
             self.balance -= told;
         }
         let left = self.plan.total - told - 1;
-        let bits = match coded.saturating_sub(band) {
-            0 => 0,
-            after => {
-                let more = self.balance / after.min(3) as i32;
-                (shapes[band] + more).min(left + 1).clamp(0, 16_383)
-            }
+        let sharing = coded.saturating_sub(band).min(3) as i32;
+        let bits = match self.balance.checked_div(sharing) {
+            None => 0,
+            Some(more) => (shapes[band] + more).min(left + 1).clamp(0, 16_383),
         };
         self.balance += shapes[band] + told;
         self.find_source(band);

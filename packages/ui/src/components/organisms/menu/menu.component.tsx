@@ -6,8 +6,9 @@ import { directChildren } from '#ui/lib/parts/parts';
 import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 import { MenuChoiceKeepers } from './menu-choice';
 import { MenuContext, type MenuOpenDetails, MenuTreeContext, useMenu } from './menu-context';
-import { Group, GroupLabel, Header, Separator } from './menu-group.component';
+import { Group, GroupLabel, Header, Panel, Separator } from './menu-group.component';
 import { Item, Trailing } from './menu-item';
+import { List } from './menu-list.component';
 import { Region } from './menu-region.component';
 import { Indicator } from './menu-row-parts';
 import { Submenu } from './menu-submenu.component';
@@ -33,7 +34,8 @@ interface MenuRootProps {
   presentation?: MenuPresentation;
   /** A <Menu.Trigger> or a <Menu.Region>, then the menu: <Menu.Header>,
    *  <Menu.Item>s, <Menu.Group>s, <Menu.Submenu>s and <Menu.Separator>s. Only
-   *  DIRECT children take part, and a group's or a submenu's own. */
+   *  DIRECT children take part, and a group's or a submenu's own. One
+   *  <Menu.Panel> in their place asks for them once the menu is opened. */
   children: ReactNode;
 }
 
@@ -53,19 +55,18 @@ function Root({
     <MenuContext value={state}>
       <MenuTreeContext value={tree}>
         {directChildren(children).filter((node) => !isEntry(node))}
+        <MenuChoiceKeepers groups={tree.choices}>
+          <MenuSurface
+            open={state.open && origin.by !== 'system'}
+            held={origin.by === 'region'}
+            presentation={presentation}
+            align={align}
+            anchor={state.anchor}
+            point={origin.point}
+            onDismiss={(reason) => state.setOpen(false, reason)}
+          />
+        </MenuChoiceKeepers>
       </MenuTreeContext>
-      <MenuChoiceKeepers groups={tree.choices}>
-        <MenuSurface
-          open={state.open && origin.by !== 'system'}
-          held={origin.by === 'region'}
-          presentation={presentation}
-          level={tree.level}
-          align={align}
-          anchor={state.anchor}
-          point={origin.point}
-          onDismiss={(reason) => state.setOpen(false, reason)}
-        />
-      </MenuChoiceKeepers>
     </MenuContext>
   );
 }
@@ -132,6 +133,8 @@ const Menu = {
   Root,
   Trigger,
   Region,
+  Panel,
+  List,
   Header,
   Group,
   GroupLabel,
