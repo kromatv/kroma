@@ -136,6 +136,14 @@ fn starts(server: &Server) -> Vec<String> {
         .collect()
 }
 
+fn compiles(server: &Server) -> Vec<String> {
+    let said = server.said.lock().unwrap();
+    said.iter()
+        .filter(|line| line.contains(" compiled ") && !line.contains("from its compiled copy"))
+        .cloned()
+        .collect()
+}
+
 #[test]
 fn an_update_leaves_a_module_its_operator_turned_off_stopped() {
     let server = Server::new("component-installed-off", NetworkAction::Direct);
@@ -179,9 +187,9 @@ fn a_bundle_installed_with_another_component_compiles_it() {
     install_guest(&server, guest_component());
     install_guest(&server, lifecycle_component());
 
-    let started = starts(&server);
-    assert_eq!(started.len(), 2, "{started:?}");
-    assert!(!started[1].contains("from its compiled copy"), "{started:?}");
+    assert_eq!(starts(&server).len(), 2);
+    let compiled = compiles(&server);
+    assert_eq!(compiled.len(), 2, "{compiled:?}");
 }
 
 #[test]
@@ -203,9 +211,10 @@ fn an_install_after_a_dev_install_of_the_same_component_compiles_it_again() {
 
     install_guest(&server, guest_component());
 
-    let started = starts(&server);
-    assert_eq!(started.len(), 2, "{started:?}");
-    assert!(started[1].contains("a WebAssembly component, compiled in"), "{started:?}");
+    assert_eq!(starts(&server).len(), 2);
+    let compiled = compiles(&server);
+    assert_eq!(compiled.len(), 2, "{compiled:?}");
+    assert!(compiled[1].contains("is compiled in"), "{compiled:?}");
 }
 
 #[test]
@@ -215,9 +224,10 @@ fn a_dev_install_after_an_install_of_the_same_component_compiles_it_again() {
 
     install_guest_from_dev(&server, guest_component());
 
-    let started = starts(&server);
-    assert_eq!(started.len(), 2, "{started:?}");
-    assert!(started[1].contains("compiled quickly for kroma dev"), "{started:?}");
+    assert_eq!(starts(&server).len(), 2);
+    let compiled = compiles(&server);
+    assert_eq!(compiled.len(), 2, "{compiled:?}");
+    assert!(compiled[1].contains("compiled quickly for kroma dev"), "{compiled:?}");
 }
 
 #[test]

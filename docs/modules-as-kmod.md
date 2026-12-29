@@ -63,6 +63,11 @@ processes, declared in the manifest. See
   The machine code runs from that file mapped in place, so the kernel can drop
   its pages instead of swapping them, and a new compile replaces the file by a
   rename rather than writing into it.
+  An update of a module that runs is compiled in the folder it was unpacked in,
+  while the version it replaces still answers; one that does not compile is
+  refused there. Only then is the old version stopped, and a call made before
+  the new one is up waits on its socket. A compile takes every core behind
+  everything else the server computes.
   It serves the module on `modules/<id>/module.sock` under `<data>/run`, in a
   directory only the server's user can open, and `proxy_to` reverse-proxies a
   request there. The first instance is the primary, and it starts as soon as the

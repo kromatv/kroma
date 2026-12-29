@@ -76,6 +76,18 @@ impl Supervisor {
         })
     }
 
+    /// Leaves the component in `dir`, which replaces the one `id` runs, compiled
+    /// for the start that finds it there.
+    pub(crate) fn compile_the_next(&self, dir: &Path, id: &str) -> anyhow::Result<()> {
+        let started = Instant::now();
+        let next = self.component_in(dir, id)?;
+        if next.readied != Readied::FromCache {
+            let how = readied_how(next.readied, next.compilation, started);
+            self.say(id, &format!("INFO the next version of this module is {how}; this one still answers"));
+        }
+        Ok(())
+    }
+
     /// The component in `dir`, compiled, with the compiled copy kept beside it.
     pub(super) fn component_in(&self, dir: &Path, id: &str) -> anyhow::Result<Compiled> {
         if let Some(compiled) = self.compiled_before(dir) {
@@ -108,13 +120,17 @@ impl Supervisor {
 }
 
 pub(super) fn contained(readied: Readied, compilation: Compilation, started: Instant) -> String {
+    format!(
+        "INFO contained: a WebAssembly component, {}",
+        readied_how(readied, compilation, started)
+    )
+}
+
+fn readied_how(readied: Readied, compilation: Compilation, started: Instant) -> String {
     let how = match (readied, compilation) {
         (Readied::FromCache, _) => "ready from its compiled copy",
         (_, Compilation::Quick) => "compiled quickly for kroma dev",
         (_, Compilation::Optimized) => "compiled",
     };
-    format!(
-        "INFO contained: a WebAssembly component, {how} in {} ms",
-        started.elapsed().as_millis()
-    )
+    format!("{how} in {} ms", started.elapsed().as_millis())
 }
