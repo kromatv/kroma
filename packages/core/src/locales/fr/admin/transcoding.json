@@ -4,6 +4,7 @@
   "admin.tcDropped": "PERDUES",
   "admin.tcEffortQuality": "qualité",
   "admin.tcEffortRealtime": "temps réel",
+  "admin.tcEngine": "MOTEUR",
   "admin.tcFps": "IPS",
   "admin.tcNone": "Aucun transcodage en cours.",
   "admin.tcOnTheCpu": "Processeur",

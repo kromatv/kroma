@@ -115,7 +115,8 @@ export type Resting = z.infer<typeof Resting>;
 /** One live remux. `speed` is the figure to read first: under 1.0 the encoder is
  *  producing less than a second of film per second and the player will run dry.
  *  `video` is `copy` | `h264` | `h264-1080` | `h264-720`, `audio` is `copy` |
- *  `aac` | `ac3`, alone or with `-standard`, `-night` or `-boost`, `accel` is
+ *  `aac` | `ac3`, alone or with `-standard`, `-night` or `-boost`, `engine` is
+ *  `kv1` | `ffmpeg` and is missing from an older server, `accel` is
  *  `videotoolbox` | `qsv` | `vaapi` | `nvenc` | `v4l2m2m` | `software`, and
  *  `effort` (`quality` | `realtime`) only means anything where the CPU decodes:
  *  `software` and `v4l2m2m`. */
@@ -127,6 +128,7 @@ export const LiveTranscode = z.object({
   audio: z.string(),
   transcodesVideo: z.boolean(),
   transcodesAudio: z.boolean(),
+  engine: z.string().nullish(),
   accel: z.string(),
   effort: z.string(),
   onTheCpu: z.boolean(),

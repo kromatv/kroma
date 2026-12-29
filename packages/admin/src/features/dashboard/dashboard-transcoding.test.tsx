@@ -100,6 +100,38 @@ describe('a transcode session card', () => {
   });
 });
 
+describe('what makes a conversion', () => {
+  it('names KV1, without the figures of a process it does not start', () => {
+    stage(session({ engine: 'kv1', transcodesVideo: false, cpu: null, fps: 0 }));
+
+    expect(screen.getByText('ENGINE')).toBeTruthy();
+    expect(screen.getByText('KV1')).toBeTruthy();
+    expect(screen.queryByText('FPS')).toBeNull();
+    expect(screen.getByText('7:22 to 7:36')).toBeTruthy();
+  });
+
+  it('names ffmpeg, and no device where the picture is copied', () => {
+    stageOn(NO_DEVICE, [session({ engine: 'ffmpeg', transcodesVideo: false })]);
+
+    expect(screen.getByText('ffmpeg')).toBeTruthy();
+    expect(screen.queryByText('VideoToolbox')).toBeNull();
+    expect(screen.getByText('FPS')).toBeTruthy();
+  });
+
+  it('names the device beside the engine where the picture is made again', () => {
+    stageOn(NO_DEVICE, [session({ engine: 'ffmpeg' })]);
+
+    expect(screen.getByText('ffmpeg')).toBeTruthy();
+    expect(screen.getByText('VideoToolbox')).toBeTruthy();
+  });
+
+  it('names nothing where an older server does not say', () => {
+    stage(session());
+
+    expect(screen.queryByText('ENGINE')).toBeNull();
+  });
+});
+
 describe('a film the server has paused', () => {
   const PAUSED = { resting: 'unread', id: 'tc-2', title: 'Heat', speed: 2.8 } as const;
   const READY = { resting: 'beforePlay', id: 'tc-3', title: 'Ronin', speed: 0 } as const;
