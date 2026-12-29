@@ -12,6 +12,7 @@ mod stale;
 mod stop;
 #[cfg(test)]
 mod tests;
+mod written;
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::PathBuf;

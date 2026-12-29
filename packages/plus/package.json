@@ -24,7 +24,7 @@
     "@kromatv/i18n": "workspace:*",
     "@kromatv/relay-grant": "workspace:*",
     "@kromatv/ui": "workspace:*",
-    "hono": "^4.13.27",
+    "hono": "^4.13.28",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -1,7 +1,7 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import type { ArtLayers, ArtLayersInput } from './art-layers-types';
-import { coverRect, parsePosition } from './cover-rect';
+import { fittedRect, parsePosition } from './cover-rect';
 import { NativeView } from '#ui/lib/host/native-host';
 import { useImageBackend } from './image-backend.hook';
 import { nativeLayers } from './native-layers';
@@ -34,7 +34,7 @@ function useBox() {
   return { box, onLayout };
 }
 
-/** Draws artwork through the image backend, placing a cover by its focal point. */
+/** Draws artwork through the image backend, at its position. */
 export function useArtLayers(input: Readonly<ArtLayersInput>): ArtLayers {
   const backend = useImageBackend();
   const { box, onLayout } = useBox();
@@ -42,12 +42,12 @@ export function useArtLayers(input: Readonly<ArtLayersInput>): ArtLayers {
   const [opacity] = useState(() => new Animated.Value(0));
   const { src, fit } = input;
   const position = parsePosition(input.position);
-  const focal = fit === 'cover' && !isCentred(position) ? position : undefined;
-  const placed = focal !== undefined && !backend.places;
+  const place = isCentred(position) ? undefined : { fit, position };
+  const placed = place !== undefined && !backend.places;
 
   useFadeStart(src, opacity);
 
-  const rect = placed ? coverRect(box, natural, focal) : null;
+  const rect = placed ? fittedRect(box, natural, place) : null;
 
   return {
     surface: (style: StyleProp<ViewStyle>, children: ReactNode) => (
@@ -59,7 +59,7 @@ export function useArtLayers(input: Readonly<ArtLayersInput>): ArtLayers {
       ...input,
       backend,
       rect,
-      focal,
+      focal: place?.position,
       opacity,
       setNatural: placed ? setNatural : undefined,
     }),

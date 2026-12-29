@@ -65,9 +65,9 @@ function tablerDir(repoRoot: string, pkg: TablerPkg): string {
 const BARREL_EXPORT = /export\s*\{([^}]*)\}\s*from\s*'\.\/icons\/([A-Za-z0-9]+)\.mjs'/g;
 const EXPORTED_AS = /default as (Icon[A-Za-z0-9]+)/g;
 
-// Read from the barrel, not from a directory listing: 66 of Tabler's exports are
-// aliases with no file of their own (`IconDiscountCheck` lives in
-// `IconRosetteDiscount.mjs`), and a listing misses them.
+// Read from the barrel, not from a directory listing: 73 of Tabler's exports are
+// aliases (`IconDiscountCheck` is drawn in `IconRosetteDiscountCheck.mjs`), whose
+// own file, where there is one, holds no path.
 function iconModules(dir: string, pkg: TablerPkg): Map<string, string> {
   const barrel = join(dir, 'dist', 'esm', `tabler-${pkg.slice('@tabler/'.length)}.mjs`);
   const out = new Map<string, string>();

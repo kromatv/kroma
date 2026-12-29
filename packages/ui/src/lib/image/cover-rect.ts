@@ -1,4 +1,4 @@
-// CSS `object-position` for React Native, whose <Image> only centres a cover.
+// CSS `object-position` for React Native, whose <Image> only centres a picture.
 
 /** A CSS position string (`'50% 28%'`, `'50%'`, `'center top'`) as fractions. */
 export function parsePosition(value: string): { x: number; y: number } {
@@ -33,15 +33,25 @@ export interface Rect {
   height: number;
 }
 
+interface Area {
+  width: number;
+  height: number;
+}
+
+interface Place {
+  /** `cover` fills the box and `contain` stays whole in it. */
+  fit: 'cover' | 'contain';
+  position: { x: number; y: number };
+}
+
 /**
- * The rectangle to draw `source` at so it covers `box` with its focal point at
- * `position`, mirroring `object-fit: cover` + `object-position`. Null when either
- * size is not known yet, which callers treat as a plain centred cover.
+ * The rectangle to draw `source` at in `box`, mirroring `object-fit` + `object-position`. Null when
+ * either size is not known yet, which callers treat as a plain centred picture.
  */
-export function coverRect(
-  box: { width: number; height: number } | null,
-  source: { width: number; height: number } | null,
-  position: { x: number; y: number },
+export function fittedRect(
+  box: Area | null,
+  source: Area | null,
+  { fit, position }: Place,
 ): Rect | null {
   if (!box || !source || box.width <= 0 || box.height <= 0) {
     return null;
@@ -50,7 +60,8 @@ export function coverRect(
     return null;
   }
 
-  const scale = Math.max(box.width / source.width, box.height / source.height);
+  const reach = fit === 'cover' ? Math.max : Math.min;
+  const scale = reach(box.width / source.width, box.height / source.height);
   const width = source.width * scale;
   const height = source.height * scale;
   return {
@@ -60,6 +71,10 @@ export function coverRect(
     height,
   };
 }
+
+/** The rectangle to draw `source` at so it covers `box` with its focal point at `position`. */
+export const coverRect = (box: Area | null, source: Area | null, position: Place['position']) =>
+  fittedRect(box, source, { fit: 'cover', position });
 
 // -0 lays out fine but fails equality checks.
 const noNegZero = (n: number) => (n === 0 ? 0 : n);

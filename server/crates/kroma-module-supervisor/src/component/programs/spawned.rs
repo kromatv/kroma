@@ -2,6 +2,7 @@ use std::process::Child;
 use std::sync::Arc;
 
 use super::capture::{capture, Captured};
+use super::written::{released, Releasing};
 
 pub(super) enum State {
     Running(Child),
@@ -13,6 +14,7 @@ pub(super) struct Spawned {
     pub stdout: Arc<Captured>,
     pub stderr: Arc<Captured>,
     pub pid: u32,
+    releasing: Option<Releasing>,
 }
 
 pub(super) enum Outcome {
@@ -27,6 +29,7 @@ impl Spawned {
             pid: child.id(),
             stdout: child.stdout.take().map(capture).unwrap_or_default(),
             stderr: child.stderr.take().map(capture).unwrap_or_default(),
+            releasing: Some(released(child.id())),
             state: State::Running(child),
         }
     }
@@ -45,6 +48,7 @@ impl Spawned {
         };
         let code = status.code().unwrap_or(-1);
         self.state = State::Ended(code);
+        drop(self.releasing.take());
         Ok(Outcome::JustEnded(code))
     }
 }

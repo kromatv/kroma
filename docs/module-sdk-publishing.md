@@ -124,7 +124,8 @@ and stops on what a page would lose:
 - a name that is gone from any `@kromatv/*` entry a page may import;
 - a prop or an option that a part of `@kromatv/ui/kit` or `@kromatv/module-sdk`
   no longer has;
-- a value one of them no longer takes.
+- a value one of them no longer takes, an icon that is gone included. A new icon
+  is no break.
 
 It installs both versions side by side and lets TypeScript compare them, one
 question a line. TypeScript gives one reason for each export and each question,

@@ -36,6 +36,26 @@ async fn a_request_answers_with_its_server_timing() {
 }
 
 #[tokio::test]
+async fn what_a_module_asks_of_the_core_is_measured_and_its_cost_told_to_nobody() {
+    let _serial = SERIAL.lock().await;
+    let t = test_app();
+
+    let (status, headers, _) = t
+        .module("test-host-token")
+        .get_with("/api/_host/enabled?id=tv.kroma.vpn", &[])
+        .await;
+
+    let (_, overview) = t.owner().get("/api/admin/performance?window=1h").await;
+    let names = names(&overview);
+    assert_eq!(status, StatusCode::OK);
+    assert!(!headers.contains_key("server-timing"));
+    assert!(
+        names.contains(&"GET /api/_host/enabled".to_string()),
+        "{names:?}"
+    );
+}
+
+#[tokio::test]
 async fn the_overview_names_a_route_by_its_template_even_under_the_admin_nest() {
     let _serial = SERIAL.lock().await;
     let t = test_app();

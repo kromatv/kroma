@@ -104,6 +104,29 @@ fn a_reply_that_is_not_json_is_declined_rather_than_failing() {
     let llm = FakeLlm::always("I'd rather not.");
     llm.configure(&state);
     assert!(suggest_for(&state, "itm-0", 512).unwrap().is_none());
+    assert_eq!(llm.requests().len(), 2);
+}
+
+#[test]
+fn a_reply_that_is_not_json_is_asked_for_once_more() {
+    let state = seeded();
+    let llm = FakeLlm::in_turn(&[r#"{"reason":{"en":"x"},{"#, &reply("1,2,3,4")]);
+    llm.configure(&state);
+
+    let out = suggest_for(&state, "itm-0", 512).unwrap().unwrap();
+
+    assert_eq!(out.ids.len(), 4);
+    assert_eq!(llm.requests().len(), 2);
+}
+
+#[test]
+fn a_reply_that_names_too_few_titles_is_not_asked_for_again() {
+    let state = seeded();
+    let llm = FakeLlm::always(&reply("1,2"));
+    llm.configure(&state);
+
+    assert!(suggest_for(&state, "itm-0", 512).unwrap().is_none());
+    assert_eq!(llm.requests().len(), 1);
 }
 
 #[test]

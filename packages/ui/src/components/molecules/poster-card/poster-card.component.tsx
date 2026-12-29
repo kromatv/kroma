@@ -43,6 +43,7 @@ interface PosterCardProps {
   /** OK held on a remote, or a finger held on the tile. */
   onLongPress?: () => void;
   onFocus?: () => void;
+  onBlur?: () => void;
   autoFocus?: boolean;
 }
 
@@ -63,6 +64,7 @@ function PosterCard({
   onPress,
   onLongPress,
   onFocus,
+  onBlur,
   autoFocus,
 }: Readonly<PosterCardProps>) {
   const scope = useStyleScope();
@@ -75,6 +77,7 @@ function PosterCard({
       onPress={onPress}
       onLongPress={onLongPress}
       onFocus={onFocus}
+      onBlur={onBlur}
       autoFocus={autoFocus}
       label={title}
       selected={selected}

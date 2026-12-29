@@ -31,12 +31,12 @@ export const colors = {
 
   text: '#F4F3F0',
   textMuted: 'rgba(244, 243, 240, 0.62)',
-  textDim: 'rgba(244, 243, 240, 0.48)',
+  textDim: 'rgba(244, 243, 240, 0.51)',
   /** `textMuted` and `textDim` as SOLID ink, already blended over the page
    *  ground, for anything that must not carry an alpha: a translucent stroke
    *  composites once per path, so a glyph's crossings come out brighter. */
   glyph: '#9B9B99',
-  glyphDim: '#7A7A79',
+  glyphDim: '#818180',
 
   accent: '#F4B642',
   accentHover: '#FFC862',
@@ -99,9 +99,9 @@ export const lightColors: Record<keyof typeof colors, string> = {
 
   text: '#16151A',
   textMuted: 'rgba(22, 21, 26, 0.66)',
-  textDim: 'rgba(22, 21, 26, 0.60)',
+  textDim: 'rgba(22, 21, 26, 0.62)',
   glyph: '#636163',
-  glyphDim: '#706F70',
+  glyphDim: '#6C6A6C',
 
   accent: '#F4B642',
   accentHover: '#E0A32E',

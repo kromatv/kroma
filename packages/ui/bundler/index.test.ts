@@ -1,12 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
@@ -134,12 +126,14 @@ describe('the vite half', () => {
     expect(code).toContain('  IconHelpCircle: outline("help-circle", "M');
   });
 
-  it('draws its catalogue from the barrel, so aliases are reachable', () => {
-    // 66 of Tabler's exports have no module of their own (`IconDiscountCheck` is in
-    // `IconRosetteDiscount.mjs`).
-    const available = Number(/\d+ of (\d+)/.exec(loadGlyphSource().notes[0] ?? '')?.[1]);
-    const files = readdirSync(join(tablerEsm(), 'icons')).filter((f) => f.endsWith('.mjs')).length;
-    expect(available).toBeGreaterThan(files);
+  it('draws an alias as the icon it is another name of', () => {
+    const plugin = kromaUi.vite({ repoRoot: REPO_ROOT });
+
+    const code = plugin.load.call({}, join(REPO_ROOT, EVERY_GLYPH)) ?? '';
+
+    const drawing = (name: string) => new RegExp(`^ {2}${name}: (.+),$`, 'm').exec(code)?.[1];
+    expect(drawing('IconDiscountCheck')).toBeDefined();
+    expect(drawing('IconDiscountCheck')).toBe(drawing('IconRosetteDiscountCheck'));
   });
 
   it('imports nothing from Tabler, only what draws a path in the kit', () => {

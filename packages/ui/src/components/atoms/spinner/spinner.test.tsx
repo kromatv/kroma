@@ -22,6 +22,18 @@ function rulesSetting(property: string, element: Element): string[] {
 }
 
 describe('Spinner', () => {
+  it('says that something loads, or what', () => {
+    render(
+      <>
+        <Spinner />
+        <Spinner label="Looking for televisions" />
+      </>,
+    );
+
+    expect(screen.getByRole('progressbar', { name: 'Loading…' })).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Looking for televisions' })).toBeTruthy();
+  });
+
   it('sets each edge from one rule at most, so a compiled rule can never cover the arc', () => {
     render(<Spinner color="accentInk" />);
 

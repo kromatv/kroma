@@ -9,8 +9,8 @@ export interface ImageBackendProps {
   fit: 'cover' | 'contain' | 'stretch';
   style: StyleProp<ImageStyle>;
   fadeMs: number;
-  /** The point of a `cover` to keep in view, as shares of the picture: `{ x: 0.5, y: 0.28 }`.
-   *  Left out for its centre. */
+  /** Where the picture stands in its box, as shares of what is left: `{ x: 0.5, y: 0.28 }`. For a
+   *  `cover`, the point to keep in view. Left out for the centre. */
   focal?: { x: number; y: number };
   accessibilityLabel?: string;
   onLoad?: (size: { width: number; height: number } | null) => void;
