@@ -45,7 +45,9 @@ function createTold(): Told & { tell: (move: ScreenMove | null) => void } {
     now: () => now,
     subscribe: (hear) => {
       heard.add(hear);
-      return () => void heard.delete(hear);
+      return () => {
+        heard.delete(hear);
+      };
     },
     tell: (move) => {
       now = move;

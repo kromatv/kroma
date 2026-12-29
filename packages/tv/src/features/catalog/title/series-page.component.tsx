@@ -92,7 +92,7 @@ export function TvSeriesPage() {
 
   return (
     <>
-      <TitleFrame entry={{ type: 'show', show }}>
+      <TitleFrame entry={{ type: 'show', show }} clip={{ show: show.id }}>
         <FocusSlot at={0}>
           <Opening show={show} page={page} onPopupChange={onPopupChange} />
         </FocusSlot>
