@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fitStage, installStage, MIN_STAGE_W, STAGE_H, STAGE_W } from './stage';
+import { fitStage } from '@kromatv/ui/kit';
+import { installStage, STAGE_H, STAGE_W } from './stage';
 
 function resizeTo(width: number, height: number) {
   Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
@@ -44,14 +45,14 @@ describe('fitting the canvas', () => {
   it('scales a narrower window down instead of clipping its chrome', () => {
     resizeTo(1400, 900);
     installStage();
-    expect(width()).toBe(MIN_STAGE_W);
-    expect(scale()).toBeCloseTo(1400 / MIN_STAGE_W, 6);
+    expect(width()).toBe(STAGE_W);
+    expect(scale()).toBeCloseTo(1400 / STAGE_W, 6);
   });
 
   it('hands a window taller than 16:9 the extra height instead of a letterbox', () => {
     resizeTo(1280, 800);
     installStage();
-    expect(width()).toBe(MIN_STAGE_W);
+    expect(width()).toBe(STAGE_W);
     expect(height()).toBe(1200);
   });
 

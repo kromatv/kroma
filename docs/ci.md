@@ -670,6 +670,15 @@ native code, so a push that changes none builds nothing. Each system is a run of
 jobs run the install scripts of dependencies and only read the repository; the
 `publish` jobs, which write the release, run none.
 
+`steamdeck.yml` compiles the same app for the
+[Steam Deck](setup/steam-deck.md) with `rn-tv linux package`, on a push to main
+that changes it, and swaps the result in as the `steamdeck-latest` prerelease:
+one `.AppImage`, the `latest.json` an installed app updates itself from, and an
+install script. The version is `<X.Y.Z>-<build>`, as for the desktop's canary. It
+is not part of a release or of its candidate. The compiler cache is one entry,
+written on main and pruned to the newest: a first build takes over an hour, the
+next ones a few minutes.
+
 The web apps are still built beside them. Samsung's ships as four files from
 one build (`clients/tizen/scripts/package-all.ts`): `KROMA-tizen-<v>.wgt` with
 every engine tier for the Store, and one package per Tizen version for
@@ -685,8 +694,8 @@ and not on the page: the native `.ipk` reaches every set it did.
 `apps/www` (kroma.tv) is prerendered. At build time `vite/releases.ts` fetches
 the releases feed once: `vX.Y.Z` tags become the stable downloads
 (`lib/releases.ts`, one file per platform, the newest release must carry every
-platform or the build fails), and the assets on the `canary` and
-`desktop-latest` tags become the archive's canary builds (`lib/channels.ts`,
+platform or the build fails), and the assets on the `canary`,
+`desktop-latest` and `steamdeck-latest` tags become the archive's canary builds (`lib/channels.ts`,
 grouped by the version each file name carries). `lib/release-targets.ts`
 classifies an asset by its file name, so the files the `canary` job uploads
 appear on `/download/archive` with no site change.
@@ -872,6 +881,7 @@ copies go before anything a run still reads.
 | `ccache-androidtv-release-v2-*`, `ccache-mobile-release-v2-*`, `ccache-androidtv-debug-v2-*` | measured on their first save, at most 1 GB each | the release Android jobs, ci.yml on main |
 | `ccache-mobile-ios-sim-v1-*`, `ccache-tvnative-debug-v1-*` | measured on their first save, at most 1 GB each | ci.yml on main |
 | `synology-v4`, `synology-aarch64-v1` | measured on their first save | synology.yml |
+| `steamdeck-v1-*` | at most 0.8 GB, one entry | steamdeck.yml on main |
 | `rust-server-clippy`, `modules-crates`, `modules-components`, `modules-audit` | measured on their first save | ci.yml on main |
 
 About 9 GB with every entry warm, down from 11.9 GB, and the run that used

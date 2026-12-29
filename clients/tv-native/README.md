@@ -90,6 +90,20 @@ again for each TV.
 Samsung's sets before 2021 refuse a native library, so they keep the web app
 of [`clients/tizen`](../tizen). The installer sends them the `.wgt` by itself.
 
+## Steam Deck
+
+The same runtime, built for a Linux computer, reads the `linux` block in
+`app.json`. On an x86-64 Linux computer with the packages
+`.github/workflows/steamdeck.yml` installs:
+
+```bash
+bunx rn-tv linux package                           # linux/release/KROMA-<v>-x86_64.AppImage
+```
+
+`steamdeck.yml` builds it on every push to `main` that touches this app and
+publishes it on the rolling release `steamdeck-latest`, apart from the TV
+packages above. How to install it: [`docs/setup/steam-deck.md`](../../docs/setup/steam-deck.md).
+
 ## Testing the voice and launcher doors
 
 Siri does not exist in the tvOS simulator, so `kroma://search?q=...` is the only

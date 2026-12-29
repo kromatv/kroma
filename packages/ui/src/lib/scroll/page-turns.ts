@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import { CANVAS } from '#ui/core/tokens/layout';
+import { stageHeight } from '#ui/lib/layout/fit-stage';
 
 const UNMEASURED = 400;
 
@@ -53,7 +53,7 @@ export function createPageTurns({ lead, opening = UNMEASURED }: Readonly<PageSha
         heard.delete(hear);
       };
     },
-    inView: (at) => at >= focused && topOf(at) < CANVAS.height,
+    inView: (at) => at >= focused && topOf(at) < stageHeight(),
     turnOf: (at) => (at > focused ? 2 * (at - focused) - 1 : 2 * (focused - at) - 2),
   };
 }

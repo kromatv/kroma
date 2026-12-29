@@ -6,13 +6,14 @@ declare class LgSetNativeModule extends NativeModule {
 }
 
 interface MakerListing {
-  since: number;
+  since?: number;
   ultraHdOnly: boolean;
 }
 
 const LISTINGS: Readonly<Record<string, MakerListing>> = {
   tizen: { since: 6, ultraHdOnly: false },
   webos: { since: 5, ultraHdOnly: true },
+  linux: { ultraHdOnly: false },
 };
 
 const ULTRA_HD_WIDTH = 3840;
@@ -24,11 +25,16 @@ function hasUltraHdPanel(): boolean {
 
 /**
  * Whether this set's own player opens AV1 files, by what its maker lists: every
- * Samsung set from Tizen 6.0, and the Ultra HD LG sets from webOS 5.0
- * (`docs/reference/av1-decoding.md`). No other platform is listed here.
+ * Samsung set from Tizen 6.0, the Ultra HD LG sets from webOS 5.0
+ * (`docs/reference/av1-decoding.md`), and Linux, whose player brings its own
+ * decoder. No other platform is listed here.
  */
 export function playsAv1Files(): boolean {
   const listing = LISTINGS[Platform.OS];
-  const listed = listing !== undefined && Number(Platform.Version) >= listing.since;
-  return listed && (!listing.ultraHdOnly || hasUltraHdPanel());
+  if (listing === undefined) {
+    return false;
+  }
+  const { since, ultraHdOnly } = listing;
+  const listed = since === undefined || Number(Platform.Version) >= since;
+  return listed && (!ultraHdOnly || hasUltraHdPanel());
 }

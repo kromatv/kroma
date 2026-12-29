@@ -28,6 +28,10 @@ describe('a television whose remote points', () => {
     expect(await pointerOn('android', true)).toEqual({ has: true, less: false });
   });
 
+  it('is a Steam Deck, with its touch screen', async () => {
+    expect(await pointerOn('linux', true)).toEqual({ has: true, less: false });
+  });
+
   it('is neither an Apple TV nor a Samsung set', async () => {
     expect(await pointerOn('ios', true)).toEqual({ has: false, less: true });
     expect(await pointerOn('tizen', true)).toEqual({ has: false, less: true });

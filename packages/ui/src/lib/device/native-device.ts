@@ -10,6 +10,7 @@ export interface NativeDevice {
 const TV_HOSTS: Readonly<Record<string, NativeDevice>> = {
   tizen: { model: 'Samsung TV', os: 'Tizen' },
   webos: { model: 'LG TV', os: 'webOS' },
+  linux: { model: 'Linux PC', os: 'Linux' },
 };
 
 const UNREPORTED = { Model: '', Release: '' };
