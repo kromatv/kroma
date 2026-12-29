@@ -1,12 +1,10 @@
-import { SeasonBanner } from '@kromatv/app';
 import type { Season } from '@kromatv/client/media';
 import { episodeTally, seasonTitle } from '@kromatv/core';
 import { Box, styles, Text } from '@kromatv/ui/kit';
-import { SeasonOverview } from '#mobile/components/season-overview.component';
-import { EpisodeRow } from '#mobile/components/show-episodes.component';
 import { useT } from '#mobile/lib/i18n';
 import { spacing } from '#mobile/lib/theme';
 import { SeasonDownload } from './season-download.component';
+import { SeasonRows } from './season-rows.component';
 import type { SeenEpisodes } from './show-page.hook';
 
 const s = styles({
@@ -44,20 +42,7 @@ export function FeedSeason({ season, seen }: Readonly<{ season: Season; seen: Se
         <SeasonWords season={season} />
         <SeasonDownload episodes={season.episodes} />
       </Box>
-      {season.bannerUrl ? (
-        <Box mb={spacing.sm}>
-          <SeasonBanner url={season.bannerUrl} />
-        </Box>
-      ) : null}
-      <SeasonOverview season={season} />
-      {season.episodes.map((episode) => (
-        <EpisodeRow
-          key={episode.id}
-          episode={episode}
-          progress={seen.progress.get(episode.id)}
-          watched={seen.watched.has(episode.id)}
-        />
-      ))}
+      <SeasonRows season={season} seen={seen} />
     </Box>
   );
 }

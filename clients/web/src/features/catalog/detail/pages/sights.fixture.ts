@@ -21,10 +21,9 @@ export function watchSights() {
     },
   );
   const reach = () =>
-    act(async () => {
-      for (const told of watchers) {
-        told([{ isIntersecting: true }]);
-      }
+    act(() => {
+      watchers.forEach((told) => told([{ isIntersecting: true }]));
+      return Promise.resolve();
     });
   return { reach, watched: () => watchers.size };
 }

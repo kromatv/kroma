@@ -1,10 +1,7 @@
-import { SeasonBanner } from '@kromatv/app';
 import type { Season } from '@kromatv/client/media';
 import { seasonLabel } from '@kromatv/core';
 import { Box, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
 import { StyleSheet } from 'react-native';
-import { SeasonOverview } from '#mobile/components/season-overview.component';
-import { EpisodeRow } from '#mobile/components/show-episodes.component';
 import { Loading } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, useIsWide } from '#mobile/lib/layout';
@@ -12,6 +9,7 @@ import { spacing, type } from '#mobile/lib/theme';
 import type { ChosenSeason } from './chosen-season.hook';
 import { SeasonDownload } from './season-download.component';
 import { SeasonMenu } from './season-menu.component';
+import { SeasonRows } from './season-rows.component';
 import type { SeenEpisodes } from './show-page.hook';
 
 type SeasonsProps = Readonly<{ seasons: ChosenSeason<Season> }>;
@@ -54,20 +52,7 @@ function SeasonEpisodes({ season, seen }: SeasonEpisodesProps) {
   const gutters = useGutters();
   return (
     <Box style={[s.episodes, !useIsWide() && gutters.style]}>
-      {season.bannerUrl ? (
-        <Box mb={spacing.sm}>
-          <SeasonBanner url={season.bannerUrl} />
-        </Box>
-      ) : null}
-      <SeasonOverview season={season} />
-      {season.episodes.map((episode) => (
-        <EpisodeRow
-          key={episode.id}
-          episode={episode}
-          progress={seen.progress.get(episode.id)}
-          watched={seen.watched.has(episode.id)}
-        />
-      ))}
+      <SeasonRows season={season} seen={seen} />
     </Box>
   );
 }
