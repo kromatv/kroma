@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { catalogueClient, filmCard, seriesCard } from './catalogue.fixture';
+import { catalogueClient, episode, filmCard, seriesCard } from './catalogue.fixture';
 import { itemFromCard } from './kept-title';
 
 const phone = vi.hoisted(() => {
@@ -36,6 +36,8 @@ function wrapperWithCatalogue() {
   );
 }
 
+const IDLE = 'idle' as const;
+
 const waiting = {
   data: undefined,
   isError: false,
@@ -57,15 +59,26 @@ describe('useItemOrKept', () => {
       wrapper: wrapperWithCatalogue(),
     });
 
-    expect(result.current?.title).toBe('Dune (2021)');
+    expect(result.current.title?.title).toBe('Dune (2021)');
   });
 
-  it('waits for the server while it answers', () => {
+  it('draws the card the phone holds while the server is asked for the rest', () => {
     const { result } = renderHook(() => useItemOrKept(DUNE, waiting), {
       wrapper: wrapperWithCatalogue(),
     });
 
-    expect(result.current).toBeUndefined();
+    expect(result.current.title?.title).toBe('Dune');
+    expect(result.current.isAwaited).toBe(true);
+  });
+
+  it('draws no card of a film the server refused', () => {
+    const refused = { ...waiting, isError: true, error: new Error('gone'), fetchStatus: IDLE };
+
+    const { result } = renderHook(() => useItemOrKept(DUNE, refused), {
+      wrapper: wrapperWithCatalogue(),
+    });
+
+    expect(result.current).toEqual({ title: undefined, isAwaited: false });
   });
 
   it('draws what the phone kept with the server out of reach', () => {
@@ -75,18 +88,33 @@ describe('useItemOrKept', () => {
       wrapper: wrapperWithCatalogue(),
     });
 
-    expect(result.current?.title).toBe('Dune');
+    expect(result.current.title?.title).toBe('Dune');
+    expect(result.current.isAwaited).toBe(false);
   });
 });
 
 describe('useShowOrKept', () => {
-  it('draws the kept card of a show with the server out of reach', () => {
+  it('draws the kept card of a show, with what is downloaded, out of reach of the server', () => {
     phone.reachable = false;
+    phone.entries = [{ item: episode('s1', 1, 1) }];
 
     const { result } = renderHook(() => useShowOrKept(OFFICE, waiting), {
       wrapper: wrapperWithCatalogue(),
     });
 
-    expect(result.current?.show.title).toBe('The Office');
+    expect(result.current.title?.show.title).toBe('The Office');
+    expect(result.current.title?.seasons).toHaveLength(1);
+  });
+
+  it('leaves the seasons out while the server is asked for them', () => {
+    phone.entries = [{ item: episode('s1', 1, 1) }];
+
+    const { result } = renderHook(() => useShowOrKept(OFFICE, waiting), {
+      wrapper: wrapperWithCatalogue(),
+    });
+
+    expect(result.current.title?.show.title).toBe('The Office');
+    expect(result.current.title?.seasons).toEqual([]);
+    expect(result.current.isAwaited).toBe(true);
   });
 });

@@ -9,6 +9,7 @@ import { NoAnswer } from '#mobile/components/no-answer.component';
 import { NotificationRow } from '#mobile/components/notification-row.component';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
+import { usePull } from '#mobile/lib/pull.hook';
 import { spacing, type } from '#mobile/lib/theme';
 import type { Inbox } from './inbox.hook';
 
@@ -81,6 +82,7 @@ type DayListProps = InboxListProps & { sections: Sections };
 function DayList({ inbox, sections, onError }: Readonly<DayListProps>) {
   const { lookup } = inbox;
   const theme = useTheme();
+  const pull = usePull(() => lookup.refetch());
 
   return (
     <SectionList
@@ -88,13 +90,7 @@ function DayList({ inbox, sections, onError }: Readonly<DayListProps>) {
       keyExtractor={firstOf}
       contentContainerStyle={s.list}
       stickySectionHeadersEnabled
-      refreshControl={
-        <RefreshControl
-          refreshing={lookup.isRefetching}
-          onRefresh={() => void lookup.refetch()}
-          tintColor={color('textMuted', theme)}
-        />
-      }
+      refreshControl={<RefreshControl {...pull} tintColor={color('textMuted', theme)} />}
       renderSectionHeader={({ section }) => <Text style={s.day}>{section.title}</Text>}
       renderItem={({ item }) => <DayRows rows={item} inbox={inbox} onError={onError} />}
     />

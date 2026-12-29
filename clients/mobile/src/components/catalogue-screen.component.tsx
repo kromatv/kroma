@@ -10,6 +10,7 @@ import { useGutters, usePageWidth } from '#mobile/lib/layout';
 import type { Lookup } from '#mobile/lib/offline/answer';
 import { useRecheckServer } from '#mobile/lib/offline/offline';
 import { gridMetrics } from '#mobile/lib/poster-columns';
+import { usePull } from '#mobile/lib/pull.hook';
 import { useClient } from '#mobile/lib/session';
 import { type CardModel, movieCard, showCard } from './cards';
 import { CatalogueMasthead } from './catalogue-masthead.component';
@@ -21,11 +22,11 @@ import { PosterGrid } from './poster-grid.component';
 const TITLE_GONE = 160;
 
 const RAIL_MIN_ITEMS = 24;
+const NONE: readonly string[] = [];
 
 interface Page {
   title: string;
   kind: 'movie' | 'show';
-  refreshing: boolean;
 }
 
 interface CatalogueScreenProps extends Page {
@@ -36,16 +37,17 @@ interface CatalogueScreenProps extends Page {
 /** A tab of the library, films or series: its masthead and filters, a grid of
  *  posters, and the alphabet beside it. */
 export function CatalogueScreen({ entries, lookup, ...page }: Readonly<CatalogueScreenProps>) {
-  const watched = useQuery({ ...useClient().query.playback.watched(), staleTime: 60_000 });
+  const { playback } = useClient().query;
+  const { data: watched = NONE } = useQuery({ ...playback.watched(), staleTime: 60_000 });
   const recheck = useRecheckServer();
+  const pull = usePull(() => {
+    recheck();
+    return lookup.refetch();
+  });
   if (entries === undefined) {
     return <NoAnswer lookups={[lookup]} />;
   }
-  const refresh = () => {
-    recheck();
-    void lookup.refetch();
-  };
-  return <Catalogue {...page} entries={entries} watched={watched.data ?? []} onRefresh={refresh} />;
+  return <Catalogue {...page} {...pull} entries={entries} watched={watched} />;
 }
 
 function useCards(
@@ -73,6 +75,7 @@ function useRailRoom({ titles, letters }: CatalogueView) {
 interface CatalogueProps extends Page {
   entries: readonly CatalogueTitle[];
   watched: readonly string[];
+  refreshing: boolean;
   onRefresh: () => void;
 }
 

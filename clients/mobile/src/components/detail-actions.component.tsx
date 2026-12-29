@@ -12,7 +12,8 @@ import {
   SeriesRound,
 } from '#mobile/components/secondary-actions.component';
 import { TrailerButton } from '#mobile/components/trailer-button.component';
-import { useDownloadAction } from '#mobile/components/download-action.hook';
+import { type DownloadAction, useDownloadAction } from '#mobile/components/download-action.hook';
+import { useDownloadOnceWhole } from '#mobile/components/download-once-whole.hook';
 import { useT } from '#mobile/lib/i18n';
 import { useModuleEntries } from '#mobile/lib/module-entries.hook';
 import { useSharePage } from '#mobile/lib/share-page.hook';
@@ -94,19 +95,24 @@ function DetailMore({
   return <MoreActions title={title} entries={[...own, ...modules]} />;
 }
 
+function DownloadFace({ offered, icon, label, progress, onPress }: DownloadAction) {
+  return offered ? (
+    <DetailActionButton icon={icon} label={label} progress={progress} onPress={onPress} />
+  ) : null;
+}
+
 function DownloadButton({ item }: Readonly<{ item: MediaItem }>) {
-  const download = useDownloadAction(item);
-  if (!download.offered) {
-    return null;
-  }
-  return (
-    <DetailActionButton
-      icon={download.icon}
-      label={download.label}
-      progress={download.progress}
-      onPress={download.onPress}
-    />
-  );
+  return <DownloadFace {...useDownloadAction(item)} />;
+}
+
+function AwaitedDownloadButton({ item }: Readonly<{ item: MediaItem }>) {
+  return <DownloadFace {...useDownloadOnceWhole(item)} />;
+}
+
+type TitleDownloadProps = Readonly<{ item: MediaItem; isAwaited?: boolean }>;
+
+function TitleDownload({ item, isAwaited }: TitleDownloadProps) {
+  return isAwaited ? <AwaitedDownloadButton item={item} /> : <DownloadButton item={item} />;
 }
 
 export function DetailActions({
@@ -117,6 +123,7 @@ export function DetailActions({
   onReport,
   item,
   listed,
+  isAwaited,
 }: Readonly<{
   playLabel: string;
   onPlay(): void;
@@ -125,6 +132,7 @@ export function DetailActions({
   onReport?(): void;
   item: MediaItem;
   listed?: MediaItem;
+  isAwaited?: boolean;
 }>) {
   const title = item.metadata?.title ?? item.title;
   // Always offered: a cast button that shows only when a receiver is awake is one nobody learns
@@ -136,7 +144,7 @@ export function DetailActions({
       <PlayRow item={listed} title={title}>
         <DetailActionButton primary icon="player-play-filled" label={playLabel} onPress={onPlay} />
       </PlayRow>
-      <DownloadButton item={item} />
+      <TitleDownload item={item} isAwaited={isAwaited} />
       <RoundRow>
         <MyListRound id={item.id} />
         <SeriesRound showId={item.showId} />

@@ -48,7 +48,10 @@ vi.mock('#mobile/lib/downloads', () => ({
 vi.mock('#mobile/lib/session', () => ({
   useClient: () => ({ query: { media: { item: () => ({}) } } }),
 }));
-vi.mock('#mobile/lib/progress', () => ({ useOpeningPosition: () => phone.opening }));
+vi.mock('#mobile/lib/progress', () => ({
+  useOpeningPosition: (_id: string, { isStreamed }: { isStreamed: boolean }) =>
+    isStreamed ? { isPending: true } : phone.opening,
+}));
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ isPending: true }) }));
 vi.mock('#mobile/player/player-body.component', () => ({
   PlayerBody: ({

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { KromaApiError } from '@kromatv/client';
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '#mobile/lib/deferred.fixture';
@@ -44,7 +43,7 @@ const account = (over: Partial<Account> = {}): Account => ({
 
 function deps(over: Record<string, unknown> = {}) {
   const persisted: Account[][] = [];
-  const offline: Account[] = [];
+  const opened: Account[] = [];
   const state = {
     accounts: [] as Account[],
     hydratedServers: null as Array<{ url: string }> | null,
@@ -55,9 +54,8 @@ function deps(over: Record<string, unknown> = {}) {
       accessToken: string;
       token?: string;
       user: unknown;
-      mediaTicket?: string;
     } | null,
-    offline,
+    opened,
     serverUrl: undefined as string | null | undefined,
     signedOut: 0,
     forgotten: [] as Array<[string, string]>,
@@ -93,7 +91,6 @@ function deps(over: Record<string, unknown> = {}) {
     },
     makeClient: vi.fn(
       withAccounts({
-        exchangeToken: vi.fn(async () => ({ token: 'live', user: { id: 'u1', username: 'max' } })),
         login: vi.fn(async () => ({
           accessToken: 'dev-access',
           token: 'dev-live',
@@ -102,11 +99,10 @@ function deps(over: Record<string, unknown> = {}) {
       }),
     ),
     enterSession: (entry: NonNullable<typeof state.entered>) => {
-      const { mediaTicket, ...rest } = entry;
-      state.entered = { ...rest, ...(mediaTicket ? { mediaTicket } : {}) };
+      state.entered = entry;
     },
-    enterOffline: async (a: Account) => {
-      offline.push(a);
+    openKept: async (a: Account) => {
+      opened.push(a);
     },
     setServerUrl: (url: string | null) => {
       state.serverUrl = url;
@@ -198,7 +194,7 @@ describe('restoring what was saved', () => {
     await flush();
     const whileLocked = state.hydratedAccounts;
     appIs('visible');
-    await waitFor(() => expect(state.entered).not.toBeNull());
+    await waitFor(() => expect(state.opened).toHaveLength(1));
 
     expect(whileLocked).toBeNull();
     expect(state.signedOut).toBe(0);
@@ -225,7 +221,7 @@ describe('with nothing to resume', () => {
     loadAccounts.mockResolvedValue([account({ user: { id: 'u2', username: 'other' } })]);
     loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
     const { state } = await boot();
-    expect(state.entered).toBeNull();
+    expect(state.opened).toEqual([]);
     expect(state.signedOut).toBe(1);
   });
 });
@@ -235,7 +231,7 @@ describe('the standalone biometric lock', () => {
     loadAccounts.mockResolvedValue([account()]);
     loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
     const { state } = await boot();
-    expect(state.entered).toMatchObject({ url: 'https://attic', accessToken: 'device-token' });
+    expect(state.opened).toEqual([account()]);
   });
 
   it('REFUSES the resume when the prompt fails', async () => {
@@ -243,7 +239,7 @@ describe('the standalone biometric lock', () => {
     loadAccounts.mockResolvedValue([account()]);
     loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
     const { state } = await boot();
-    expect(state.entered).toBeNull();
+    expect(state.opened).toEqual([]);
     expect(state.signedOut).toBe(1);
   });
 
@@ -262,191 +258,6 @@ describe('the standalone biometric lock', () => {
     loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
     await boot();
     expect(passBootBiometricGate).toHaveBeenCalledWith(a);
-  });
-});
-
-describe('exchanging the stored device token', () => {
-  it('enters the session with the fresh user', async () => {
-    loadAccounts.mockResolvedValue([account()]);
-    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-    const { state } = await boot();
-    expect(state.entered?.user).toEqual({ id: 'u1', username: 'max' });
-    expect(state.entered?.token).toBe('live');
-  });
-
-  it('FORGETS an account whose credential the server rejected', async () => {
-    loadAccounts.mockResolvedValue([account()]);
-    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-    const { state } = await boot({
-      makeClient: withAccounts({
-        exchangeToken: async () => {
-          throw new KromaApiError(401, 'unauthorized', { error: 'revoked' });
-        },
-      }),
-    });
-    expect(state.forgotten).toEqual([['https://attic', 'u1']]);
-    expect(state.signedOut).toBe(1);
-  });
-
-  it('KEEPS a PIN-locked account, which answers 401 too', async () => {
-    loadAccounts.mockResolvedValue([account()]);
-    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-    const { state } = await boot({
-      makeClient: withAccounts({
-        exchangeToken: async () => {
-          throw new KromaApiError(401, 'pin required', { pinRequired: true });
-        },
-      }),
-    });
-    expect(state.forgotten).toEqual([]);
-    expect(state.signedOut).toBe(1);
-  });
-
-  it('records that the profile is PIN-locked, since the cached user may not say so', async () => {
-    loadAccounts.mockResolvedValue([account()]);
-    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-    const { state } = await boot({
-      makeClient: withAccounts({
-        exchangeToken: async () => {
-          throw new KromaApiError(401, 'pin required', { pinRequired: true });
-        },
-      }),
-    });
-    const written = state.persisted.at(-1);
-    expect(written?.[0]?.user.hasPin).toBe(true);
-  });
-
-  it('marks only the account that answered', async () => {
-    const other = account({ serverUrl: 'https://salon', user: { id: 'u9', username: 'other' } });
-    loadAccounts.mockResolvedValue([account(), other]);
-    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-    const { state } = await boot({
-      makeClient: withAccounts({
-        exchangeToken: async () => {
-          throw new KromaApiError(401, 'pin required', { pinRequired: true });
-        },
-      }),
-    });
-    const written = state.persisted.at(-1);
-    expect(written?.find((a) => a.user.id === 'u9')?.user.hasPin).toBeFalsy();
-  });
-
-  it('stays signed in with the cached profile when the network is unreachable', async () => {
-    loadAccounts.mockResolvedValue([account()]);
-    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-
-    const { state } = await boot({
-      makeClient: withAccounts({
-        exchangeToken: async () => {
-          throw new TypeError('Network request failed');
-        },
-      }),
-    });
-
-    expect(state.offline).toEqual([account()]);
-    expect(state.entered).toBeNull();
-    expect(state.signedOut).toBe(0);
-    expect(state.forgotten).toEqual([]);
-  });
-
-  it('stays signed in when the server answers with an outage', async () => {
-    loadAccounts.mockResolvedValue([account()]);
-    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-
-    const { state } = await boot({
-      makeClient: withAccounts({
-        exchangeToken: async () => {
-          throw new KromaApiError(502, 'bad gateway');
-        },
-      }),
-    });
-
-    expect(state.offline).toEqual([account()]);
-    expect(state.signedOut).toBe(0);
-    expect(state.forgotten).toEqual([]);
-  });
-
-  it('reopens a PIN-locked profile that was left open when the server is unreachable', async () => {
-    loadAccounts.mockResolvedValue([
-      account({ user: { id: 'u1', username: 'max', hasPin: true } }),
-    ]);
-    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-
-    const { state } = await boot({
-      makeClient: withAccounts({
-        exchangeToken: async () => {
-          throw new TypeError('Network request failed');
-        },
-      }),
-    });
-
-    expect(state.offline[0]?.user).toEqual({ id: 'u1', username: 'max', hasPin: true });
-    expect(state.signedOut).toBe(0);
-  });
-
-  it('stays signed in when the server never answers', async () => {
-    vi.useFakeTimers();
-    loadAccounts.mockResolvedValue([account()]);
-    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-    const { d, state } = deps({
-      makeClient: withAccounts({ exchangeToken: () => new Promise(() => undefined) }),
-    });
-
-    renderHook(() => useBootRestore(d));
-    await vi.advanceTimersByTimeAsync(4_999);
-    const before = state.offline.length;
-    await vi.advanceTimersByTimeAsync(1);
-
-    expect(before).toBe(0);
-    expect(state.offline).toEqual([account()]);
-    expect(state.signedOut).toBe(0);
-  });
-
-  it('keeps the account when the server refuses for another reason', async () => {
-    loadAccounts.mockResolvedValue([account()]);
-    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-
-    const { state } = await boot({
-      makeClient: withAccounts({
-        exchangeToken: async () => {
-          throw new KromaApiError(429, 'slow down', { retryAfter: 30 });
-        },
-      }),
-    });
-
-    expect(state.forgotten).toEqual([]);
-    expect(state.signedOut).toBe(1);
-  });
-
-  it('forgets an account the server tagged as a dead token', async () => {
-    loadAccounts.mockResolvedValue([account()]);
-    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-
-    const { state } = await boot({
-      makeClient: withAccounts({
-        exchangeToken: async () => {
-          throw new KromaApiError(403, 'refused', { tokenInvalid: true });
-        },
-      }),
-    });
-
-    expect(state.forgotten).toEqual([['https://attic', 'u1']]);
-    expect(state.entered).toBeNull();
-  });
-
-  it('falls back to the account’s own server after a refused resume', async () => {
-    loadAccounts.mockResolvedValue([account()]);
-    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-
-    const { state } = await boot({
-      makeClient: withAccounts({
-        exchangeToken: async () => {
-          throw new KromaApiError(401, 'unauthorized', { tokenInvalid: true });
-        },
-      }),
-    });
-
-    expect(state.serverUrl).toBe('https://attic');
   });
 });
 
@@ -525,47 +336,11 @@ describe('leaving before the restore finishes', () => {
     loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
     const { d, state } = deps();
     const { rerender } = renderHook(() => useBootRestore(d));
-    await waitFor(() => expect(state.entered).not.toBeNull());
+    await waitFor(() => expect(state.opened).toHaveLength(1));
 
     rerender();
     rerender();
     expect(loadAccounts).toHaveBeenCalledOnce();
-  });
-
-  it('does not enter the session when the exchange lands after unmount', async () => {
-    const gate = deferred<{ token: string; user: { id: string } }>();
-    const exchangeToken = vi.fn(() => gate.promise);
-    loadAccounts.mockResolvedValue([account()]);
-    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-
-    const { d, state } = deps({ makeClient: withAccounts({ exchangeToken }) });
-    const { unmount } = renderHook(() => useBootRestore(d));
-    await waitFor(() => expect(exchangeToken).toHaveBeenCalled());
-
-    unmount();
-    gate.resolve({ token: 'live', user: { id: 'u1' } });
-    await flush();
-
-    expect(state.entered).toBeNull();
-    expect(state.signedOut).toBe(0);
-  });
-
-  it('does not sign out when the exchange FAILS after unmount', async () => {
-    const gate = deferred<never>();
-    const exchangeToken = vi.fn(() => gate.promise);
-    loadAccounts.mockResolvedValue([account()]);
-    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-
-    const { d, state } = deps({ makeClient: withAccounts({ exchangeToken }) });
-    const { unmount } = renderHook(() => useBootRestore(d));
-    await waitFor(() => expect(exchangeToken).toHaveBeenCalled());
-
-    unmount();
-    gate.reject(new KromaApiError(401, 'unauthorized', { error: 'revoked' }));
-    await flush();
-
-    expect(state.signedOut).toBe(0);
-    expect(state.forgotten).toEqual([]);
   });
 
   it('does not resume when the biometric prompt answers after unmount', async () => {
@@ -582,7 +357,7 @@ describe('leaving before the restore finishes', () => {
     gate.resolve(true);
     await flush();
 
-    expect(state.entered).toBeNull();
+    expect(state.opened).toEqual([]);
     expect(state.signedOut).toBe(0);
   });
 
@@ -624,22 +399,7 @@ describe('leaving before the restore finishes', () => {
     await new Promise((r) => setTimeout(r, 10));
 
     expect(state.hydratedAccounts).toBeNull();
-    expect(state.entered).toBeNull();
+    expect(state.opened).toEqual([]);
     expect(state.signedOut).toBe(0);
   });
-});
-
-it('passes the media ticket to the new session client on resume', async () => {
-  loadAccounts.mockResolvedValue([account()]);
-  loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
-  const { state } = await boot({
-    makeClient: withAccounts({
-      exchangeToken: async () => ({
-        token: 'session',
-        mediaTicket: 'ticket-for-this-root',
-        user: account().user,
-      }),
-    }),
-  });
-  expect(state.entered).toMatchObject({ token: 'session', mediaTicket: 'ticket-for-this-root' });
 });
