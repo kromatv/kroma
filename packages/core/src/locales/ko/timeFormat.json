@@ -1,0 +1,7 @@
+{
+  "timeFormat.auto": "자동",
+  "timeFormat.desc": "모든 기기에서 시간을 표시하는 방식입니다.",
+  "timeFormat.title": "시간 형식",
+  "timeFormat.twelveHour": "12시간제(오후 8:15)",
+  "timeFormat.twentyFourHour": "24시간제(20:15)"
+}

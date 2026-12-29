@@ -1,0 +1,7 @@
+{
+  "timeFormat.auto": "Tự động",
+  "timeFormat.desc": "Cách hiển thị giờ trên mọi thiết bị của bạn.",
+  "timeFormat.title": "Định dạng giờ",
+  "timeFormat.twelveHour": "12 giờ (8:15 CH)",
+  "timeFormat.twentyFourHour": "24 giờ (20:15)"
+}

@@ -1,15 +1,19 @@
 import type { JobInfo } from '@kromatv/client/jobs';
-import type { Locale } from '@kromatv/i18n';
 import { SettingLine, SettingLink } from '@kromatv/module-sdk';
-import { useLocale, useT } from '@kromatv/ui';
+import { useT } from '@kromatv/ui';
 import { ActionRow, Box, Callout, Drawer, ListRow, Section, Switch, Text } from '@kromatv/ui/kit';
 import { type JobActions, useJobsActions } from '#admin/features/jobs/jobs-actions.hook';
 import type { JobProps } from '#admin/features/jobs/jobs-line.component';
 import { JobHistory } from '#admin/features/jobs/jobs-detail.component';
-import { dur, rel } from '#admin/features/jobs/jobs-format';
+import { dur } from '#admin/features/jobs/jobs-format';
 import { JobProgress } from '#admin/features/jobs/jobs-progress.component';
 import { JobRunButton } from '#admin/features/jobs/jobs-run-button.component';
-import { progressOf, useJobWords, useScheduleWords } from '#admin/features/jobs/jobs-state';
+import {
+  progressOf,
+  useJobWords,
+  useRelative,
+  useScheduleWords,
+} from '#admin/features/jobs/jobs-state';
 import { JobStatus } from '#admin/features/jobs/jobs-status.component';
 
 interface PlanProps {
@@ -47,24 +51,25 @@ function AutomaticLine({ job, actions }: Readonly<PlanProps>) {
   );
 }
 
-function lastRunOf({ lastRun }: JobInfo, locale: Locale): string | null {
+function useLastRun({ lastRun }: JobInfo): string | null {
+  const rel = useRelative();
   if (!lastRun) {
     return null;
   }
   const took = lastRun.durationMs == null ? null : dur(lastRun.durationMs);
-  return [rel(lastRun.startedAt, locale), took].filter(Boolean).join(' · ');
+  return [rel(lastRun.startedAt), took].filter(Boolean).join(' · ');
 }
 
 function JobPlan({ job, actions }: Readonly<PlanProps>) {
   const t = useT();
-  const locale = useLocale();
+  const rel = useRelative();
   const next = job.schedule && job.enabled ? job.nextRunAt : null;
-  const last = lastRunOf(job, locale);
+  const last = useLastRun(job);
   return (
     <ListRow.Group>
       <ScheduleLine job={job} actions={actions} />
       {job.schedule ? <AutomaticLine job={job} actions={actions} /> : null}
-      {next ? <Fact label={t('jobs.nextRun')} value={rel(next, locale)} /> : null}
+      {next ? <Fact label={t('jobs.nextRun')} value={rel(next)} /> : null}
       {last ? <Fact label={t('jobs.lastRun')} value={last} /> : null}
     </ListRow.Group>
   );

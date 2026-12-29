@@ -56,6 +56,36 @@ async fn audio_and_subtitle_languages_round_trip() {
 }
 
 #[tokio::test]
+async fn a_time_format_follows_the_account_until_it_is_cleared() {
+    let t = test_app();
+    let (_, session) = t.member("clock");
+    let (_, at_first) = t.signed_in(&session).get("/api/auth/me").await;
+
+    for chosen in [json!("24h"), json!("12h"), json!(null)] {
+        let (status, saved) = patch_me(&t, &session, json!({ "timeFormat": chosen })).await;
+        let (_, me) = t.signed_in(&session).get("/api/auth/me").await;
+
+        assert_eq!(status, StatusCode::OK, "{chosen}");
+        assert_eq!(saved["user"]["timeFormat"], chosen);
+        assert_eq!(me["user"]["timeFormat"], chosen);
+    }
+    assert_eq!(at_first["user"].get("timeFormat"), Some(&json!(null)));
+}
+
+#[tokio::test]
+async fn a_time_format_nobody_reads_is_refused_and_the_one_before_stays() {
+    let t = test_app();
+    let (_, session) = t.member("clock");
+    patch_me(&t, &session, json!({ "timeFormat": "24h" })).await;
+
+    let (status, _) = patch_me(&t, &session, json!({ "timeFormat": "36h" })).await;
+
+    let (_, me) = t.signed_in(&session).get("/api/auth/me").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(me["user"]["timeFormat"], json!("24h"));
+}
+
+#[tokio::test]
 async fn a_name_or_an_address_somebody_else_holds_is_refused() {
     let t = test_app();
     t.member("occupied");

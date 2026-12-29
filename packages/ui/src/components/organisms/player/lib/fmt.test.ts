@@ -33,11 +33,19 @@ describe('endsAtClock', () => {
     expect(swiss).toMatch(/^\d{1,2}h\d{2}$/);
   });
 
-  it('falls back to the French clock for a locale the runtime does not know', () => {
+  it('falls back to plain figures for a locale the runtime does not know', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T12:00:00Z'));
 
-    expect(endsAtClock(90 * 60_000, 'not a locale')).toMatch(/^\d{1,2}h\d{2}$/);
+    expect(endsAtClock(90 * 60_000, 'not a locale')).toMatch(/^\d{2}:\d{2}$/);
+  });
+
+  it('is on the clock the reader chose, whatever the language writes', () => {
+    vi.useFakeTimers({ now: new Date(2026, 0, 1, 21, 8) });
+
+    expect(endsAtClock(90 * 60_000, 'fr', '12h')).toMatch(/^10:38\sPM$/);
+    expect(endsAtClock(90 * 60_000, 'fr', '24h')).toBe('22h38');
+    expect(endsAtClock(90 * 60_000, 'en', '24h')).toBe('22:38');
   });
 
   it('formats the en locale as a 12h AM/PM clock', () => {

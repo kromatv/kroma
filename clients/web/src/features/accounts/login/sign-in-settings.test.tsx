@@ -17,7 +17,7 @@ const INFO = {
   buildDate: '2026-11-25T10:00:00',
   repository: null,
 };
-const LOCAL = { ...INFO, build: null, dirty: true, buildDate: 'just now' };
+const LOCAL = { ...INFO, build: null, dirty: true };
 
 const HEALTH = {
   status: 'ok',
@@ -72,7 +72,6 @@ describe("the gate's settings", () => {
 
     expect(screen.getByText('v0.1.40 · dev abc1234')).toBeTruthy();
     expect(screen.getByText('abc1234-dirty · main')).toBeTruthy();
-    expect(screen.getByText('just now')).toBeTruthy();
   });
 
   it('name the server and what it holds', async () => {
