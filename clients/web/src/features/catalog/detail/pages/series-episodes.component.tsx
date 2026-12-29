@@ -40,7 +40,7 @@ function EpisodesHead({ onSkip }: HeadProps) {
           <Button
             variant="ghost"
             size="sm"
-            iconRight="chevron-down"
+            iconRight="arrow-down"
             label={t('content.similarTitles')}
             onPress={onSkip}
           />
