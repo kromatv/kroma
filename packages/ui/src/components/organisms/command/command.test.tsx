@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { type ReactNode, StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
-import { layout, onScreen, pressKey } from '#ui/testing';
+import { layout, onScreen, pressBesidePanel, pressKey } from '#ui/testing';
 import { I18nProvider } from '#ui/services/i18n';
 import { Command } from './command.component';
 import { useCommandResults } from './command-context.hook';
@@ -333,7 +333,7 @@ describe('Command', () => {
 
   it('closes when the scrim is pressed', () => {
     const { onClose } = show();
-    fireEvent.click(screen.getByLabelText('Close'));
+    pressBesidePanel();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

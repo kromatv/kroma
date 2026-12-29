@@ -1,4 +1,4 @@
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, pressBesidePanel } from '@kromatv/ui/testing';
 import { STORY_COMPONENTS, StoryDocContext } from '@kromatv/workbench';
 import { fireEvent, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
@@ -96,7 +96,7 @@ describe('interactive stories respond to a press', () => {
     expect(screen.queryByText(/^Added /)).toBeNull();
   });
 
-  it('closes a dialog when the backdrop is pressed', () => {
+  it('closes a dialog when the page around it is pressed', () => {
     const story = LOADED.find((entry) => entry.name === 'Dialog');
     if (!story) {
       throw new Error('the Dialog story has gone missing');
@@ -106,7 +106,7 @@ describe('interactive stories respond to a press', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open' }));
     expect(screen.getByText(String(story.args.title))).toBeTruthy();
 
-    fireEvent.click(screen.getByLabelText('Close'));
+    pressBesidePanel();
     expect(screen.queryByText(String(story.args.title))).toBeNull();
   });
 });

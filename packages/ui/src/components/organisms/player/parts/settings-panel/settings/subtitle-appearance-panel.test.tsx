@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_SUB_APPEARANCE,
-  SUB_COLORS,
   type SubtitleAppearance,
 } from '#ui/components/organisms/player/lib/subtitle-appearance';
 import { I18nProvider } from '#ui/services/i18n';
@@ -93,11 +92,11 @@ describe('SubtitleAppearancePanel', () => {
     }
   });
 
-  it('offers all eight CEA-708 colours on a visible layer', () => {
+  it('offers all eight CEA-708 colours on a visible layer, each by its name', () => {
     panel({ bgOpacity: 50 });
-    expect(SUB_COLORS).toHaveLength(8);
-    for (const hex of SUB_COLORS) {
-      expect(screen.getAllByLabelText(hex)).toHaveLength(2);
+
+    for (const name of ['White', 'Black', 'Red', 'Green', 'Blue', 'Yellow', 'Magenta', 'Cyan']) {
+      expect(screen.getAllByLabelText(name)).toHaveLength(2);
     }
   });
 
@@ -105,7 +104,7 @@ describe('SubtitleAppearancePanel', () => {
     panel({ size: 'lg' });
     expect(screen.getByLabelText('L').getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByLabelText('M').getAttribute('aria-pressed')).toBe('false');
-    const [chosen] = screen.getAllByLabelText(DEFAULT_SUB_APPEARANCE.color);
+    const [chosen] = screen.getAllByLabelText('White');
     expect(chosen?.getAttribute('aria-pressed')).toBe('true');
   });
 

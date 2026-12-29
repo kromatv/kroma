@@ -154,7 +154,7 @@ export function layout(node: Element, box: Partial<LayoutRectangle>): void {
 
 export { createInputTestHost } from './testing-input';
 
-export { choose, press, pressKey, steer } from './testing-press';
+export { choose, press, pressBesidePanel, pressKey, steer } from './testing-press';
 
 export { sizedBy } from './testing-sizes';
 

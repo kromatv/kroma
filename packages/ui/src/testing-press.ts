@@ -18,6 +18,12 @@ export function press(target: Control, role = 'button'): void {
   fireEvent.click(controlOf(target, role));
 }
 
+/** Presses the page around the panel on top, which a screen reader is never told of. */
+export function pressBesidePanel(): void {
+  const around = webDocument()?.querySelectorAll('[aria-hidden="true"][tabindex="-1"]') ?? [];
+  press(Array.from(around).at(-1));
+}
+
 /** Opens the select named `field` and takes `option`. */
 export function choose(field: string | RegExp, option: string | RegExp): void {
   press(field, 'combobox');
