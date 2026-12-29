@@ -286,6 +286,19 @@ describe('the languages of a library', () => {
     await waitFor(() => expect(saved).toHaveBeenCalledWith(expect.objectContaining(languages)));
   });
 
+  it('keep the second choice when the first becomes another one', async () => {
+    const saved = offering(ANIME);
+    await openLast();
+
+    press(/^Language of titles/, 'combobox');
+    press('German', 'option');
+    await waitFor(() => expect(choice('Language of titles').textContent).toContain('German'));
+    press('Save');
+
+    const languages = { language: 'de', secondLanguage: 'fr' };
+    await waitFor(() => expect(saved).toHaveBeenCalledWith(expect.objectContaining(languages)));
+  });
+
   it('are not offered by a server that knows none', async () => {
     shelf();
     await managing('Films');

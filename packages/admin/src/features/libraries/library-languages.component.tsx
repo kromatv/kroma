@@ -74,8 +74,8 @@ export function LibraryLanguagesFields(props: Readonly<LibraryLanguagesProps>) {
     return null;
   }
   const choose = (language: string | null) => {
-    const kept = language !== null && language !== value.secondLanguage;
-    onChange({ language, secondLanguage: kept ? value.secondLanguage : null });
+    const repeated = language === value.secondLanguage;
+    onChange({ language, secondLanguage: repeated ? null : value.secondLanguage });
   };
   return (
     <>

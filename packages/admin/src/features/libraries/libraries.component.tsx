@@ -21,8 +21,7 @@ function useLibraries() {
       await reload();
     }
   };
-  const manage = async (lib: AdminLibrary) => {
-    const languages = poll.data?.languages ?? [];
+  const manage = async (lib: AdminLibrary, languages: readonly string[]) => {
     if (await ManageLibraryModal.call({ lib, languages })) {
       await reload();
     }
@@ -30,10 +29,9 @@ function useLibraries() {
   return { poll, add, manage };
 }
 
-type Libraries = ReturnType<typeof useLibraries>;
-
-interface ShelfProps extends Pick<Libraries, 'manage'> {
+interface ShelfProps {
   libraries: readonly AdminLibrary[];
+  manage: (lib: AdminLibrary) => void;
 }
 
 function LibraryShelf({ libraries, manage }: Readonly<ShelfProps>) {
@@ -47,7 +45,7 @@ function LibraryShelf({ libraries, manage }: Readonly<ShelfProps>) {
     return (
       <ListRow.Group>
         {libraries.map((lib) => (
-          <LibraryRow key={lib.id} lib={lib} onPress={() => void manage(lib)} />
+          <LibraryRow key={lib.id} lib={lib} onPress={() => manage(lib)} />
         ))}
       </ListRow.Group>
     );
@@ -55,7 +53,7 @@ function LibraryShelf({ libraries, manage }: Readonly<ShelfProps>) {
   return (
     <Grid min={320} gap={16}>
       {libraries.map((lib) => (
-        <LibraryCard key={lib.id} lib={lib} onManage={() => void manage(lib)} />
+        <LibraryCard key={lib.id} lib={lib} onManage={() => manage(lib)} />
       ))}
     </Grid>
   );
@@ -75,7 +73,9 @@ function LibrariesBody() {
       </PageHeader.Root>
       <Box mt={24}>
         <Polled poll={poll} rows={4}>
-          {(data) => <LibraryShelf libraries={data.libraries} manage={manage} />}
+          {({ libraries, languages }) => (
+            <LibraryShelf libraries={libraries} manage={(lib) => void manage(lib, languages)} />
+          )}
         </Polled>
       </Box>
     </>

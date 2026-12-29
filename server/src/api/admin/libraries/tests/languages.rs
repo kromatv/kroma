@@ -134,9 +134,11 @@ async fn a_library_says_its_languages_and_an_edit_that_names_none_keeps_them() {
     let c = catalogue_named_in(&[]);
     c.edit(json!({ "language": "ja", "secondLanguage": "fr" }))
         .await;
+    let mut events = c.app.state.events.subscribe();
 
     c.edit(json!({ "name": "Anime" })).await;
 
+    assert!(!scan_started(&mut events));
     let library = c.library().await;
     assert_eq!(library["name"], "Anime");
     assert_eq!(library["language"], "ja");
