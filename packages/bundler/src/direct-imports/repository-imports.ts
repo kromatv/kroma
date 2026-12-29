@@ -96,7 +96,7 @@ function sourcesUnder(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && SOURCE.test(entry.name))
     .map((entry) => join(entry.parentPath, entry.name))
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
 }
 
 /** A digest of every file that only passes names on, and of which files have a
