@@ -14,6 +14,10 @@ use crate::services::viewer::Viewer;
 use crate::services::watched::WatchedBy;
 use crate::state::SharedState;
 
+mod titles;
+
+use titles::Titles;
+
 /// Whose positions a list is read from, and past what a title counts as begun
 /// and as seen.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -46,6 +50,7 @@ pub struct PageOf {
 /// ceiling narrows is read again for each request instead.
 pub struct Pages {
     continuing: WatchedBy<PageOf, SentJson>,
+    titles: Titles,
     positions: WatchedBy<Watching, SentJson>,
     series: WatchedBy<PageOf, SentJson>,
 }
@@ -54,21 +59,25 @@ impl Pages {
     pub fn new(pool: &Pool) -> Self {
         Self {
             continuing: WatchedBy::new(pool, &continued_from()),
+            titles: Titles::new(pool),
             positions: WatchedBy::new(pool, db::POSITIONS_FROM),
             series: WatchedBy::new(pool, &series_from()),
         }
     }
 
-    /// [`continuing`] as `GET /api/continue` sends it.
+    /// [`continuing`] as `GET /api/continue` sends it. A position saved since
+    /// has the positions read again, and no title.
     pub fn continuing(&self, pool: &Pool, page: &PageOf) -> Result<Arc<SentJson>> {
-        self.continuing
-            .get(pool, page.clone(), |pool| SentJson::of(&continuing(pool, page)?))
+        self.continuing.get(pool, page.clone(), |pool| {
+            let left = left(pool, &page.whose)?;
+            SentJson::soon_made_again(&self.titles.of(pool, left, page.locale)?)
+        })
     }
 
     /// [`db::list_progress`] as `GET /api/progress` sends it.
     pub fn positions(&self, pool: &Pool, whose: &Watching) -> Result<Arc<SentJson>> {
         self.positions
-            .get(pool, whose.clone(), |pool| SentJson::of(&positions(pool, whose)?))
+            .get(pool, whose.clone(), |pool| SentJson::soon_made_again(&positions(pool, whose)?))
     }
 
     /// Every series as `GET /api/shows?view=card` sends it.
@@ -81,7 +90,7 @@ impl Pages {
 }
 
 fn continued_from() -> Vec<&'static str> {
-    [db::CONTINUED_FROM, db::localize::LOCALIZED_FROM].concat()
+    [db::LEFT_FROM, &titles::read_from()].concat()
 }
 
 fn series_from() -> Vec<&'static str> {
@@ -100,6 +109,10 @@ pub fn continuing(pool: &Pool, page: &PageOf) -> Result<Vec<ContinueItem>> {
     let items = rows.iter_mut().map(|row| &mut row.item);
     db::localize::overlay_each(pool, items, page.locale)?;
     Ok(rows)
+}
+
+fn left(pool: &Pool, whose: &Watching) -> Result<Vec<db::LeftOn>> {
+    db::left_to_continue(pool, &whose.user_id, whose.thresholds)
 }
 
 /// Every position the account left a title at.

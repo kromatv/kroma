@@ -30,7 +30,7 @@ impl Favoured {
 }
 
 fn favoured_from() -> Vec<&'static str> {
-    [db::CONTINUED_FROM, &["my_list"]].concat()
+    [db::LEFT_FROM, &["my_list"]].concat()
 }
 
 fn read(pool: &Pool, whose: &Watching) -> Result<Favours> {

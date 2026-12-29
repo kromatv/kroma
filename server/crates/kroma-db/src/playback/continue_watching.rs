@@ -11,25 +11,35 @@ use crate::hydrate::items_by_ids_ordered;
 use crate::{Pool, Statements};
 use kroma_domain::{ContinueItem, MediaItem, WatchThresholds};
 
-/// The tables [`continue_watching`] reads, besides the overlay's
+/// The tables [`left_to_continue`] reads.
+pub const LEFT_FROM: &[&str] = &["progress", "watched", "items", "markers"];
+
+/// The tables [`titles_to_continue`] reads, besides the overlay's
 /// [`crate::localize::LOCALIZED_FROM`].
-pub const CONTINUED_FROM: &[&str] = &[
-    "progress",
-    "watched",
-    "items",
-    "files",
-    "markers",
-    "audio_analysis",
-    "shows",
-];
+pub const TITLES_TO_CONTINUE_FROM: &[&str] =
+    &["items", "files", "markers", "audio_analysis", "shows"];
 
 const LIMIT: usize = 30;
 
-struct LeftOn {
-    item_id: String,
-    position_ms: i64,
-    duration_ms: Option<i64>,
-    at: String,
+/// Where an account left a title it can pick up again, and when.
+#[derive(Debug, Clone)]
+pub struct LeftOn {
+    pub item_id: String,
+    pub position_ms: i64,
+    pub duration_ms: Option<i64>,
+    pub at: String,
+}
+
+impl LeftOn {
+    /// The entry of the list, with `item` as the title it is about.
+    pub fn with<T>(self, item: T) -> ContinueItem<T> {
+        ContinueItem {
+            item,
+            position_ms: self.position_ms,
+            duration_ms: self.duration_ms,
+            updated_at: self.at,
+        }
+    }
 }
 
 fn mid_play(
@@ -73,35 +83,47 @@ fn left_on(conn: &Connection, user_id: &str, thresholds: WatchThresholds) -> Res
     Ok(left)
 }
 
-/// "Continue watching": resumable items (past the resume threshold, not finished
-/// by the watched rule), plus the episode a show is left on when none of it is
-/// mid-play (at position 0). Newest first, each carried as a full
+/// Where "Continue watching" is read from: resumable items (past the resume
+/// threshold, not finished by the watched rule), plus the episode a show is left
+/// on when none of it is mid-play (at position 0). Newest first.
+pub fn left_to_continue(
+    pool: &Pool,
+    user_id: &str,
+    thresholds: WatchThresholds,
+) -> Result<Vec<LeftOn>> {
+    let conn = pool.get()?;
+    let mut left = left_on(&conn, user_id, thresholds)?;
+    left.sort_by(|a, b| b.at.cmp(&a.at));
+    left.truncate(LIMIT);
+    Ok(left)
+}
+
+/// The titles of `ids` as "Continue watching" shows them, an episode with the
+/// artwork of its show.
+pub fn titles_to_continue(pool: &Pool, ids: &[&str]) -> Result<Vec<MediaItem>> {
+    let conn = pool.get()?;
+    let mut items = items_by_ids_ordered(&conn, ids)?;
+    borrow_show_artwork(&conn, &mut items)?;
+    Ok(items)
+}
+
+/// "Continue watching": [`left_to_continue`], each carried as a full
 /// [`MediaItem`] so clients render normal cards.
 pub fn continue_watching(
     pool: &Pool,
     user_id: &str,
     thresholds: WatchThresholds,
 ) -> Result<Vec<ContinueItem>> {
-    let conn = pool.get()?;
-    let mut left = left_on(&conn, user_id, thresholds)?;
-    left.sort_by(|a, b| b.at.cmp(&a.at));
-    left.truncate(LIMIT);
-
+    let left = left_to_continue(pool, user_id, thresholds)?;
     let ids: Vec<&str> = left.iter().map(|one| one.item_id.as_str()).collect();
-    let mut items = items_by_ids_ordered(&conn, &ids)?;
-    borrow_show_artwork(&conn, &mut items)?;
-
+    let items = titles_to_continue(pool, &ids)?;
     let mut by_id: HashMap<String, MediaItem> = items
         .into_iter()
         .map(|item| (item.id.clone(), item))
         .collect();
     let on_the_rail = left.into_iter().filter_map(|one| {
-        Some(ContinueItem {
-            item: by_id.remove(&one.item_id)?,
-            position_ms: one.position_ms,
-            duration_ms: one.duration_ms,
-            updated_at: one.at,
-        })
+        let item = by_id.remove(&one.item_id)?;
+        Some(one.with(item))
     });
     Ok(on_the_rail.collect())
 }
