@@ -106,6 +106,18 @@ fn a_piece_written_over_what_was_read_of_it_is_the_one_written_beside_it() {
 }
 
 #[test]
+fn what_the_file_leaves_out_is_put_back_in_a_piece_written_over_what_was_read() {
+    let left_out = [0, 0, 0, 1, 0x0C];
+
+    let pieces = pieces_twice(&film_without(&left_out));
+
+    assert_eq!(pieces.len(), 3);
+    for (finished, written) in pieces {
+        assert_eq!(finished, written);
+    }
+}
+
+#[test]
 fn pictures_longer_than_the_file_has_them_are_written_beside_what_was_read() {
     let left_out = [&70_000_u32.to_be_bytes()[..], &[0x0C; 70_000]].concat();
 

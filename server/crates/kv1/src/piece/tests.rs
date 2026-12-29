@@ -87,3 +87,40 @@ fn a_piece_of_one_picture_lasts_a_moment() {
 
     assert_eq!(piece.lasting(&piece.all()), 1);
 }
+
+fn placed(read: usize, places: &[(usize, usize)]) -> Piece {
+    let sample = |(at, len): &(usize, usize)| Sample {
+        of: PICTURE,
+        time: 0,
+        is_key: false,
+        at: *at,
+        len: *len,
+    };
+    let samples: Vec<Sample> = places.iter().map(sample).collect();
+    Piece::new(vec![0; read], &samples, (None, WAIT))
+}
+
+#[test]
+fn a_piece_leaves_room_while_no_picture_is_put_past_where_it_was_read() {
+    let piece = placed(45, &[(20, 10), (35, 10)]);
+
+    assert!(piece.leaves_room(10, 5));
+    assert!(piece.leaves_room(15, 5));
+    assert!(!piece.leaves_room(16, 5));
+    assert!(!piece.leaves_room(12, 8));
+}
+
+#[test]
+fn a_piece_leaves_no_room_for_a_picture_that_was_not_all_read() {
+    let piece = placed(44, &[(20, 10), (35, 10)]);
+
+    assert!(!piece.leaves_room(10, 5));
+}
+
+#[test]
+fn a_piece_of_no_pictures_leaves_room_for_a_head_no_longer_than_it() {
+    let piece = placed(10, &[]);
+
+    assert!(piece.leaves_room(10, 0));
+    assert!(!piece.leaves_room(11, 0));
+}
