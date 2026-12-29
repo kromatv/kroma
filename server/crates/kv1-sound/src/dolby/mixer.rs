@@ -154,10 +154,10 @@ fn halves(lines: &[f32; LINES], half: &mut Cosine) -> ([f32; HALF], [f32; HALF])
     (turned(0), turned(1))
 }
 
-// How loud each channel is on each speaker, by layout.
-fn gains<const SPEAKERS: usize>(frame: &Frame) -> [Gain<SPEAKERS>; COUNT] {
+// Where the channels of a layout are heard, but for the bass.
+fn places(layout: u32) -> &'static [Place] {
     use Place::{AroundLeft, AroundRight, Behind, Left, Middle, Right};
-    let places: &[Place] = match frame.layout {
+    match layout {
         0 | 2 => &[Left, Right],
         1 => &[Middle],
         3 => &[Left, Middle, Right],
@@ -165,9 +165,13 @@ fn gains<const SPEAKERS: usize>(frame: &Frame) -> [Gain<SPEAKERS>; COUNT] {
         5 => &[Left, Middle, Right, Behind],
         6 => &[Left, Right, AroundLeft, AroundRight],
         _ => &[Left, Middle, Right, AroundLeft, AroundRight],
-    };
+    }
+}
+
+// How loud each channel is on each speaker.
+fn gains<const SPEAKERS: usize>(frame: &Frame) -> [Gain<SPEAKERS>; COUNT] {
     let mut gains = [[0.0; SPEAKERS]; COUNT];
-    for (gain, place) in gains[1..].iter_mut().zip(places) {
+    for (gain, place) in gains[1..].iter_mut().zip(places(frame.layout)) {
         *gain = place.gain();
         if let Some(told) = told(frame, *place).filter(|_| SPEAKERS == STEREO) {
             *gain = gain.map(|gain| if gain > 0.0 { told } else { 0.0 });

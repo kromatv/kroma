@@ -30,21 +30,16 @@ pub(super) fn choose(voice: &mut Voice, is_bass: bool) {
         let mut shared = [u8::MAX; LINES];
         for last in first..BLOCKS {
             louder(&mut shared, &voice.exponents[last]);
-            let kept = kept(&shared, voice.end);
-            for strategy in FINE..=coarsest {
-                let lasting = (last + 1 - first) as i64;
-                let saved = lasting * i64::from(kept[usize::from(strategy - FINE)]);
-                let told = i64::from(cost(strategy, is_bass)) * 4;
-                let way = Way {
-                    cost: before + told - saved * i64::from(QUARTERS),
-                    first,
-                    strategy,
-                };
-                let held = &mut ways[last + 1];
-                if held.is_none_or(|held| way.cost < held.cost) {
-                    *held = Some(way);
-                }
-            }
+            let lasting = (last + 1 - first) as i64;
+            let told = (FINE..=coarsest).zip(kept(&shared, voice.end));
+            let told = told.map(|(strategy, kept)| Way {
+                cost: before + i64::from(cost(strategy, is_bass)) * 4
+                    - lasting * i64::from(kept * QUARTERS),
+                first,
+                strategy,
+            });
+            let all = ways[last + 1].into_iter().chain(told);
+            ways[last + 1] = all.min_by_key(|way| way.cost);
         }
     }
     voice.strategies = strategies(&ways);

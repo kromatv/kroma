@@ -24,22 +24,26 @@ pub(crate) enum Place {
     Bass,
 }
 
+const LESS: f32 = FRAC_1_SQRT_2;
+
+// How loud each place is on two speakers and on six, in the order they are named.
+const GAINS: [(Gain<STEREO>, Gain<CINEMA>); 9] = [
+    ([1.0, 0.0], [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    ([LESS, LESS], [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]),
+    ([0.0, 1.0], [0.0, 0.0, 1.0, 0.0, 0.0, 0.0]),
+    ([LESS, 0.0], [0.0, 0.0, 0.0, 1.0, 0.0, 0.0]),
+    ([0.0, LESS], [0.0, 0.0, 0.0, 0.0, 1.0, 0.0]),
+    ([LESS, 0.0], [0.0, 0.0, 0.0, LESS, 0.0, 0.0]),
+    ([0.0, LESS], [0.0, 0.0, 0.0, 0.0, LESS, 0.0]),
+    ([0.5, 0.5], [0.0, 0.0, 0.0, LESS, LESS, 0.0]),
+    ([0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 1.0]),
+];
+
 impl Place {
     /// Two speakers have no use for the bass a film has beside its channels.
     pub(crate) fn gain<const SPEAKERS: usize>(self) -> Gain<SPEAKERS> {
-        const LESS: f32 = FRAC_1_SQRT_2;
-        let (two, six): (Gain<STEREO>, Gain<CINEMA>) = match self {
-            Self::Left => ([1.0, 0.0], [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
-            Self::Middle => ([LESS; 2], [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]),
-            Self::Right => ([0.0, 1.0], [0.0, 0.0, 1.0, 0.0, 0.0, 0.0]),
-            Self::AroundLeft => ([LESS, 0.0], [0.0, 0.0, 0.0, 1.0, 0.0, 0.0]),
-            Self::AroundRight => ([0.0, LESS], [0.0, 0.0, 0.0, 0.0, 1.0, 0.0]),
-            Self::FarLeft => ([LESS, 0.0], [0.0, 0.0, 0.0, LESS, 0.0, 0.0]),
-            Self::FarRight => ([0.0, LESS], [0.0, 0.0, 0.0, 0.0, LESS, 0.0]),
-            Self::Behind => ([0.5; 2], [0.0, 0.0, 0.0, LESS, LESS, 0.0]),
-            Self::Bass => ([0.0; 2], [0.0, 0.0, 0.0, 0.0, 0.0, 1.0]),
-        };
-        let all: &[f32] = if SPEAKERS == STEREO { &two } else { &six };
+        let (two, six) = &GAINS[self as usize];
+        let all: &[f32] = if SPEAKERS == STEREO { two } else { six };
         std::array::from_fn(|speaker| all.get(speaker).copied().unwrap_or(0.0))
     }
 }

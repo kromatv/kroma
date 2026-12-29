@@ -22,11 +22,7 @@ impl Stream {
             None => None,
         };
         room(&whole.as_ref().unwrap_or(&first).restart, sync.rooms)?;
-        let mix = match &whole {
-            _ if !first.is_a_mix() => None,
-            Some(whole) => louder(&first, whole, sync.rooms),
-            None => Some(1.0),
-        };
+        let mix = mix(&first, whole.as_ref(), sync.rooms);
         let has_all = whole.is_some_and(|whole| whole.goes_on_from(&first));
         (mix.is_some() || has_all).then_some(Self {
             rate: sync.rate,
@@ -49,6 +45,15 @@ impl Stream {
     /// loud as the channels it is mixed from. `None` where it is no mix of them all.
     pub(super) fn mix(&self) -> Option<f32> {
         self.mix
+    }
+}
+
+// How loud `first` is made to be heard alone, where it is a mix of all there is.
+fn mix(first: &Layer, whole: Option<&Layer>, rooms: [u32; 2]) -> Option<f64> {
+    match whole {
+        _ if !first.is_a_mix() => None,
+        Some(whole) => louder(first, whole, rooms),
+        None => Some(1.0),
     }
 }
 

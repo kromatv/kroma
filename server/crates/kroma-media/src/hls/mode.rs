@@ -153,30 +153,35 @@ impl AudioMode {
         (Self::AacBoost, Self::Ac3Boost),
     ];
 
+    const TOKENS: [&str; Self::ALL.len()] = [
+        "copy",
+        "aac",
+        "aac-standard",
+        "aac-night",
+        "aac-boost",
+        "ac3",
+        "ac3-standard",
+        "ac3-night",
+        "ac3-boost",
+    ];
+
     pub(super) const fn token(self) -> &'static str {
-        match self {
-            Self::Copy => "copy",
-            Self::Aac => "aac",
-            Self::AacStandard => "aac-standard",
-            Self::AacNight => "aac-night",
-            Self::AacBoost => "aac-boost",
-            Self::Ac3 => "ac3",
-            Self::Ac3Standard => "ac3-standard",
-            Self::Ac3Night => "ac3-night",
-            Self::Ac3Boost => "ac3-boost",
-        }
+        Self::TOKENS[self as usize]
     }
 
     /// The same sound for six speakers, where it is made and not copied.
     pub(super) fn on_six(self) -> Self {
-        let mut twins = Self::TWINS.into_iter();
-        twins.find(|(two, _)| *two == self).map_or(self, |(_, six)| six)
+        self.turned(|twins| twins)
     }
 
     /// The same sound for two speakers.
     pub(super) fn on_two(self) -> Self {
-        let mut twins = Self::TWINS.into_iter();
-        twins.find(|(_, six)| *six == self).map_or(self, |(two, _)| two)
+        self.turned(|(two, six)| (six, two))
+    }
+
+    fn turned(self, way: fn((Self, Self)) -> (Self, Self)) -> Self {
+        let mut twins = Self::TWINS.into_iter().map(way);
+        twins.find(|(from, _)| *from == self).map_or(self, |(_, to)| to)
     }
 
     /// How it is made, or `None` where it is copied. Films whose `speech` is known

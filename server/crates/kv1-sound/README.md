@@ -102,12 +102,12 @@ On one core of an Intel Xeon at 2.3 GHz, the kind a cloud rents, with
 
 | Sound | A minute made stereo AAC | A minute made AC-3 5.1 |
 | --- | ---: | ---: |
-| AC-3 | 140 ms, 430 times quicker than heard | 284 ms, 211 times quicker than heard |
-| E-AC-3 | 131 ms, 459 times quicker than heard | 257 ms, 233 times quicker than heard |
-| DTS | 175 ms, 342 times quicker than heard | 338 ms, 178 times quicker than heard |
-| FLAC | 178 ms, 338 times quicker than heard | 258 ms, 233 times quicker than heard |
-| Opus | 500 ms, 120 times quicker than heard | 600 ms, 100 times quicker than heard |
-| TrueHD | 216 ms, 277 times quicker than heard | 285 ms, 210 times quicker than heard |
+| AC-3 | 136 ms, 442 times quicker than heard | 293 ms, 204 times quicker than heard |
+| E-AC-3 | 134 ms, 449 times quicker than heard | 278 ms, 215 times quicker than heard |
+| DTS | 171 ms, 350 times quicker than heard | 349 ms, 172 times quicker than heard |
+| FLAC | 179 ms, 335 times quicker than heard | 273 ms, 220 times quicker than heard |
+| Opus | 505 ms, 119 times quicker than heard | 634 ms, 95 times quicker than heard |
+| TrueHD | 224 ms, 268 times quicker than heard | 310 ms, 194 times quicker than heard |
 
 ## How it is checked
 

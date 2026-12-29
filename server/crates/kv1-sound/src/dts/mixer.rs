@@ -78,10 +78,9 @@ fn bands(samples: &Samples, gains: &[f32; CHANNELS]) -> [[f32; BANDS]; LONGEST] 
     bands
 }
 
-// How loud each channel is on each speaker, by layout.
-fn gains<const SPEAKERS: usize>(frame: &Frame) -> Gains<SPEAKERS> {
-    const SUM_AND_DIFFERENCE: usize = 3;
-    let places: &[Place] = match frame.layout {
+// Where the channels of a layout are heard, but for the bass.
+fn places(layout: usize) -> &'static [Place] {
+    match layout {
         0 => &[Middle],
         5 => &[Middle, Left, Right],
         6 => &[Left, Right, Behind],
@@ -89,7 +88,13 @@ fn gains<const SPEAKERS: usize>(frame: &Frame) -> Gains<SPEAKERS> {
         8 => &[Left, Right, AroundLeft, AroundRight],
         9 => &[Middle, Left, Right, AroundLeft, AroundRight],
         _ => &[Left, Right],
-    };
+    }
+}
+
+// How loud each channel is on each speaker.
+fn gains<const SPEAKERS: usize>(frame: &Frame) -> Gains<SPEAKERS> {
+    const SUM_AND_DIFFERENCE: usize = 3;
+    let places = places(frame.layout);
     let mut gains = [[0.0; CHANNELS]; SPEAKERS];
     for (channel, place) in places.iter().enumerate() {
         let gain = place.gain::<SPEAKERS>();
