@@ -13,4 +13,4 @@ bun run kroma build__HERE__   # dist/modules/__ID__.kmod, which any server insta
 
 __LAYOUT__
 
-The guides: https://github.com/kromatv/kroma/blob/main/modules/README.md
+The guides: https://github.com/kromatv/kroma/blob/main/docs/modules/README.md

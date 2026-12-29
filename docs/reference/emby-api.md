@@ -3,7 +3,8 @@
 What `tv.kroma.import.emby` relies on in an Emby server: where its API lives, how
 a client names itself, and each endpoint the importer calls with the fields it
 reads. The module reads Emby through the Jellyfin importer's Emby dialect
-(`EMBY` in `modules/tv.kroma.import.jellyfin/server/src/dialect.rs`), so this
+(`EMBY` in `modules/tv.kroma.import.jellyfin/server/src/dialect.rs` of
+kromatv/modules), so this
 page says where Emby differs from [`jellyfin-api.md`](jellyfin-api.md) and
 leans on it for the rest. Each fact names its source. Read 2026-11-21.
 

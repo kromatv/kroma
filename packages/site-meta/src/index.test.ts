@@ -13,6 +13,7 @@ const properties = [
 const urls = [
   ...properties,
   site.repo,
+  site.modulesRepo,
   ...Object.values(site.links),
   ...Object.values(site.funding),
 ];

@@ -17,7 +17,7 @@ import {
   ShowDetail,
   SplashEntry,
 } from './schemas';
-import { PersonDetailResponse, PersonResponse, SearchResponse } from './search';
+import { PersonDetailResponse, PersonResponse, SearchCards, SearchResponse } from './search';
 import { CardSection, Section, SectionItem } from './sections';
 import { type Chapter, ChapterList, type HlsAudioFilter, StoryboardManifest } from './tracks';
 
@@ -221,6 +221,13 @@ export default function mediaApi(ctx: RequestContext) {
     /** Forgives typos and voice transcripts. The server caps `limit` at 60. */
     search: (query: string, opts?: { library?: LibraryId; limit?: number }) =>
       ctx.get('/search', SearchResponse, { query: { q: query, ...opts }, concurrency: 'latest' }),
+
+    /** A fraction of `search()`, for grids. */
+    searchCards: (query: string, opts?: { library?: LibraryId; limit?: number }) =>
+      ctx.get('/search', SearchCards, {
+        query: { q: query, view: 'card', ...opts },
+        concurrency: 'latest',
+      }),
 
     /** Best-known work first. `name` is a display name or the slug of a person's URL. */
     people: (name: string, opts?: { library?: LibraryId }) =>

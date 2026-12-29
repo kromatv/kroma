@@ -22,9 +22,8 @@ path = "src/main.rs"
 # (`cargo build` from server/, CI, the Synology docker build) are unchanged.
 [workspace]
 # Shared infra crates live under crates/. Modules are NOT members and NOT deps:
-# each one is its own workspace at <repo>/modules/<id>, built and packed on its
-# own (see modules/README.md), and reached at runtime over HTTP by the
-# supervisor. Nothing in this file names one.
+# each one is its own workspace, the official ones in kromatv/modules, and is
+# reached at runtime over HTTP by the supervisor. Nothing in this file names one.
 members = ["crates/*", "crates/kroma-module-macros/tests/module/server"]
 
 # Shared package metadata. Every member (and the root package above) inherits
@@ -112,13 +111,14 @@ uuid = "1.19"
 webauthn-rs = "0.5.5"
 webauthn-rs-proto = "0.5.5"
 # musl allocator (Linux only; see the binary's #[global_allocator]).
-mimalloc = { version = "0.1", default-features = false }
-libmimalloc-sys = { version = "0.1.49", default-features = false, features = ["extended"] }
+tikv-jemallocator = { version = "0.8", default-features = false, features = ["stats"] }
+tikv-jemalloc-sys = { version = "0.8", default-features = false, features = ["stats"] }
 # In-workspace crates, referenced by path so a member bumping its own version
 # doesn't force a churn here.
 # What a `module.json` declares, below the engine and what runs the modules.
 # Modules never depend on this directly.
 kroma-module-manifest = { path = "crates/kroma-module-manifest" }
+kroma-copy = { path = "crates/kroma-copy" }
 kroma-module-macros = { path = "crates/kroma-module-macros" }
 # The out-of-process module runtime (each module binary's serve() entrypoint).
 kroma-module-runtime = { path = "crates/kroma-module-runtime" }
@@ -149,6 +149,8 @@ kroma-i18n = { path = "crates/kroma-i18n" }
 # Reading and re-encoding one media input, below the engine. No database, so a
 # module links it without the core's forty tables.
 kroma-media = { path = "crates/kroma-media" }
+# The sound of a film as stereo AAC, made in this process with no ffmpeg.
+kv1-sound = { path = "crates/kv1-sound" }
 kroma-db = { path = "crates/kroma-db" }
 kroma-http = { path = "crates/kroma-http" }
 kroma-egress = { path = "crates/kroma-egress" }
@@ -185,6 +187,7 @@ default = []
 # a separately packed module links, so the flags only cost build time and bytes.
 
 [dependencies]
+kroma-copy = { workspace = true }
 # The binary is now a thin HTTP shell: the router + handlers (src/api) over the
 # business logic in kroma-engine. It pulls only what api/main touch directly.
 kroma-engine = { workspace = true }
@@ -302,12 +305,13 @@ kroma-module-supervisor = { workspace = true, features = ["testing"] }
 flate2 = "1"
 brotli = "9"
 
-# musl's malloc serializes under our thread mix (tokio + rayon + candle + tantivy);
-# mimalloc removes that contention. Linux-only; macOS dev keeps the system
-# allocator. See the #[global_allocator] in main.rs.
+# musl's malloc serializes under our thread mix (tokio + rayon + tantivy);
+# jemalloc removes that contention and keeps a third of what mimalloc kept.
+# Linux-only; macOS dev keeps the system allocator. See the
+# #[global_allocator] in main.rs.
 [target.'cfg(target_os = "linux")'.dependencies]
-mimalloc = { workspace = true }
-libmimalloc-sys = { workspace = true }
+tikv-jemallocator = { workspace = true }
+tikv-jemalloc-sys = { workspace = true }
 
 # Keep the dependency graph lean and 1.81-friendly.
 [profile.release]
@@ -318,13 +322,6 @@ opt-level = 3
 lto = true
 codegen-units = 1
 strip = true
-
-# The runner cargo starts for every wasm32-wasip2 test binary: optimised, since
-# a debug Cranelift takes minutes to compile one, and without the release LTO.
-[profile.wasm-test-runner]
-inherits = "release"
-lto = false
-codegen-units = 16
 
 [profile.dev]
 # No debug info. On macOS any level keeps every codegen unit's object file in
@@ -348,6 +345,7 @@ cranelift-entity.opt-level = 3
 cranelift-frontend.opt-level = 3
 cranelift-native.opt-level = 3
 gimli.opt-level = 3
+kroma-copy.opt-level = 3
 libsqlite3-sys.opt-level = 3
 object.opt-level = 3
 realfft.opt-level = 3

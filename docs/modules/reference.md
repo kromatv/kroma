@@ -201,25 +201,29 @@ features = ["local"]
 
 ## Inside the KROMA repository
 
-A module of the repository lives in `modules/<id>/` and is written the same
+A checkout of KROMA can hold a module too, on its own crates and packages
+instead of the published ones. Use it to try a change to the SDK before it is
+released: git ignores the folder (not the lines it adds to `bun.lock`, which stay
+out of your commit), and the official modules are in
+[kromatv/modules](https://github.com/kromatv/modules). It is written the same
 way, with these differences:
 
 - Every command is `bun run kroma`, run from the repository root with the
   module's folder: `bun run kroma dev modules/tv.acme.notes`.
   `bun run kroma create` puts a new module under `modules/`.
-  `modules/tv.kroma.import.emby/` is one written this way.
 - The crates are path dependencies on `../../../server/crates/`, and the page
   depends on `@kromatv/module-sdk` and `@kromatv/ui` from the workspace.
 - Each module is a cargo workspace of its own, with its own `Cargo.lock`, so
-  `cd modules/tv.kroma.remote/server && cargo build` builds it as any crate.
+  `cd modules/tv.acme.notes/server && cargo build` builds it as any crate.
 - Every module shares one build folder, `target/kmod`, so the dependencies
   they have in common compile once. Cargo locks it, so module builds run one
   after another.
 
 Code that several modules compute with, and that cannot be a call through the
-core, is an ordinary crate its users link: `modules/lib/naming` holds the
-naming engine, `kroma-naming`, and the release parser `kroma-scene` is the
-library module `tv.kroma.scene`. A function called once per imported file or
+core, is an ordinary crate its users link: in kromatv/modules,
+[`modules/lib/naming`](https://github.com/kromatv/modules/tree/main/modules/lib/naming)
+holds the naming engine, `kroma-naming`, and the release parser `kroma-scene` is
+the library module `tv.kroma.scene`. A function called once per imported file or
 once per scored release cannot be a round trip through the core.
 
 A module written on `kroma-module-sdk`'s `ServerModule<S>` and `module_main!`,

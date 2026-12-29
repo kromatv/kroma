@@ -6,9 +6,13 @@ import { type EngineCore, type EngineRig, patchCore, positionOf } from './types'
 const isAv1 = (item: MediaItem) => item.video?.codec === 'av1';
 
 /** What to change before trying a title that failed again, or null when nothing
- * is left to try: the file gives way to the server's master, an AV1 copy to a
+ * is left to try: a master opened on the server's word is asked for first, the
+ * file gives way to the server's master, an AV1 copy to a
  * re-encoded picture, and copied audio to AAC. */
 export function nextAttempt(core: EngineCore, item: MediaItem): Partial<EngineCore> | null {
+  if (core.wasReady) {
+    return { wasReady: false };
+  }
   if (core.mode === 'direct') {
     return { fellBack: true, mode: 'master', av1Refused: isAv1(item) };
   }

@@ -15,6 +15,7 @@ import { useGutters } from '#mobile/lib/layout';
 import { listedTitles } from '#mobile/lib/listed-titles';
 import { useRecheckServer } from '#mobile/lib/offline/offline';
 import { usePosterPage } from '#mobile/lib/poster-page.hook';
+import { usePull } from '#mobile/lib/pull.hook';
 import { useClient } from '#mobile/lib/session';
 import { spacing, type } from '#mobile/lib/theme';
 
@@ -24,6 +25,10 @@ export default function MyListScreen() {
   const ids = useQuery(query.playback.myList());
   const movies = useQuery(query.media.movieCards());
   const shows = useQuery(query.media.showCards());
+  const pull = usePull(() => {
+    recheck();
+    return ids.refetch();
+  });
   const titles = useMemo(
     () =>
       ids.data &&
@@ -35,11 +40,7 @@ export default function MyListScreen() {
   if (!titles) {
     return <NoAnswer lookups={[ids, movies, shows]} />;
   }
-  const refresh = () => {
-    recheck();
-    void ids.refetch();
-  };
-  return <ListedTitles titles={titles} refreshing={ids.isRefetching} onRefresh={refresh} />;
+  return <ListedTitles titles={titles} {...pull} />;
 }
 
 const TITLE_GONE = 40;

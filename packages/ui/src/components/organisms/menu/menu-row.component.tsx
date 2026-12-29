@@ -1,6 +1,7 @@
 import { styles, sv } from '#ui/core';
 import { typeSpec as textRoles } from '#ui/core/tokens';
 
+import type { ComponentType } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type TextStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import type { Delegate } from '#ui/components/atoms/focusable';
@@ -13,7 +14,7 @@ import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field
 import { cloneHost } from '#ui/lib/parts/slot.component';
 import type { MenuRowState } from './menu-context';
 import { Lead, type RowFaceSpec, roleOf } from './menu-row-parts';
-import { SheetRow } from './menu-sheet-row.component';
+import { SheetRow, SheetTile } from './menu-sheet-row.component';
 
 const menuItemVariants = sv({
   slots: {
@@ -164,12 +165,17 @@ function DialogRow({ row, face }: Readonly<RowProps>) {
   );
 }
 
+const ROWS: Record<MenuRowState['presentation'], ComponentType<RowProps>> = {
+  panel: PanelRow,
+  dialog: DialogRow,
+  sheet: SheetRow,
+  tile: SheetTile,
+};
+
 /** One row, as the surface it is drawn in wants it. */
 function MenuRow(props: Readonly<RowProps>) {
-  if (props.row.presentation === 'panel') {
-    return <PanelRow {...props} />;
-  }
-  return props.row.presentation === 'sheet' ? <SheetRow {...props} /> : <DialogRow {...props} />;
+  const Row = ROWS[props.row.presentation];
+  return <Row {...props} />;
 }
 
 const s = styles({

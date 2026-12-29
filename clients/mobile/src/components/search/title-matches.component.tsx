@@ -48,9 +48,11 @@ function SearchFailed({ error }: Readonly<{ error: unknown }>) {
   );
 }
 
-function MatchGrid({ search: { library, elsewhere, people, error } }: Readonly<TitleMatchesProps>) {
+function MatchGrid({ search }: Readonly<TitleMatchesProps>) {
+  const { library, elsewhere, people, error, isNamedByTitle } = search;
   const t = useT();
   const { gutters } = usePosterPage();
+  const matched = <PeopleStrip people={people} />;
 
   return (
     <PosterGrid
@@ -59,11 +61,16 @@ function MatchGrid({ search: { library, elsewhere, people, error } }: Readonly<T
       header={
         <>
           {error ? <SearchFailed error={error} /> : null}
-          <PeopleStrip people={people} />
+          {isNamedByTitle ? null : matched}
           {library.length > 0 ? <SectionTitle>{t('discover.sectionLibrary')}</SectionTitle> : null}
         </>
       }
-      footer={elsewhere.length > 0 ? <BeyondLibrary cards={elsewhere} /> : undefined}
+      footer={
+        <>
+          {isNamedByTitle ? matched : null}
+          {elsewhere.length > 0 ? <BeyondLibrary cards={elsewhere} /> : null}
+        </>
+      }
     />
   );
 }

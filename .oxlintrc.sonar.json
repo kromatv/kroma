@@ -224,7 +224,6 @@
     "**/*.gen.ts",
     "**/routeTree.gen.ts",
     "packages/core/src/locales/messages.d.ts",
-    "modules/*/ui/src/messages.d.ts",
     "apps/www/src/paraglide",
     "**/*.template.html",
     "clients/synology",
@@ -336,12 +335,6 @@
       "files": ["clients/webos/src/lan.ts"],
       "rules": {
         "sonarjs/no-unused-collection": "off"
-      }
-    },
-    {
-      "files": ["modules/tv.kroma.indexer/ui/src/torznab-indexer-form.component.tsx"],
-      "rules": {
-        "sonarjs/no-clear-text-protocols": "off"
       }
     },
     {

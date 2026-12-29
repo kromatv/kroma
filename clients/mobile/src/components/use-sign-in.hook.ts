@@ -42,9 +42,9 @@ export function useSignIn(): SignIn {
   const t = useT();
   const router = useRouter();
   const session = useSession();
-  const { serverUrl, accounts } = session;
+  const { serverUrl, accounts, expired } = session;
   const clientFor = useClientCache();
-  const form = useSignInForm({ gated: accounts.length > 0 || serverUrl !== null });
+  const form = useSignInForm({ gated: accounts.length > 0 || serverUrl !== null, expired });
   const servers = useSignInServers(session, form.phase);
   const { enterApp, welcome, ...doors } = doorsOf(router);
   const way = { ...form, session, clientFor, t, enterApp, online: servers.online };

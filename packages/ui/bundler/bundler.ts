@@ -123,9 +123,9 @@ function walk(dir: string, passes: readonly SourcePass[]): void {
   }
 }
 
-const SOURCE_DIRS = ['packages', 'clients', 'apps', 'modules'];
+const SOURCE_DIRS = ['packages', 'clients', 'apps'];
 
-/** The four workspace directories a scan reads, under `repoRoot`. */
+/** The three workspace directories a scan reads, under `repoRoot`. */
 export function sourceRoots(repoRoot: string): string[] {
   return SOURCE_DIRS.map((dir) => join(repoRoot, dir));
 }

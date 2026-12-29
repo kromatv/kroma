@@ -74,7 +74,6 @@ beforeEach(() => {
     'packages/i18n/schema/catalog.schema.json': '{"$id":"catalog"}',
     'server/crates/kroma-db/src/schema/table_versions.json': '{"items":1}',
     'server/crates/kroma/points/core.json': '{}',
-    'modules/README.md': '',
     'dist/sdk/old.tgz': 'old',
   });
   shell.reply = packs;

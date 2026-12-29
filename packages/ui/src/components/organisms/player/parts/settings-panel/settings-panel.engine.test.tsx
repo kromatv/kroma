@@ -33,8 +33,8 @@ describe('the playback engine picker in the player settings', () => {
   it('lists each engine and marks the one playing', () => {
     enginePicker({ engines: ENGINES, engineId: 'avplay', setEngine: vi.fn() });
 
-    expect(screen.getByLabelText('AVPlay').getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByLabelText('Browser').getAttribute('aria-selected')).toBe('false');
+    expect(screen.getByLabelText('AVPlay').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByLabelText('Browser').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('switches to the engine picked', () => {

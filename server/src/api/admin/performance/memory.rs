@@ -42,7 +42,7 @@ pub(super) async fn report(
 
 #[cfg(target_os = "linux")]
 fn allocator() -> Option<Held> {
-    let (bytes, peak_bytes) = crate::boot::allocator::committed();
+    let (bytes, peak_bytes) = crate::boot::allocator::held();
     Some(Held {
         bytes: u64::try_from(bytes).unwrap_or(u64::MAX),
         peak_bytes: u64::try_from(peak_bytes).unwrap_or(u64::MAX),

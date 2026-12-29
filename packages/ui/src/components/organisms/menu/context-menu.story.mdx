@@ -4,7 +4,7 @@ import { Kbd } from '#ui/components/atoms/kbd';
 import { Menu } from './menu.component';
 import { noop } from './menu.fixtures';
 import { ListRow } from '#ui/components/molecules/list-row';
-import { Area } from './context-menu.fixtures';
+import { Area, TitleActions } from './context-menu.fixtures';
 
 export const story = defineStory({
   group: 'Overlays',
@@ -67,9 +67,13 @@ The region opens the menu on the secondary button, at the point it was pressed, 
 
 The region is one focus stop for everything it wraps, so nothing inside it is pressable. Where that stop exists already, a row of a list or a tile, `asChild` makes it the region: it keeps its press, and gains the long press, the secondary button and, for a screen reader, the menu's rows as actions of its own. A component of your own spreads the `MenuHold` it is handed onto the control it draws.
 
-A phone whose system has a context menu draws this one with it, once the app gives `configureKit` a `heldMenu`: iOS lifts the region, plays its haptic and lists the rows. It lifts a row on a card, and a tile that is a shape of its own as it stands, with `lift="bare"`. Anywhere else a long press on a phone gives the app's `buzz` and opens the rows in a sheet at the foot of the screen.
+A phone whose system has a context menu draws this one with it, once the app gives `configureKit` a `heldMenu`: iOS lifts the region, plays its haptic and lists the rows. It lifts a row on a card, a picture with words under it on the ground of the page, with `lift="page"`, and a tile that is a shape of its own as it stands, with `lift="bare"`. Anywhere else a long press on a phone gives the app's `buzz` and opens the rows in a sheet at the foot of the screen.
 
 That sheet is the app's own once it gives `configureKit` a `sheet`, and every menu of the app opens in it on a phone, one behind a button too. A `<Menu.Header>` stands at its top in place of the name: write there what the row showed, its picture and its words, so the reader sees what they are acting on. Each `<Menu.Separator>` starts a new card, so put one before the action that cannot be taken back. What a row does runs once the sheet is gone, so a dialog may open from it.
+
+A few items that answer one question may stand side by side: `<Menu.Group row>` lays them out so in that sheet and in the system's menu, each its glyph over its name. In a panel and in a dialog they stay a list, which is what the arrows and a remote walk.
+
+A wall of posters has a menu on each. Write it in a `<Menu.Panel>`, as one component of your own that returns a `<Menu.List>`: the component is drawn from the first opening on, so a poster at rest asks for nothing. The items of a list written this way are not named to a screen reader on the region, since nobody has worked them out yet; the long press still opens them.
 
 While the menu is open under a pointer the region keeps the focus and the menu keys work from it: arrows, type-ahead, Enter, Esc.
 
@@ -135,6 +139,46 @@ While the menu is open under a pointer the region keeps the focus and the menu k
       </Menu.Root>
     </ListRow.Group>
   </Box>
+</Scene>
+
+<Scene name="Side by side">
+  A `row` group. Hold the area on a phone to see its items beside each other; under a pointer they are a list.
+
+  <Menu.Root label="Heat">
+    <Menu.Region>
+      <Area>Hold here</Area>
+    </Menu.Region>
+    <Menu.Item icon="player-play" onSelect={noop}>
+      Play
+    </Menu.Item>
+    <Menu.Group row defaultValue="like">
+      <Menu.Item icon="thumb-down" value="no">
+        Not for me
+      </Menu.Item>
+      <Menu.Item icon="thumb-up" value="like">
+        Like
+      </Menu.Item>
+      <Menu.Item icon="heart" value="love">
+        Love
+      </Menu.Item>
+    </Menu.Group>
+    <Menu.Item icon="flag" onSelect={noop}>
+      Report a problem
+    </Menu.Item>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Asked for once opened">
+  The items come from a component in the panel, drawn from the first opening on.
+
+  <Menu.Root label="Heat">
+    <Menu.Region>
+      <Area>Right click here</Area>
+    </Menu.Region>
+    <Menu.Panel>
+      <TitleActions />
+    </Menu.Panel>
+  </Menu.Root>
 </Scene>
 
 <Scene name="Submenu">
