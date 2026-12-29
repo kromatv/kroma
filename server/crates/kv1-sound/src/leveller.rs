@@ -1,3 +1,5 @@
+const LOUDEST: f64 = 32_768.0;
+
 /// How loud sound is held down, for a room where it may not be heard far.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Levels {
@@ -88,14 +90,15 @@ impl Leveller {
         }
     }
 
-    /// Holds down `sound`, a left and a right sample after another.
+    /// Holds down `sound`, a left and a right sample after another, as loud as 16
+    /// bits can be.
     pub(crate) fn level(&mut self, sound: &mut [f32]) {
         for pair in sound.as_chunks_mut::<2>().0 {
             let heard = pair
                 .iter()
                 .map(|sample| f64::from(sample.abs()))
                 .sum::<f64>()
-                / 2.0;
+                / (2.0 * LOUDEST);
             let power = heard * heard;
             let pace = if power > self.power {
                 self.attack
