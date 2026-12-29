@@ -1,7 +1,7 @@
 import { sv, Text } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { layoutFor } from '../layout';
 import type { PlayRunner } from '../play/play';
 import type { View } from '../router/view';
@@ -107,6 +107,8 @@ describe('StoryCanvas', () => {
 });
 
 describe('the code under the stage', () => {
+  afterAll(() => vi.dynamicImportSettled());
+
   it('stays shut under a preview until it is asked for', () => {
     const { container } = show({ view: 'preview' });
     expect(container.textContent).not.toContain('tone="danger"');
