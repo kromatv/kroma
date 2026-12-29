@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('./sign-in-hooks', () => ({ hostOf: (url: string) => url.replace('https://', '') }));
 
 import {
+  asRosterSays,
   foundRows,
   onSeveralServers,
   savedRows,
@@ -96,5 +97,27 @@ describe('the profiles the phone does not remember', () => {
     const strangers = strangersIn([profile('u1'), profile('u2')], { accounts, serverUrl: ATTIC });
 
     expect(strangers.map((stranger) => stranger.id)).toEqual(['u2']);
+  });
+});
+
+describe('the PIN of a remembered profile', () => {
+  const roster = [{ ...profile('u1'), hasPin: true }];
+
+  it('is the one its server says it has', () => {
+    const listed = asRosterSays(account(ATTIC, 'u1'), roster, ATTIC);
+
+    expect(listed.user.hasPin).toBe(true);
+  });
+
+  it('is what the phone remembers while its server does not list it', () => {
+    const remembered = account(ATTIC, 'u2');
+
+    expect(asRosterSays(remembered, roster, ATTIC)).toBe(remembered);
+  });
+
+  it('is never read from the list of another server', () => {
+    const remembered = account(CABIN, 'u1');
+
+    expect(asRosterSays(remembered, roster, ATTIC)).toBe(remembered);
   });
 });

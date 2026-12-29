@@ -5,7 +5,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { episode, seriesCard } from '#mobile/lib/offline/catalogue.fixture';
-import { openPage, phone, resetPhone } from './title-screen.fixture';
+import { answerLater, openPage, phone, resetPhone } from './title-screen.fixture';
 
 const sharePage = vi.hoisted(() => vi.fn<(path: string) => void>());
 
@@ -106,6 +106,77 @@ describe('the address of a series', () => {
 
     expect(screen.getByText('common.loading')).toBeTruthy();
     expect(await screen.findByText('error.serverBody')).toBeTruthy();
+  });
+});
+
+describe('a series the phone holds the card of', () => {
+  const { media, playback } = phone.client.query;
+
+  const openedOnItsCard = (leftOff: MediaItem[] = [], positionMs = 60_000) =>
+    openPage(<ShowRoute />, (queries) => {
+      queries.setQueryData(media.showCards().queryKey, [seriesCard('s1', 'Severance')]);
+      queries.setQueryData(
+        playback.continueWatching().queryKey,
+        leftOff.map((item) => ({ item, positionMs, durationMs: null, updatedAt: '' })),
+      );
+    });
+
+  it('is drawn at once, then with its episodes', async () => {
+    const { give } = answerLater('/shows/s1', { show: show(), seasons: [season(1)] });
+
+    openedOnItsCard();
+
+    expect(screen.getByRole('heading', { name: 'Severance' })).toBeTruthy();
+    expect(screen.getByText('content.episodes')).toBeTruthy();
+    expect(screen.queryByText('1. Episode 1')).toBeNull();
+    give();
+    expect(await screen.findByText('1. Episode 1')).toBeTruthy();
+  });
+
+  it('plays the episode the server names, though pressed before', async () => {
+    const { give } = answerLater('/shows/s1/up-next', { item: next(), resume: false });
+    openedOnItsCard();
+
+    fireEvent.click(screen.getByText('player.play'));
+    expect(phone.play).not.toHaveBeenCalled();
+    give();
+
+    await waitFor(() => expect(phone.play).toHaveBeenCalledWith('s1-s2e1'));
+  });
+
+  it('names the episode left off while the server is asked, and plays the one it answers', async () => {
+    const { give } = answerLater('/shows/s1/up-next', {
+      item: episode('s1', 2, 2),
+      resume: false,
+    });
+    openedOnItsCard([episode('s2', 1, 1), next()]);
+
+    fireEvent.click(screen.getByText('player.resumeEpisode 2 1'));
+    give();
+
+    await waitFor(() => expect(phone.play).toHaveBeenCalledWith('s1-s2e2'));
+    expect(screen.getByText('player.playEpisode 2 2')).toBeTruthy();
+  });
+
+  it.each([
+    { says: 'player.playEpisode 2 1', positionMs: 0 },
+    { says: 'player.resumeEpisode 2 1', positionMs: 1 },
+  ])('offers $says for an episode left at $positionMs', ({ says, positionMs }) => {
+    answerLater('/shows/s1/up-next', undefined);
+
+    openedOnItsCard([next()], positionMs);
+
+    expect(screen.getByText(says)).toBeTruthy();
+  });
+
+  it('plays the episode left off when the server does not say', async () => {
+    const { give } = answerLater('/shows/s1/up-next', undefined);
+    openedOnItsCard([next()]);
+
+    fireEvent.click(screen.getByText('player.resumeEpisode 2 1'));
+    give();
+
+    await waitFor(() => expect(phone.play).toHaveBeenCalledWith('s1-s2e1'));
   });
 });
 

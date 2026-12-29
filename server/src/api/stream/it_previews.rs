@@ -125,6 +125,7 @@ async fn a_series_plays_the_clip_of_its_opening_episode() {
 #[tokio::test]
 async fn a_title_with_no_clip_and_one_nobody_holds_answer_alike() {
     let t = test_app();
+    turn(&t, true);
     let film = demo_item_id("The Matrix");
 
     for uri in [

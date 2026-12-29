@@ -1,4 +1,4 @@
-import { type Band, bandsOf, evenly } from './mesh';
+import { type Band, bandsOf, evenly, type Layout } from './mesh';
 import { chance, mix } from './numbers';
 import { deepTone, lightTone, type Tone, TOP, WHEEL } from './palette';
 
@@ -85,14 +85,17 @@ function needle(i: number, flight: Flight): Band {
   };
 }
 
+/** The numbers of each point of `streaks`. */
+export const STREAK: Layout = [
+  ['aStrip', 2],
+  ['aWay', 4],
+  ['aKind', 3],
+  ['aTone', 3],
+];
+
 /** The beams that fly from beside the eye into the dark. */
 export const streaks = () =>
   bandsOf(
-    [
-      ['aStrip', 2],
-      ['aWay', 4],
-      ['aKind', 3],
-      ['aTone', 3],
-    ],
+    STREAK,
     FLIGHTS.flatMap((flight) => Array.from({ length: flight.count }, (_, i) => needle(i, flight))),
   );

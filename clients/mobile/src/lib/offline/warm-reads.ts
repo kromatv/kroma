@@ -6,6 +6,7 @@ import { HOME_LAYOUTS } from '#mobile/lib/home-sections';
 const WARM_STALE_MS = 6 * 60 * 60_000;
 const MAX_ITEMS = 30;
 const MAX_SHOWS = 30;
+const MAX_RESUMED = 6;
 const AT_ONCE = 4;
 
 /** The client a warm-up asks, the cache it fills, and the shows the phone
@@ -46,8 +47,8 @@ function warmLists({ client, queryClient }: WarmSource): (() => Promise<void>)[]
   ];
 }
 
-/** The saved films, and the shows saved, being watched or downloaded, read
- *  from what the cache holds: at most thirty of each. */
+/** The six titles watched last and the saved films, and the shows saved, being
+ *  watched or downloaded, read from what the cache holds: at most thirty of each. */
 export function detailTargets({ client, queryClient, downloadedShows }: WarmSource): DetailTargets {
   const { media, playback } = client.query;
   const saved = new Set<string>(queryClient.getQueryData(playback.myList().queryKey) ?? []);
@@ -60,10 +61,12 @@ export function detailTargets({ client, queryClient, downloadedShows }: WarmSour
     ...shows.filter((show) => saved.has(show.id)).map((show) => show.id),
   ];
   return {
-    items: movies
-      .filter((movie) => saved.has(movie.id))
-      .map((movie) => movie.id)
-      .slice(0, MAX_ITEMS),
+    items: [
+      ...new Set([
+        ...resumed.slice(0, MAX_RESUMED).map(({ item }) => item.id),
+        ...movies.filter((movie) => saved.has(movie.id)).map((movie) => movie.id),
+      ]),
+    ].slice(0, MAX_ITEMS),
     shows: [...new Set(showIds)].slice(0, MAX_SHOWS),
   };
 }

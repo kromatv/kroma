@@ -1,9 +1,11 @@
 import { resolveMasterStart } from '@kromatv/core';
 import type { VideoPlayer } from 'expo-video';
 import { failTerminal } from './failure';
+import { takeReady } from '../ahead/got-ready';
 import { stopNativePlayer } from './shutdown';
 import { nativeSource, sourceUrl } from './source';
 import {
+  clockOf,
   type EngineCore,
   type EngineRig,
   isCurrent,
@@ -33,8 +35,35 @@ async function attach(rig: EngineRig, uri: string, id: number): Promise<void> {
     });
 }
 
+function knownStart({ mode, wasReady }: EngineCore, absSec: number): number | null {
+  if (mode === 'direct') {
+    return 0;
+  }
+  return wasReady ? absSec : null;
+}
+
+function chooseSource(rig: EngineRig, absSec: number): string {
+  const { core } = rig;
+  const uri = sourceUrl(rig, absSec);
+  patchCore(core, { sourceUri: uri, wasReady: core.mode === 'master' && takeReady(uri) });
+  return uri;
+}
+
+async function settleStart({ core, show }: EngineRig, absSec: number, id: number): Promise<void> {
+  if (!core.wasReady) {
+    return;
+  }
+  const baseSec = await resolveMasterStart(core.sourceUri, absSec);
+  if (isCurrent(core, id)) {
+    patchCore(core, { baseSec });
+    show(clockOf(core));
+  }
+}
+
 /** Opens the title at `absSec` in the mode the core holds. A master starts at
- * its real keyframe, resolved first, so the absolute clock stays honest. */
+ * its real keyframe, resolved first, so the absolute clock stays honest. One the
+ * server got ready opens while its start is resolved, which is known before its
+ * first picture. */
 export async function load(rig: EngineRig, absSec: number): Promise<void> {
   const { player, core, show } = rig;
   if (!isLive(core)) {
@@ -45,9 +74,8 @@ export async function load(rig: EngineRig, absSec: number): Promise<void> {
   show({ waiting: true, ready: false, failed: false, failure: null });
   const { mode } = core;
   const direct = mode === 'direct';
-  const uri = sourceUrl(rig, absSec);
-  patchCore(core, { sourceUri: uri });
-  const baseSec = direct ? 0 : await resolveMasterStart(uri, absSec);
+  const uri = chooseSource(rig, absSec);
+  const baseSec = knownStart(core, absSec) ?? (await resolveMasterStart(uri, absSec));
   if (!isCurrent(core, id)) {
     return;
   }
@@ -61,6 +89,7 @@ export async function load(rig: EngineRig, absSec: number): Promise<void> {
   });
   const at = baseSec + (core.pendingSeek ?? 0);
   show({ mode, cur: at, buffered: at });
+  void settleStart(rig, absSec, id);
   await attach(rig, uri, id);
 }
 

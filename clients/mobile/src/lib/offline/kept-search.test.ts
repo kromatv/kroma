@@ -45,6 +45,18 @@ describe('searchKept', () => {
     expect(found).toEqual(['Saga one', 'Saga two']);
   });
 
+  it('leaves titles of the same name in the order it holds them', () => {
+    const movies = [filmCard('m7', 'Fargo'), filmCard('m8', 'Fargo')];
+
+    const found = searchKept({ movies, shows: [seriesCard('s3', 'Fargo')] }, 'fargo');
+
+    expect(found.map((entry) => (entry.type === 'show' ? entry.show.id : entry.item.id))).toEqual([
+      'm7',
+      'm8',
+      's3',
+    ]);
+  });
+
   it('keeps a film a film and a show a show', () => {
     const kinds = searchKept(catalogue, 'office').map((entry) => entry.type);
 

@@ -3,7 +3,7 @@ import type { HomeEntry } from '@kromatv/core';
 
 const MAX_RESULTS = 60;
 
-/** The films and shows a search runs over with the server out of reach. */
+/** The films and shows the phone holds, which it searches by itself. */
 export interface KeptCatalogue {
   movies: readonly MediaCard[];
   shows: readonly Show[];
@@ -50,6 +50,9 @@ function ranked(entry: HomeEntry, title: Titled, words: readonly string[]): Rank
   return rank === null ? [] : names.slice(0, 1).map((name) => ({ entry, rank, name }));
 }
 
+// Names are folded, so their plain order is the reader's, without a call to Intl for each pair.
+const byName = (a: Ranked, b: Ranked) => Number(a.name > b.name) - Number(a.name < b.name);
+
 /** The films and shows of `catalogue` whose title, in the reader's language or
  *  its own, holds every word of `query`, accents and case aside. A title that
  *  starts with the query comes first, then one with a word that does, then the
@@ -63,7 +66,6 @@ export function searchKept(catalogue: KeptCatalogue, query: string): HomeEntry[]
     ...catalogue.movies.flatMap((item) => ranked({ type: 'movie', item }, item, words)),
     ...catalogue.shows.flatMap((show) => ranked({ type: 'show', show }, show, words)),
   ];
-  const order = new Intl.Collator();
-  hits.sort((a, b) => a.rank - b.rank || order.compare(a.name, b.name));
+  hits.sort((a, b) => a.rank - b.rank || byName(a, b));
   return hits.slice(0, MAX_RESULTS).map((hit) => hit.entry);
 }

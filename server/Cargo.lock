@@ -2335,6 +2335,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "kroma-copy"
+version = "0.1.0"
+
+[[package]]
 name = "kroma-db"
 version = "0.1.0"
 dependencies = [
@@ -2801,6 +2805,7 @@ dependencies = [
  "jpeg-encoder",
  "kroma-avatars",
  "kroma-config",
+ "kroma-copy",
  "kroma-db",
  "kroma-engine",
  "kroma-http",

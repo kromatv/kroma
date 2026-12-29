@@ -31,11 +31,8 @@ async fn refuse_without(
     request: Request,
     next: Next,
 ) -> Result<Response, Response> {
-    let user = match bearer_from_headers(request.headers()) {
-        Some(token) => session_user(&state, token).await?,
-        None => None,
-    };
-    match user {
+    let token = bearer_from_headers(request.headers()).unwrap_or_default();
+    match session_user(&state, token).await? {
         Some(user) if !flags::is_on(&state, flag, &user) => {
             Err(lerr_for(&user, StatusCode::NOT_FOUND, "admin.featureRefused"))
         }

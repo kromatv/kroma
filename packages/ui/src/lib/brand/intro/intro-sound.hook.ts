@@ -1,7 +1,7 @@
 import { useVideoPlayer, type VideoPlayer } from 'expo-video';
 import { useEffect, useEffectEvent } from 'react';
 import { fadeVolume } from '#ui/services/volume-fade';
-import { FADE_MS, type Heard, type IntroSound } from './intro-sound';
+import { FADE_MS, type Heard, type IntroSound, type IntroSoundOptions } from './intro-sound';
 
 const SOUND: number = require('../../../assets/kroma-intro.mp3');
 
@@ -30,9 +30,9 @@ function fade(player: VideoPlayer): void {
   fadeVolume({ from: 1, to: 0, ms: FADE_MS }, level, () => quietly(() => player.pause()));
 }
 
-/** The sound of the intro. */
-export function useIntroSound(heard: Heard): IntroSound {
-  const player = useVideoPlayer(SOUND, setUp);
+/** The sound of the intro. A silent one reads no file, and is never heard. */
+export function useIntroSound(heard: Heard, { isSilent }: IntroSoundOptions): IntroSound {
+  const player = useVideoPlayer(isSilent ? null : SOUND, setUp);
   const isHeard = useEffectEvent(heard);
 
   useEffect(() => {
