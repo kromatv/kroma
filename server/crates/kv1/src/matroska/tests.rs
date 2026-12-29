@@ -5,6 +5,8 @@ use kroma_testing::temp_dir;
 use super::testing::{block, cluster, element, value};
 use super::*;
 
+const SETS: usize = 4 << 10;
+
 const PICTURE: u8 = 1;
 const SOUND: u8 = 2;
 
@@ -243,7 +245,7 @@ fn a_picture_is_known_by_its_start_or_by_all_of_a_short_one() {
         sounds: Vec::new(),
     };
     let start = |index: usize| {
-        let start = film.start_of(&chosen, film.keys()[index], &mut Vec::new());
+        let start = film.picture_at(&chosen, film.keys()[index], (SETS, &mut Vec::new()));
         start.expect("read it")
     };
 
@@ -266,7 +268,7 @@ fn a_picture_that_is_not_where_the_index_says_has_no_start() {
         ..*second
     };
 
-    let start = film.start_of(&chosen, nowhere, &mut Vec::new());
+    let start = film.picture_at(&chosen, nowhere, (SETS, &mut Vec::new()));
 
     assert_eq!(start.expect("read it"), b"");
 }
@@ -309,7 +311,7 @@ fn a_picture_far_into_its_cluster_is_read_up_to() {
         sounds: Vec::new(),
     };
 
-    let start = film.start_of(&chosen, film.keys()[1], &mut Vec::new());
+    let start = film.picture_at(&chosen, film.keys()[1], (SETS, &mut Vec::new()));
 
     assert_eq!(start.expect("read it"), b"p2");
 }

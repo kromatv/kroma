@@ -42,9 +42,10 @@ impl Bench {
         let made = Command::new("ffmpeg")
             .args(["-y", "-v", "error"])
             .args(input::generated(&format!(
-                "testsrc=size=320x180:rate=4:duration={CLIP_S}"
+                "testsrc=size=320x180:rate=4:duration={}",
+                CLIP_S + 1
             )))
-            .args(["-c:v", "libx264", "-g", "4", "-pix_fmt", "yuv420p"])
+            .args(["-c:v", "libx264", "-g", "4", "-bf", "0", "-pix_fmt", "yuv420p"])
             .arg(film.abs_path.as_deref().unwrap())
             .status()
             .unwrap();
@@ -53,12 +54,16 @@ impl Bench {
     }
 
     fn draw(&self, film: &MediaItem, cancel: Cancel) -> Result<(), String> {
-        self.storyboard.generate_blocking_cancellable(film, cancel)
+        self.draw_by((film, VideoEngine::Ffmpeg), cancel)
+    }
+
+    fn draw_by(&self, by: (&MediaItem, VideoEngine), cancel: Cancel) -> Result<(), String> {
+        self.storyboard.generate_blocking_cancellable(by, cancel)
     }
 
     async fn settled(&self, film: &MediaItem) -> Status {
         loop {
-            match self.storyboard.get(film).await {
+            match self.storyboard.get(film, VideoEngine::Ffmpeg).await {
                 Status::Pending => tokio::time::sleep(Duration::from_millis(20)).await,
                 settled => return settled,
             }
@@ -89,8 +94,8 @@ async fn a_film_asked_for_twice_is_drawn_once_and_its_sheet_holds_every_tile() {
     let bench = bench();
     let film = bench.clip();
 
-    let first = bench.storyboard.get(&film).await;
-    let again = bench.storyboard.get(&film).await;
+    let first = bench.storyboard.get(&film, VideoEngine::Ffmpeg).await;
+    let again = bench.storyboard.get(&film, VideoEngine::Ffmpeg).await;
     let attempts = bench.storyboard.attempts.lock().unwrap().len();
     let settled = bench.settled(&film).await;
 
@@ -151,9 +156,9 @@ async fn a_film_nothing_can_draw_is_not_tried_again_for_two_minutes() {
 
     let failed = bench.settled(&film).await;
     since(FAIL_COOLDOWN - Duration::from_secs(5));
-    let soon = bench.storyboard.get(&film).await;
+    let soon = bench.storyboard.get(&film, VideoEngine::Ffmpeg).await;
     since(FAIL_COOLDOWN);
-    let later = bench.storyboard.get(&film).await;
+    let later = bench.storyboard.get(&film, VideoEngine::Ffmpeg).await;
 
     assert!(matches!(
         (failed, soon),
@@ -177,17 +182,17 @@ async fn a_film_with_no_file_or_no_length_has_no_storyboard() {
 
     for film in [&gone, &endless, &listed] {
         assert!(matches!(
-            bench.storyboard.get(film).await,
+            bench.storyboard.get(film, VideoEngine::Ffmpeg).await,
             Status::Unavailable
         ));
         assert!(bench.storyboard.sheet(film).await.is_none());
         assert!(!bench.storyboard.is_cached(film));
     }
-    assert!(playable(&MediaItem {
+    let one_millisecond = MediaItem {
         duration_ms: Some(1),
         ..gone
-    })
-    .is_some());
+    };
+    assert!(playable(&one_millisecond, VideoEngine::Ffmpeg).is_some());
     let refused = bench.draw(&endless, &|| false);
     assert_eq!(refused.unwrap_err(), "no media file or unknown duration");
 }
@@ -245,6 +250,34 @@ fn a_drawing_cancelled_with_some_tiles_done_is_not_published() {
 
     assert_eq!(stopped, Err("cancelled".to_string()));
     assert!(!bench.storyboard.is_cached(&film));
+}
+
+#[test]
+fn the_sheet_kv1_draws_is_the_one_ffmpeg_draws() {
+    let bench = bench();
+    let film = bench.clip();
+    let drawn_by = |engine| {
+        bench.storyboard.invalidate(&film);
+        bench.draw_by((&film, engine), &|| false).unwrap();
+        let sheets = bench.storyboard.files(&film);
+        sheets.iter().filter_map(|file| std::fs::read(file).ok()).collect::<Vec<_>>()
+    };
+
+    let [ours, theirs] = [VideoEngine::Kv1, VideoEngine::Ffmpeg].map(drawn_by);
+
+    assert_eq!(ours.len(), 2);
+    assert!(ours == theirs);
+}
+
+#[test]
+fn a_film_kv1_does_not_read_has_its_sheet_all_the_same() {
+    let bench = bench_with_fake_tools("");
+    let film = bench.film("film.mp4");
+
+    let drawn = bench.draw_by((&film, VideoEngine::Kv1), &|| false);
+
+    assert_eq!(drawn, Ok(()));
+    assert!(bench.storyboard.is_cached(&film));
 }
 
 #[test]

@@ -97,6 +97,25 @@ fn vtt(film: &std::path::Path, track: usize) -> Result<Option<String>, Unread> {
 }
 ```
 
+## Some of its pictures
+
+[`Stills`] is a short film of the pictures shown at the moments it is asked for,
+each the last there that stands alone. One decoder reads them all, and none of
+what lies between them. KROMA draws the sheet shown above the seek bar from it.
+
+```rust
+use kv1::{Film, Unread};
+
+fn shown_at(moments: &[f64], film: &std::path::Path) -> Result<Vec<u8>, Unread> {
+    let stills = Film::open(film, &[])?.stills(moments.iter().copied());
+    let mut short = stills.init();
+    for index in 0..stills.len() {
+        short.extend(stills.still(index)?.unwrap_or_default());
+    }
+    Ok(short)
+}
+```
+
 ## Damaged files
 
 A file that says something wrong of itself is refused, or read as far as it can
