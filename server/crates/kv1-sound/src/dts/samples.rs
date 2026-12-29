@@ -1,4 +1,5 @@
 use super::bands::{Bands, Part};
+use super::bass::Bass;
 use super::coding::{Channel, Coding, DEEPEST, Held};
 use super::frame::Frame;
 use super::tables::{FINE_STEPS, STEPS};
@@ -23,6 +24,7 @@ pub(super) struct Samples {
     channels: [Channels; CHANNELS],
     /// How many each band has.
     count: usize,
+    pub(super) bass: Bass,
 }
 
 type Channels = [[f32; BEFORE + LONGEST]; BANDS];
@@ -32,6 +34,7 @@ impl Samples {
         Self {
             channels: [[[0.0; BEFORE + LONGEST]; BANDS]; CHANNELS],
             count: 0,
+            bass: Bass::new(),
         }
     }
 
@@ -44,9 +47,7 @@ impl Samples {
     ) -> Option<()> {
         self.move_on(part.eights * EIGHT);
         self.read_shapes(bits, coding, part);
-        if frame.bass > 0 {
-            bits.skip(8 * (frame.bass * part.eights + 1));
-        }
+        self.bass.read(bits, (frame.bass, part.eights))?;
         let steps = if frame.is_lossless {
             &FINE_STEPS
         } else {

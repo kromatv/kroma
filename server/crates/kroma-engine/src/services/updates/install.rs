@@ -192,19 +192,20 @@ pub fn install(state: &SharedState, target: Target) -> Result<Status> {
     carry_out(state, Operation::of(target))
 }
 
-/// Automation: only a published, healthy-feed release, a ready installer, and
-/// nobody watching (a film on pause counts for half an hour). Failed releases
-/// require a manual retry instead of repeatedly backing up/restarting unattended.
+/// Automation: only a published, healthy-feed release, the newest at that
+/// moment, a ready installer, and nobody watching (a film on pause counts for
+/// half an hour). Failed releases require a manual retry instead of repeatedly
+/// backing up/restarting unattended. None when nothing was started.
 pub fn install_automatically(state: &SharedState) -> Result<Option<Status>> {
+    if unattended_target(state).is_none() {
+        return Ok(None);
+    }
+    let _guard = exclusive();
+    refuse_unless_free(state)?;
+    verified(state)?;
     let Some(target) = unattended_target(state) else {
         return Ok(None);
     };
-    let _guard = exclusive();
-    refuse_unless_free(state)?;
-    let status = verified(state)?;
-    if !unattended_now(state) || !still_offered(&status, &target) {
-        return Ok(Some(status));
-    }
     let op = Operation {
         automatic: true,
         ..Operation::of(target)

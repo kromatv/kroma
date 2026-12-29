@@ -8,7 +8,7 @@
 
 use std::fmt;
 use std::io::Read;
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
 use crate::ffmpeg_gate::Footprint;
@@ -94,29 +94,49 @@ pub fn run_capturing_cancellable(
 /// Runs `cmd` on `terms`, saying how long the pass itself took, the wait for its
 /// slot left out, or why it broke off.
 #[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::run")]
-pub fn run_timed(cmd: Command, terms: &Terms) -> Result<Duration, Broken> {
-    run(cmd, terms, Turn::kept(terms))
+pub fn run_timed(mut cmd: Command, terms: &Terms) -> Result<Duration, Broken> {
+    cmd.stdin(Stdio::null());
+    run(cmd, Turn::kept(terms), drop)
 }
 
 /// [`run_timed`] for a pass that stands still, its slot given back, whenever
 /// `rest` says so. The time it stood still is not counted.
 #[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::run")]
 pub fn run_between_rests(
-    cmd: Command,
+    mut cmd: Command,
     terms: &Terms,
     rest: &dyn Fn() -> bool,
 ) -> Result<Duration, Broken> {
-    run(cmd, terms, Turn::given_up(terms, rest))
+    cmd.stdin(Stdio::null());
+    run(cmd, Turn::given_up(terms, rest), drop)
 }
 
-fn run(mut cmd: Command, terms: &Terms, mut turn: Turn) -> Result<Duration, Broken> {
+/// [`run_timed`] for a pass that reads what `feed` writes to it. One that stops
+/// reading ends the writing with an error, which is `feed`'s to pass over.
+pub fn run_fed(
+    mut cmd: Command,
+    terms: &Terms,
+    feed: impl FnOnce(ChildStdin) + Send,
+) -> Result<Duration, Broken> {
+    cmd.stdin(Stdio::piped());
+    std::thread::scope(|threads| {
+        run(cmd, Turn::kept(terms), |stdin| {
+            threads.spawn(move || stdin.map(feed));
+        })
+    })
+}
+
+fn run(
+    mut cmd: Command,
+    mut turn: Turn,
+    started: impl FnOnce(Option<ChildStdin>),
+) -> Result<Duration, Broken> {
     turn.take()?;
-    cmd.stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped());
+    cmd.stdout(Stdio::null()).stderr(Stdio::piped());
     let mut child = cmd
         .spawn()
         .map_err(failed("could not start ffmpeg (is it installed and on PATH?)"))?;
+    started(child.stdin.take());
     // Drain stderr on a side thread so a chatty child can never deadlock on a full
     // pipe buffer while we poll for the timeout.
     let drain = child
@@ -124,7 +144,7 @@ fn run(mut cmd: Command, terms: &Terms, mut turn: Turn) -> Result<Duration, Brok
         .take()
         .map(|pipe| std::thread::spawn(move || read_whole(pipe)));
     let start = Instant::now();
-    let status = ended(&mut child, terms, &mut turn);
+    let status = ended(&mut child, &mut turn);
     let stderr = drain.and_then(|h| h.join().ok()).unwrap_or_default();
     verdict(status?, &stderr)?;
     Ok(start.elapsed().saturating_sub(turn.rested()))
@@ -136,7 +156,7 @@ fn read_whole(mut pipe: impl Read) -> String {
     read
 }
 
-fn ended(child: &mut Child, terms: &Terms, turn: &mut Turn) -> Result<ExitStatus, Broken> {
+fn ended(child: &mut Child, turn: &mut Turn) -> Result<ExitStatus, Broken> {
     let start = Instant::now();
     // Poll with exponential backoff: a sub-second tile seek is noticed in a few
     // ms (a fixed 200 ms sleep would waste up to that per tile, and there are
@@ -146,7 +166,7 @@ fn ended(child: &mut Child, terms: &Terms, turn: &mut Turn) -> Result<ExitStatus
         if let Some(status) = child.try_wait().map_err(failed("waiting on ffmpeg failed"))? {
             return Ok(status);
         }
-        if let Some(broken) = called_off(terms, start.elapsed()) {
+        if let Some(broken) = called_off(turn.terms, start.elapsed()) {
             let _ = child.kill();
             let _ = child.wait();
             return Err(broken);

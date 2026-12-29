@@ -2,8 +2,8 @@
 
 A film as a player wants it, made in this process when somebody asks for it.
 Matroska and MP4 come in, and fragmented MP4 goes out: the picture as it is, the
-sound kept or made into stereo AAC. No program is started, and nothing is written
-to disk.
+sound kept, or made into stereo AAC or AC-3 5.1. No program is started, and
+nothing is written to disk.
 
 | In a film | Read here |
 | --- | --- |
@@ -38,8 +38,9 @@ fn playlist(film: &std::path::Path, secs: f64) -> Result<String, Unread> {
 ```
 
 A piece is read from its own place in the file, so one from the middle of a film
-costs what the first one does. `Wanted::Aac` makes stereo AAC of a sound the
-player has no decoder for. It goes on from piece to piece without a seam, and in a
+costs what the first one does. `Wanted::Made(Form::Stereo.into())` makes stereo
+AAC of a sound the player has no decoder for, and `Form::Cinema` AC-3 for the six
+speakers of a home cinema. It goes on from piece to piece without a seam, and in a
 piece asked for out of order it begins as if the one before had been made.
 
 ## A film as one file
@@ -94,6 +95,25 @@ fn vtt(film: &std::path::Path, track: usize) -> Result<Option<String>, Unread> {
         ControlFlow::Continue(())
     })?;
     Ok(vtt.finish())
+}
+```
+
+## Some of its pictures
+
+[`Stills`] is a short film of the pictures shown at the moments it is asked for,
+each the last there that stands alone. One decoder reads them all, and none of
+what lies between them. KROMA draws the sheet shown above the seek bar from it.
+
+```rust
+use kv1::{Film, Unread};
+
+fn shown_at(moments: &[f64], film: &std::path::Path) -> Result<Vec<u8>, Unread> {
+    let stills = Film::open(film, &[])?.stills(moments.iter().copied());
+    let mut short = stills.init();
+    for index in 0..stills.len() {
+        short.extend(stills.still(index)?.unwrap_or_default());
+    }
+    Ok(short)
 }
 ```
 

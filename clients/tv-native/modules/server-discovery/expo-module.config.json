@@ -1,5 +1,5 @@
 {
-  "platforms": ["android", "apple", "tizen"],
+  "platforms": ["android", "apple", "tizen", "webos"],
   "android": {
     "modules": ["expo.modules.serverdiscovery.ServerDiscoveryModule"]
   },
@@ -8,5 +8,8 @@
   },
   "tizen": {
     "cmake": "tizen/CMakeLists.txt"
+  },
+  "webos": {
+    "cmake": "webos/CMakeLists.txt"
   }
 }

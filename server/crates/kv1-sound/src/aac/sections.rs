@@ -1,6 +1,6 @@
 use super::bands::MOST;
 use super::books::{COUNT, cost};
-use super::writer::Writer;
+use crate::writer::Writer;
 
 // The most bands a group has.
 const BANDS: usize = 52;

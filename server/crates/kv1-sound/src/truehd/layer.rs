@@ -44,6 +44,13 @@ impl Layer {
         self.restart.has_noise_channels && *self.restart.coded.start() == 0
     }
 
+    /// Whether no channel of the stream is missing in it and in `first`, the layer
+    /// before it.
+    pub(super) fn goes_on_from(&self, first: &Self) -> bool {
+        let (ours, theirs) = (&self.restart.coded, &first.restart.coded);
+        *theirs.start() == 0 && *ours.start() == theirs.end() + 1
+    }
+
     /// Two channels of noise, for the matrices to hide what they round.
     pub(super) fn add_noise(&mut self, channels: &mut [Vec<i32>]) {
         let [first, second, ..] = channels else {

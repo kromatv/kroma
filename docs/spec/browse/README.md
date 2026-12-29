@@ -75,7 +75,8 @@ ten looks the same with it and without it.
 **BROWSE-136** (SHIPPED) - With the beta, the home opens on the hero's titles as a slideshow of
 full pictures that turn by themselves. It holds still under a finger, a pointer or the keyboard,
 while another page is over it, after a press on its pause button, and for a viewer who asked for
-less motion.
+less motion. On a television it turns only while the focus is on its buttons, and stays where the
+remote put it.
 
 **BROWSE-137** (SHIPPED) - With the beta, what the viewer left part way comes first: the last
 title large, with the time it would end, and the others as lines with what is left of each.

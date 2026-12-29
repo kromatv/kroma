@@ -1,6 +1,9 @@
 import type { KromaClient } from '@kromatv/client';
+import type { FlagValues } from '@kromatv/client/flags';
 import type { CardSection, SectionItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
+import { SHAPED_LAYOUTS } from '@kromatv/core';
+import { FlagsProvider } from '@kromatv/core/react';
 import { act, render } from '@testing-library/react';
 import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -46,6 +49,7 @@ function Capture() {
 async function boot(
   home: CardSection[],
   pick: () => Promise<SectionItem | null> = async () => null,
+  flags: FlagValues = {},
 ) {
   const asked = { homeCards: vi.fn(async () => home), featured: vi.fn(pick) };
   session.client = fakeClient({ media: { ...asked, artwork: { backdropFor: () => null } } });
@@ -54,11 +58,13 @@ async function boot(
     setHomeChannel: vi.fn<(json: string) => void>(),
   };
   render(
-    <LauncherProvider value={launcher}>
-      <RecommendProvider>
-        <Capture />
-      </RecommendProvider>
-    </LauncherProvider>,
+    <FlagsProvider value={flags}>
+      <LauncherProvider value={launcher}>
+        <RecommendProvider>
+          <Capture />
+        </RecommendProvider>
+      </LauncherProvider>
+    </FlagsProvider>,
   );
   await act(async () => {
     await new Promise<void>((settle) => setTimeout(settle, 0));
@@ -76,6 +82,14 @@ describe('RecommendProvider', () => {
       layouts: ['hero', 'spotlight', 'collection', 'ranked', 'wide'],
     });
     expect(seen.sections).toEqual(home);
+  });
+
+  it('names the layouts that have a shape too, for an account that has them', async () => {
+    const { homeCards } = await boot([section('hero', 'hero')], undefined, { newLayouts: true });
+
+    expect(homeCards).toHaveBeenCalledExactlyOnceWith({
+      layouts: expect.arrayContaining(['ranked', ...SHAPED_LAYOUTS]),
+    });
   });
 
   it('spends no request on a featured title when the home opens on a hero', async () => {

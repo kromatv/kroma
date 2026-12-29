@@ -62,7 +62,7 @@ fn block(sound: &[f64], at: usize, is_halved: bool) -> Vec<Channel> {
 #[test]
 fn sound_cut_into_whole_and_halved_blocks_is_whole_again() {
     let (sound, frame) = (sound(), stereo());
-    let mut mixer = Mixer::new();
+    let mut mixer = Mixer::<2>::new();
     let mut mixed = Vec::new();
 
     for (at, is_halved) in [false, true, true, false, false].into_iter().enumerate() {
@@ -85,7 +85,7 @@ fn sound_cut_into_whole_and_halved_blocks_is_whole_again() {
 #[test]
 fn after_silence_nothing_is_heard_of_what_was_before() {
     let (sound, frame) = (sound(), stereo());
-    let mut mixer = Mixer::new();
+    let mut mixer = Mixer::<2>::new();
     let mut mixed = Vec::new();
     mixer.mix(
         (&frame, &block(&sound, 0, false)),
@@ -109,7 +109,7 @@ fn each_language_of_a_frame_with_two_has_its_own_loudness() {
     let mix = |layout| {
         let mut mixed = Vec::new();
         let frame = Frame { layout, ..stereo() };
-        Mixer::new().mix((&frame, &channels), (&WHOLE, [1.0, 0.5]), &mut mixed);
+        Mixer::<2>::new().mix((&frame, &channels), (&WHOLE, [1.0, 0.5]), &mut mixed);
         mixed.as_chunks::<2>().0.to_vec()
     };
 
@@ -125,10 +125,12 @@ fn each_language_of_a_frame_with_two_has_its_own_loudness() {
 fn each_layout_has_its_channels_in_their_place() {
     const HALF: f32 = std::f32::consts::FRAC_1_SQRT_2;
     let gains = |layout| {
-        gains(&Frame {
+        let [_, full @ .., bass] = gains(&Frame {
             layout,
             ..Frame::read(&plain()).expect("a frame")
-        })
+        });
+        assert_eq!(bass, [0.0; 2]);
+        full
     };
     let (center, around) = ([HALF; 2], HALF);
     let behind = [around * HALF; 2];

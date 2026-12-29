@@ -27,7 +27,7 @@ pub(crate) fn starts_anew(track: &Track, picture: &[u8]) -> bool {
 // The first byte of each unit, whose sizes are as wide as the byte `at` of what
 // the track is decoded by says.
 fn units<'a>(track: &Track, at: usize, picture: &'a [u8]) -> impl Iterator<Item = u8> + 'a {
-    let width = usize::from(track.config.get(at).copied().unwrap_or(3) & 3) + 1;
+    let width = width(track, at);
     let mut rest = picture;
     std::iter::from_fn(move || {
         let (len, unit) = rest.split_at_checked(width)?;
@@ -35,6 +35,34 @@ fn units<'a>(track: &Track, at: usize, picture: &'a [u8]) -> impl Iterator<Item 
         rest = unit.get(number(len) as usize..).unwrap_or_default();
         Some(head)
     })
+}
+
+/// Makes `picture`, which others that lean back may come after, one that begins a
+/// film. A decoder then shows all those before it first.
+pub(crate) fn begin_anew(track: &Track, picture: &mut [u8]) {
+    const LEANED_ON: u8 = 21;
+    const SPLICED: u8 = 18;
+    const KIND: u8 = 0x7E;
+    if track.codec != Codec::H265 {
+        return;
+    }
+    let width = width(track, 21);
+    let mut rest = picture;
+    while let Some((len, unit)) = rest.split_at_mut_checked(width) {
+        let len = number(len) as usize;
+        if let Some(head) = unit
+            .first_mut()
+            .filter(|head| **head >> 1 & 0x3F == LEANED_ON)
+        {
+            *head = *head & !KIND | SPLICED << 1;
+        }
+        rest = unit.get_mut(len..).unwrap_or_default();
+    }
+}
+
+// How many bytes say how long a unit is.
+fn width(track: &Track, at: usize) -> usize {
+    usize::from(track.config.get(at).copied().unwrap_or(3) & 3) + 1
 }
 
 #[cfg(test)]

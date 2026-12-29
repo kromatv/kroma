@@ -26,7 +26,6 @@ pub(crate) use written::Written;
 const PAST_THE_END: usize = 16 << 10;
 const FURTHER: usize = 1 << 20;
 const LONGEST_OPENING: usize = 16 << 20;
-const SETS: usize = 4 << 10;
 
 pub(crate) struct Matroska {
     file: File,
@@ -96,11 +95,12 @@ impl Matroska {
         Blocks::new(read).filter_map(heard).min().unwrap_or(0)
     }
 
-    pub(crate) fn start_of(
+    /// The picture `key` is, or no more than about `most` bytes of a longer one.
+    pub(crate) fn picture_at(
         &self,
         chosen: &Chosen<'_>,
         key: Key,
-        buf: &mut Vec<u8>,
+        (most, buf): (usize, &mut Vec<u8>),
     ) -> io::Result<Vec<u8>> {
         const HEADS: usize = 64 << 10;
         let mut want = HEADS;
@@ -110,16 +110,14 @@ impl Matroska {
             let there = Blocks::new(read).find(|block| {
                 block.track == chosen.picture.number && block.is_key && block.time >= key.time
             });
-            if let Some(block) = there.filter(|block| block.at + SETS <= have || have < want) {
-                let mut start = chosen.picture.prefix.clone();
-                let end = block.end.min(have);
-                start.extend_from_slice(read.get(block.at..end).unwrap_or_default());
-                return Ok(start);
+            let enough = there.map(|block| block.end.min(block.at.saturating_add(most)));
+            let is_all = have < want || want >= LONGEST_OPENING;
+            if is_all || enough.is_some_and(|enough| enough <= have) {
+                let found = there.and_then(|block| read.get(block.at..block.end.min(have)));
+                let start = found.map_or(&[][..], |_| &chosen.picture.prefix);
+                return Ok([start, found.unwrap_or_default()].concat());
             }
-            if have < want || want >= LONGEST_OPENING {
-                return Ok(Vec::new());
-            }
-            want *= 4;
+            want = enough.unwrap_or(want * 4).min(LONGEST_OPENING);
         }
     }
 

@@ -1,6 +1,7 @@
 use axum::http::StatusCode;
 
-use crate::api::test_support::{TestApp, seed_playable_item, test_app};
+use super::{location, master};
+use crate::api::test_support::{TestApp, demo_item_id, seed_playable_item, test_app};
 use crate::model::flags::{Audience, Flag};
 use crate::services::flags;
 
@@ -46,4 +47,25 @@ async fn kv1_plays_the_films_of_the_accounts_it_is_given_to_and_no_other() {
 
     assert!(!theirs);
     assert!(ours);
+}
+
+#[tokio::test]
+async fn a_tv_that_reads_dolby_is_sent_to_six_speakers_and_back_to_two_without_kv1() {
+    const DOLBY: &str = "video=hevc,h264&copy=aac,ac3,eac3";
+    let t = test_app();
+    let id = demo_item_id("Blade Runner 2049");
+    let asked = |mode| master(&id, mode, DOLBY);
+
+    let (_, without) = location(&t, &asked("copy")).await;
+    let (_, back) = location(&t, &asked("ac3-night")).await;
+    flags::choose(&t.state, Flag::Kv1, &Audience::Everyone);
+    let (_, with) = location(&t, &asked("copy")).await;
+    let (_, levelled) = location(&t, &asked("aac-night")).await;
+    let (_, stayed) = location(&t, &with).await;
+
+    assert!(without.contains("/hls/aac/"), "{without}");
+    assert!(back.contains("/hls/aac-night/"), "{back}");
+    assert!(with.contains("/hls/ac3/"), "{with}");
+    assert!(levelled.contains("/hls/ac3-night/"), "{levelled}");
+    assert_eq!(stayed, "");
 }

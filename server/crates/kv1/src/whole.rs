@@ -14,7 +14,6 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use crate::film::Film;
 use crate::fragment::{Given, init};
 use crate::source::Span;
-use crate::wanted::Sound;
 
 use end::{Entry, end, filler};
 use marks::Marks;
@@ -85,7 +84,10 @@ impl Whole {
 
     /// Whether some of its sound is made out of the film's, and not copied.
     pub fn makes_sound(&self) -> bool {
-        self.film.sounds().iter().any(Sound::is_made)
+        self.film
+            .sounds()
+            .iter()
+            .any(|sound| sound.form().is_some())
     }
 
     /// How much of the film was gone through so far, from 0 to 1.

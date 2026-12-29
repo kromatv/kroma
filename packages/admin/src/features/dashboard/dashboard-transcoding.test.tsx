@@ -76,6 +76,17 @@ describe('a transcode session card', () => {
     expect(screen.getByText('7:30 to 7:36')).toBeTruthy();
   });
 
+  it.each([
+    ['aac', 'AAC'],
+    ['aac-night', 'AAC · night'],
+    ['ac3', 'Dolby 5.1'],
+    ['ac3-boost', 'Dolby 5.1 · boost'],
+  ])('writes the sound %s as %s', (audio, label) => {
+    stage(session({ transcodesVideo: false, audio }));
+
+    expect(screen.getByText(`Video copied · ${label}`)).toBeTruthy();
+  });
+
   it('shows a dash until ffmpeg has reported a position', () => {
     stage(session({ outTimeMs: 0 }));
 

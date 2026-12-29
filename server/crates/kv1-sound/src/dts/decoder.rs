@@ -6,13 +6,13 @@ use super::samples::{EIGHT, Samples};
 use crate::bits::Bits;
 use crate::reader::Reader;
 
-/// DTS sound read into a left and a right channel.
-pub(crate) struct Decoder {
+/// DTS sound read for so many speakers.
+pub(crate) struct Decoder<const SPEAKERS: usize> {
     samples: Samples,
-    mixer: Mixer,
+    mixer: Mixer<SPEAKERS>,
 }
 
-impl Decoder {
+impl<const SPEAKERS: usize> Decoder<SPEAKERS> {
     pub(crate) fn new() -> Self {
         Self {
             samples: Samples::new(),
@@ -48,7 +48,7 @@ impl Decoder {
     }
 }
 
-impl Reader for Decoder {
+impl<const SPEAKERS: usize> Reader for Decoder<SPEAKERS> {
     fn read(&mut self, sample: &[u8], sound: &mut Vec<f32>) {
         let mut rest = sample;
         while let Some(frame) = Frame::read(rest) {

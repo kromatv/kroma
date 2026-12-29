@@ -10,17 +10,18 @@ mod sections;
 mod spectrum;
 mod tables;
 mod window;
-mod writer;
 
+use crate::writer::Writer;
 use bands::{Bands, Layout};
 use channel::Channel;
 use hearing::{Heard, energies};
 use pace::Pace;
 use spectrum::Spectrum;
 use window::{Chooser, Window};
-use writer::Writer;
 
 const LINES: usize = 1024;
+/// How many samples of each channel a frame holds.
+pub(crate) const SAMPLES: usize = LINES;
 const SHORT: usize = 128;
 
 /// How many samples come out later than they went in: the overlap and the block

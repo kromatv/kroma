@@ -2,7 +2,7 @@
 // draws on a plane behind the page.
 
 import { audioTracksOf } from '@kromatv/core';
-import type { AudioFilterMode, PlaneRect } from '@kromatv/ui';
+import type { PlaneRect } from '@kromatv/ui';
 import {
   bestEffort,
   currentSec,
@@ -13,11 +13,12 @@ import { AvplayDirectSource } from '#tv/features/playback/player/avplay-direct';
 import { AvplayLanding, seekToAnchor } from '#tv/features/playback/player/avplay-landing';
 import { AvplayPlane } from '#tv/features/playback/player/avplay-plane';
 import { AvplaySeeks } from '#tv/features/playback/player/avplay-seeks';
-import { BaseTvEngine, type EngineOptions } from '#tv/features/playback/player/base-engine';
+import type { EngineOptions } from '#tv/features/playback/player/base-engine';
 import { avplayMasterUrl } from '#tv/features/playback/player/master-url';
+import { ServedFilterEngine } from '#tv/features/playback/player/served-filter-engine';
 import { type AvplayApi, getAvplay } from '#tv/shared/playback/engine';
 
-export class AvplayEngine extends BaseTvEngine {
+export class AvplayEngine extends ServedFilterEngine {
   readonly kind = 'avplay';
   private readonly api: AvplayApi;
   private readonly plane: AvplayPlane;
@@ -39,12 +40,6 @@ export class AvplayEngine extends BaseTvEngine {
       landed: () => this.seekLanded(),
       missed: (sec) => this.reanchor(this.baseSec + sec),
     });
-    if (this.filter !== 'off' && this.mode === 'direct') {
-      // The filter runs on the server, so a filtered start opens the remux.
-      this.filterMaster = true;
-      this.mode = 'master';
-      this.placeAt(opts.startSec);
-    }
     if (this.mode === 'direct') {
       this.direct.wantsStart(opts.startSec);
     }
@@ -56,25 +51,7 @@ export class AvplayEngine extends BaseTvEngine {
   }
 
   protected override masterUrl(): string {
-    return avplayMasterUrl(this.opening(), this.filter);
-  }
-
-  /** Reloads the source at the current position with the new filter mode; a
-   * filtered direct source moves onto the remux, and vice versa when turned off. */
-  setAudioFilter(mode: AudioFilterMode): void {
-    if (mode === this.filter) {
-      return;
-    }
-    this.filter = mode;
-    if (this.mode === 'direct') {
-      this.filterMaster = true;
-      this.mode = 'master';
-    } else if (mode === 'off' && this.filterMaster && !this.fellBack) {
-      this.filterMaster = false;
-      this.mode = 'direct';
-    }
-    this.listeners.onWaiting();
-    this.reanchor(this.position());
+    return avplayMasterUrl(this.opening());
   }
 
   private open(): void {

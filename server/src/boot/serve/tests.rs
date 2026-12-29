@@ -148,6 +148,7 @@ async fn opened_film(t: &TestApp) -> TempDir {
         anchor: 0,
         source: None,
         engine: VideoEngine::Ffmpeg,
+        speech: None,
     };
     t.state.hls.master(asked).await.unwrap();
     folder

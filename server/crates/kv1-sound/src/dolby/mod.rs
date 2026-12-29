@@ -6,6 +6,7 @@ mod allocation;
 mod bands;
 mod blocks;
 mod channel;
+mod coder;
 mod coupling;
 mod decoder;
 mod extension;
@@ -22,5 +23,6 @@ mod tables;
 mod testing;
 mod vectors;
 
+pub(crate) use coder::{CONFIG, DELAY, Encoder, SAMPLES};
 pub(crate) use decoder::Decoder;
 pub use stream::Stream;

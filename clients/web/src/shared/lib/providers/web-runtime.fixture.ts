@@ -1,3 +1,4 @@
+import { createPageCover } from '../navigation/page-cover';
 import { createQueryClient } from '@kromatv/client/query';
 import { QueryClient } from '@tanstack/react-query';
 import { createAdminApi } from '@kromatv/admin';
@@ -34,6 +35,7 @@ export function createWebTestRuntime(client: object, queryCache?: () => QueryCli
       return value;
     },
     queries: createQueries(owned),
+    pageCover: createPageCover(),
     moduleApi: createAdminApi(owned),
     kept: { restored: Promise.resolve(false), sweep: async () => {} },
     ensureSession: async () => {},

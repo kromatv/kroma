@@ -1,5 +1,5 @@
 import { openingFrame, usePageWidth } from '@kromatv/app';
-import { posterColors, sizedImageUrl, titleLengthMs } from '@kromatv/core';
+import { titleLengthMs } from '@kromatv/core';
 import { useEndsAt, useT } from '@kromatv/ui';
 import { Box, classes, Img, styles, Text } from '@kromatv/ui/kit';
 import { useWindowDimensions } from 'react-native';
@@ -13,9 +13,10 @@ import { HeroBack, HeroTheme } from '#web/features/catalog/detail/hero/hero-corn
 import { HeroFacts } from '#web/features/catalog/detail/hero/hero-facts.component';
 import { overline } from '#web/features/catalog/detail/hero/hero-lines';
 import { HeroTitle } from '#web/features/catalog/detail/hero/hero-title.component';
+import { TitleBackdrop } from '#web/features/catalog/detail/pages/title-backdrop.component';
 import type { TitleView } from '#web/shared/lib/catalog/title-view';
 import { useBack } from '#web/shared/lib/navigation/use-back.hook';
-import { Image, page } from '#web/shared/ui';
+import { page } from '#web/shared/ui';
 
 const SECTION = { movie: '/movies', show: '/shows' } as const;
 
@@ -63,17 +64,9 @@ function EndsAt({ view }: Readonly<{ view: TitleView }>) {
 }
 
 function OpeningArt({ view: { backdrop, localId, title } }: Readonly<{ view: TitleView }>) {
-  const { width } = useWindowDimensions();
-  const colors = posterColors(localId ?? title).join(', ');
   return (
     <>
-      <Image
-        src={sizedImageUrl(backdrop, width)}
-        fit="cover"
-        background={`linear-gradient(135deg, ${colors})`}
-        fill
-        priority
-      />
+      <TitleBackdrop id={localId ?? title} src={backdrop} />
       <Box style={s.shade} />
     </>
   );

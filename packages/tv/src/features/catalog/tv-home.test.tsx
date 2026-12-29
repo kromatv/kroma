@@ -1,13 +1,17 @@
+import type { FlagValues } from '@kromatv/client/flags';
 import type { CardSection, ContinueItem, MediaCard, SectionItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
+import { FlagsProvider } from '@kromatv/core/react';
 import { createInputTestHost, onScreen, press, steer } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   TvClientProvider,
   type TvNav,
   TvNavProvider,
   TvOutlet,
+  type TvScreens,
   useNav,
 } from '#tv/shared/navigation/router';
 import { inFront, stubScreens } from '#tv/shared/navigation/router.fixtures';
@@ -72,7 +76,13 @@ function NavHandle({ onReady }: Readonly<{ onReady: (nav: TvNav) => void }>) {
   return null;
 }
 
-function mount(ui = <TvHome />, screens = stubScreens()) {
+interface Mounted {
+  flags: FlagValues;
+  ui: ReactNode;
+  screens: TvScreens;
+}
+
+function mount({ flags = {}, ui = <TvHome />, screens = stubScreens() }: Partial<Mounted> = {}) {
   const item = vi.fn(async (id: string) => mediaItem({ id, title: 'Dune' }));
   const client = fakeClient({
     media: {
@@ -87,16 +97,18 @@ function mount(ui = <TvHome />, screens = stubScreens()) {
   let nav!: TvNav;
   host.render(
     onScreen(
-      <TvClientProvider client={client}>
-        <TvNavProvider screens={screens}>
-          <NavHandle
-            onReady={(n) => {
-              nav = n;
-            }}
-          />
-          {ui}
-        </TvNavProvider>
-      </TvClientProvider>,
+      <FlagsProvider value={flags}>
+        <TvClientProvider client={client}>
+          <TvNavProvider screens={screens}>
+            <NavHandle
+              onReady={(n) => {
+                nav = n;
+              }}
+            />
+            {ui}
+          </TvNavProvider>
+        </TvClientProvider>
+      </FlagsProvider>,
       { remote: true },
     ),
   );
@@ -142,6 +154,22 @@ describe('TvHome', () => {
 
     expect(comesBefore('Continue watching', 'Row a')).toBe(true);
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('50');
+  });
+
+  it('gives the last title left part way the most room, for an account with the new layouts', async () => {
+    home.resuming = ['e1', 'e2'].map((id) => ({
+      item: mediaItem({ id, title: `Title ${id}`, durationMs: 3_600_000 }),
+      positionMs: 1_800_000,
+      durationMs: 3_600_000,
+      updatedAt: '',
+    }));
+    const { nav } = mount({ flags: { newLayouts: true } });
+
+    await act(async () => press('Title e2, 30min left'));
+
+    expect(screen.getByRole('button', { name: 'Resume, Title e1, 30min left' })).toBeTruthy();
+    expect(screen.queryByText('Continue watching')).toBeNull();
+    expect(nav().route).toMatchObject({ name: 'player', params: { item: { id: 'e2' } } });
   });
 
   it('resumes a title from continue watching in the player', async () => {
@@ -204,7 +232,7 @@ describe('TvHome', () => {
   it('has the films page ready, unseen, once it is calm', () => {
     home.sections = [hero(DUNE)];
     vi.useFakeTimers();
-    const { nav } = mount(<TvOutlet />, stubScreens({ home: TvHome }));
+    const { nav } = mount({ ui: <TvOutlet />, screens: stubScreens({ home: TvHome }) });
     act(() => nav().home());
 
     act(() => void vi.advanceTimersByTime(1000));
@@ -219,7 +247,7 @@ describe('TvHome', () => {
   it('has the page of the title under the ring ready, unseen', async () => {
     home.sections = [hero(DUNE), section('a')];
     vi.useFakeTimers();
-    const { nav } = mount(<TvOutlet />, stubScreens({ home: TvHome }));
+    const { nav } = mount({ ui: <TvOutlet />, screens: stubScreens({ home: TvHome }) });
     act(() => nav().home());
 
     await steer('ArrowDown');
@@ -232,7 +260,7 @@ describe('TvHome', () => {
   it('opens that page with what the server said of the title meanwhile', async () => {
     home.sections = [hero(DUNE), section('a')];
     vi.useFakeTimers();
-    const { nav, item } = mount(<TvOutlet />, stubScreens({ home: TvHome }));
+    const { nav, item } = mount({ ui: <TvOutlet />, screens: stubScreens({ home: TvHome }) });
     act(() => nav().home());
 
     await steer('ArrowDown');

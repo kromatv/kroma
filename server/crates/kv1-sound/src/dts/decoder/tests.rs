@@ -20,7 +20,7 @@ fn frames() -> Vec<(Frame, &'static [u8])> {
 
 fn decode(bytes: &[u8]) -> Vec<f32> {
     let mut sound = Vec::new();
-    Decoder::new().read(bytes, &mut sound);
+    Decoder::<2>::new().read(bytes, &mut sound);
     sound
 }
 
@@ -77,7 +77,7 @@ fn nothing_of_what_came_before_a_damaged_frame_is_heard_after_it() {
     let frames = frames();
     let (loud, next) = (frames[3].1, frames[4].1);
     let damaged = &loud[..40];
-    let mut decoder = Decoder::new();
+    let mut decoder = Decoder::<2>::new();
     let mut sound = Vec::new();
 
     for bytes in [loud, damaged, next] {
@@ -95,7 +95,7 @@ fn a_frame_that_does_not_go_on_is_foretold_from_nothing() {
     let (before, mut alone) = (frames[3].1, frames[4].1.to_vec());
     alone[GOES_ON / 8] ^= 0x80 >> (GOES_ON % 8);
     let after = |forgets: bool, bytes: &[u8]| {
-        let mut decoder = Decoder::new();
+        let mut decoder = Decoder::<2>::new();
         let mut sound = Vec::new();
         decoder.read(before, &mut sound);
         if forgets {

@@ -72,6 +72,9 @@ const args = (eng: Engine) => ({
   listeners: {} as never,
 });
 
+const filtered = (eng: Engine) =>
+  masterUrl({ ...args(eng), client: echoClient(), audioFilter: 'night' });
+
 beforeEach(() => {
   rn.os = 'ios';
   built.args = [];
@@ -211,6 +214,12 @@ describe('the master it opens a title at', () => {
     const opening = { ...args('expo-remux'), client: echoClient() };
 
     expect(masterUrl(opening)).toBe('master:itm_1:false:40:2');
+  });
+
+  it('has the sound mode in it, for a film that would play from its file too', () => {
+    expect(filtered('expo-remux')).toBe('master:itm_1:false:40:2:night');
+    expect(filtered('expo-direct')).toBe('master:itm_1:false:40:2:night');
+    expect(filtered('vlc')).toBeNull();
   });
 
   it('is null for a player that opens the file', () => {
