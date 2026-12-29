@@ -93,3 +93,9 @@ fn a_track_lasts_as_long_as_its_tag_says() {
         (Some(62.5), None, None)
     );
 }
+
+#[test]
+fn a_count_that_is_no_number_counts_nothing() {
+    assert_eq!(weighed(&counted([b"900", b"\xFF"]), 960), [None, None]);
+    assert_eq!(weighed(&counted([b"900", b"some"]), 960), [None, None]);
+}

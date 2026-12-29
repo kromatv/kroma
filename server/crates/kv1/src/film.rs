@@ -315,3 +315,6 @@ fn wait(opening: &[Sample]) -> i64 {
         .unwrap_or(0)
         .max(0)
 }
+
+#[cfg(test)]
+mod tests;

@@ -55,10 +55,8 @@ impl Clock {
 impl Written {
     /// `None` where `file` is not a Matroska one.
     pub(crate) fn open(file: &File) -> io::Result<Option<Self>> {
-        let Some(film) = Matroska::open(file)? else {
-            return Ok(None);
-        };
-        let Some(segment) = head::segment(file)? else {
+        let film = Matroska::open(file)?;
+        let Some((film, segment)) = film.zip(head::segment(file)?) else {
             return Ok(None);
         };
         let found = head::found(file, segment)?;

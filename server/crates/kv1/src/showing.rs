@@ -165,10 +165,9 @@ impl Showing {
         let ticks: Vec<f64> = self.film.sounds().iter().map(ticks).collect();
         let cut = (seconds * scale).round() as i64;
         let mut opening = Vec::new();
-        for index in 0..self.spans.len() {
-            let Some(piece) = self.read(index)? else {
-                break;
-            };
+        let mut index = 0;
+        while let Some(piece) = self.read(index)? {
+            index += 1;
             for share in piece.shares(cut, &ticks) {
                 if opening.len() == count {
                     return Ok(opening);
@@ -195,9 +194,7 @@ impl Showing {
     fn convert(&self, piece: &mut Piece, (index, sound): (usize, Made<'_>)) -> io::Result<()> {
         let nth = sound.nth;
         let from = piece.sounds.get(nth).map_or(0, |heard| heard.from);
-        let ready = self
-            .converters(nth)
-            .and_then(|mut converters| converters.ready.take());
+        let ready = self.converters(nth).ready.take();
         let ready = ready.filter(|(next, converter)| {
             *next == index && converter.due().abs_diff(from) <= u64::from(sound.block())
         });
@@ -208,20 +205,16 @@ impl Showing {
                 .unwrap_or_else(|| sound.converter(from)),
         };
         piece.convert((nth, index + 1 == self.spans.len()), &mut converter);
-        if let Some(mut converters) = self.converters(nth) {
-            converters.ready = Some((index + 1, converter));
-            converters.given.insert(index);
-        }
+        let mut converters = self.converters(nth);
+        converters.ready = Some((index + 1, converter));
+        converters.given.insert(index);
         Ok(())
     }
 
     // A player that was given the piece before hears no seam where this one is
     // made by another converter, which is let hear the end of that piece first.
     fn warmed(&self, index: usize, sound: Made<'_>) -> io::Result<Option<Converter>> {
-        let is_given = |before: &usize| {
-            self.converters(sound.nth)
-                .is_some_and(|converters| converters.given.contains(before))
-        };
+        let is_given = |before: &usize| self.converters(sound.nth).given.contains(before);
         let before = index.checked_sub(1).filter(is_given);
         let Some(span) = before.and_then(|before| self.spans.get(before)) else {
             return Ok(None);
@@ -230,8 +223,9 @@ impl Showing {
         Ok(tail.map(|tail| tail.converter(sound)))
     }
 
-    fn converters(&self, nth: usize) -> Option<MutexGuard<'_, Converters>> {
-        let converters = self.converters.get(nth)?;
-        Some(converters.lock().unwrap_or_else(PoisonError::into_inner))
+    fn converters(&self, nth: usize) -> MutexGuard<'_, Converters> {
+        self.converters[nth]
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 }
