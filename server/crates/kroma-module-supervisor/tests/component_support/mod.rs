@@ -211,17 +211,6 @@ impl Server {
         module
     }
 
-    pub fn installed_as_shipped(&self, id: &str, component: &[u8]) -> Endpoint {
-        let module = self.installed_dir(id);
-        std::fs::create_dir_all(&module).unwrap();
-        let shipped = std::fs::read(wasm::module_source(id).join("module.json")).unwrap();
-        let mut manifest: serde_json::Value = serde_json::from_slice(&shipped).unwrap();
-        manifest["engines"] = serde_json::json!({});
-        std::fs::write(module.join("module.json"), manifest.to_string()).unwrap();
-        place_component(&module, component, FIRST_PARTY);
-        self.supervisor.spawn(id).unwrap()
-    }
-
     pub fn library(&self) -> std::path::PathBuf {
         self.dir.path().join(LIBRARY)
     }

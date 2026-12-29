@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { notice } from '../github/actions';
 import { root } from '../root';
 
-const WORKSPACE_ROOTS = ['apps', 'clients', 'modules', 'packages'];
+const WORKSPACE_ROOTS = ['apps', 'clients', 'packages'];
 
 function pruneLinks(dir: string): number {
   let removed = 0;

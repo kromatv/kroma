@@ -189,7 +189,7 @@ describe('a show in the library', () => {
   it('plays the episode pressed', async () => {
     const router = await show(heldShow());
 
-    await press('Part 1.1');
+    await press('1. Part 1.1');
 
     expect(router.state.location.pathname).toBe('/watch/s1e1');
   });

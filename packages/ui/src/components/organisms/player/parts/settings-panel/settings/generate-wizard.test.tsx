@@ -36,7 +36,7 @@ function wizard(over: Partial<WizardProps> = {}) {
 }
 
 const click = (name: string) => fireEvent.click(screen.getByLabelText(name));
-const chosen = (name: string) => screen.getByLabelText(name).getAttribute('aria-selected');
+const chosen = (name: string) => screen.getByLabelText(name).getAttribute('aria-pressed');
 const focused = () => document.activeElement?.getAttribute('aria-label');
 
 describe('GenerateWizard', () => {

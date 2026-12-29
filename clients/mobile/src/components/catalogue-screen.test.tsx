@@ -119,7 +119,7 @@ const manyFilms = (letter: string, count: number, genres: string[] = []) =>
 
 function narrowTo(genre: string) {
   fireEvent.click(screen.getByText('nav.genres'));
-  fireEvent.click(screen.getByRole('button', { name: genre }));
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${genre}, `) }));
 }
 
 const rail = () => screen.queryByRole('navigation');
@@ -236,7 +236,7 @@ describe('narrowing a catalogue', () => {
     const narrowed = posters();
 
     fireEvent.click(screen.getByRole('button', { name: 'genre.drama' }));
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    fireEvent.click(screen.getByRole('button', { name: 'All, 2 titles' }));
 
     expect(narrowed).toEqual(['Dune film']);
     expect(posters()).toHaveLength(2);

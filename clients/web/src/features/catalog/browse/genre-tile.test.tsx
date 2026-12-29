@@ -40,7 +40,7 @@ describe('the genre tile zooming under the pointer', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await wall();
-    fireEvent.pointerOver(screen.getByLabelText('Science Fiction'));
+    fireEvent.pointerOver(screen.getByLabelText('Science Fiction, 12 titles'));
 
     const said = [...warn.mock.calls, ...error.mock.calls].map((args) => String(args[0]));
     expect(said.filter((line) => line.includes('useNativeDriver'))).toEqual([]);
@@ -57,7 +57,7 @@ describe('the genre tile zooming under the pointer', () => {
 
   it('grows the art while the pointer is over the tile and lets it back down after', async () => {
     await wall();
-    const tile = screen.getByLabelText('Science Fiction');
+    const tile = screen.getByLabelText('Science Fiction, 12 titles');
 
     fireEvent.pointerOver(tile);
     expect(scaleOf()).toBe('scale(1.05)');
