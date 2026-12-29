@@ -5,6 +5,7 @@ use serde_json::Value;
 use crate::api::test_support::account;
 use crate::model::{Permission, User};
 
+mod languages;
 mod shared_folders;
 mod unreadable_list;
 
@@ -304,12 +305,14 @@ fn a_library_kind_becomes_the_icon_the_card_renders() {
             kind: kind.into(),
             folders: Vec::new(),
             auto_scan: true,
+            languages: Default::default(),
         })
     };
     assert_eq!(of("shows"), "tv");
     assert_eq!(of("movies"), "film");
     assert_eq!(of("music"), "music");
     assert_eq!(of("photo"), "photo");
-    assert_eq!(of(""), "film");
+    assert_eq!(of("mixed"), "mixed");
+    assert_eq!(of(""), "");
     assert_eq!(of("something-new"), "film");
 }

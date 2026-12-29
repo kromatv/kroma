@@ -93,7 +93,9 @@ You can also copy the link, select **I have an invitation** in the app's list of
 servers, and paste it there.
 
 Away from home, the app reaches the server only if the server is reachable from
-the internet. See [HTTPS, reverse proxies and remote access](network.md).
+the internet. See [HTTPS, reverse proxies and remote access](network.md). If it
+works on mobile data but not on one Wi-Fi, that network
+[blocks the address](troubleshooting.md#kroma-works-on-mobile-data-but-not-on-one-wi-fi).
 
 ## Send a film or a show to someone
 

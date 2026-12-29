@@ -2,6 +2,7 @@
   "error.librariesLeftOut": "هذه القائمة لا تتضمن مكتبات موجودة على هذا الخادم: {libraries}. احتفظ بكل واحدة منها بالمعرّف الظاهر بين قوسين. لإزالة مكتبة، احذفها.",
   "error.librariesNotAList": "يجب أن يكون الإعداد «libraries» قائمة مكتبات.",
   "error.libraryFoldersShared": "توجد ملفات للمكتبة {library} في هذه المجلدات بالفعل. ينتمي كل ملف إلى مكتبة واحدة: اختر مجلدات أخرى، أو غيّر مجلدات {library}.",
+  "error.libraryLanguageUnknown": "لا يمكن عرض العناوين بهذه اللغة. اختر لغة من القائمة.",
   "error.libraryListUnreadable": "تعذّر على KROMA قراءة قائمة المكتبات على هذا الخادم. احفظ الإعداد «libraries» مجددًا للمتابعة.",
   "error.libraryListUnreadableKeep": "تعذّر على KROMA قراءة قائمة المكتبات على هذا الخادم. لم تتأثر مكتباتك. احفظ الإعداد «libraries» مجددًا واحتفظ بكل مكتبة بالمعرّف الظاهر بين قوسين: {libraries}.",
   "error.libraryNotFound": "تعذّر العثور على المكتبة"

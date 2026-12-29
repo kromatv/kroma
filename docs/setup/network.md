@@ -162,6 +162,9 @@ The address has a state of its own:
 | **Relay out of reach** | Your server cannot connect to the relay. Check its internet connection, and that its firewall lets it connect out. |
 | **Refused by the relay** | The relay does not accept the licence right now, or has no room left. KROMA keeps trying. |
 
+If it says **Reachable** and one person still cannot open it, their Wi-Fi may
+[block the address](troubleshooting.md#kroma-works-on-mobile-data-but-not-on-one-wi-fi).
+
 A licence works on one server at a time. To move it, select **Stop using it
 here**, keep the key KROMA shows, and enter that key on the other server. Select
 **Get a licence key** now and keep it safe if you want to be able to move the

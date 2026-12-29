@@ -45,6 +45,7 @@
   "connect.tooManyAttempts": "試行回数が多すぎます。数分待ってから、別のコードを承認してください。",
   "connect.tooManyPending": "接続を待っているデバイスが多すぎます。しばらくしてからもう一度お試しください。",
   "connect.unreachable": "このアドレスで応答するサーバーがありません",
+  "connect.unreachableOnWifi": "このアドレスで応答するサーバーがありません。このWi-Fiでブロックされている可能性があります。モバイルデータ通信か別のネットワークでお試しください。",
   "connect.waitingApproval": "別のデバイスでの承認を待っています…",
   "connect.willConnectSoon": "まもなくテレビの準備が整います。",
   "connect.yourServers": "登録済みのサーバー"
