@@ -91,8 +91,12 @@ export interface TvNav {
   swap: <K extends RouteName>(...args: GoArgs<K>) => void;
   home: () => void;
   /** Makes the screen of a route the viewer may open next, unseen, once they
-   *  rest on what opens it. */
-  expect: <K extends RouteName>(...args: GoArgs<K>) => void;
+   *  rest on what opens it. `whole` asks the server for what the params lack. */
+  expect: <K extends RouteName>(
+    name: K,
+    params: TvRoutes[K],
+    whole?: () => Promise<TvRoutes[K]>,
+  ) => void;
 }
 
 const PROFILES = { name: 'profiles', params: undefined } as TvRoute;
@@ -142,7 +146,8 @@ function navMoves(
     startTransition(() => take(step));
   };
   return {
-    expect: (name, params?) => ahead.expect(make(name, params)),
+    expect: (name, params, whole) =>
+      ahead.expect(make(name, params), whole && (() => whole().then((all) => make(name, all)))),
     go: (name, params?) => to((stack) => pushed(stack, make(name, params))),
     reset: (name, params?) => to((stack) => reseated(stack, make(name, params))),
     replace: (name, params?) => to((stack) => replaced(stack, make(name, params))),

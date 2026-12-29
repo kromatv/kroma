@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  filledAhead,
   madeAhead,
   mounted,
   type NavStack,
@@ -224,6 +225,25 @@ describe('a screen made before it is opened', () => {
     expect(madeAhead(ready, show('a'))).toBe(ready);
     expect(madeAhead(opened, show('a'))).toBe(opened);
     expect(madeAhead(ready, show('b'))).not.toBe(ready);
+  });
+
+  it('takes what the server said of its title, as the same screen', () => {
+    const ready = [grid('films'), movie('a')].reduce(madeAhead, stackOf([HOME]));
+    const whole: TvRoute = { name: 'movie', params: { item: { ...item('a'), title: 'whole' } } };
+
+    const filled = filledAhead(ready, whole);
+
+    expect(filled.ahead).toEqual([ready.ahead[0], { ...ready.ahead[1], route: whole }]);
+    expect(pushed(filled, movie('a')).top.route).toBe(whole);
+  });
+
+  it('leaves the screens already opened as they are', () => {
+    const opened = pushed(madeAhead(stackOf([HOME]), movie('a')), movie('a'));
+
+    const filled = filledAhead(opened, movie('a'));
+
+    expect(filled).toEqual(opened);
+    expect(filled.top).toBe(opened.top);
   });
 
   it('opens in the place of the section on screen', () => {

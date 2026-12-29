@@ -105,6 +105,15 @@ export function madeAhead(stack: NavStack, route: TvRoute): NavStack {
   return { behind, top, made: made + 1, ahead: [...others, next] };
 }
 
+/** The same history, with the screen made ahead for `route` given that route. */
+export function filledAhead(stack: NavStack, route: TvRoute): NavStack {
+  const isIts = draws(route);
+  return {
+    ...stack,
+    ahead: stack.ahead.map((entry) => (isIts(entry) ? { ...entry, route } : entry)),
+  };
+}
+
 function arrived(stack: NavStack, behind: readonly StackEntry[], route: TvRoute): NavStack {
   const isMade = stack.ahead.some(draws(route));
   if (isMade || subjectKey(stack.top.route) !== subjectKey(route)) {

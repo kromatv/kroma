@@ -228,4 +228,21 @@ describe('TvHome', () => {
     expect(screen.getByText('screen:movie')).toBeTruthy();
     expect(inFront('screen:movie')).toBeNull();
   });
+
+  it('opens that page with what the server said of the title meanwhile', async () => {
+    home.sections = [hero(DUNE), section('a')];
+    vi.useFakeTimers();
+    const { nav, item } = mount(<TvOutlet />, stubScreens({ home: TvHome }));
+    act(() => nav().home());
+
+    await steer('ArrowDown');
+    await act(async () => void (await vi.advanceTimersByTimeAsync(400)));
+    fireEvent.click(screen.getByRole('button', { name: 'Film a' }));
+
+    expect(item.mock.calls).toEqual([['a-1']]);
+    expect(nav().route).toEqual({
+      name: 'movie',
+      params: { item: mediaItem({ id: 'a-1', title: 'Dune' }) },
+    });
+  });
 });

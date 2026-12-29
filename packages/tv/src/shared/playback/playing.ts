@@ -6,8 +6,6 @@ import type { Room } from '@kromatv/client/together';
 export interface Playing {
   item: MediaItem;
   room?: Room;
-  /** Where it opens, in seconds, when the screen that opened it has asked. */
-  startSec?: number;
 }
 
 /** Names the player of `playing`: one key is one player, so another title, or

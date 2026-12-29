@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import { fakeClient } from '@kromatv/client/test';
 import { describe, expect, it, vi } from 'vitest';
 import { movie } from '#tv/shared/playback/engine.fixture';
-import { whereLeft } from '#tv/shared/playback/where-left';
+import { askWhereLeft, whereLeft } from '#tv/shared/playback/where-left';
 
 const ITEM = movie('m1');
 
@@ -48,5 +48,53 @@ describe('where the viewer left a title', () => {
     await vi.advanceTimersByTimeAsync(1);
 
     expect(said).toHaveBeenCalledExactlyOnceWith(null);
+  });
+});
+
+const asks = (...minutes: number[]) => {
+  const itemProgress = vi.fn<ItemProgress>();
+  minutes.forEach((at) => itemProgress.mockImplementationOnce(leftAt(at * 60_000)));
+  return { itemProgress, client: signedIn(itemProgress) };
+};
+
+describe('where they left it, asked as they press Play', () => {
+  it('is what the player reads, once', async () => {
+    const { client, itemProgress } = asks(1, 2);
+
+    askWhereLeft(client, ITEM);
+
+    expect(await whereLeft(client, ITEM, 100)).toBe(60);
+    expect(itemProgress).toHaveBeenCalledOnce();
+    expect(await whereLeft(client, ITEM, 100)).toBe(120);
+  });
+
+  it('is asked again for another title', async () => {
+    const { client, itemProgress } = asks(1, 2);
+
+    askWhereLeft(client, ITEM);
+
+    expect(await whereLeft(client, movie('m2'), 100)).toBe(120);
+    expect(itemProgress.mock.calls).toEqual([['m1'], ['m2']]);
+  });
+
+  it.each([
+    [9_999, 60],
+    [10_000, 120],
+  ])('is asked again after ten seconds', async (elapsed, said) => {
+    vi.useFakeTimers();
+    const { client } = asks(1, 2);
+
+    askWhereLeft(client, ITEM);
+    vi.advanceTimersByTime(elapsed);
+
+    expect(await whereLeft(client, ITEM, 100)).toBe(said);
+  });
+
+  it('is not asked while nobody is signed in', () => {
+    const itemProgress = vi.fn<ItemProgress>();
+
+    askWhereLeft(fakeClient({ playback: { itemProgress } }), ITEM);
+
+    expect(itemProgress).not.toHaveBeenCalled();
   });
 });

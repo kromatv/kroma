@@ -75,15 +75,15 @@ it('plays a card once its item has been fetched', async () => {
   await waitFor(() => expect(H.go).toHaveBeenCalledWith('player', { item: DUNE }));
 });
 
-it('plays a title from where the viewer left it, asked while the item is fetched', async () => {
+it('asks where the viewer left a title as Play is pressed, and waits for the item alone', async () => {
   H.client.hasAuth = true;
-  H.itemProgress.mockResolvedValue({ positionMs: 90_000, durationMs: 360_000 });
+  H.itemProgress.mockReturnValue(new Promise(() => undefined));
   const { result } = renderHook(() => usePlayTitle());
 
   result.current(CARD);
 
   expect(H.itemProgress).toHaveBeenCalledWith('m1');
-  await waitFor(() => expect(H.go).toHaveBeenCalledWith('player', { item: DUNE, startSec: 90 }));
+  await waitFor(() => expect(H.go).toHaveBeenCalledWith('player', { item: DUNE }));
 });
 
 it('opens one player for a Play pressed twice before the server answers', async () => {
