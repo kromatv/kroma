@@ -40,7 +40,7 @@
 
 .device-stage {
   position: relative;
-  margin-block: -1.5rem 0;
+  margin-block: -1.75rem 0;
   margin-inline: -14vw;
   transition:
     opacity 220ms,
@@ -52,7 +52,7 @@
 }
 
 .device-scene {
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 4 / 3;
   pointer-events: none;
   mask-image:
     linear-gradient(
@@ -74,10 +74,14 @@
     );
 }
 
+.device-scene .scene-picture img {
+  object-fit: cover;
+}
+
 .device-caption {
   position: relative;
   min-height: 2.75rem;
-  margin-block: -2.25rem 1.5rem;
+  margin-block: -2.5rem 0.75rem;
   padding-inline: 15vw;
   font-size: 0.875rem;
   line-height: 2.75rem;
@@ -91,7 +95,12 @@
     margin-inline: auto;
   }
 
+  .device-scene {
+    aspect-ratio: 5 / 4;
+  }
+
   .device-caption {
+    margin-bottom: 1.5rem;
     padding-inline: 0;
   }
 }

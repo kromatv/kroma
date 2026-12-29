@@ -16,20 +16,22 @@ export function dockerCommand(tag: string): string {
 
 /** The same server as a file for Docker Compose. */
 export function composeFile(tag: string): string {
-  return `services:
-  kroma:
-    image: ${IMAGE}:${tag}
-    restart: unless-stopped
-    ports:
-      - "4040:4040"
-    environment:
-      # Library roots INSIDE the container (must match the bind-mount below).
-      KROMA_MEDIA_DIRS: /media
-    volumes:
-      - kroma-data:/data
-      - /path/to/media:/media
-volumes:
-  kroma-data:`;
+  return [
+    'services:',
+    '  kroma:',
+    `    image: ${IMAGE}:${tag}`,
+    '    restart: unless-stopped',
+    '    ports:',
+    '      - "4040:4040"',
+    '    environment:',
+    '      # Library roots INSIDE the container (must match the bind-mount below).',
+    '      KROMA_MEDIA_DIRS: /media',
+    '    volumes:',
+    '      - kroma-data:/data',
+    '      - /path/to/media:/media',
+    'volumes:',
+    '  kroma-data:',
+  ].join('\n');
 }
 
 /** The server built from a copy of the repository. */

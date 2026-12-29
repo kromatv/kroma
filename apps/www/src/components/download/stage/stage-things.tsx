@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import { Color } from 'three';
 import { Device } from '#site/components/devices/device.component';
-import { InTheHand } from '#site/components/devices/in-the-hand.component';
+import { InTheHand, type InTheHandProps } from '#site/components/devices/in-the-hand.component';
 import { useFilm } from '#site/components/devices/use-film.hook';
 import { DiskBox } from '#site/components/machines/disk-box.component';
 import { useStart } from '#site/components/scene/use-start.hook';
@@ -25,27 +25,15 @@ function OneTelevision({ film, on, begin }: Readonly<StageFilm>) {
   return <Television picture={picture} light={light} />;
 }
 
-function OneLaptop({ film, on, begin }: Readonly<StageFilm>) {
-  const light = useReelLight(film);
-  useStart(begin);
-  return <InTheHand of="laptop" stand={STANDS.laptop} on={on} light={light} shine={0.8} />;
-}
+type Held = Pick<InTheHandProps, 'of' | 'stand' | 'shine'>;
 
-function OnePhone({ film, on, begin }: Readonly<StageFilm>) {
-  const light = useReelLight(film);
-  useStart(begin);
-  return <InTheHand of="phone" stand={STANDS.phone} on={on} light={light} />;
-}
-
-function Slates({ film, on, begin }: Readonly<StageFilm>) {
-  const light = useReelLight(film);
-  useStart(begin);
-  return (
-    <>
-      <InTheHand of="tablet" stand={STANDS.tablet} on={on} light={light} />
-      <InTheHand of="phone" stand={STANDS.phoneBeside} on={on} light={light} />
-    </>
-  );
+/** Small devices beside each other, with the films on their screens. */
+function inTheHand(...held: readonly Held[]) {
+  return function InTheHands({ film, on, begin }: Readonly<StageFilm>) {
+    const light = useReelLight(film);
+    useStart(begin);
+    return held.map((one) => <InTheHand key={one.of} {...one} on={on} light={light} />);
+  };
 }
 
 /** The mean colour of the picture it shows. */
@@ -84,9 +72,12 @@ function Machines() {
 export const STAGE_THINGS: Readonly<Record<StageId, ComponentType<StageFilm>>> = {
   television: OneTelevision,
   handheld: Handheld,
-  phone: OnePhone,
-  slates: Slates,
-  laptop: OneLaptop,
+  phone: inTheHand({ of: 'phone', stand: STANDS.phone }),
+  slates: inTheHand(
+    { of: 'tablet', stand: STANDS.tablet },
+    { of: 'phone', stand: STANDS.phoneBeside },
+  ),
+  laptop: inTheHand({ of: 'laptop', stand: STANDS.laptop, shine: 0.8 }),
   disks: Disks,
   server: Machines,
 };
