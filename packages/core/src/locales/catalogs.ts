@@ -1,9 +1,15 @@
-import { type Catalog, LABEL_NAMESPACE, parseCatalogPath } from '@kromatv/i18n';
+import {
+  type Catalog,
+  type DeferredCatalogs,
+  LABEL_NAMESPACE,
+  parseCatalogPath,
+} from '@kromatv/i18n';
 
 // The Metro half; `catalogs.web.ts` beside it is Vite's. A native bundle is one
 // file, so every language is in it, but a reader uses one or two: the language
 // names are read at boot, since the locale set needs them before anything
-// renders, and the rest of a language only when it is first rendered.
+// renders, and the rest of a language a namespace at a time, when it is first
+// rendered.
 // `require.context` is Metro's glob, expanded at build time from the literal
 // call below, and a module it names is evaluated when it is asked for.
 interface MetroContext {
@@ -17,7 +23,11 @@ declare const require: {
 
 interface Bundled {
   catalogs: Record<string, Catalog>;
-  deferred: Record<string, () => Catalog>;
+  deferred: DeferredCatalogs;
+}
+
+function mapValues<A, B>(from: Record<string, A>, change: (value: A) => B): Record<string, B> {
+  return Object.fromEntries(Object.entries(from).map(([key, value]) => [key, change(value)]));
 }
 
 function bundled(): Bundled {
@@ -28,7 +38,7 @@ function bundled(): Bundled {
     return { catalogs: {}, deferred: {} };
   }
   const shipped: Record<string, Catalog> = {};
-  const later: Record<string, string[]> = {};
+  const files: Record<string, Record<string, string[]>> = {};
   for (const key of context.keys()) {
     const at = parseCatalogPath(key);
     if (!at) {
@@ -38,14 +48,11 @@ function bundled(): Bundled {
       shipped[at.locale] = context(key);
       continue;
     }
-    const files = later[at.locale] ?? [];
-    files.push(key);
-    later[at.locale] = files;
+    const namespaces = (files[at.locale] ??= {});
+    (namespaces[at.namespace] ??= []).push(key);
   }
-  const deferred: Record<string, () => Catalog> = {};
-  for (const [locale, files] of Object.entries(later)) {
-    deferred[locale] = () => Object.assign({}, ...files.map((file) => context(file)));
-  }
+  const read = (keys: string[]) => () => Object.assign({}, ...keys.map((key) => context(key)));
+  const deferred = mapValues(files, (namespaces) => mapValues(namespaces, read));
   return { catalogs: shipped, deferred };
 }
 

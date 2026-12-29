@@ -179,7 +179,7 @@ describe('TV boot with a remembered session', () => {
     expect(calls.filter((c) => !c.authed && c.path !== '/auth/token')).toEqual([]);
   });
 
-  it('exchanges the access token once and asks for each screen once', async () => {
+  it('exchanges the access token once, and asks once for what the first screen shows', async () => {
     await boot();
 
     expect(calls.map((c) => c.path).sort()).toEqual([
@@ -188,10 +188,8 @@ describe('TV boot with a remembered session', () => {
       '/health',
       '/home',
       '/home/featured',
-      '/movies',
       '/my-list',
       '/server/direct',
-      '/shows',
       '/watched',
     ]);
   });

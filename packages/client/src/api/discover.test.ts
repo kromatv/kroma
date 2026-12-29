@@ -1,6 +1,7 @@
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { Domains } from '../core/client';
-import { domainKey } from '../core/client';
+import { bindDomains, domainKey, lazily } from '../core/client';
+import { createRequestContext } from '../core/http/request-context';
 import { createKromaClient } from '../kroma-client';
 import { domains } from './discover';
 
@@ -32,6 +33,29 @@ describe('domain discovery', () => {
     for (const name of Object.keys(domains)) {
       expect(client[name as keyof Domains]).toBeTypeOf('object');
     }
+  });
+
+  it('builds a namespace once, when it is first used', () => {
+    const media = vi.fn(() => ({ item: 'read' }));
+    const admin = vi.fn(() => ({}));
+    const client = bindDomains(createRequestContext({ baseUrl: 'http://kroma.test' }), {
+      media,
+      admin,
+    });
+
+    const read = [client.media, client.media];
+
+    expect(read[0]).toBe(read[1]);
+    expect([media, admin].map((built) => built.mock.calls.length)).toEqual([1, 0]);
+  });
+
+  it('names every entry of a lazy object without reading one', () => {
+    const read = vi.fn(() => 'value');
+
+    const names = Object.keys(lazily({ a: read, b: read }));
+
+    expect(names).toEqual(['a', 'b']);
+    expect(read).not.toHaveBeenCalled();
   });
 
   it('serves the namespaces the types promise', () => {

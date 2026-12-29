@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ImportServerId, ImportSignInId } from '../importers';
-import { ModuleId } from '../modules';
+import { ModuleId } from '../modules/ids';
 import { ImportId } from './ids';
 
 /** Where an import stands. */

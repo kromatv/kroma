@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { brandedId } from '../../core/ids';
-import { ModuleId } from '../modules';
+import { ModuleId } from '../modules/ids';
 
 /** One request a module has open against a television. */
 export const LanRequestId = brandedId('LanRequestId');

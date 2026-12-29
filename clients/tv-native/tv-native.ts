@@ -3,5 +3,8 @@
 // hosts boot into.
 import { registerRootComponent } from 'expo';
 import { App } from './src/app.component';
+import { readSchemasPlainly } from './src/lib/plain-schemas';
+
+readSchemasPlainly();
 
 registerRootComponent(App);

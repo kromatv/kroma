@@ -8,7 +8,8 @@ import { useSignedInState } from '#tv/shared/providers/signed-in-state.hook';
 export interface MarkedIds {
   has: (id: SubjectId) => boolean;
   toggle: (id: SubjectId) => void;
-  refresh: () => void;
+  /** Asks for them again when a screen that shows them opens. */
+  revisit: () => void;
 }
 
 /** How one kind of mark is read from the server and sent back to it. */
@@ -42,7 +43,7 @@ function withoutId(ids: Ids, id: SubjectId): Ids {
 
 function useMarkedIds(marks: Marks, onChange: () => void): MarkedIds {
   const load = (client: KromaClient) => marks.load(client).then(idSet);
-  const { state: ids, setState: setIds, client, refresh } = useSignedInState(load, NO_IDS);
+  const { state: ids, setState: setIds, client, revisit } = useSignedInState(load, NO_IDS);
 
   const toggle = useCallback(
     (id: SubjectId) => {
@@ -58,7 +59,7 @@ function useMarkedIds(marks: Marks, onChange: () => void): MarkedIds {
     [client, ids, marks, onChange, setIds],
   );
 
-  return { has: (id) => ids.has(id), toggle, refresh };
+  return { has: (id) => ids.has(id), toggle, revisit };
 }
 
 /** A provider and its hook for one kind of mark, held for the signed-in viewer.

@@ -9,6 +9,8 @@ import { useSignedInState } from '#tv/shared/providers/signed-in-state.hook';
 interface Continue {
   items: ContinueItem[];
   refresh: () => void;
+  /** Asks for the list again when a screen that shows it opens. */
+  revisit: () => void;
 }
 
 const ContinueCtx = createContext<Continue | null>(null);
@@ -35,9 +37,9 @@ function useWatchNextRow(items: ContinueItem[], client: KromaClient | null): voi
 }
 
 export function ContinueProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const { state: items, client, refresh } = useSignedInState(continueWatching, NOTHING);
+  const { state: items, client, refresh, revisit } = useSignedInState(continueWatching, NOTHING);
   useWatchNextRow(items, client);
-  const value = useMemo<Continue>(() => ({ items, refresh }), [items, refresh]);
+  const value = useMemo<Continue>(() => ({ items, refresh, revisit }), [items, refresh, revisit]);
   return <ContinueCtx.Provider value={value}>{children}</ContinueCtx.Provider>;
 }
 

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EpStats } from '../admin';
+import { EpStats } from '../admin/stats';
 
 /** One treatment applied to a catalog element, and whether it has been done. */
 export const Treatment = z.object({

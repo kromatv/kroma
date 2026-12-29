@@ -1,9 +1,10 @@
 import type { NamespaceCatalogs } from './announce';
 import { boundTranslators } from './bound-translators';
+import type { DeferredCatalogs } from './deferred';
 import { onOverridesChange } from './dev-overrides';
 import { Namespaces } from './namespaces';
 import { CatalogStore, type SCHEMA_KEY } from './store';
-import type { Catalog, Catalogs, PluralRule, TVars } from './types';
+import type { Catalogs, PluralRule, TVars } from './types';
 import type { Templated, VarsOf } from './vars';
 
 /** A catalog's messages: everything but the `$schema` pointer. Distinct from
@@ -101,10 +102,11 @@ export interface I18nConfig<C extends Record<string, Record<string, string>>> {
   /** Catalog files not shipped in `catalogs`, fetched per locale when a key
    *  of their namespace misses. */
   lazy?: LazyCatalogs;
-  /** Catalogs that are in the bundle and are read only when their locale is
-   *  first rendered: a native bundle carries every language, and a reader
-   *  uses one or two. A function per locale, called once, synchronously. */
-  deferred?: Readonly<Record<string, () => Catalog>>;
+  /** Catalogs that are in the bundle and are read only when a key of their
+   *  namespace is first rendered: a native bundle carries every language and
+   *  every screen, and a reader uses a few. A function per locale and
+   *  namespace, called once, synchronously. */
+  deferred?: DeferredCatalogs;
   /** Locales the instance renders beyond the ones `catalogs` and `deferred`
    *  name: those whose catalogs are all fetched on demand. */
   locales?: readonly string[];

@@ -40,17 +40,17 @@ const s = styles({
  * screens via the shared top nav. */
 export function TvHome() {
   const { movies } = useConnection();
-  const { items: continueItems, refresh: refreshContinue } = useContinue();
-  const { sections, featured, refresh: refreshRows } = useRecommend();
-  const { refresh: refreshWatched } = useWatched();
-  const { refresh: refreshMyList } = useMyList();
+  const { items: continueItems, revisit: revisitContinue } = useContinue();
+  const { sections, featured, revisit: revisitRows } = useRecommend();
+  const { revisit: revisitWatched } = useWatched();
+  const { revisit: revisitMyList } = useMyList();
   const { go } = useNav();
   const client = useClient();
-  useEffect(() => refreshContinue(), [refreshContinue]);
-  useEffect(() => refreshRows(), [refreshRows]);
+  useEffect(() => revisitContinue(), [revisitContinue]);
+  useEffect(() => revisitRows(), [revisitRows]);
   // A title finished in the player or added on another device shows on the way back to Home.
-  useEffect(() => refreshWatched(), [refreshWatched]);
-  useEffect(() => refreshMyList(), [refreshMyList]);
+  useEffect(() => revisitWatched(), [revisitWatched]);
+  useEffect(() => revisitMyList(), [revisitMyList]);
   const titleMenu = useTitleMenu(useRootBack());
   useFocusNav({ onBack: titleMenu.onBack });
   const hold = titleMenu.open;

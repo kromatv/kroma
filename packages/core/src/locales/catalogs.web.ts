@@ -1,4 +1,4 @@
-import type { Catalog } from '@kromatv/i18n';
+import type { Catalog, DeferredCatalogs } from '@kromatv/i18n';
 import catalogFiles from 'virtual:kroma-catalog-files';
 import localeNames from 'virtual:kroma-locale-names';
 
@@ -11,7 +11,7 @@ export const catalogs: Record<string, Catalog> = {};
 
 export const names: Readonly<Record<string, string>> | undefined = localeNames;
 
-export const deferred: Record<string, () => Catalog> = {};
+export const deferred: DeferredCatalogs = {};
 
 const fetched = (file: string, locale: string) => async (): Promise<Catalog> => {
   const { sources } = await import('./catalog-files');

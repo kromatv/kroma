@@ -16,30 +16,30 @@ const home = vi.hoisted(
     featured: SectionItem | null;
     movies: MediaCard[];
     resuming: ContinueItem[];
-    refresh: () => undefined;
+    revisit: () => undefined;
   } => ({
     sections: [],
     featured: null,
     movies: [],
     resuming: [],
-    refresh: () => undefined,
+    revisit: () => undefined,
   }),
 );
 
 vi.mock('#tv/shared/providers/connection', () => ({
-  useConnection: () => ({ movies: home.movies, events: { listen: () => home.refresh } }),
+  useConnection: () => ({ movies: home.movies, events: { listen: () => home.revisit } }),
 }));
 vi.mock('#tv/shared/providers/continue', () => ({
-  useContinue: () => ({ items: home.resuming, refresh: home.refresh }),
+  useContinue: () => ({ items: home.resuming, revisit: home.revisit }),
 }));
 vi.mock('#tv/shared/providers/mylist.component', () => ({
-  useMyList: () => ({ refresh: home.refresh }),
+  useMyList: () => ({ revisit: home.revisit }),
 }));
 vi.mock('#tv/shared/providers/recommend', () => ({
-  useRecommend: () => ({ sections: home.sections, featured: home.featured, refresh: home.refresh }),
+  useRecommend: () => ({ sections: home.sections, featured: home.featured, revisit: home.revisit }),
 }));
 vi.mock('#tv/shared/providers/watched.component', () => ({
-  useWatched: () => ({ has: () => false, refresh: home.refresh }),
+  useWatched: () => ({ has: () => false, revisit: home.revisit }),
 }));
 vi.mock('#tv/shared/navigation/use-root-back.hook', () => ({ useRootBack: () => undefined }));
 
