@@ -33,17 +33,17 @@ use kroma_config::Config;
 use kroma_db as db;
 use kroma_engine::{i18n, infra, model, services, state};
 
-// musl's global-lock malloc collapses under our thread mix (tokio workers +
-// rayon walks + candle tensors); mimalloc removes that contention.
+// musl's global-lock malloc collapses under our thread mix (tokio workers and
+// rayon walks); jemalloc removes that contention.
 #[cfg(target_os = "linux")]
 #[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     boot::startup::outbound();
     #[cfg(target_os = "linux")]
-    boot::allocator::spawn_collector();
+    boot::allocator::spawn_returner();
     let config = Config::from_env();
     if std::env::args().nth(1).as_deref() == Some("go-back") {
         return boot::startup::go_back(&config);

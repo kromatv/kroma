@@ -17,6 +17,12 @@
 # otherwise silently produce a differently-built SQLite than CI.
 LIBSQLITE3_FLAGS = { value = "-USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3_PARENTHESIS -USQLITE_ENABLE_FTS5 -USQLITE_ENABLE_RTREE", force = true }
 
+# jemalloc is built for one page size and stops at once on a kernel with larger
+# pages. ARM has kernels with 4 KB, 16 KB (a Raspberry Pi 5) and 64 KB pages, and
+# a build for 64 KB runs on all three.
+AARCH64_UNKNOWN_LINUX_MUSL_JEMALLOC_SYS_WITH_LG_PAGE = "16"
+AARCH64_UNKNOWN_LINUX_GNU_JEMALLOC_SYS_WITH_LG_PAGE = "16"
+
 # `cargo test --target wasm32-wasip2` runs each test binary as a module runs:
 # a component on the server's own host. Built on first use.
 [target.wasm32-wasip2]
