@@ -1,7 +1,8 @@
 use super::fixtures::{film, finish, ids_of, row, seed, seed_many, viewer, Film};
-use super::*;
-use crate::model::{Layout, Lead, LeadPerson};
+use super::{build_home, page, Grounds};
+use crate::model::{Layout, Lead, LeadPerson, Section};
 use crate::services::reco::genre::{COMEDY, HORROR};
+use crate::state::SharedState;
 use crate::test_support;
 
 fn by_a_director(state: &SharedState, n: usize) {
