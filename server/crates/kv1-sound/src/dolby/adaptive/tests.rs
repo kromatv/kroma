@@ -176,3 +176,20 @@ fn every_small_depth_has_a_table_of_its_own() {
     ];
     assert!(firsts.eq(tables.map(|vector| vector.map(|number| i32::from(number) * 256))));
 }
+
+#[test]
+fn a_number_is_read_with_the_gain_that_came_first() {
+    const NUMBER: (u32, u32) = (1, 2);
+    let alone = |gain| number(&mut Bits::at(&bits(&[NUMBER]), 0), NUMBERS, gain);
+    let bytes = bits(&[&[(1, 2), (1, 1)][..], &[NUMBER; 6]].concat());
+    let mut channel = channel(&[NUMBERS as u8]);
+
+    read(
+        &mut Bits::at(&bytes, 0),
+        &mut channel,
+        &mut Noise::default(),
+    );
+
+    assert_eq!(channel.together[0], blocks([alone(1); 6]));
+    assert_ne!(alone(1), alone(0));
+}

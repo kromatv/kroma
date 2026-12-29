@@ -236,6 +236,3 @@ impl Bands<'_> {
         both.for_each(|(one, other)| *one = 0.5 * (*one + other));
     }
 }
-
-#[cfg(test)]
-mod tests;

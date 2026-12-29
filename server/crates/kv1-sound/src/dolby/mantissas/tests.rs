@@ -95,3 +95,10 @@ fn a_line_that_was_given_no_bits_is_noise_where_there_is_any() {
     let loudest = read(Some(&mut Noise::default()));
     assert!((0.65..=Noise::LOUDEST).contains(&loudest), "{loudest}");
 }
+
+#[test]
+fn each_exponent_halves_a_line_once_more() {
+    for (at, left) in halved().into_iter().enumerate() {
+        assert_eq!(left, 0.5f32.powi(at as i32));
+    }
+}
