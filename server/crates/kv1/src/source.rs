@@ -82,16 +82,16 @@ impl Source {
         }
     }
 
-    /// The start of the picture `key` is, or all of a short one.
-    pub(crate) fn start_of(
+    /// The picture `key` is, or about `most` bytes of a longer one.
+    pub(crate) fn picture_at(
         &self,
         chosen: &Chosen<'_>,
         key: Key,
-        buf: &mut Vec<u8>,
+        until: (usize, &mut Vec<u8>),
     ) -> io::Result<Vec<u8>> {
         match self {
-            Self::Matroska(film) => film.start_of(chosen, key, buf),
-            Self::Mp4(film) => film.start_of(key, buf),
+            Self::Matroska(film) => film.picture_at(chosen, key, until),
+            Self::Mp4(film) => film.picture_at(key, until),
         }
     }
 

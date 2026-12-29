@@ -17,7 +17,8 @@ vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 const client = fakeClient({
   media: {
     streamUrl: () => 'file',
-    hlsMasterUrl: (...[, , startSec, audio]) => `master@${startSec}#${audio}`,
+    hlsMasterUrl: (...[, , startSec, audio, declared]) =>
+      `master@${startSec}#${audio}${declared?.filter ?? ''}${declared?.louder ? 'louder' : ''}`,
   },
 });
 
@@ -120,6 +121,69 @@ describe('ExpoVideoEngine calls while opening', () => {
     await starts.answer('96');
 
     expect(read(journal)).toEqual(['pause()', 'release()']);
+  });
+});
+
+describe('ExpoVideoEngine calls for a sound mode', () => {
+  it('opens a file as the master that plays the mode, where the viewer left it', () => {
+    const { journal } = opened({ audioFilter: 'night', startSec: 30 });
+
+    expect(read(journal)).toEqual(['createVideoPlayer master@30#1night', ...SET_UP, 'play()']);
+  });
+
+  it('moves a playing file onto that master, in the same player', () => {
+    const { engine, journal } = playing({});
+
+    engine.setAudioFilter('boost');
+
+    expect(read(journal)).toEqual(['onWaiting', 'replace({"uri":"master@0#1louder"})', 'play()']);
+  });
+
+  it('goes back to the file once the mode is off', () => {
+    const { engine, journal } = playing({ audioFilter: 'night' });
+
+    engine.setAudioFilter('off');
+
+    expect(read(journal)).toEqual(['onWaiting', 'replace({"uri":"file"})', 'play()']);
+  });
+
+  it('plays the file without the mode when the server cannot make it', () => {
+    const { journal, emit } = opened({ audioFilter: 'night' });
+    read(journal);
+
+    emit('statusChange', { status: 'error' });
+
+    expect(read(journal)).toEqual([
+      'onAudioFilterUnavailable',
+      'onWaiting',
+      'replace({"uri":"file"})',
+      'play()',
+    ]);
+  });
+});
+
+describe('ExpoVideoEngine calls when the server stops making a sound mode', () => {
+  it('tries again, then plays the file without the mode', () => {
+    const { engine, journal, emit } = playing({});
+    engine.setAudioFilter('night');
+    read(journal);
+
+    emit('statusChange', { status: 'error' });
+    emit('statusChange', { status: 'error' });
+    expect(read(journal)).toEqual([
+      'replace({"uri":"master@0#1night"})',
+      'play()',
+      'replace({"uri":"master@0#1night"})',
+      'play()',
+    ]);
+    emit('statusChange', { status: 'error' });
+
+    expect(read(journal)).toEqual([
+      'onAudioFilterUnavailable',
+      'onWaiting',
+      'replace({"uri":"file"})',
+      'play()',
+    ]);
   });
 });
 

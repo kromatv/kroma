@@ -1,11 +1,11 @@
 use super::super::testing::frame;
 use super::*;
 
-const HALF: f32 = FRAC_1_SQRT_2;
+const HALF: f32 = std::f32::consts::FRAC_1_SQRT_2;
 
 #[test]
 fn every_channel_goes_to_the_side_it_is_on() {
-    const EXPECTED: [Gains; 10] = [
+    const EXPECTED: [Gains<2>; 10] = [
         [[HALF, 0.0, 0.0, 0.0, 0.0], [HALF, 0.0, 0.0, 0.0, 0.0]],
         [[1.0, 0.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0, 0.0]],
         [[1.0, 0.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0, 0.0]],
@@ -30,7 +30,7 @@ fn every_channel_goes_to_the_side_it_is_on() {
 #[test]
 fn what_two_channels_have_in_common_is_heard_on_both_sides() {
     let joined = |layout, is_joined| {
-        gains(&Frame {
+        gains::<2>(&Frame {
             layout,
             is_joined,
             ..frame()

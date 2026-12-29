@@ -1,6 +1,8 @@
 import { useAccountStream } from '@kromatv/app';
+import { Feature } from '@kromatv/core/react';
 import { Box, useSidebar } from '@kromatv/ui/kit';
 import { createFileRoute, Outlet } from '@tanstack/react-router';
+import { lazy, Suspense } from 'react';
 import { CatalogModalHosts } from '#web/features/catalog/modal-hosts.component';
 import { AppCast } from '#web/app/app-cast.component';
 import { AppSidebar, MobileTopbar } from '#web/app/sidebar.component';
@@ -22,8 +24,15 @@ import { CastPicker } from '#web/shared/ui/cast/cast-picker.component';
 import { DirectOffer } from '#web/shared/ui/connection/direct-offer.component';
 import { CAST_PICKER_Z } from '#web/shared/ui/page/page';
 
+const TitleGrowth = lazy(() =>
+  import('#web/features/catalog/growth/title-growth.component').then((growth) => ({
+    default: growth.TitleGrowth,
+  })),
+);
+
 export const Route = createFileRoute('/_app')({
   beforeLoad: async ({ context: { runtime: webRuntime } }) => {
+    await webRuntime.pageCover.free();
     if (isAuthed()) {
       await webRuntime.ensureDrawable();
     }
@@ -44,6 +53,16 @@ function AppCastBar() {
   return <CastBar inset={width} />;
 }
 
+function TitleGrowths() {
+  return (
+    <Feature flag="newTitlePages">
+      <Suspense>
+        <TitleGrowth />
+      </Suspense>
+    </Feature>
+  );
+}
+
 function AppLayout() {
   const { ready, authed } = useRequireAuth();
   useKidsRoutes();
@@ -57,6 +76,7 @@ function AppLayout() {
     <AppCast>
       <AppSidebar>
         <MobileTopbar />
+        <TitleGrowths />
         <Outlet />
         <CatalogModalHosts />
         <AppCastBar />

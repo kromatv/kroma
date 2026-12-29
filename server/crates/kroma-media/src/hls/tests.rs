@@ -23,6 +23,7 @@ fn asked<'a>(input: &'a Path, anchor: u64) -> Asked<'a> {
         anchor,
         source: Some((320, 180)),
         engine: VideoEngine::Ffmpeg,
+        speech: None,
     }
 }
 

@@ -1,8 +1,12 @@
 use super::allocation::Redo;
 use super::channel::Channel;
 use crate::bits::Bits;
+use crate::writer::Writer;
 
 const FLOORS: [i32; 8] = [0x2F0, 0x2B0, 0x270, 0x230, 0x1F0, 0x170, 0xF0, -2048];
+
+const KNEE_CODE: u32 = 3;
+const KNEE: i32 = 0xB00;
 
 /// What the coder took the ear to be like, for all channels.
 #[derive(Default)]
@@ -22,6 +26,29 @@ pub(super) struct Model {
 }
 
 impl Model {
+    /// The one frames are made with here, at 48 kHz.
+    pub(super) fn usual() -> Self {
+        Self {
+            fast_decay: 83,
+            slow_decay: 19,
+            slow_gain: 0x4D8,
+            knee: KNEE,
+            floor: -2048,
+            halved: 0,
+            rate: 0,
+        }
+    }
+
+    /// Tells the same, where it `is_told`.
+    pub(super) fn write(writer: &mut Writer, is_told: bool) {
+        writer.flag(is_told);
+        if is_told {
+            const DECAYS_AND_GAIN: u32 = 0b10_01_01;
+            const NO_FLOOR: u32 = 0b111;
+            writer.put(DECAYS_AND_GAIN << 5 | KNEE_CODE << 3 | NO_FLOOR, 11);
+        }
+    }
+
     /// Reads it where `is_told` is set. A frame that never tells it has the
     /// usual one from its first block on.
     pub(super) fn read(

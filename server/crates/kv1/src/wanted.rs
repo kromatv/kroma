@@ -1,4 +1,4 @@
-use kv1_sound::{Converter, Levels, STEP, Stream, dolby, dts, flac, opus, truehd};
+use kv1_sound::{Converter, Form, Making, Stream, dolby, dts, flac, opus, truehd};
 
 use crate::bytes::believed;
 use crate::film::Unread;
@@ -10,8 +10,15 @@ use crate::track::{Codec, Track};
 pub enum Wanted {
     /// The track as the film holds it.
     Kept,
-    /// Stereo AAC made out of it, held down where levels are given.
-    Aac(Option<Levels>),
+    /// Another form made out of it. Stereo where the form is not made at the rate of
+    /// the track.
+    Made(Making),
+}
+
+impl From<Form> for Wanted {
+    fn from(form: Form) -> Self {
+        Self::Made(form.into())
+    }
 }
 
 /// The track of sound of a film that was opened.
@@ -28,14 +35,14 @@ pub(crate) struct Sound {
     step: u32,
 }
 
-/// A track of sound that AAC is made of.
+/// A track of sound that is made into another form.
 #[derive(Clone, Copy)]
 pub(crate) struct Made<'a> {
     /// Its place among those a player is given.
     pub(crate) nth: usize,
     sound: &'a Sound,
     stream: &'a Stream,
-    levels: Option<&'a Levels>,
+    making: Making,
 }
 
 impl Sound {
@@ -51,11 +58,9 @@ impl Sound {
         }
         let step =
             step(&track, stream.as_ref()).ok_or(Unread::Unknown("what the sound is coded as"))?;
-        if !can_be_given(wanted, stream.as_ref()) {
-            return Err(Unread::Unknown(
-                "what the sound is coded as, for a player to be given it",
-            ));
-        }
+        let wanted = given(wanted, stream.as_ref()).ok_or(Unread::Unknown(
+            "what the sound is coded as, for a player to be given it",
+        ))?;
         let opening = begins(first.iter().map(|(time, _)| *time), &track, step);
         let later = later(opening, i64::from(step));
         Ok(Self {
@@ -74,34 +79,36 @@ impl Sound {
 
     /// What comes before each sample a player is given of it.
     pub(crate) fn prefix(&self) -> &[u8] {
-        if self.is_made() {
-            &[]
-        } else {
-            &self.track.prefix
+        match self.form() {
+            Some(_) => &[],
+            None => &self.track.prefix,
         }
     }
 
-    pub(crate) fn is_made(&self) -> bool {
-        self.wanted != Wanted::Kept
+    /// What it is made into, or `None` where it is kept.
+    pub(crate) fn form(&self) -> Option<Form> {
+        match self.wanted {
+            Wanted::Kept => None,
+            Wanted::Made(making) => Some(making.form),
+        }
     }
 
     pub(crate) fn heard(&self) -> Heard<'_> {
-        if self.is_made() {
-            Heard::Made {
+        match self.form() {
+            Some(form) => Heard::Made {
                 track: &self.track,
-                config: Converter::config(self.track.rate),
-            }
-        } else {
-            Heard::Kept {
+                form,
+            },
+            None => Heard::Kept {
                 track: &self.track,
                 stream: self.stream.as_ref(),
-            }
+            },
         }
     }
 
     /// How many samples each sample of the stream lasts.
     pub(crate) fn step(&self) -> u32 {
-        if self.is_made() { STEP } else { self.step }
+        self.form().map_or(self.step, Form::step)
     }
 
     /// The sample a block at `time` begins on, or `None` for one heard before
@@ -119,14 +126,15 @@ impl Sound {
         u64::try_from(self.opening + self.later + blocks * step).ok()
     }
 
-    /// What makes AAC of it, as the sound number `nth`, or `None` where it is kept.
+    /// What makes another form of it, as the sound number `nth`, or `None` where it
+    /// is kept.
     pub(crate) fn made(&self, nth: usize) -> Option<Made<'_>> {
         match (&self.wanted, &self.stream) {
-            (Wanted::Aac(levels), Some(stream)) => Some(Made {
+            (Wanted::Made(making), Some(stream)) => Some(Made {
                 nth,
                 sound: self,
                 stream,
-                levels: levels.as_ref(),
+                making: *making,
             }),
             _ => None,
         }
@@ -137,11 +145,7 @@ impl Made<'_> {
     pub(crate) fn converter(&self, first: u64) -> Converter {
         let step = i64::from(self.sound.step);
         let opening = (self.sound.opening + self.sound.later).rem_euclid(step) as u64;
-        let converter = Converter::new(self.stream, (opening, first));
-        match self.levels {
-            Some(levels) => converter.levelled(self.stream.rate(), levels),
-            None => converter,
-        }
+        Converter::new(self.stream, self.making, (opening, first))
     }
 
     /// How many samples a block of the file lasts.
@@ -150,10 +154,19 @@ impl Made<'_> {
     }
 }
 
-fn can_be_given(wanted: Wanted, stream: Option<&Stream>) -> bool {
+// What a player can be given of `wanted`, or `None` for a sound it would not hear.
+fn given(wanted: Wanted, stream: Option<&Stream>) -> Option<Wanted> {
     match wanted {
-        Wanted::Kept => !matches!(stream, Some(Stream::Dts(_) | Stream::TrueHd(_))),
-        Wanted::Aac(_) => stream.is_some_and(|stream| Converter::takes(stream.rate())),
+        Wanted::Kept => {
+            let is_heard = !matches!(stream, Some(Stream::Dts(_) | Stream::TrueHd(_)));
+            is_heard.then_some(wanted)
+        }
+        Wanted::Made(making) => {
+            let rate = stream?.rate();
+            let mut forms = [making.form, Form::Stereo].into_iter();
+            let form = forms.find(|form| form.takes(rate))?;
+            Some(Wanted::Made(Making { form, ..making }))
+        }
     }
 }
 

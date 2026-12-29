@@ -20,6 +20,8 @@ pub struct Asked<'a> {
     pub anchor: u64,
     pub source: Option<(u32, u32)>,
     pub engine: VideoEngine,
+    /// How loud speech is in it, in LUFS, where that was measured.
+    pub speech: Option<f64>,
 }
 
 impl Asked<'_> {

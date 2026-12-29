@@ -10,15 +10,16 @@ import type {
   TimeUpdateEventPayload,
   VideoPlayer,
 } from 'expo-video';
-import { BaseTvEngine, type EngineOptions } from '#tv/features/playback/player/base-engine';
+import type { EngineOptions } from '#tv/features/playback/player/base-engine';
 import { nativeMasterUrl } from '#tv/features/playback/player/native-master-url';
+import { ServedFilterEngine } from '#tv/features/playback/player/served-filter-engine';
 import type { TvEngine } from '#tv/shared/playback/engine';
 import { MasterRescue } from '#tv/features/playback/player/engine-rescue';
 import { ExpoDirectAudio } from '#tv/features/playback/player/expo-direct-audio';
 import { ExpoPlayerStage } from '#tv/features/playback/player/expo-player-stage';
 import { playerDebugRows, readPlayerNumber } from '#tv/features/playback/player/expo-video-player';
 
-export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
+export class ExpoVideoEngine extends ServedFilterEngine implements TvEngine {
   readonly kind = 'video' as const;
   private bufSec: number | null = null;
   private pendingSeek: number | null = null;
@@ -35,7 +36,7 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
   private readonly rescue = new MasterRescue({
     refreshSession: () => this.client.refreshSession(),
     restart: () => this.reanchor(this.position()),
-    broken: () => this.listeners.onError(),
+    broken: () => this.fail(),
     gone: () => this.destroyed,
   });
 

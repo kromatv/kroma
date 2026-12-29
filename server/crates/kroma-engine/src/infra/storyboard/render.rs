@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use kroma_media::VideoEngine;
 use kroma_media::ffmpeg_run::Cancel;
 use kroma_media::storyboard::{self, Plan, TILE_H, TILE_W};
 use kroma_media::tmp_file::with_tmp;
@@ -97,7 +98,12 @@ fn mosaic(source: &Source, scratch: &Path, cancel: Cancel) -> Result<PathBuf, St
         need: source.footprint,
         cancel,
     };
-    grabber.grab(&plan, scratch)?;
+    match source.engine {
+        VideoEngine::Kv1 => grabber
+            .grab_found(&plan, scratch)
+            .or_else(|_| grabber.grab(&plan, scratch))?,
+        VideoEngine::Ffmpeg => grabber.grab(&plan, scratch)?,
+    }
     // Bail before the montage so a half-sampled sheet is never published.
     if cancel() {
         return Err("cancelled".to_string());
@@ -115,13 +121,13 @@ impl Storyboard {
     /// poll tick instead of running out the full timeout.
     pub fn generate_blocking_cancellable(
         &self,
-        item: &MediaItem,
+        (item, engine): (&MediaItem, VideoEngine),
         cancel: Cancel,
     ) -> Result<(), String> {
         if self.is_cached(item) {
             return Ok(());
         }
-        let source = playable(item).ok_or("no media file or unknown duration")?;
+        let source = playable(item, engine).ok_or("no media file or unknown duration")?;
         let sheet = Sheet {
             dir: self.dir.clone(),
             key: Self::key(&source.path, super::tile_path(item)),

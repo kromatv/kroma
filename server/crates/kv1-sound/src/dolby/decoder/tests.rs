@@ -12,7 +12,7 @@ const LASTS: usize = 1536;
 
 fn decode(bytes: &[u8]) -> Vec<f32> {
     let mut sound = Vec::new();
-    Decoder::new().read(bytes, &mut sound);
+    Decoder::<2>::new().read(bytes, &mut sound);
     sound
 }
 

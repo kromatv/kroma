@@ -7,6 +7,7 @@
 use anyhow::{anyhow, Result};
 
 use crate::services::jobs::{JobContext, Trigger};
+use crate::services::video_engine;
 use crate::state::SharedState;
 
 use super::common::stage;
@@ -46,7 +47,8 @@ fn process(ctx: &JobContext, item_id: &str) -> Result<()> {
         .ok_or_else(|| anyhow!("item {item_id} no longer exists"))?;
     // The stage's cancellation kills the ffmpeg pass under way at its next poll.
     let storyboard = &ctx.state.storyboard;
-    storyboard.generate_blocking_cancellable(&item, &|| ctx.cancelled()).map_err(|e| anyhow!(e))
+    let drawn = (&item, video_engine::offered(&ctx.state));
+    storyboard.generate_blocking_cancellable(drawn, &|| ctx.cancelled()).map_err(|e| anyhow!(e))
 }
 
 #[cfg(test)]

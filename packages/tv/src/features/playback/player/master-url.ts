@@ -6,9 +6,7 @@ import {
   decodableVideoCodecs,
   decoderMaxFrame,
   type PlaybackCapabilities,
-  servedAudioFilter,
 } from '@kromatv/core';
-import type { AudioFilterMode } from '@kromatv/ui';
 
 /** A title as an engine opens it over the server. */
 export interface MasterOpening {
@@ -36,10 +34,9 @@ export function playerMasterUrl(
   });
 }
 
-/** The master AVPlay opens. It has no sound filter of its own, so the server
- * applies `mode`. */
-export function avplayMasterUrl(opening: MasterOpening, mode: AudioFilterMode): string {
-  return playerMasterUrl({ ...opening, sound: servedAudioFilter(mode) }, AVPLAY_HLS_CAPS);
+/** The master AVPlay opens. */
+export function avplayMasterUrl(opening: MasterOpening): string {
+  return playerMasterUrl(opening, AVPLAY_HLS_CAPS);
 }
 
 /** The master a `<video>` opens. `isAac` asks for the renditions a browser that

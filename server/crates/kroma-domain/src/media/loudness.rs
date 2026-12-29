@@ -31,3 +31,41 @@ pub struct AudioAnalysis {
     pub dialog_lufs: Option<f64>,
     pub verdict: AudioVerdict,
 }
+
+impl AudioAnalysis {
+    /// How loud its speech is, in LUFS: what its middle channel measured, or all of
+    /// it where that one is as good as empty. `None` for a silent track.
+    pub fn speech(&self) -> Option<f64> {
+        const EMPTY: f64 = 15.0;
+        const SILENT: f64 = -69.0;
+        let middle = self.dialog_lufs.filter(|middle| self.lufs_i - middle < EMPTY);
+        Some(middle.unwrap_or(self.lufs_i)).filter(|speech| *speech > SILENT)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn measured(all: f64, middle: Option<f64>) -> AudioAnalysis {
+        AudioAnalysis {
+            lufs_i: all,
+            lra: 10.0,
+            true_peak: -1.0,
+            dialog_lufs: middle,
+            verdict: AudioVerdict::Ok,
+        }
+    }
+
+    #[test]
+    fn speech_is_as_loud_as_the_middle_channel_unless_it_is_empty() {
+        for (all, middle, speech) in [
+            (-22.0, Some(-26.0), Some(-26.0)),
+            (-22.0, None, Some(-22.0)),
+            (-22.0, Some(-70.0), Some(-22.0)),
+            (-70.0, Some(-70.0), None),
+        ] {
+            assert_eq!(measured(all, middle).speech(), speech, "{all} {middle:?}");
+        }
+    }
+}

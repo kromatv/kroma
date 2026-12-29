@@ -1,24 +1,57 @@
-use crate::aac::{DELAY, Encoder};
-use crate::leveller::{Leveller, Levels};
+use crate::form::Form;
+use crate::leveller::Leveller;
+use crate::making::Making;
 use crate::reader::Reader;
+use crate::room::{CINEMA, STEREO};
 use crate::stream::Stream;
+use crate::{aac, dolby};
 
-const IN_A_FRAME: u64 = 1024;
-const KBPS: f32 = 192.0;
-
-/// How many samples of each channel an AAC frame holds.
-pub const STEP: u32 = IN_A_FRAME as u32;
-
-/// The sound of a film made into stereo AAC as it is read. Every converter of a
+/// The sound of a film made into another form as it is read. Every converter of a
 /// track cuts its frames at the same places, whichever block it begins with.
 pub struct Converter {
     reader: Box<dyn Reader>,
     leveller: Option<Leveller>,
-    coder: Encoder,
-    at: u64,
-    first: u64,
+    coder: Coder,
+    form: Form,
+    /// The sample the next frame begins with, and the first one that is given
+    /// does. Those before it are there for what a decoder overlaps with it.
+    at: i64,
+    first: i64,
+    /// How many samples come before the first frame.
     skip: usize,
     heard: Vec<f32>,
+}
+
+enum Coder {
+    Stereo(Box<aac::Encoder>),
+    Cinema(Box<dolby::Encoder>),
+}
+
+impl Coder {
+    fn new(Making { form, speech, .. }: Making, rate: u32) -> Self {
+        match form {
+            Form::Stereo => {
+                let kbps = form.pace() as f32 / 1000.0;
+                Self::Stereo(Box::new(aac::Encoder::new(rate, kbps)))
+            }
+            Form::Cinema => Self::Cinema(Box::new(dolby::Encoder::new(speech))),
+        }
+    }
+
+    /// How many samples come out later than they went in.
+    fn delay(&self) -> u64 {
+        match self {
+            Self::Stereo(_) => aac::DELAY,
+            Self::Cinema(_) => dolby::DELAY,
+        }
+    }
+
+    fn frame(&mut self, sound: &[f32]) -> &[u8] {
+        match self {
+            Self::Stereo(coder) => coder.frame(sound),
+            Self::Cinema(coder) => coder.frame(sound),
+        }
+    }
 }
 
 /// The frames made of one run of blocks, one after the other.
@@ -33,46 +66,37 @@ pub struct Frames {
 }
 
 impl Converter {
-    /// Whether sound at `rate` can be made into AAC here.
-    pub fn takes(rate: u32) -> bool {
-        matches!(rate, 44_100 | 48_000)
-    }
-
-    /// What an AAC decoder reads before any frame.
-    pub fn config(rate: u32) -> [u8; 2] {
-        const LOW_COMPLEXITY: u16 = 2 << 11;
-        const STEREO: u16 = 2 << 3;
-        let rate = if rate == 44_100 { 4 } else { 3 };
-        (LOW_COMPLEXITY | rate << 7 | STEREO).to_be_bytes()
-    }
-
     /// `at` is the sample the first block begins on, and `opening` the one the
     /// track does.
-    pub fn new(stream: &Stream, (opening, at): (u64, u64)) -> Self {
-        let past = at.saturating_sub(opening) % IN_A_FRAME;
-        let skip = (IN_A_FRAME - past) % IN_A_FRAME;
+    pub fn new(stream: &Stream, making: impl Into<Making>, (opening, at): (u64, u64)) -> Self {
+        let making = making.into();
+        let form = making.form;
+        let step = u64::from(form.step());
+        let past = at.saturating_sub(opening) % step;
+        let skip = (step - past) % step;
+        let coder = Coder::new(making, stream.rate());
+        let first = (at + skip) as i64;
+        let before = coder.delay().next_multiple_of(step);
+        let led_by = before - coder.delay();
+        let silence = led_by.saturating_sub(skip) as usize * form.channels();
         Self {
-            reader: stream.reader(),
-            leveller: None,
-            coder: Encoder::new(stream.rate(), KBPS),
-            at: at + skip,
-            first: at + skip + DELAY,
-            skip: skip as usize * 2,
-            heard: Vec::with_capacity(1 << 15),
-        }
-    }
-
-    /// The same, whose sound is held down as `levels` say.
-    pub fn levelled(self, rate: u32, levels: &Levels) -> Self {
-        Self {
-            leveller: Some(Leveller::new(rate, levels)),
-            ..self
+            reader: stream.reader(form),
+            leveller: making
+                .levels
+                .map(|levels| Leveller::new(stream.rate(), &levels)),
+            coder,
+            form,
+            at: first - before as i64,
+            first,
+            skip: skip.saturating_sub(led_by) as usize * form.channels(),
+            heard: vec![0.0; silence],
         }
     }
 
     /// The sample the next block is expected to begin on.
     pub fn due(&self) -> u64 {
-        self.at + self.heard.len() as u64 / 2 - self.skip as u64 / 2
+        let waiting = (self.heard.len() as i64 - self.skip as i64) / self.form.channels() as i64;
+        (self.at + waiting + self.coder.delay() as i64).max(0) as u64
     }
 
     /// The frames that `blocks`, the next ones of the track, are enough for. What is
@@ -85,12 +109,15 @@ impl Converter {
             if let Some((leveller, sound)) =
                 self.leveller.as_mut().zip(self.heard.get_mut(before..))
             {
-                leveller.level(sound);
+                match self.form {
+                    Form::Stereo => leveller.level::<STEREO>(sound),
+                    Form::Cinema => leveller.level::<CINEMA>(sound),
+                }
             }
             self.code(&mut frames);
         }
         if frames.sizes.is_empty() {
-            frames.from = self.at.saturating_sub(DELAY);
+            frames.from = self.at.max(0) as u64;
         }
         frames
     }
@@ -99,27 +126,28 @@ impl Converter {
     /// track.
     pub fn finish(&mut self) -> Frames {
         let mut frames = Frames::default();
-        let silence = self.heard.len() + 2 * (DELAY + IN_A_FRAME) as usize;
-        self.heard.resize(silence, 0.0);
+        let silence =
+            (self.coder.delay() as usize + self.form.step() as usize) * self.form.channels();
+        self.heard.resize(self.heard.len() + silence, 0.0);
         self.code(&mut frames);
         frames
     }
 
     fn code(&mut self, frames: &mut Frames) {
-        const PAIRS: usize = 2 * IN_A_FRAME as usize;
+        let step = self.form.step() as usize * self.form.channels();
         let mut used = self.skip.min(self.heard.len());
         self.skip -= used;
-        while let Some(pairs) = self.heard.get(used..used + PAIRS) {
-            let frame = self.coder.frame(pairs);
+        while let Some(sound) = self.heard.get(used..used + step) {
+            let frame = self.coder.frame(sound);
             if self.at >= self.first {
                 if frames.sizes.is_empty() {
-                    frames.from = self.at - DELAY;
+                    frames.from = self.at as u64;
                 }
                 frames.sizes.push(frame.len() as u32);
                 frames.bytes.extend_from_slice(frame);
             }
-            used += PAIRS;
-            self.at += IN_A_FRAME;
+            used += step;
+            self.at += i64::from(self.form.step());
         }
         self.heard.drain(..used);
     }

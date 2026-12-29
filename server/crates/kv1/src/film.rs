@@ -9,6 +9,7 @@ use crate::fragment::{Given, init, named};
 use crate::showing::Showing;
 use crate::source::{Chosen, Opening, Source, Span};
 use crate::standing::{stands_alone, starts_anew};
+use crate::stills::Stills;
 use crate::track::{Codec, Key, Kind, PICTURE, Sample, Track, Weight};
 use crate::wanted::{Made, Sound, Wanted};
 
@@ -111,11 +112,24 @@ impl Film {
     }
 
     fn start_of(&self, key: Key) -> io::Result<Vec<u8>> {
+        const SETS: usize = 4 << 10;
+        self.picture_at(key, (SETS, &mut Vec::new()))
+    }
+
+    /// The picture `key` is, as a player is given it, or about `most` bytes of a
+    /// longer one.
+    pub(crate) fn picture_at(&self, key: Key, until: (usize, &mut Vec<u8>)) -> io::Result<Vec<u8>> {
         let chosen = Chosen {
             picture: &self.picture,
             sounds: Vec::new(),
         };
-        self.source.start_of(&chosen, key, &mut Vec::new())
+        self.source.picture_at(&chosen, key, until)
+    }
+
+    /// The pictures shown at `moments`, in seconds, each the last there that stands
+    /// alone.
+    pub fn stills(self: &Arc<Self>, moments: impl IntoIterator<Item = f64>) -> Stills {
+        Stills::new(self, moments)
     }
 
     /// What a player reads before the film.

@@ -14,6 +14,7 @@ fn remux(input: &Path, start_secs: f64) -> Remux<'_> {
         input,
         audio: 0,
         mode: COPIED,
+        speech: None,
         start_secs,
         pace: Pace::Steady,
         pipeline: Pipeline {

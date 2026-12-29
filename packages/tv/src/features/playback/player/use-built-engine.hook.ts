@@ -1,9 +1,9 @@
 import type { KromaClient, SessionStorage } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import type { PlaybackCapabilities } from '@kromatv/core';
-import { storedAudioFilter } from '@kromatv/ui';
 import { type RefObject, useEffect, useEffectEvent, useState } from 'react';
 import { engineListeners } from '#tv/features/playback/player/engine-listeners';
+import { openingFilter } from '#tv/features/playback/player/opening-filter';
 import {
   type CreateEngineArgs,
   type EnginePlan,
@@ -18,6 +18,7 @@ export interface EngineOrder {
   plan: EnginePlan;
   capabilities: PlaybackCapabilities | undefined;
   deviceStore: SessionStorage | null;
+  hasKv1: boolean;
   nativeHls: boolean | undefined;
   durationSec: number;
   /** Null while the server is still asked where the viewer left off. */
@@ -79,7 +80,7 @@ function engineArgs(order: EngineOrder): Omit<CreateEngineArgs, 'startSec' | 'li
     durationSec,
     rendition: renditionFor(item, order.audioIndexRef.current),
     // AVPlay picks its source from it.
-    audioFilter: storedAudioFilter(order.deviceStore),
+    audioFilter: openingFilter(order.deviceStore, { surface: plan.surface, hasKv1: order.hasKv1 }),
     dom: { video: order.videoRef.current, nativeHls },
   };
 }
@@ -109,7 +110,7 @@ export function useBuiltEngine(
       return undefined;
     } // <video> surface not mounted yet; rebuild next render
     engineRef.current = engine;
-    set.setAudioFilterSupported(engine.audioFilterSupported?.() ?? true);
+    set.setAudioFilterSupported(engine.audioFilterSupported?.() ?? 'setAudioFilter' in engine);
     set.setRateSupported(engine.canChangeRate());
     return () => {
       engineRef.current = null;

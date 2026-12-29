@@ -74,6 +74,16 @@ session is already warm.
 owner gives it to, and nobody has it until then. A file it cannot read is played as it is for
 everyone else, so turning it on never makes a title fail.
 
+- **PLAY-173** (SHIPPED) - Sound KV1 has to convert for a television that decodes Dolby becomes
+  Dolby Digital 5.1 when the track has more than two channels, so a home cinema plays it on its
+  six speakers. Anywhere else it becomes stereo.
+- **PLAY-174** (SHIPPED) - Where the person picked Standard, Night mode or Boost and KV1 converts
+  the sound, speech is brought to the same level from one title to the next, by what the server
+  measured of the title's main track, and nothing is played past full scale.
+- **PLAY-175** (SHIPPED) - The apps for Samsung, LG, Apple TV and Android TV offer Standard,
+  Night mode and Boost to the accounts that have KV1, which changes the sound on the server.
+  Without it they offer none, and play the sound of the file.
+
 ### Is transcoding a feature or a last resort?
 
 Status: **AGREED**

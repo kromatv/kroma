@@ -1,6 +1,6 @@
 use std::path::Path;
 use std::process::Command;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
@@ -27,7 +27,7 @@ pub enum Decode {
 }
 
 impl Decode {
-    fn args(self) -> &'static [&'static str] {
+    pub(super) fn args(self) -> &'static [&'static str] {
         match self {
             // An input option, so it must precede `-i`. `nokey` and hwaccel are
             // incompatible on some devices, so the decoder emits every frame
@@ -113,36 +113,42 @@ impl Grabber<'_> {
     /// [`fill_gaps`]), and nothing landing at all is an error carrying the first
     /// cause captured. Blocking; run it on a blocking thread.
     pub fn grab(&self, plan: &Plan, scratch: &Path) -> Result<(), String> {
-        let (next, landed) = (AtomicU32::new(0), AtomicBool::new(false));
+        let tile = |tile| self.tile(plan.at(tile), &scratch.join(name_of(tile)));
+        match self.share_out(plan.count, tile) {
+            (0, failed) => Err(failed.unwrap_or_else(|| "no tiles produced".to_string())),
+            _ => Ok(()),
+        }
+    }
+
+    /// Does `pass` for each number below `count`, several at once. How many landed
+    /// comes back with the first failure.
+    pub(super) fn share_out(
+        &self,
+        count: u32,
+        pass: impl Fn(u32) -> Result<(), String> + Sync,
+    ) -> (u32, Option<String>) {
+        let (next, landed) = (AtomicU32::new(0), AtomicU32::new(0));
         let failed = OnceLock::new();
-        let take = || Some(next.fetch_add(1, Ordering::Relaxed)).filter(|tile| *tile < plan.count);
+        let take = || Some(next.fetch_add(1, Ordering::Relaxed)).filter(|pass| *pass < count);
         let work = || {
-            while let Some(tile) = take().filter(|_| !(self.cancel)()) {
-                match self.tile(plan.at(tile), &scratch.join(name_of(tile))) {
-                    Ok(()) => landed.store(true, Ordering::Relaxed),
+            while let Some(number) = take().filter(|_| !(self.cancel)()) {
+                match pass(number) {
+                    Ok(()) => drop(landed.fetch_add(1, Ordering::Relaxed)),
                     Err(why) => drop(failed.set(why)),
                 }
             }
         };
         std::thread::scope(|threads| {
-            for _ in 0..workers() {
+            for _ in 0..workers().min(count as usize) {
                 threads.spawn(work);
             }
         });
-        if landed.into_inner() {
-            return Ok(());
-        }
-        Err(failed
-            .into_inner()
-            .unwrap_or_else(|| "no tiles produced".to_string()))
+        (landed.into_inner(), failed.into_inner())
     }
 
     // `-ss` before `-i` is a fast input seek: ffmpeg jumps to the GOP at `at_s`
     // without decoding up to it.
     pub(super) fn tile(&self, at_s: u32, out: &Path) -> Result<(), String> {
-        let filter = format!(
-            "scale={TILE_W}:{TILE_H}:force_original_aspect_ratio=increase,crop={TILE_W}:{TILE_H}"
-        );
         let mut cmd = Command::new("ffmpeg");
         cmd.args(["-v", "error", "-nostdin", "-threads", "1"]);
         cmd.args(self.decode.args());
@@ -150,10 +156,7 @@ impl Grabber<'_> {
             .arg("-noaccurate_seek")
             .args(input::file(self.input))
             .args(["-an", "-sn", "-dn", "-frames:v", "1"])
-            .args(["-vf", &filter])
-            // A ten bit source writes 16 bits a channel, and ffmpeg 8.1 laid a
-            // grid of those out as a black sheet.
-            .args(["-pix_fmt", "rgb24", "-y"])
+            .args(drawn())
             .arg(out);
         run_capturing_cancellable(cmd, TILE_TIMEOUT, self.need, self.cancel)?;
         match out.exists() {
@@ -161,6 +164,16 @@ impl Grabber<'_> {
             false => Err("ffmpeg reported success but produced no frame".to_string()),
         }
     }
+}
+
+/// How a picture is made a tile and written.
+pub(super) fn drawn() -> [String; 5] {
+    let fill = format!(
+        "scale={TILE_W}:{TILE_H}:force_original_aspect_ratio=increase,crop={TILE_W}:{TILE_H}"
+    );
+    // A ten bit source writes 16 bits a channel, and ffmpeg 8.1 laid a grid of
+    // those out as a black sheet.
+    ["-vf", &fill, "-pix_fmt", "rgb24", "-y"].map(str::to_owned)
 }
 
 /// Backfill every `px_<NNNN>.png` a seek did not produce with a black tile, so

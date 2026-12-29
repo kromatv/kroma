@@ -1,4 +1,6 @@
+use crate::form::Form;
 use crate::reader::Reader;
+use crate::room::{CINEMA, STEREO};
 use crate::{dolby, dts, flac, opus, truehd};
 
 /// What the first sample of a track of sound says of all of it.
@@ -39,13 +41,20 @@ impl Stream {
         }
     }
 
-    pub(crate) fn reader(&self) -> Box<dyn Reader> {
+    pub(crate) fn reader(&self, form: Form) -> Box<dyn Reader> {
+        match form {
+            Form::Stereo => self.read_for::<STEREO>(),
+            Form::Cinema => self.read_for::<CINEMA>(),
+        }
+    }
+
+    fn read_for<const SPEAKERS: usize>(&self) -> Box<dyn Reader> {
         match self {
-            Self::Dolby(_) => Box::new(dolby::Decoder::new()),
-            Self::Dts(_) => Box::new(dts::Decoder::new()),
-            Self::Flac(stream) => Box::new(flac::Decoder::new(stream)),
-            Self::Opus(stream) => Box::new(opus::Decoder::new(stream)),
-            Self::TrueHd(stream) => Box::new(truehd::Decoder::new(stream)),
+            Self::Dolby(_) => Box::new(dolby::Decoder::<SPEAKERS>::new()),
+            Self::Dts(_) => Box::new(dts::Decoder::<SPEAKERS>::new()),
+            Self::Flac(stream) => Box::new(flac::Decoder::<SPEAKERS>::new(stream)),
+            Self::Opus(stream) => Box::new(opus::Decoder::<SPEAKERS>::new(stream)),
+            Self::TrueHd(stream) => Box::new(truehd::Decoder::<SPEAKERS>::new(stream)),
         }
     }
 }
