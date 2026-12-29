@@ -5,7 +5,7 @@ import type { AuthSession } from '#mobile/lib/session';
 import type { MobileAccount } from '#mobile/lib/storage';
 import type { GateTile } from './profile-gate.component';
 import { keyOf, useBiometricLockedKeys, useServerRoster } from './sign-in-hooks';
-import { strangersIn } from './sign-in-servers';
+import { asRosterSays, strangersIn } from './sign-in-servers';
 import { useGateTiles } from './use-gate-tiles.hook';
 import type { SignInForm } from './use-sign-in-form.hook';
 import type { SignInServers } from './use-sign-in-servers.hook';
@@ -29,10 +29,12 @@ export interface SignInGate {
 
 export function useSignInGate(deps: SignInGateDeps): SignInGate {
   const t = useT();
-  const { session, form, servers, clientFor, enter, enterApp } = deps;
+  const { session, form, servers, clientFor, enterApp } = deps;
   const { accounts, removed, removeProfile, serverUrl } = session;
   const lockedKeys = useBiometricLockedKeys(accounts);
   const roster = useServerRoster(serverUrl);
+  const asListed = (account: MobileAccount) => asRosterSays(account, roster, serverUrl);
+  const enter = (account: MobileAccount) => deps.enter(asListed(account));
   const tiles = useGateTiles({
     accounts,
     roster: strangersIn(roster, session),
@@ -41,7 +43,7 @@ export function useSignInGate(deps: SignInGateDeps): SignInGate {
     online: servers.online,
     label: servers.captionOf,
     busy: form.busy,
-    locked: (account) => account.user.hasPin || lockedKeys.has(keyOf(account)),
+    locked: (account) => asListed(account).user.hasPin || lockedKeys.has(keyOf(account)),
     clientFor,
     onSaved: enter,
     onRoster: ({ username, avatarUrl = null }) =>

@@ -1,6 +1,6 @@
 # Modules as `.kmod`: WebAssembly components the server runs
 
-Goal: every module in `modules/*` ships as an installable `.kmod` file and
+Goal: every official module ([kromatv/modules](https://github.com/kromatv/modules)) ships as an installable `.kmod` file and
 runs **out of the base `kroma-server` build**: contained, simple to author, and
 easy to fetch from a registry.
 
@@ -343,14 +343,14 @@ A restart starts from the compiled copy in about 60 ms instead of compiling.
    changed as this item predicted: the function pointer and the `Arc<dyn Any>`
    handle are gone, and qBittorrent and Transmission are modules answering
    `tv.kroma.torrents/client` under their own kind. The naming engine stayed a compile-time
-   library, in `modules/lib/`. See
+   library, in kromatv/modules' `modules/lib/`. See
    [`module-plugin-model.md`](module-plugin-model.md).
 3. ~~**Core → module direct calls**~~ shipped: `api/requests/acquisition.rs`
    forwards opaque JSON to whatever answers a point, and `boot/embedder.rs` /
    `boot/transcriber.rs` resolve theirs by name. No crate under `server/` names a module.
 4. ~~**Zero-module base build**~~ shipped: the compile-time roster and its
-   generated aggregator are gone, modules live at `modules/<id>` as their own
-   cargo workspaces outside `server/`, and no module is a dependency of the
+   generated aggregator are gone, modules are cargo workspaces of their own, in kromatv/modules since
+   0.1.41, and no module is a dependency of the
    binary any more. `kroma-scene` became a library its consumers link; `kroma-whisper` and
    `kroma-vector` were only there so the `whisper-*` / `semantic-embeddings`
    feature flags could forward into them, which compiled candle into the binary

@@ -2,7 +2,7 @@ import type { AudioTrack, StatusChangeEventPayload, TimeUpdateEventPayload } fro
 import { fallBack } from './fallback';
 import { listenToPlayback, removeAll, whileLive } from './listeners';
 import { isAtEnd, playedOn, STARTED_AFTER_SEC } from './native-clock';
-import { type EngineRig, isLive, nativeTrackKey, patchCore, patchPlayer } from './types';
+import { clockOf, type EngineRig, isLive, nativeTrackKey, patchCore, patchPlayer } from './types';
 
 function applyPendingSeek({ player, core }: EngineRig): void {
   if (core.pendingSeek !== null) {
@@ -54,10 +54,7 @@ function onTime(
     elSec: currentTime,
     bufSec: Math.max(0, bufferedPosition),
   });
-  show({
-    cur: core.baseSec + currentTime,
-    buffered: core.baseSec + Math.max(currentTime, core.bufSec),
-  });
+  show(clockOf(core));
 }
 
 function onEnd({ player, core, show }: EngineRig): void {

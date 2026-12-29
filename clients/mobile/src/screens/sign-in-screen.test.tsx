@@ -147,13 +147,14 @@ function world({ accounts = [], servers = [], serverUrl = ATTIC, online = {}, se
   const held = {
     accounts,
     removed: [],
+    expired: null,
     servers,
     serverUrl,
     requestLocale: () => 'en',
     renameServer: vi.fn(),
     relockAccount: vi.fn(() => Promise.resolve()),
     switchAccount: vi.fn(() => Promise.resolve()),
-    enterOffline: vi.fn(() => Promise.resolve()),
+    openKept: vi.fn(() => Promise.resolve()),
     selectServer: vi.fn(),
     forgetAccount: vi.fn(),
     forgetServer: vi.fn(),
@@ -210,10 +211,27 @@ describe('the gate', () => {
     press('Ana');
 
     await entered();
-    expect(session.switchAccount).toHaveBeenCalledWith(ana, undefined);
+    expect(session.openKept).toHaveBeenCalledWith(ana, undefined);
   });
 
   it('is the first step, with nowhere to go back to', () => {
+    world({ accounts: [account(ATTIC, ANA)], serverUrl: null });
+
+    open();
+
+    expect(screen.getByText('auth.whoWatching')).toBeTruthy();
+    expect(back()).toBeNull();
+  });
+
+  it('wears a padlock on a profile with a PIN alone', () => {
+    world({ accounts: [account(ATTIC, { ...ANA, hasPin: true }), account(ATTIC, LEO)] });
+
+    const { container } = open();
+
+    expect(container.querySelectorAll('.tabler-icon-lock')).toHaveLength(1);
+  });
+
+  it('is the first step on a phone that is on a server', () => {
     world({ accounts: [account(ATTIC, ANA)] });
 
     open();
@@ -253,7 +271,7 @@ describe('the gate', () => {
     press('Ana');
 
     await entered();
-    expect(session.enterOffline).toHaveBeenCalledWith(ana, undefined);
+    expect(session.openKept).toHaveBeenCalledWith(ana, undefined);
   });
 
   it('reads a profile as a button, with what is wrong with its server', async () => {
@@ -317,7 +335,7 @@ describe('the gate', () => {
       serverUrl: ATTIC,
       userId: 'u1',
     });
-    expect(session.switchAccount).not.toHaveBeenCalled();
+    expect(session.openKept).not.toHaveBeenCalled();
   });
 
   it('shows no Kids profile taken off the phone', async () => {
@@ -339,7 +357,7 @@ describe('the gate', () => {
     press('admin.addKids');
 
     await entered();
-    expect(session.switchAccount).toHaveBeenCalledWith(admin, undefined);
+    expect(session.openKept).toHaveBeenCalledWith(admin, undefined);
     expect(kidsProfileAsked(ANA.id)).toBe(true);
   });
 
@@ -373,11 +391,9 @@ describe('the gate', () => {
   });
 });
 
-const pinRefusal = (typed?: string) => new KromaApiError(401, 'pin', { pinRequired: !typed });
-
 const askingFor = (pin: string) => ({
   switchAccount: vi.fn((_account: MobileAccount, typed?: string) =>
-    typed === pin ? Promise.resolve() : Promise.reject(pinRefusal(typed)),
+    typed === pin ? Promise.resolve() : Promise.reject(new KromaApiError(401, 'pin')),
   ),
 });
 
@@ -393,7 +409,19 @@ describe('a profile with a PIN', () => {
     typePin('1234');
 
     await entered();
-    expect(session.switchAccount).toHaveBeenLastCalledWith(locked, '1234');
+    expect(session.switchAccount).toHaveBeenCalledExactlyOnceWith(locked, '1234');
+  });
+
+  it('asks for it once the server says the profile got one', async () => {
+    const online = { [ATTIC]: { profiles: [{ ...ANA, hasPin: true }, LEO] } };
+    const session = world({ accounts: [account(ATTIC, ANA)], online });
+    open();
+    await screen.findByText('Léo');
+
+    press('Ana');
+
+    expect(await screen.findByText('auth.pinRequired')).toBeTruthy();
+    expect(session.openKept).not.toHaveBeenCalled();
   });
 
   it('waits for the fourth digit', async () => {
@@ -404,7 +432,7 @@ describe('a profile with a PIN', () => {
 
     typePin('123');
 
-    expect(session.switchAccount).toHaveBeenCalledTimes(1);
+    expect(session.switchAccount).not.toHaveBeenCalled();
   });
 
   it('stays on the pad when the PIN is wrong, and leaves it clean', async () => {
@@ -419,6 +447,30 @@ describe('a profile with a PIN', () => {
 
     expect(screen.getByText('auth.whoWatching')).toBeTruthy();
     expect(screen.queryByText('auth.pinIncorrect')).toBeNull();
+  });
+});
+
+describe('a profile whose session its server ended', () => {
+  const expired = { ...SIGNED_IN.user, avatarUrl: '/api/avatars/leo.webp' };
+
+  it('is asked its password, and told why', () => {
+    world({ accounts: [account(ATTIC, ANA)], session: { expired } });
+
+    open();
+
+    expect(screen.getByText('Léo')).toBeTruthy();
+    expect(screen.getByPlaceholderText('auth.password')).toBeTruthy();
+    expect(screen.getByText('auth.sessionExpiredHint')).toBeTruthy();
+  });
+
+  it('can be left for the other profiles', () => {
+    world({ accounts: [account(ATTIC, ANA)], session: { expired } });
+    open();
+
+    goBack();
+
+    expect(screen.getByText('auth.whoWatching')).toBeTruthy();
+    expect(screen.queryByText('auth.sessionExpiredHint')).toBeNull();
   });
 });
 

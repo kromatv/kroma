@@ -1,4 +1,4 @@
-import type { CastMember, Season, Show, ShowId, UpNext } from '@kromatv/client/media';
+import type { CastMember, Season, Show, ShowId } from '@kromatv/client/media';
 import { type ActionEntry, ageRatingOf } from '@kromatv/core';
 import type { IconName } from '@kromatv/ui/kit';
 import { HeroMeta } from '#mobile/components/hero-meta.component';
@@ -10,7 +10,8 @@ import { ShowColumns } from '#mobile/components/title-page/show-columns.componen
 import { type SeenEpisodes, useShowPage } from '#mobile/components/title-page/show-page.hook';
 import { TitleAbout } from '#mobile/components/title-page/title-about.component';
 import { TitlePage } from '#mobile/components/title-page/title-page.component';
-import { UpNextCard } from '#mobile/components/title-page/up-next-card.component';
+import type { NextEpisode } from '#mobile/components/title-page/up-next.hook';
+import { UpNextCard, UpNextRoom } from '#mobile/components/title-page/up-next-card.component';
 import { UnansweredPage } from '#mobile/components/unanswered-page.component';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
@@ -20,9 +21,10 @@ import { ReadyToPlay } from '#mobile/player/ahead/ready-to-play.component';
 
 type ShowPageProps = Readonly<{
   show: Show;
+  isAwaited: boolean;
   seasons: ChosenSeason<Season>;
   seen: SeenEpisodes;
-  upNext: UpNext | null | undefined;
+  upNext: NextEpisode;
   modules: ActionEntry<IconName>[];
 }>;
 
@@ -38,14 +40,20 @@ function ShowMeta({ show }: Readonly<{ show: Show }>) {
   );
 }
 
+function NextCard({ upNext, seen }: Pick<ShowPageProps, 'upNext' | 'seen'>) {
+  const { next, isAwaited } = upNext;
+  if (next) {
+    return <UpNextCard next={next.item} progress={seen.progress.get(next.item.id)} />;
+  }
+  return isAwaited ? <UpNextRoom /> : null;
+}
+
 function ShowInfo({ title, ...page }: ShowPageProps & Readonly<{ title: string }>) {
   const { show, upNext, seen, modules } = page;
   return (
     <>
       <ShowActions show={show} title={title} upNext={upNext} modules={modules} />
-      {upNext ? (
-        <UpNextCard next={upNext.item} progress={seen.progress.get(upNext.item.id)} />
-      ) : null}
+      <NextCard upNext={upNext} seen={seen} />
       <TitleAbout meta={show.metadata} />
     </>
   );
@@ -57,7 +65,7 @@ function castOf(show: Show, season: Season | undefined): CastMember[] {
 
 function ShowPage(page: ShowPageProps) {
   const { artwork } = useClient().media;
-  const { show, seasons, seen } = page;
+  const { show, isAwaited, seasons, seen } = page;
   const title = show.metadata?.title ?? show.title;
   return (
     <TitlePage
@@ -69,7 +77,7 @@ function ShowPage(page: ShowPageProps) {
     >
       <ShowColumns
         info={<ShowInfo {...page} title={title} />}
-        episodes={<SeasonPanel seasons={seasons} seen={seen} />}
+        episodes={<SeasonPanel seasons={seasons} seen={seen} isAwaited={isAwaited} />}
       />
       <CastSection cast={castOf(show, seasons.season)} crew={show.metadata?.crew} mt={spacing.lg} />
     </TitlePage>
@@ -82,9 +90,10 @@ export function ShowScreen({ id }: Readonly<{ id: ShowId }>) {
   if (detail === undefined) {
     return <UnansweredPage lookup={lookup} />;
   }
+  const { next } = page.upNext;
   return (
     <>
-      {page.upNext ? <ReadyToPlay id={page.upNext.item.id} /> : null}
+      {next ? <ReadyToPlay id={next.item.id} /> : null}
       <ShowPage {...page} show={detail.show} />
     </>
   );

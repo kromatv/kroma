@@ -69,7 +69,7 @@ export function GenreTile({ genre, count, backdrop }: Readonly<GenreTileProps>) 
   const icon = genreIcon(genre.slug);
   const label = genreLabel(t, genre.name);
   return (
-    <Focusable style={s.tile} label={label} asChild>
+    <Focusable style={s.tile} label={`${label}, ${count}`} asChild>
       <RouteLink to="/genres/$id" params={{ id: genreSegment(genre.slug) }}>
         <FocusRing style={[s.frame, wash(from, to, 150, scope)]}>
           <Box style={s.art}>

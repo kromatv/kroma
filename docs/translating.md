@@ -251,12 +251,12 @@ its code in that list. Its URLs, its 404 page, the language switcher and the
 
 ## Modules
 
-A module's messages are in `modules/<id>/locales/<code>.json`. `todo` and `fill`
-cover them under the module's id, next to `core`. Leave `version` in its
-`module.json` alone: the release moves it.
-
-A module outside this repository uses the same commands as `bun run kroma i18n`.
-Set a new `version` there before you publish it.
+The messages of an official module are in
+[kromatv/modules](https://github.com/kromatv/modules), in
+`modules/<id>/locales/<code>.json`. A module uses the same commands, as `bun run
+kroma i18n`. Leave `version` in the `module.json` of an official module alone:
+the release moves it. In a repository of your own, set a new `version` before
+you publish.
 
 ## When the source changes
 

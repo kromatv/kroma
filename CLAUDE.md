@@ -30,7 +30,8 @@ for the structural north-star, and [`CONTRIBUTING.md`](CONTRIBUTING.md) for setu
 - [`packages/ui/src/components/SCREENS.md`](packages/ui/src/components/SCREENS.md) for
   **how a screen is laid out**: what gets a card, which button goes where, how a form
   and a setting are written, what a long text does. Read it before changing a screen.
-- [`modules/README.md`](modules/README.md) for authoring a module.
+- [`docs/modules/README.md`](docs/modules/README.md) for authoring a module. The
+  official modules are in [kromatv/modules](https://github.com/kromatv/modules).
 - [`docs/feature-flags.md`](docs/feature-flags.md) for putting a feature behind a
   switch the owner holds: `bun run flags new` declares it everywhere, `useFlag` and
   `flags::is_on` ask for it.
@@ -89,15 +90,12 @@ These are the CI hard gates (`.github/workflows/ci.yml`, see
 bun run typecheck        # every TS workspace (= `bun run ci typecheck`, a bounded pool of `bun check`)
 bun run test             # vitest (web + native, each shared and isolated)
 bun run check            # oxlint with types + the Sonar mirror + the lint debt list + `bun fmt --check`  (check:fix to write)
-bun run ci rust clippy   # server workspace + every module workspace
+bun run ci rust clippy   # the server workspace
 bun run ci rust test     # the same, under coverage (cargo llvm-cov)
-bun run modules:test:wasm  # every module's tests again, each one a component
 ```
 
 `bun run ci <command>` is `packages/ci-tools`, the CLI every workflow step
 runs; `bun run ci lanes --json` tells you which jobs a branch will trigger.
-The Rust commands walk the module workspaces too: modules are separate cargo
-workspaces, so `--workspace` from `server/` does not reach them (see below).
 `cargo clippy --workspace --all-targets` and `cargo test --workspace` in
 `server/` are still the quick local loop for the server alone.
 
@@ -105,9 +103,10 @@ workspaces, so `--workspace` from `server/` does not reach them (see below).
 runs inside `bun run test`. `bun run i18n` alone prints how far every language
 has come.
 
-`bun run modules:check` (`kroma check` over every module: manifests valid,
-frontends typed, clippy clean) and `bun run deadcode` (knip) are **not** wired
-into any workflow today. Run them by hand after touching a module.
+A change to a crate the SDK carries, to the page SDK or to the `kroma` CLI also
+runs the checks of kromatv/modules on the SDK it would publish (`Modules on this
+SDK`): see [`docs/ci.md`](docs/ci.md) to run one here. `bun run deadcode` (knip)
+is **not** wired into any workflow today. Run it by hand.
 
 `bun run quality:gates` is the merge gate the `Quality gate` job runs on a pull
 request: CRAP below 10, the Rust size limits and no new structural duplicate,
@@ -190,6 +189,7 @@ server/
   crates/
     kroma-domain      entities + pure rules: serde ONLY, no axum/rusqlite/reqwest
     kroma-primitives  timestamps · short hashes · random tokens
+    kroma-copy        comparing, copying and filling memory, in place of musl's
     kroma-config      env-parsed Config
     kroma-sqlite      the WAL pool, the storage grant, a module's migrations
     kroma-db          all SQL on top of it, one shared Pool
@@ -211,8 +211,6 @@ server/
     kroma-relay       the relay itself, a BINARY of its own, not in the server
     kroma-wasm-host   wasmtime and the WIT world every module is built against
     kroma-sqlite-guest  rusqlite's API for a component; the host runs each statement
-modules/<id>/       NOT in this workspace, see below
-modules/lib/        shared Rust libraries, not modules: naming, weights (and scene, in its own dir)
 ```
 
 A module links a strict subset: `kroma-module-{sdk,runtime,host,manifest,
@@ -249,7 +247,7 @@ it invents (`<its id>/<local name>`), `contributes` for what it answers, and
 and `home-row`, are bare because the core has no manifest to define one in and nothing else may;
 their contract is `server/crates/kroma/points/core.json`. See [`docs/module-plugin-model.md`](docs/module-plugin-model.md)
 for the model and what is still missing from it, and
-[`modules/README.md`](modules/README.md#calling-another-module) for how to write
+[`docs/modules/points.md`](docs/modules/points.md) for how to write
 one end.
 
 Nothing is compiled into the server: this is the zero-module base build. Every
@@ -270,7 +268,7 @@ with no `storage` in its `module.json` has none, and one that has it gets its ow
 file plus whatever slice of the core database it declared, both held by the host,
 the slice enforced per connection by SQLite's authorizer. See
 [`docs/modules-as-kmod.md`](docs/modules-as-kmod.md) and
-[`modules/README.md`](modules/README.md#storage).
+[`docs/modules/storage.md`](docs/modules/storage.md).
 
 Modules release **independently of the server**, each on its own tag
 `<module-id>@<version>`, from kromatv/modules and its `release.yml`. **The release
@@ -281,36 +279,28 @@ tag (below 1.0 a breaking change bumps the minor, anything else the patch).
 `module.json` keeps an earlier version in git; write a later one there only to
 force it (a 1.0, or a floor a peer's `dependencies` must reach).
 
-**Each module at `modules/<id>` is its own cargo workspace** (explicit package
-metadata, its own `Cargo.lock`, its own `release-kmod` profile), so it builds and
-tests standalone (`cd modules/<id>/server && cargo build`). Cargo members must be
-hierarchically below their workspace root, which is exactly why modules cannot be
-members of `server/`. A module reaches the server's crates as path deps across
-the workspace boundary, which cargo *does* allow, and the server links no module.
+**The official modules are in kromatv/modules, each its own cargo workspace** with
+its own `Cargo.lock`, on the published `@kromatv/sdk` and the crates it carries.
+Nothing here links one. A change to the SDK that breaks them says so in its title
+(`feat!:`) and in [`docs/modules/breaking-changes.md`](docs/modules/breaking-changes.md);
+kromatv/modules follows it in the pull request that raises its SDK.
+`modules/tv.kroma.trailers/clients.json` stays here: installed servers read it
+from `main` every day.
 
-Consequences worth knowing: features are **bare** (`--features local`, never
-`kroma-whisper/local`, inside its own single-package workspace that names a
-dependency); one `cargo build` cannot select every module, so
-`bun run kroma build` runs one per module for `wasm32-wasip2` against a shared
-`CARGO_TARGET_DIR` (`target/kmod`); and any container that builds the server or a
-module must mount the **whole repo**, not `server/`.
-
-Every module chore is the `kroma` CLI (`packages/cli`; `bun run kroma
-<command>` here). A module written outside this repository is the same
-project: `bunx @kromatv/sdk create`, depending on the one public npm package `@kromatv/sdk`
-(the SDK and the kit as declarations only, the Rust crates it links, and the
-CLI), assembled at release time from the private workspace packages
-(`docs/module-sdk-publishing.md`).
+Every module chore is the `kroma` CLI (`packages/cli`). `bunx @kromatv/sdk create`
+starts a module, on the one public npm package `@kromatv/sdk` (the SDK and the
+kit as declarations only, the Rust crates it links, and the CLI), assembled at
+release time from the private workspace packages (`docs/module-sdk-publishing.md`).
+To try a change to the SDK on a module before it is published, put one in this
+checkout, where it takes the crates and the packages as they are:
 
 ```bash
-bun run kroma create tv.kroma.notes   # scaffold under modules/
-bun run kroma check                   # manifests, frontend types, clippy
-bun run kroma audit                   # each module alone: what it attempts vs declares
-bun run kroma build                   # every .kmod into dist/modules
-bun run kroma dev modules/tv.kroma.notes  # install on a server, rebuild on save
-bun run kroma icon modules/tv.kroma.notes  # draw its icon in the browser
-bun run kroma stamp                   # every .kmod at the version its release takes
-bun run kroma release --dry-run --repo <owner/repo>   # CI's publish verdict
+bun run kroma create tv.acme.notes        # scaffold under modules/, which git ignores
+bun run kroma check modules/tv.acme.notes # manifest, frontend types, clippy
+bun run kroma audit modules/tv.acme.notes # alone: what it attempts vs declares
+bun run kroma build modules/tv.acme.notes # its .kmod into dist/modules
+bun run kroma dev modules/tv.acme.notes   # install on a server, rebuild on save
+bun run kroma icon modules/tv.acme.notes  # draw its icon in the browser
 ```
 
 A module's frontend is a bundle the web client loads at runtime. It takes

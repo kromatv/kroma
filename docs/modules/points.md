@@ -39,7 +39,7 @@ refuses every other route of the peer.
 A point is written down once, by the module that defines it, in
 `points/<its id>.json` beside `module.json`. This is the `vpn` point of the
 downloads module, from
-[`modules/tv.kroma.torrents/points/tv.kroma.torrents.json`](../../modules/tv.kroma.torrents/points/tv.kroma.torrents.json),
+[`modules/tv.kroma.torrents/points/tv.kroma.torrents.json`](https://github.com/kromatv/modules/blob/main/modules/tv.kroma.torrents/points/tv.kroma.torrents.json),
 cut to two of its four methods:
 
 ```json
@@ -144,7 +144,7 @@ The core's points need no file: `kroma::points` is the same code for
 1. Implement the point's `Provider`, one `async fn` per method, taking the
    `Ctx` and the ask. This is how the trailers module answers the core's
    `trailer` point, in
-   [`server/src/serve.rs`](../../modules/tv.kroma.trailers/server/src/serve.rs):
+   [`server/src/serve.rs`](https://github.com/kromatv/modules/blob/main/modules/tv.kroma.trailers/server/src/serve.rs):
 
    ```rust
    use kroma::points::{trailer, TrailerFetch, TrailerFetched, TrailerSlice, TrailerVideo};
@@ -214,7 +214,7 @@ point, which the downloads module defines.
    ```
 
 3. Generate the code, ask the host for the module that answers, and call it,
-   as [`server/src/port.rs`](../../modules/tv.kroma.vpn/server/src/port.rs)
+   as [`server/src/port.rs`](https://github.com/kromatv/modules/blob/main/modules/tv.kroma.vpn/server/src/port.rs)
    does:
 
    ```rust

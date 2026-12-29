@@ -8,6 +8,10 @@ import type { FocusableProps } from './focusable-types';
 
 const DISABLED = { disabled: true };
 
+// ARIA gives `aria-selected` to a tab, an option or a cell, and not to a button.
+const choiceOf = (role: string, { pressed, selected }: FocusableProps) =>
+  role === 'button' ? { pressed: pressed ?? selected } : { pressed, selected };
+
 // A callback ref, so it binds again when the control swaps its host element: a
 // disabled <Focusable> renders a different one.
 function useBoxRef(box: RefObject<View | null>, ref: FocusableProps['ref']) {
@@ -22,14 +26,21 @@ function useBoxRef(box: RefObject<View | null>, ref: FocusableProps['ref']) {
 /** What a control tells its own element: its ref, what it is, its name and the
  *  state it claims. */
 export function useControlHost(props: FocusableProps, box: RefObject<View | null>) {
-  const { asChild, href, checked, selected, expanded, pressed, busy, value, current } = props;
+  const { asChild, href, checked, expanded, busy, value, current } = props;
+  const role = props.role ?? (href || asChild ? 'link' : 'button');
   const setBox = useBoxRef(box, props.ref);
-  const claims = { checked, selected, expanded, pressed, busy, ...(props.disabled && DISABLED) };
+  const claims = {
+    checked,
+    expanded,
+    busy,
+    ...choiceOf(role, props),
+    ...(props.disabled && DISABLED),
+  };
   const state = claimProps(claims, value, current);
   const offered = props.a11yActions;
   return {
     setBox,
-    role: props.role ?? (href || asChild ? 'link' : 'button'),
+    role,
     href,
     label: props.label,
     onLayout: props.onLayout,

@@ -77,7 +77,7 @@ describe('the episodes on disk', () => {
   it('play when pressed', async () => {
     await show(heldShow());
 
-    await press('Part 1.1');
+    await press('1. Part 1.1');
 
     expect(onPlay).toHaveBeenCalledWith('s1e1');
   });
@@ -146,7 +146,7 @@ describe('the row of an episode on disk', () => {
 
   it('lifts its play button under the pointer', async () => {
     await show(heldShow());
-    const row = screen.getByRole('button', { name: 'Part 1.1' });
+    const row = screen.getByRole('button', { name: /^1. Part 1.1/ });
     const lifted = () =>
       [...row.querySelectorAll('div')].some((one) => declared(one, 'transform') === 'scale(1.1)');
     const idle = lifted();

@@ -5,10 +5,10 @@ const DOM_ELEMENT = /^[a-z]/;
 export default defineRule(
   'no-dom-element',
   {
-    description: 'A module page and a screen the phone shares draw with the kit, never with HTML.',
+    description: 'A screen the phone shares draws with the kit, never with HTML.',
     why: 'The mobile app runs the same source under React Native, which has no HTML: one <div>, <a> or <input> throws "View config getter callback for component `div` must be a function" and takes the whole page down with it. The web client draws it, so nothing shows the fault until somebody opens that step on a phone.',
     scope:
-      'JSX elements with a lowercase name (<div>, <a>, <label>, <code>) in the files configured in .oxlintrc.json: modules/*/ui/src, packages/admin/src, packages/app/src and packages/module-sdk/src.',
+      'JSX elements with a lowercase name (<div>, <a>, <label>, <code>) in the files configured in .oxlintrc.json: packages/admin/src, packages/app/src and packages/module-sdk/src.',
     repair:
       'Use the kit: Box or Row for a <div>, ScrollArea for one that scrolls, Text for words (font="mono" for a <code>), CodeBlock for a <pre>, Field.Input for an <input>, Checkbox or a Focusable with CheckboxFace for a tick, and a control whose onPress calls Linking.openURL from react-native for an <a> that leaves the app.',
     exceptions:

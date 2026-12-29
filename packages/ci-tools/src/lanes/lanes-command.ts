@@ -8,8 +8,9 @@ import { type Event, readEvent, readRepo, readRun } from '../github/event';
 import { lastSuccess } from '../github/last-success';
 import { root } from '../root';
 import { forPush, LANE_NAMES, type LaneName, matchLanes } from './lanes';
-import { affected, type Reach, reach } from '../rust/rust-affected';
+import { affected, type Shard, shards } from '../rust/rust-affected';
 import { dependencyGraph } from '../rust/rust-graph';
+import { type Leg, moduleLegs } from './module-legs';
 
 type Verdict = ReturnType<typeof matchLanes>;
 
@@ -36,19 +37,20 @@ export async function main(argv: string[]): Promise<void> {
     return;
   }
 
-  const graph = dependencyGraph();
   const tests = testsOf(event, files);
-  const jobs = reach(verdict.rust ? affected(files, graph) : [], graph);
+  const crates = verdict.rust ? affected(files, dependencyGraph()) : [];
+  const rust = shards(crates);
+  const modules = moduleLegs({ files, crates, sdk: verdict.sdk });
 
   if (values.json) {
-    const { shards: rust, components, audit } = jobs;
-    console.log(JSON.stringify({ files, lanes: verdict, tests, rust, components, audit }, null, 2));
+    console.log(JSON.stringify({ files, lanes: verdict, tests, rust, modules }, null, 2));
     return;
   }
 
   publishLanes(verdict, files);
   publishTests(verdict, tests);
-  publishRust(jobs);
+  publishRust(rust);
+  publishModules(modules);
 }
 
 async function filesOf(event: Event, base: string): Promise<Changed> {
@@ -99,19 +101,22 @@ function publishTests(verdict: Verdict, tests: Readonly<Changed>): void {
   }
 }
 
-function publishRust({ shards, components, audit }: Reach): void {
-  setOutput('rust_shards', JSON.stringify(shards));
-  setOutput('components', components.length > 0);
-  setOutput('components_only', components.join(','));
-  setOutput('audit', audit.length > 0);
-  setOutput('audit_only', audit.join(','));
-  if (shards.length === 0 && audit.length === 0) {
-    return;
+function publishRust(jobs: readonly Shard[]): void {
+  setOutput('rust_shards', JSON.stringify(jobs));
+  summarize(
+    'Rust jobs',
+    jobs.map(({ name }) => name),
+  );
+}
+
+function publishModules(legs: readonly Leg[]): void {
+  setOutput('modules', legs.length > 0);
+  setOutput('module_legs', JSON.stringify(legs));
+  summarize('kromatv/modules on this SDK', legs);
+}
+
+function summarize(title: string, names: readonly string[]): void {
+  if (names.length > 0) {
+    summary(`**${title}**: ${names.join(', ')}`);
   }
-  const jobs = [
-    ...shards.map((shard) => `- ${shard.name}: ${shard.workspaces.join(', ')}`),
-    `- modules as components: ${components.join(', ') || 'none'}`,
-    `- module audit: ${audit.join(', ') || 'none'}`,
-  ];
-  summary(`**Rust jobs**\n\n${jobs.join('\n')}`);
 }
