@@ -73,7 +73,7 @@ export function Item({ index, children }: Readonly<FoldRailItemProps>) {
 interface FoldRailFrameProps {
   /** Light the focus ring while this is true too, for a hover the control tracks itself. */
   lit?: boolean;
-  /** A `Picture`, what covers it while it is `Folded`, and the `Words` over it. */
+  /** A `Picture`, what covers it while it is `Folded`, and the `Shade` and the `Words` over it. */
   children?: ReactNode;
 }
 
@@ -121,15 +121,34 @@ export function Folded({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
+function useGoing(part: string) {
+  const { at } = useFoldRail(part);
+  const { index } = useFoldRailItem(part);
+  const corners = [index - 1, index - GONE_AT, index, index + GONE_AT, index + 1];
+  return (valueAt: (away: number) => number) =>
+    trackPages(at, corners, (page) => valueAt(Math.min(1, Math.abs(index - page) / GONE_AT)));
+}
+
+/** What darkens the picture of an item under its words. It fades with them and stays in place. */
+export function Shade({ children }: Readonly<{ children: ReactNode }>) {
+  const going = useGoing('Shade');
+
+  return (
+    <MovingView
+      style={[StyleSheet.absoluteFill, { opacity: going((away) => 1 - away) }]}
+      pointerEvents="none"
+    >
+      {children}
+    </MovingView>
+  );
+}
+
 /** What is written over an item while it is open. */
 export function Words({ children, style }: Readonly<Pick<BoxProps, 'children' | 'style'>>) {
-  const { at } = useFoldRail('Words');
-  const { index } = useFoldRailItem('Words');
+  const going = useGoing('Words');
   const along = useTowardsEnd(1);
-  const corners = [index - 1, index - GONE_AT, index, index + GONE_AT, index + 1];
-  const away = (page: number) => Math.min(1, Math.abs(index - page) / GONE_AT);
-  const opacity = trackPages(at, corners, (page) => 1 - away(page));
-  const translateX = trackPages(at, corners, (page) => along * away(page) * WORDS_SLIDE);
+  const opacity = going((away) => 1 - away);
+  const translateX = going((away) => along * away * WORDS_SLIDE);
 
   return (
     <MovingView

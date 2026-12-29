@@ -45,6 +45,9 @@ function element(node: Element | null | undefined): HTMLElement {
 const scrollerOf = (container: HTMLElement) =>
   element(container.firstElementChild?.firstElementChild);
 
+const cellOf = (container: HTMLElement) =>
+  element(scrollerOf(container).firstElementChild?.firstElementChild?.firstElementChild);
+
 function flingTo(container: HTMLElement, scrollLeft: number): void {
   fireEvent.scroll(scrollerOf(container), { target: { scrollLeft } });
 }
@@ -239,11 +242,24 @@ describe('the paging arrows of a rail', () => {
 
 describe('a rail a finger or a pointer pans', () => {
   it('comes to rest on the start of a tile', () => {
-    const scroller = scrollerOf(mount());
-    const cell = element(scroller.firstElementChild?.firstElementChild?.firstElementChild);
+    const container = mount();
 
-    expect(declared(scroller, 'scrollSnapType')).toBe('x mandatory');
-    expect(declared(cell, 'scrollSnapAlign')).toBe('start');
+    expect(declared(scrollerOf(container), 'scrollSnapType')).toBe('x mandatory');
+    expect(declared(cellOf(container), 'scrollSnapAlign')).toBe('start');
+  });
+
+  it('stops at each tile a swipe passes, where one tile is shown at a time', () => {
+    const { container } = render(
+      <VirtualRail
+        data={DATA}
+        itemWidth={200}
+        oneByOne
+        renderItem={(label) => <Text>{label}</Text>}
+      />,
+    );
+
+    expect(declared(cellOf(container), 'scrollSnapStop')).toBe('always');
+    expect(declared(cellOf(mount()), 'scrollSnapStop')).toBe('normal');
   });
 
   it('comes to rest with the room before the first tile still showing', () => {

@@ -36,8 +36,10 @@ function Film({ index, onOpen }: Readonly<{ index: number; onOpen?: (film: strin
         <FoldRail.Folded>
           <Img src={posterArt(index)} fill />
         </FoldRail.Folded>
-        <FoldRail.Words style={s.words}>
+        <FoldRail.Shade>
           <ArtScrim variant="deep" />
+        </FoldRail.Shade>
+        <FoldRail.Words style={s.words}>
           <Text variant="title" onArt>
             {film}
           </Text>

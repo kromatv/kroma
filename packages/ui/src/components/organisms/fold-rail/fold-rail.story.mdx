@@ -15,7 +15,7 @@ export const story = defineStory({
   },
 });
 
-A row where one item is open and the others are folded beside it. **Root** holds which one is open, and the sizes: an item is as wide as `open`, and is cut down to `slice` while it is folded. **Item** is one item, around the control it is. **Frame** is what is seen of it, with the focus ring. In the Frame, **Picture** keeps its middle in view, **Folded** takes its place while the item is folded, and **Words** are read over it while it is open.
+A row where one item is open and the others are folded beside it. **Root** holds which one is open, and the sizes: an item is as wide as `open`, and is cut down to `slice` while it is folded. **Item** is one item, around the control it is. **Frame** is what is seen of it, with the focus ring. In the Frame, **Picture** keeps its middle in view, **Folded** takes its place while the item is folded, and **Words** are read over it while it is open. The words slide as they come and go. What darkens the picture under them goes in **Shade**, which only fades.
 
 ```tsx
 <FoldRail.Root count={films.length} page={page} onPageChange={setPage} open={440} slice={170} gap={12} height={255}>
@@ -25,6 +25,7 @@ A row where one item is open and the others are folded beside it. **Root** holds
         <FoldRail.Frame>
           <FoldRail.Picture><Img src={film.backdrop} fill /></FoldRail.Picture>
           <FoldRail.Folded><Img src={film.poster} fill /></FoldRail.Folded>
+          <FoldRail.Shade><ArtScrim variant="deep" /></FoldRail.Shade>
           <FoldRail.Words style={s.words}><Text variant="title" onArt>{film.title}</Text></FoldRail.Words>
         </FoldRail.Frame>
       </Focusable>
@@ -33,7 +34,7 @@ A row where one item is open and the others are folded beside it. **Root** holds
 </FoldRail.Root>
 ```
 
-A press on a folded item opens it, and so does a pointer that stops on it, the focus, or a swipe. The control inside answers a press only while its item is open. Every item is a stop for a keyboard, a remote and a screen reader, whatever is seen of it.
+A press on a folded item opens it, and so does a pointer that stops on it, the focus, or a swipe. However fast it is, a swipe opens the item beside the open one. The control inside answers a press only while its item is open. Every item is a stop for a keyboard, a remote and a screen reader, whatever is seen of it.
 
 Nothing is laid out again while the row moves: the items are drawn once, at their open width, and slide under their frames. A row longer than its page slides along as it is turned, and its last item ends at the edge. With Reduce Motion on, an item opens at once.
 

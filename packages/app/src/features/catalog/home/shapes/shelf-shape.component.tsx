@@ -68,7 +68,6 @@ function OpenWords({ row: { entry }, size }: Readonly<OpenProps>) {
 
   return (
     <FoldRail.Words style={s.words}>
-      <ArtScrim variant="deep" />
       <TitleName
         entry={entry}
         variant="h1"
@@ -117,7 +116,14 @@ function ShelfTitle({ row, size, near }: Readonly<ShelfTitleProps>) {
         <FoldRail.Frame lit={hovered}>
           {near ? <OpenArt row={row} size={size} /> : null}
           <FoldedArt row={row} size={size} />
-          {near ? <OpenWords row={row} size={size} /> : null}
+          {near ? (
+            <>
+              <FoldRail.Shade>
+                <ArtScrim variant="deep" />
+              </FoldRail.Shade>
+              <OpenWords row={row} size={size} />
+            </>
+          ) : null}
         </FoldRail.Frame>
       )}
     </TitleTile>

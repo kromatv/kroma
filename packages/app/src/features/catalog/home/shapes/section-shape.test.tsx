@@ -2,7 +2,7 @@ import type { SectionLayout } from '@kromatv/client/media';
 import { metadata } from '@kromatv/client/test';
 import { SHAPED_LAYOUTS } from '@kromatv/core';
 import { Text } from '@kromatv/ui/kit';
-import { sizedBy, windowWidth } from '@kromatv/ui/testing';
+import { declared, sizedBy, windowWidth } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
 import { Dimensions } from 'react-native';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -49,6 +49,10 @@ function draw(
 const names = () => screen.getAllByRole('link').map((link) => link.getAttribute('aria-label'));
 
 const headings = () => screen.queryAllByRole('heading', { level: 2 }).map((one) => one.textContent);
+
+const isLaidOver = (name: string) =>
+  declared(screen.getByRole('link', { name }).parentElement ?? document.body, 'position') ===
+  'absolute';
 
 beforeAll(() => sizedBy(() => ({ width: WIDE, height: 400 })));
 
@@ -158,6 +162,13 @@ describe('what a title leads to', () => {
 
     expect(names()).toEqual(['You watched Ronin', 'Heat']);
     expect(headings()).toEqual(['So you may like']);
+  });
+
+  it('lays that title over a column as tall as the row beside it, for it asks for no height', () => {
+    draw('because', { lead: { type: 'title', entry: ronin }, entries: rowsOf(heat) });
+
+    expect(isLaidOver('You watched Ronin')).toBe(true);
+    expect(isLaidOver('Heat')).toBe(false);
   });
 
   it('keeps the heading of its section where the server names no title', () => {
