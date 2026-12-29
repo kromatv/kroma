@@ -56,7 +56,11 @@ impl Watches {
     }
 
     #[cfg(not(target_family = "wasm"))]
-    pub(crate) fn hook(self: &Arc<Self>, conn: &Connection, touched: Arc<AtomicU64>) -> Result<()> {
+    pub(crate) fn hook(
+        self: &Arc<Self>,
+        conn: &mut Connection,
+        touched: Arc<AtomicU64>,
+    ) -> Result<()> {
         let watches = Arc::clone(self);
         let hook = move |_: rusqlite::hooks::Action, _: &str, table: &str, _: i64| {
             touched.fetch_or(watches.saw(table), Ordering::SeqCst);

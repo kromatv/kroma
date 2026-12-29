@@ -43,7 +43,7 @@ fn a_statement_knows_its_columns_once_it_has_run() {
 
     assert_eq!(before, 0);
     assert_eq!(statement.column_count(), 2);
-    assert_eq!(statement.column_names(), ["id", "title"]);
+    assert!(statement.column_names().eq(["id", "title"]));
 }
 
 #[test]

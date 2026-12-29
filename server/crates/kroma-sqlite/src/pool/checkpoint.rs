@@ -39,7 +39,7 @@ impl Log {
     }
 }
 
-pub(super) fn committed(pool: &Pool, wal: &Wal, pages: i32) {
+pub(super) fn committed(pool: &Pool, wal: &mut Wal, pages: i32) {
     if pool.log.due(pages) {
         let _ = BEHIND.send(Arc::clone(pool));
     }
