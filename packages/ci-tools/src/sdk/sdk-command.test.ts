@@ -57,18 +57,18 @@ describe('sdk', () => {
   });
 
   it('checks the modules beside this repository, or where it is told', async () => {
-    await main(['modules', 'audit']);
+    await main(['modules', 'components']);
     await main(['modules', 'pages', '--dir', '/elsewhere', '--out', '/staged']);
 
     expect(vi.mocked(checkModules).mock.calls).toEqual([
-      [{ leg: 'audit', dir: join(root, '..', 'modules'), out: OUT }],
+      [{ leg: 'components', dir: join(root, '..', 'modules'), out: OUT }],
       [{ leg: 'pages', dir: '/elsewhere', out: '/staged' }],
     ]);
   });
 
   it('refuses a check of the modules it does not know', async () => {
     await expect(main(['modules', 'lint'])).rejects.toThrow(
-      'usage: bun run ci sdk modules <pages|crates|components|audit>',
+      'usage: bun run ci sdk modules <pages|crates|components>',
     );
   });
 

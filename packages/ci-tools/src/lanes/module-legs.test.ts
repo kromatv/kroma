@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { type Change, LEGS, moduleLegs } from './module-legs';
+import { type Change, moduleLegs } from './module-legs';
 
 const change = (part: Partial<Change>): Change => ({
   files: [],
   crates: [],
-  sdk: false,
   ...part,
 });
 
@@ -13,17 +12,14 @@ describe('moduleLegs', () => {
     expect(moduleLegs(change({ crates: ['server', 'server:kroma-engine'] }))).toEqual([]);
   });
 
-  it('checks the pages for a change to the packages the SDK carries', () => {
-    expect(moduleLegs(change({ files: ['packages/ui/src/index.ts'], sdk: true }))).toEqual([
-      'pages',
-    ]);
+  it('leaves a change to the packages the SDK carries to the job of the SDK', () => {
+    expect(moduleLegs(change({ files: ['packages/ui/src/index.ts'] }))).toEqual([]);
   });
 
-  it('runs everything but the pages for a crate modules link', () => {
+  it('runs both checks for a crate modules link', () => {
     expect(moduleLegs(change({ crates: ['server:kroma-sqlite-guest'] }))).toEqual([
       'crates',
       'components',
-      'audit',
     ]);
   });
 
@@ -31,17 +27,17 @@ describe('moduleLegs', () => {
     expect(moduleLegs(change({ crates: ['server:kroma-wasm-test-runner'] }))).toEqual([
       'components',
     ]);
-    expect(moduleLegs(change({ crates: ['server:kroma-module-audit'] }))).toEqual(['audit']);
+    expect(moduleLegs(change({ crates: ['server:kroma-module-audit'] }))).toEqual(['components']);
   });
 
-  it('runs every check for the command that starts them, and none for its tests', () => {
+  it('runs both checks for the command that starts them, and none for its tests', () => {
     const command = 'packages/cli/src/commands/audit';
 
-    expect(moduleLegs(change({ files: [`${command}.ts`], sdk: true }))).toEqual([...LEGS]);
+    expect(moduleLegs(change({ files: [`${command}.ts`] }))).toEqual(['crates', 'components']);
     expect(moduleLegs(change({ files: [`${command}.test.ts`] }))).toEqual([]);
   });
 
-  it('runs every check when the changed files cannot be listed', () => {
-    expect(moduleLegs(change({ files: 'all', sdk: true }))).toEqual([...LEGS]);
+  it('runs both checks when the changed files cannot be listed', () => {
+    expect(moduleLegs(change({ files: 'all' }))).toEqual(['crates', 'components']);
   });
 });

@@ -98,7 +98,7 @@ describe('--json', () => {
       lanes: { rust: true },
       tests: [],
       rust: [{ name: 'server' }, { name: 'module host' }, { name: 'server clippy' }],
-      modules: ['pages', 'crates', 'components', 'audit'],
+      modules: ['crates', 'components'],
     });
   });
 });
@@ -114,21 +114,22 @@ describe('step outputs', () => {
     expect(output).toContain('rust=true\n');
     expect(output).toContain('android=false\n');
     expect(output).toContain('rust_shards=[{"name":"server","part":"core"}');
-    expect(output).toContain('modules=true\nmodule_legs=["pages","crates","components","audit"]\n');
+    expect(output).toContain('modules=true\nmodule_legs=["crates","components"]\n');
     const summary = read(files.summary);
     expect(summary).toMatch(/^\*\*Lanes\*\* \(1 file\(s\) changed\): .*rust/);
     expect(summary).toContain('**Rust jobs**: server, module host, server clippy');
-    expect(summary).toContain('**kromatv/modules on this SDK**: pages, crates, components, audit');
+    expect(summary).toContain('**kromatv/modules on this SDK**: crates, components');
   });
 
-  it('names the one check of kromatv/modules a change to the kit runs', async () => {
+  it('asks no job of kromatv/modules for a change to the kit, whose pages the SDK job checks', async () => {
     const files = outputs();
     run.files = ['packages/ui/src/index.ts'];
 
     await main([]);
 
-    expect(read(files.output)).toContain('modules=true\nmodule_legs=["pages"]\n');
-    expect(read(files.summary)).toContain('**kromatv/modules on this SDK**: pages\n');
+    const output = read(files.output);
+    expect(output).toContain('sdk=true\n');
+    expect(output).toContain('modules=false\nmodule_legs=[]\n');
   });
 
   it('runs the unit tests the change reaches, on as many machines as they fill', async () => {
