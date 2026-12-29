@@ -38,7 +38,13 @@ function Pages({ page, motion, seen }: Readonly<PagesProps>) {
   );
 }
 
-function row(page: number, direction: Direction = 'ltr', motion: Motion = {}) {
+const glides = (): Motion => ({ glide: GLIDING });
+
+function row(
+  page: number,
+  direction: Direction = 'ltr',
+  motionOf: (shown: number) => Motion = () => ({}),
+) {
   const onLetGo = vi.fn();
   const stood: number[] = [];
   const follow = (at: PageMotion['at']) => {
@@ -47,7 +53,7 @@ function row(page: number, direction: Direction = 'ltr', motion: Motion = {}) {
   };
   const tree = (shown: number) => (
     <DirectionContext value={direction}>
-      <Pages page={shown} motion={{ onLetGo, ...motion }} seen={follow} />
+      <Pages page={shown} motion={{ onLetGo, ...motionOf(shown) }} seen={follow} />
     </DirectionContext>
   );
   const { rerender } = render(tree(page));
@@ -118,7 +124,7 @@ describe('a row of pages', () => {
 
   it('goes back to the page it had hardly left when it was taken hold of', () => {
     neverThere();
-    const { onLetGo, show } = row(0, 'ltr', { glide: GLIDING });
+    const { onLetGo, show } = row(0, 'ltr', glides);
     show(1);
 
     pull(-90, 4000);
@@ -148,7 +154,7 @@ describe('a row of pages', () => {
 
   it('is on its way to the next page before anything is drawn for it', () => {
     const timing = vi.spyOn(Animated, 'timing');
-    const { onLetGo, show } = row(1, 'ltr', { glide: GLIDING });
+    const { onLetGo, show } = row(1, 'ltr', glides);
 
     pull(-260, 4000);
     letGo(-260, 6000);
@@ -162,7 +168,7 @@ describe('a row of pages', () => {
 
   it('is taken up where it is by a finger that comes back in the middle of a glide', () => {
     neverThere();
-    const { show, standsAt } = row(1, 'ltr', { glide: GLIDING });
+    const { show, standsAt } = row(1, 'ltr', glides);
     pull(-600, 4000);
     letGo(-600, 6000);
     show(2);
@@ -185,7 +191,7 @@ describe('a row of pages', () => {
     const heard: string[] = [];
     const onGrab = () => heard.push('grab');
     const onRest = () => heard.push('rest');
-    row(1, 'ltr', { onGrab, onRest });
+    row(1, 'ltr', () => ({ onGrab, onRest }));
 
     pull(-260, 4000);
     const underTheFinger = [...heard];
@@ -193,6 +199,22 @@ describe('a row of pages', () => {
 
     expect(underTheFinger).toEqual(['grab']);
     expect(heard).toEqual(['grab', 'rest']);
+  });
+
+  it('says that it is at rest to what was drawn since it set out', () => {
+    const ends: Animated.EndCallback[] = [];
+    const start = (end?: Animated.EndCallback) => void (end && ends.push(end));
+    const underWay = { start, stop: () => undefined, reset: () => undefined };
+    vi.spyOn(Animated, 'timing').mockReturnValue(underWay);
+    const rested: number[] = [];
+    const { show } = row(1, 'ltr', (shown) => ({ ...glides(), onRest: () => rested.push(shown) }));
+
+    pull(-260, 4000);
+    letGo(-260, 6000);
+    show(2);
+    ends.at(-1)?.({ finished: true });
+
+    expect(rested).toEqual([2]);
   });
 
   it('gives way slowly past its first page, and stays on it', () => {

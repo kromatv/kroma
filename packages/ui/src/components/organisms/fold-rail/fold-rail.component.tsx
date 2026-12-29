@@ -23,6 +23,8 @@ interface FoldRailRootProps extends Omit<BoxProps, 'children' | 'height'> {
   page: number;
   /** A swipe opened the item beside the open one, or a pointer, a press or the focus any other. */
   onPageChange: (page: number) => void;
+  /** The row stopped, or a finger took hold of it on its way: time to draw what the next turn shows. */
+  onRest?: () => void;
   /** How wide the open item is, in px. */
   open: number;
   /** How wide a folded item is, in px. */
@@ -42,7 +44,8 @@ function useRoom() {
 
 /** A row that is as wide as its page: longer than that, it slides along as it is turned. */
 function Root(props: Readonly<FoldRailRootProps>) {
-  const { count, page, onPageChange, open, slice, gap, height, style, children, ...box } = props;
+  const { count, page, onPageChange, onRest, open, slice, gap, height, style, children, ...box } =
+    props;
   const { room, measure } = useRoom();
   const still = useReducedMotion();
   const { at, host, handlers } = usePageMotion({
@@ -51,6 +54,8 @@ function Root(props: Readonly<FoldRailRootProps>) {
     reach: [Math.max(0, page - 1), Math.min(Math.max(0, count - 1), page + 1)],
     glide: { ms: still ? 0 : UNFOLD_MS, easing: ease.out },
     onLetGo: onPageChange,
+    onGrab: onRest,
+    onRest,
   });
   const turnTo = useStableCallback(onPageChange);
   const state = useMemo(
