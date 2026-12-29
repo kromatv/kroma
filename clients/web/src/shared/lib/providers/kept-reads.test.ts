@@ -3,6 +3,7 @@ import { forgetAccount, saveSession, UserId } from '@kromatv/client/accounts';
 import { QueryClient } from '@tanstack/react-query';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { memoryCaches } from '../device/cache-storage.fixture';
+import { noteStart } from '../device/start-again';
 import { keepReads } from './kept-reads';
 
 const SCOPE = { baseUrl: 'https://kroma.test' };
@@ -62,6 +63,17 @@ it('draws what the last visit of the account read', async () => {
 
   expect(isRestored).toBe(true);
   expect(queryClient.getQueryData(ITEM)).toEqual({ title: 'Dune' });
+});
+
+it('draws nothing kept when the app started again for something out of date', async () => {
+  signIn('ada');
+  await visitAndRead('Dune');
+  noteStart();
+
+  const { queryClient, isRestored } = await visit();
+
+  expect(isRestored).toBe(false);
+  expect(queryClient.getQueryData(ITEM)).toBeUndefined();
 });
 
 it('shows one account nothing of another', async () => {
