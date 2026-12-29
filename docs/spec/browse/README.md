@@ -47,8 +47,8 @@ on, shown one at a time. Nine more each belong to one kind of section: **episode
 gained episodes, each with which one came and when, in words), **stage** (one poster at a time,
 with why it was picked), **because** (what a title the viewer watched leads to), **person**
 (somebody's titles, the earliest first), **mosaic** (a genre, as pictures of one size on two
-rows), **dense** (what was just added, on two rows), **lines** (each title's own line in large
-type), **ends** (each title with the time it would end) and **shelf**
+rows), **dense** (what was just added, on two rows), **lines** (each title's name in large type,
+its own line under it), **ends** (each title with the time it would end) and **shelf**
 (the viewer's list, one title open with what it is and the next ones beside it).
 
 **BROWSE-6** (SHIPPED) - A client is only sent the layouts it says it can draw. A layout it
