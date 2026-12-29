@@ -19,6 +19,8 @@ import { ExpoDirectAudio } from '#tv/features/playback/player/expo-direct-audio'
 import { ExpoPlayerStage } from '#tv/features/playback/player/expo-player-stage';
 import { playerDebugRows, readPlayerNumber } from '#tv/features/playback/player/expo-video-player';
 
+const STILL_AT_START_SEC = 1;
+
 export class ExpoVideoEngine extends ServedFilterEngine implements TvEngine {
   readonly kind = 'video' as const;
   private bufSec: number | null = null;
@@ -68,6 +70,9 @@ export class ExpoVideoEngine extends ServedFilterEngine implements TvEngine {
   }
 
   private goOn(player: VideoPlayer): void {
+    if (this.pendingSeek != null) {
+      player.currentTime = this.pendingSeek;
+    }
     if (!this.paused) {
       player.play();
     }
@@ -146,10 +151,16 @@ export class ExpoVideoEngine extends ServedFilterEngine implements TvEngine {
     const seek = this.pendingSeek;
     this.pendingSeek = null;
     if (seek != null) {
-      player.currentTime = seek;
+      this.seekIfDropped(player, seek);
       this.elSec = seek;
     }
     return true;
+  }
+
+  private seekIfDropped(player: VideoPlayer, sec: number): void {
+    if (readPlayerNumber(() => player.currentTime) < STILL_AT_START_SEC) {
+      player.currentTime = sec;
+    }
   }
 
   private playTrackFromServer(): void {
