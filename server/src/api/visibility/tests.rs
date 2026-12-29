@@ -3,7 +3,8 @@ use std::sync::Arc;
 use super::*;
 use crate::api::test_support;
 use crate::model::{
-    Ceiling, DiscoverEntry, LibraryScope, MaturityLevel, Permission, Section, SectionItem, Show,
+    Ceiling, DiscoverEntry, Lead, LibraryScope, MaturityLevel, Permission, Section, SectionItem,
+    Show,
 };
 
 fn viewer(libraries: LibraryScope) -> Viewer {
@@ -49,6 +50,18 @@ fn series() -> Show {
         .expect("demo show")
 }
 
+fn film() -> SectionItem {
+    SectionItem::Movie {
+        item: Box::new(movie()),
+    }
+}
+
+fn show() -> SectionItem {
+    SectionItem::Show {
+        show: Box::new(series()),
+    }
+}
+
 fn only_films() -> Viewer {
     viewer(LibraryScope::Only(vec![movie().library]))
 }
@@ -83,31 +96,8 @@ async fn an_unrestricted_account_keeps_every_row_untouched() {
 fn a_rail_emptied_by_the_grant_is_dropped_rather_than_shown_bare() {
     let alice = only_films();
     let sections = Arc::new(vec![
-        Section {
-            id: "mixed".into(),
-            title: "Mixed".into(),
-            reason: None,
-            layout: Default::default(),
-            notes: Default::default(),
-            items: vec![
-                SectionItem::Movie {
-                    item: Box::new(movie()),
-                },
-                SectionItem::Show {
-                    show: Box::new(series()),
-                },
-            ],
-        },
-        Section {
-            id: "hidden".into(),
-            title: "Hidden".into(),
-            reason: None,
-            layout: Default::default(),
-            notes: Default::default(),
-            items: vec![SectionItem::Show {
-                show: Box::new(series()),
-            }],
-        },
+        Section::rail("mixed", "Mixed".into(), None, vec![film(), show()]),
+        Section::rail("hidden", "Hidden".into(), None, vec![show()]),
     ]);
 
     let sections = keep_sections(&alice, sections);
@@ -157,23 +147,12 @@ fn a_hero_pick_outside_the_grant_becomes_no_pick_at_all() {
 fn a_note_about_a_hidden_entry_leaves_with_the_entry() {
     let alice = only_films();
     let sections = Arc::new(vec![Section {
-        id: "new-episodes".into(),
-        title: "New".into(),
-        reason: None,
-        layout: Default::default(),
         notes: [
             (movie().id, "Nouveau".to_string()),
             (series().id, "S2 E4".to_string()),
         ]
         .into(),
-        items: vec![
-            SectionItem::Movie {
-                item: Box::new(movie()),
-            },
-            SectionItem::Show {
-                show: Box::new(series()),
-            },
-        ],
+        ..Section::rail("new-episodes", "New".into(), None, vec![film(), show()])
     }]);
 
     let sections = keep_sections(&alice, sections);
@@ -182,6 +161,20 @@ fn a_note_about_a_hidden_entry_leaves_with_the_entry() {
         sections[0].notes.keys().collect::<Vec<_>>(),
         vec![&movie().id]
     );
+}
+
+#[test]
+fn a_rail_that_follows_a_hidden_title_does_not_name_it() {
+    let alice = only_films();
+    let follows = |entry: SectionItem| Section {
+        lead: Some(Lead::Title { entry }),
+        ..Section::rail("because", "Because you watched it".into(), None, vec![film()])
+    };
+
+    let sections = keep_sections(&alice, Arc::new(vec![follows(film()), follows(show())]));
+
+    assert_eq!(sections.len(), 1);
+    assert!(matches!(&sections[0].lead, Some(Lead::Title { entry }) if entry.id() == movie().id));
 }
 
 fn discovered(local_id: Option<&str>) -> DiscoverEntry {

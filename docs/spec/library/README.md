@@ -340,8 +340,8 @@ picture, and keeps the provider's part when none is written. A person's page, an
 catalogue filtered by actor, find the title under the cast it shows and no longer under the
 actors it replaces.
 
-**LIB-99** (SHIPPED) - An actor or a director written for a film or a show, by a person or in
-its `.nfo` file, whom the provider did not give for that title, is looked up by name with the
+**LIB-99** (SHIPPED) - An actor, a director or a person of the crew written for a film or a show,
+by a person or in its `.nfo` file, whom the provider did not give for that title, is looked up by name with the
 provider in the background, once for each name, the way Jellyfin finds a person. The best known
 person whose name is the one written, accents, case and punctuation aside, gives them their
 picture on the title's page and leads to their page. A name the provider knows nobody under keeps
@@ -353,7 +353,7 @@ do: a film's production companies and a show's networks, from the provider. The 
 person writes, or its `.nfo` file names in `<studio>` (LIB-84), replace the provider's, and
 what a person writes comes before the file.
 
-**LIB-101** (SHIPPED) - While a person writes a title's directors, cast or studios, the form
+**LIB-101** (SHIPPED) - While a person writes a title's directors, cast, crew or studios, the form
 suggests the people and the companies the provider knows under what they type, each with its
 photo or logo and what tells two of the same name apart, and keeps a name it does not suggest.
 Genres are suggested from those the library already carries. Each of these lists is a row of
@@ -385,6 +385,24 @@ those its `.nfo` file lists in `<tag>` (LIB-84), are the title's, the same in ev
 the provider gives none. The title's page shows them, and the form offers the tags the library's
 titles already carry, the most used first. A title keeps each tag once, whatever its case, and
 holds up to 50 tags of up to 60 characters.
+
+**LIB-126** (SHIPPED) - A show's `tvshow.nfo` file (LIB-84) names its seasons in
+`<namedseason>` and describes them in `<seasonplot>`, each with the season's `number`, as Kodi
+keeps them. A season shows them where its own `season.nfo` (LIB-103) gives no name or no
+summary, and what a person writes comes before both. Season 0 is the specials. A name that only
+numbers the season is passed over here too.
+
+**LIB-127** (SHIPPED) - A film or a show shows the crew a person writes, its directors aside
+(LIB-96), or the writers its `.nfo` file names in `<credits>` and `<writer>` (LIB-84), in place
+of the provider's: each person's name and their job. What a person writes comes before the
+file. The form offers the usual jobs, named in the reader's language, and keeps any other as it
+is written. A name the provider also gave keeps the provider's person, and a person's page
+finds the title under the crew it shows and no longer under the people they replace.
+
+**LIB-128** (SHIPPED) - A title's page names the people behind it in one row, on every device:
+who directed a film or created a show, who plays in it, then the rest of the crew. Each person
+is there once, with everything they did, and leads to their page. Where only some fit, the last
+actors make room for the crew.
 
 The specific providers, and whether more than one is consulted, are configuration and
 architecture rather than product rules, and are not fixed here.

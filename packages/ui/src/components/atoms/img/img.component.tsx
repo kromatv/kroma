@@ -18,9 +18,9 @@ export interface ImgProps {
   duration?: number;
   /** Defaults to `cover`. */
   fit?: 'cover' | 'contain';
-  /** CSS object-position, e.g. `'50% 28%'` (heroes favour the upper third).
-   *  Only has a visible effect when `fit` is `cover` AND the art's aspect ratio
-   *  differs from the box's, which is why rail tiles leave it at the default. */
+  /** CSS object-position, e.g. `'50% 28%'` (heroes favour the upper third) or `'left bottom'` for
+   *  a `contain` logo. No effect when the art and the box have the same proportions, which is why
+   *  rail tiles leave it at the default. */
   position?: string;
   /** CSS background painted behind the art: the instant-visible fallback fill
    *  shown while loading and on error. */

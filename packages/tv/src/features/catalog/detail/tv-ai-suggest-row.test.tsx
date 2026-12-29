@@ -16,6 +16,7 @@ const SECTION: Section = {
   reason: 'Slow, strange and quiet.',
   layout: 'rail',
   notes: {},
+  arrivals: {},
   items: [
     { type: 'movie', item: ALIEN },
     { type: 'movie', item: DUNE },

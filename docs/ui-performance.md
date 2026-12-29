@@ -95,13 +95,32 @@ Run in one go, nothing answers meanwhile. So:
   from the calls its modules make as they load and from their length.
 - A small script inside the page, `clients/web/src/open-ahead.ts`, says what the
   page asks the server for and in which order. The build writes the names of the
-  files into it (`PAGE_FILES`). Somebody signed in gets the client, then the home.
+  files into it (`PAGE_FILES`).
+- For somebody signed in, it opens the session and asks for the client at once,
+  then for the words of the reader's language and, at `/`, the code of the home.
+  When the session answers, it asks for what the home draws
+  (`clients/web/src/shared/lib/catalog/home-ahead.ts`). The client finds those
+  answers waiting instead of asking for one after the other: with 200 ms for a round
+  trip to the server, the titles of a first visit show 1.3 s after it starts instead
+  of 1.95. The build finds the files of a page from the modules of its routes
+  (`ahead.pages` in `clients/web/vite.config.ts`), the layout included, or its words
+  come late and hold the page.
+- Somebody signed in opens on the page as this browser last saw it, in the time
+  the document takes to land. A second and a half after a page opens, its markup in
+  view is kept in the browser with the rules it is drawn by
+  (`clients/web/src/shared/lib/look/keep-look.ts`). On the next visit
+  `show-look.ts` puts it in the place of the logo, in a shadow root so that its
+  rules and those of the app never meet, and takes it away once the app has drawn
+  the same links, a second after its first draw at the latest. A link pressed
+  meanwhile is opened by the app. A look is shown only to the account it was drawn
+  for, with the style sheet, the width and the language it was drawn with. Twelve
+  pages are kept, and signing out forgets them all.
 - For a visitor with no account it asks for a picture first, under a number it
   draws, and shows it behind the logo exactly where the sign-in page will have it.
   The list of covers, asked for under the same number (`/api/splash?draw=`),
   starts with that picture, so the page never waits for the list to know which
-  picture to load. The answers wait in the page until the client asks for them
-  (`clients/web/src/shared/lib/connection/answers-ahead.ts`).
+  picture to load. The answers wait in the page until the client asks for them, for
+  twenty seconds (`clients/web/src/shared/lib/connection/answers-ahead.ts`).
 - The server writes a copy of that picture, 160 pixels wide and about 3 KB, into
   the page itself (`server/src/api/opening.rs`), in the empty
   `<meta name="opening">` the build leaves for it. The page draws it with the logo
@@ -145,6 +164,27 @@ Three things a browser does to that page:
 - An `Image` made by a script is asked for once that script ends. A
   `<link rel="preload">` put in the page is asked for at once.
 - The encoding has to stand in the first kilobyte, so the script comes after it.
+
+## What opens without a wait
+
+- React holds what comes out of a loading state until 300 ms after the last
+  loading state was drawn. The web build takes that out
+  (`packages/bundler/src/reveal-at-once.ts`), so a dialog or a module's page shows
+  as soon as its code and its data are there. A React that holds it another way
+  fails the build.
+- Three seconds after the first page, the web client fetches the code of every page
+  a reader opens, with its words, and of the player
+  (`clients/web/src/app/use-pages-at-hand.hook.ts`), then of the module pages the
+  menu links to, with everything a module reads from the host
+  (`clients/web/src/modules/module-code-at-hand.component.tsx`). The console's own
+  pages wait for the first press.
+- A page whose data is not there after 150 ms shows its outline, and takes its place
+  the moment the data lands: the router holds no outline for a minimum time
+  (`defaultPendingMinMs` in `clients/web/src/router.tsx`).
+- The modules start from the list this browser kept of the last visit. When the
+  server lists others, those are loaded and the gone ones leave.
+- The service worker hands out the page it kept when the server has not answered
+  within 50 ms.
 
 ## Which tool answers what
 

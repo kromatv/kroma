@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{test_app, upload};
+use crate::api::test_support::test_app;
 
 use super::{change_password, patch_me};
 
@@ -151,7 +151,7 @@ async fn an_oversized_avatar_is_rejected_by_the_body_limit() {
     let (_uid, token) = t.member("ana");
 
     let oversized = vec![b'x'; crate::api::accounts::MAX_AVATAR_BYTES + 1];
-    let status = upload(&t.app, "/api/users/avatar", &token, oversized).await;
+    let (status, _) = t.signed_in(&token).upload("/api/users/avatar", oversized).await;
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
 }
 
@@ -161,7 +161,7 @@ async fn an_avatar_the_encoder_cannot_read_is_refused_as_unsupported_media() {
     let (_uid, token) = t.member("ana");
 
     let bytes = b"not-an-image".to_vec();
-    let status = upload(&t.app, "/api/users/avatar", &token, bytes).await;
+    let (status, _) = t.signed_in(&token).upload("/api/users/avatar", bytes).await;
     assert_eq!(status, StatusCode::UNSUPPORTED_MEDIA_TYPE);
 
     let dir = crate::infra::image::images_dir(&t.state.config.data_dir);

@@ -1,0 +1,14 @@
+{
+  "admin.featureAdmins": "Quản trị viên",
+  "admin.featureBeta": "Beta",
+  "admin.featureBetaNote": "Các tính năng này chưa hoàn thiện. Chúng có thể thay đổi hoặc bị gỡ bỏ.",
+  "admin.featureChoosePeople": "Chọn người…",
+  "admin.featureEveryone": "Mọi người",
+  "admin.featureForNobody": "Chọn ít nhất một người",
+  "admin.featureOff": "Tắt",
+  "admin.featurePeople": "{count} người",
+  "admin.featurePeopleHint": "Chỉ những người được chọn mới có tính năng này.",
+  "admin.featureRefused": "Tính năng này đang tắt trên máy chủ này",
+  "admin.featuresSub": "Chọn ai được dùng từng tính năng. Mọi ứng dụng thay đổi ngay.",
+  "admin.navFeatures": "Tính năng"
+}

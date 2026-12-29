@@ -7,9 +7,7 @@ use axum::http::StatusCode;
 
 use crate::infra::subtitles::cache_path;
 
-use crate::api::test_support::{
-    media_ticket_for, seed_playable_item, test_app, text, TestApp, FILM,
-};
+use crate::api::test_support::{media_ticket_for, seed_playable_item, test_app, TestApp, FILM};
 
 // `\xE9` is é in Windows-1252, and not valid UTF-8.
 const CP1252_SRT: &[u8] = b"1\n00:00:01,000 --> 00:00:04,000\nIl \xE9tait d\xE9j\xE0 l\xE0\n\n2\n00:00:05,000 --> 00:00:08,000\nNa\xEFvement\n";
@@ -76,14 +74,14 @@ async fn the_index_past_a_files_own_tracks_answers_the_file_beside_it_as_webvtt(
     let (_, body) = t.owner().get(&format!("/api/items/{item}")).await;
     let external = language_at(&body["subtitles"], "fr");
 
-    let (status, cues) = text(
-        &t.app,
-        "GET",
-        &format!("/api/items/{item}/subtitles/{external}.vtt?t={ticket}"),
-        None,
-        None,
-    )
-    .await;
+    let (status, cues) = t
+        .signed_out()
+        .text(
+            "GET",
+            &format!("/api/items/{item}/subtitles/{external}.vtt?t={ticket}"),
+            None,
+        )
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert!(cues.starts_with("WEBVTT"), "{cues}");
@@ -129,28 +127,23 @@ async fn native_subtitles_keep_the_ticket_and_source_clock() {
     let (_, body) = t.owner().get(&format!("/api/items/{item}")).await;
     let external = language_at(&body["subtitles"], "fr");
     let base = format!("/api/items/{item}/subtitles/{external}/600");
-    let (status, playlist) = text(
-        &t.app,
-        "GET",
-        &format!("{base}/index.m3u8?t={ticket}"),
-        None,
-        None,
-    )
-    .await;
+    let (status, playlist) = t
+        .signed_out()
+        .text("GET", &format!("{base}/index.m3u8?t={ticket}"), None)
+        .await;
     assert_eq!(status, StatusCode::OK);
     assert!(playlist.contains(&format!("cues.vtt?t={ticket}")));
-    let (status, cues) = text(
-        &t.app,
-        "GET",
-        &format!("{base}/cues.vtt?t={ticket}"),
-        None,
-        None,
-    )
-    .await;
+    let (status, cues) = t
+        .signed_out()
+        .text("GET", &format!("{base}/cues.vtt?t={ticket}"), None)
+        .await;
     assert_eq!(status, StatusCode::OK);
     assert!(cues.contains("X-TIMESTAMP-MAP=LOCAL:00:00:00.000,MPEGTS:0"));
     assert!(cues.contains("Il était déjà là"));
-    let (status, _) = text(&t.app, "GET", &format!("{base}/cues.vtt"), None, None).await;
+    let (status, _) = t
+        .signed_out()
+        .text("GET", &format!("{base}/cues.vtt"), None)
+        .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
@@ -164,7 +157,7 @@ async fn a_stretch_of_a_native_subtitle_holds_the_cues_shown_in_it() {
     let external = language_at(&body["subtitles"], "fr");
     let cues = async |stretch: &str| {
         let uri = format!("/api/items/{item}/subtitles/{external}/600/{stretch}.vtt?t={ticket}");
-        text(&t.app, "GET", &uri, None, None).await.1
+        t.signed_out().text("GET", &uri, None).await.1
     };
 
     let (shown, past) = (cues("0-0-600000").await, cues("0-600000-606000").await);
@@ -194,10 +187,10 @@ async fn a_generated_native_track_is_scoped_to_its_item() {
     .unwrap();
     let ticket = media_ticket_for(&t.state, &t.token);
     let uri = |id: &str| format!("/api/items/{id}/subtitles/g:native_test/600/cues.vtt?t={ticket}");
-    let (status, body) = text(&t.app, "GET", &uri(&item), None, None).await;
+    let (status, body) = t.signed_out().text("GET", &uri(&item), None).await;
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("Hello"));
-    let (status, _) = text(&t.app, "GET", &uri(&other), None, None).await;
+    let (status, _) = t.signed_out().text("GET", &uri(&other), None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 

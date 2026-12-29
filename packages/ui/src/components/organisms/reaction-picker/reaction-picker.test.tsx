@@ -1,10 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { ReactionFace } from '#ui/components/atoms/reaction-face';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
-import { declared, wearsRing } from '#ui/testing';
+import { declared, press, pressKey, wearsRing } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { ReactionPicker, type ReactionPickerRootProps } from './reaction-picker.component';
 
@@ -24,7 +23,7 @@ function Rate(props: Readonly<Omit<ReactionPickerRootProps, 'label' | 'children'
 const button = (name: string) => screen.getByRole('button', { name });
 
 function choose(name: string) {
-  fireEvent.click(screen.getByRole('button', { name: /^Rate/ }));
+  press(/^Rate/);
   fireEvent.click(button(name));
 }
 
@@ -134,12 +133,6 @@ describe('<ReactionPicker> of drawn faces', () => {
   });
 });
 
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
-
 function Remote({ held = 'like' }: Readonly<{ held?: string | null }>) {
   return (
     <FocusScope>
@@ -155,7 +148,7 @@ function Remote({ held = 'like' }: Readonly<{ held?: string | null }>) {
 }
 
 function openByRemote() {
-  press('Enter');
+  pressKey('Enter');
 }
 
 describe('<ReactionPicker> under a D-pad', () => {
@@ -180,8 +173,8 @@ describe('<ReactionPicker> under a D-pad', () => {
     render(<Remote />);
     openByRemote();
 
-    press('ArrowRight');
-    press('Enter');
+    pressKey('ArrowRight');
+    pressKey('Enter');
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('button', { name: 'Rate: Love' })).toBeTruthy();

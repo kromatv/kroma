@@ -118,6 +118,7 @@ async fn a_name_is_handed_to_the_upstream_to_resolve_without_credentials() {
 
     let stream = connect(&upstream, &host, 443).await.unwrap();
 
+    assert!(stream.nodelay().unwrap());
     assert_eq!(&first_bytes(stream).await, b"hello");
     let seen = serving.await.unwrap();
     assert_eq!(seen.methods, [NO_AUTH]);

@@ -103,7 +103,7 @@ vi.mock('#web/shared/lib/connection/api', () => ({
   }),
 }));
 vi.mock('hls.js', () => ({ default: H.FakeHls }));
-vi.mock('shaka-player/dist/shaka-player.compiled.js', () => ({ default: H.FakeShaka }));
+vi.mock('shaka-player/dist/shaka-player.hls-es2021.js', () => ({ default: H.FakeShaka }));
 
 const item = { id: 'w1', stream: 'stream://w1', durationMs: 7_200_000 } as unknown as MovieView;
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));

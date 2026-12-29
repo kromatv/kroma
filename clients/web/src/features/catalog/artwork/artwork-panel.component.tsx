@@ -19,7 +19,11 @@ import type { DialogProps } from '#web/shared/ui/dialog/dialog-on-demand';
 
 const s = styles({ roles: { mt: 8 } });
 
-const TITLE_ROLES = ['poster', 'backdrop', 'logo'] as const satisfies readonly ArtRole[];
+const ROLES: Readonly<Record<ArtKind, readonly ArtRole[]>> = {
+  item: ['poster', 'backdrop', 'logo'],
+  show: ['poster', 'backdrop', 'logo', 'banner'],
+  season: ['poster', 'banner'],
+};
 
 export type ArtworkProps = Readonly<{
   kind: ArtKind;
@@ -73,7 +77,7 @@ function Pictures({ kind, id, role, slots, onPick }: PicturesProps) {
   return (
     <Fragment key={role}>
       <ArtworkSlot role={role} slots={slots} onPick={onPick} />
-      <ArtworkOffers role={role} choices={choices} slots={slots} />
+      {role === 'banner' ? null : <ArtworkOffers role={role} choices={choices} slots={slots} />}
     </Fragment>
   );
 }
@@ -82,7 +86,7 @@ type Framing = ReturnType<typeof useArtworkFraming>;
 
 type Steps = ArtworkProps & Readonly<{ step: Framing; onClose: () => void }>;
 
-function ArtworkSteps({ step, onClose, kind, id, title, roles = TITLE_ROLES }: Steps) {
+function ArtworkSteps({ step, onClose, kind, id, title, roles = ROLES[kind] }: Steps) {
   const t = useT();
   const slots = useChosenArt(kind, id);
   const [role, setRole] = useState<ArtRole>(roles[0] ?? 'poster');

@@ -99,4 +99,34 @@ mod tests {
         );
         assert_eq!(released_at(&json!({ "releasedAt": 1 })), None);
     }
+
+    #[test]
+    fn a_text_a_date_and_a_language_are_kept_up_to_their_limit_and_not_past_it() {
+        let date = |more: usize| {
+            let written = format!("{DAY}{}", "0".repeat(MAX_DATE_LEN - DAY.len() + more));
+            released_at(&json!({ "releasedAt": written })).is_some()
+        };
+        let word = |more: usize| bounded(&"a".repeat(MAX_WORD_CHARS + more)).is_some();
+        let tag = |more: usize| {
+            is_language(&format!(
+                "en-1234567-1234567-1234567-1234567{}",
+                "8".repeat(more)
+            ))
+        };
+
+        assert_eq!((date(0), date(1)), (true, false));
+        assert_eq!((word(0), word(1)), (true, false));
+        assert_eq!((tag(1), tag(2)), (true, false));
+    }
+
+    #[test]
+    fn a_setup_offers_32_modules_at_most() {
+        let ids: Vec<String> = (0..=MAX_SETUP)
+            .map(|n| format!("tv.example.m{n}"))
+            .collect();
+
+        let offered = setup(&json!({ "setup": ids }));
+
+        assert_eq!(offered, ids[..MAX_SETUP]);
+    }
 }

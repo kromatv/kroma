@@ -14,7 +14,7 @@ use crate::api::error::json_error;
 use crate::api::permission::SettingsManager;
 use crate::api::util::{blocking, query};
 use crate::db;
-use crate::services::jobs::TriggerError;
+use crate::services::jobs::{JobKey, TriggerError};
 use crate::state::SharedState;
 
 use super::{kick, resolve, unknown_stage};
@@ -25,7 +25,7 @@ pub struct RetryStageBody {
     // `"item"` (movie/episode) or `"show"`.
     pub kind: String,
     pub id: String,
-    // Short stage key: `probe|metadata|storyboard|subtitles|markers|embed`.
+    // Short stage key: `probe|metadata|storyboard|preview|subtitles|markers|credits|embed`.
     pub stage: String,
 }
 
@@ -50,9 +50,10 @@ pub async fn run_stage(
     _: SettingsManager,
     AxPath(stage): AxPath<String>,
 ) -> Result<Response, Response> {
-    let (_, key, _) = resolve(&stage).ok_or_else(unknown_stage)?;
-    let job = state.jobs.resolve(key).ok_or_else(unknown_stage)?;
-    match state.jobs.trigger(state.clone(), job, "manual") {
+    let started = resolve(&stage)
+        .ok_or(TriggerError::Unknown)
+        .and_then(|(_, key, _)| state.jobs.trigger(state.clone(), JobKey(key), "manual"));
+    match started {
         Ok(run_id) => Ok(Json(json!({ "runId": run_id })).into_response()),
         Err(TriggerError::Unknown) => Err(unknown_stage()),
         Err(TriggerError::AlreadyRunning) => {
@@ -68,10 +69,7 @@ pub async fn cancel_stage(
     AxPath(stage): AxPath<String>,
 ) -> Result<Response, Response> {
     let (_, key, _) = resolve(&stage).ok_or_else(unknown_stage)?;
-    let cancelled = state
-        .jobs
-        .resolve(key)
-        .is_some_and(|job| state.jobs.cancel(job));
+    let cancelled = state.jobs.cancel(JobKey(key));
     Ok(Json(json!({ "cancelled": cancelled })).into_response())
 }
 

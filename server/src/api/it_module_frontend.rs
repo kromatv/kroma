@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{fetch, installed_module, raw, test_app};
+use crate::api::test_support::{fetch, installed_module, test_app};
 
 fn install_frontend(t: &crate::api::test_support::TestApp) {
     let fe = t
@@ -20,15 +20,10 @@ async fn a_hashed_module_chunk_is_cached_for_a_year() {
     let t = test_app();
     install_frontend(&t);
 
-    let (status, headers, _) = raw(
-        &t.app,
-        "GET",
-        "/modules/tv.kroma.notes/assets/Notes-BKMFTghM.js",
-        None,
-        None,
-        &[],
-    )
-    .await;
+    let (status, headers, _) = t
+        .signed_out()
+        .get_with("/modules/tv.kroma.notes/assets/Notes-BKMFTghM.js", &[])
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
@@ -42,26 +37,19 @@ async fn a_hashed_module_chunk_is_cached_for_a_year() {
 async fn a_module_entry_revalidates_and_answers_not_modified_when_unchanged() {
     let t = test_app();
     install_frontend(&t);
-    let (_, first, _) = raw(
-        &t.app,
-        "GET",
-        "/modules/tv.kroma.notes/remoteEntry.js",
-        None,
-        None,
-        &[],
-    )
-    .await;
+    let (_, first, _) = t
+        .signed_out()
+        .get_with("/modules/tv.kroma.notes/remoteEntry.js", &[])
+        .await;
     let modified = first["last-modified"].to_str().unwrap().to_string();
 
-    let (status, headers, _) = raw(
-        &t.app,
-        "GET",
-        "/modules/tv.kroma.notes/remoteEntry.js",
-        None,
-        None,
-        &[("if-modified-since", &modified)],
-    )
-    .await;
+    let (status, headers, _) = t
+        .signed_out()
+        .get_with(
+            "/modules/tv.kroma.notes/remoteEntry.js",
+            &[("if-modified-since", &modified)],
+        )
+        .await;
 
     assert_eq!(first["cache-control"], "no-cache");
     assert_eq!(status, StatusCode::NOT_MODIFIED);
@@ -73,37 +61,12 @@ async fn a_path_outside_the_module_frontend_is_not_found() {
     let t = test_app();
     install_frontend(&t);
 
-    let (missing, _, _) = raw(
-        &t.app,
-        "GET",
-        "/modules/tv.kroma.notes/nope.js",
-        None,
-        None,
-        &[],
-    )
-    .await;
-    let (escaped, _, _) = raw(
-        &t.app,
-        "GET",
-        "/modules/tv.kroma.notes/..%2F..%2Fkroma.db",
-        None,
-        None,
-        &[],
-    )
-    .await;
-    let (directory, _, _) = raw(
-        &t.app,
-        "GET",
-        "/modules/tv.kroma.notes/assets",
-        None,
-        None,
-        &[],
-    )
-    .await;
+    for path in ["nope.js", "..%2F..%2Fkroma.db", "assets", ".."] {
+        let uri = format!("/modules/tv.kroma.notes/{path}");
+        let (status, _) = t.signed_out().get(&uri).await;
 
-    assert_eq!(missing, StatusCode::NOT_FOUND);
-    assert_eq!(escaped, StatusCode::NOT_FOUND);
-    assert_eq!(directory, StatusCode::NOT_FOUND);
+        assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+    }
 }
 
 const FE_REMOTE: &str = r#", "feRemote": { "module": "./remoteEntry.js" }"#;
@@ -168,7 +131,7 @@ async fn every_file_under_the_current_revision_is_cached_for_a_year() {
 
     for file in ["remoteEntry.js", "assets/Notes-BKMFTghM.js"] {
         let uri = format!("/modules/tv.kroma.notes@{revision}/{file}");
-        let (status, headers, _) = raw(&t.app, "GET", &uri, None, None, &[]).await;
+        let (status, headers, _) = t.signed_out().get_with(&uri, &[]).await;
 
         assert_eq!(status, StatusCode::OK, "{uri}");
         assert_eq!(
@@ -184,15 +147,13 @@ async fn a_revision_the_module_no_longer_has_revalidates() {
     installed_module(&t, "tv.kroma.notes", FE_REMOTE);
     install_frontend(&t);
 
-    let (status, headers, _) = raw(
-        &t.app,
-        "GET",
-        "/modules/tv.kroma.notes@0000000000000000/remoteEntry.js",
-        None,
-        None,
-        &[],
-    )
-    .await;
+    let (status, headers, _) = t
+        .signed_out()
+        .get_with(
+            "/modules/tv.kroma.notes@0000000000000000/remoteEntry.js",
+            &[],
+        )
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers["cache-control"], "no-cache");
@@ -206,7 +167,7 @@ async fn a_revision_does_not_open_a_path_outside_the_module_frontend() {
     let revision = revision_of(&t, "tv.kroma.notes").await;
 
     let escaped = format!("/modules/..@{revision}/tv.kroma.notes/module.json");
-    let (status, _, _) = raw(&t.app, "GET", &escaped, None, None, &[]).await;
+    let (status, _) = t.signed_out().get(&escaped).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
 }

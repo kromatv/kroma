@@ -83,7 +83,7 @@ fn block_on<T>(future: impl Future<Output = Result<T>> + Send + 'static) -> Resu
 where
     T: Send + 'static,
 {
-    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    let (tx, rx) = std::sync::mpsc::channel();
     runtime().spawn(async move {
         let _ = tx.send(future.await);
     });

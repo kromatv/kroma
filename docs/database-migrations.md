@@ -128,9 +128,17 @@ squashed past it. The error says to open it with an earlier release first.
 ## The copy kept before an upgrade
 
 Before upgrading an existing file, the engine copies it beside itself as
-`kroma.db.pre-vN` and keeps the last two. The copy is written as
-`kroma.db.copying`, read back with `PRAGMA quick_check`, flushed to the disk and
-only then given its name, so a `.pre-vN` file is always a whole database.
+`kroma.db.pre-vN` and keeps the last two. The copy is made as
+`kroma.db.copying`, flushed to the disk and only then given its name, so a
+`.pre-vN` file is always a whole database.
+
+How it is made depends on the file system:
+
+- Btrfs, XFS and the others that can share blocks: the copy points at the blocks
+  of the database, which takes milliseconds whatever its size. It takes room on
+  the disk only as the database changes.
+- Elsewhere (ext4): it is written out with `VACUUM INTO` and read back with
+  `PRAGMA quick_check`, a few seconds for a large library.
 
 When no copy can be made (a full disk), it depends on what the upgrade does:
 

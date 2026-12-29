@@ -99,7 +99,7 @@ fn statements_in(header: &str) -> u32 {
 }
 
 async fn statements(t: &TestApp, uri: &str) -> u32 {
-    let (status, headers, _) = raw(&t.app, "GET", uri, Some(&t.token), None, &[]).await;
+    let (status, headers, _) = t.owner().get_with(uri, &[]).await;
     assert_eq!(status, StatusCode::OK, "{uri}");
     statements_in(
         headers

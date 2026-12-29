@@ -115,7 +115,7 @@ pub fn prepared(state: &state::SharedState, port: u16) -> anyhow::Result<Https> 
     let config = &state.config;
     // The rustls crypto provider must be installed before any TLS config is built.
     kroma_tls::install_crypto_provider();
-    let paths = kroma_tls::ensure_self_signed(&config.tls_dir(), &config.tls_extra_sans)?;
+    let paths = kroma_tls::ensure_self_signed(&config.tls_dir(), &config.https.extra_sans)?;
     let cert_pem = pem_at(&paths.cert_pem)?;
     let shown = Shown::new(cert_pem.as_bytes(), pem_at(&paths.key_pem)?.as_bytes())?;
     let shown = Arc::new(shown);
@@ -137,7 +137,8 @@ fn pem_at(path: &Path) -> anyhow::Result<String> {
 pub fn redirects(state: &state::SharedState) -> bool {
     state
         .config
-        .https_redirect_override
+        .https
+        .redirect
         .unwrap_or_else(|| state.settings.get_bool("httpsRedirect"))
 }
 

@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use kroma_module_supervisor::INSTALLED_DIR;
 use serde_json::{json, Value};
 
-use super::test_support::{installed_module, test_app, text, TestApp};
+use super::test_support::{installed_module, test_app, TestApp};
 
 const NOTES: &str = "tv.kroma.notes";
 const TIDES: &str = "tv.kroma.tides";
@@ -15,7 +15,7 @@ fn built_for_one_machine(t: &TestApp, id: &str) {
 
 async fn asked(t: &TestApp, id: &str, what: &str) -> (StatusCode, String) {
     let uri = format!("/api/admin/modules/{id}/{what}");
-    text(&t.app, "POST", &uri, Some(&t.token), None).await
+    t.owner().text("POST", &uri, None).await
 }
 
 async fn switched(t: &TestApp, id: &str, on: bool) -> Value {

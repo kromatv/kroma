@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use kroma::domain::{Kind, MediaFile, MediaItem, Show};
+use kroma::domain::{Kind, MediaFile, MediaItem, Metadata, Show};
 use std::path::PathBuf;
 
 use super::files::current_abs;
@@ -14,18 +14,9 @@ pub(super) fn show_info(shows: &[Show]) -> HashMap<String, (String, Option<u32>)
     shows
         .iter()
         .map(|s| {
-            let title = s
-                .metadata
-                .as_ref()
-                .and_then(|m| m.title.clone())
-                .filter(|t| !t.trim().is_empty())
-                .unwrap_or_else(|| s.title.clone());
-            let year = s.year.or_else(|| {
-                s.metadata
-                    .as_ref()
-                    .and_then(|m| year_of(m.release_date.as_deref()))
-            });
-            (s.id.clone(), (title, year))
+            let known = s.metadata.as_ref();
+            let year = s.year.or_else(|| known.and_then(|m| year_of(m.release_date.as_deref())));
+            (s.id.clone(), (known_title(known, &s.title), year))
         })
         .collect()
 }
@@ -49,7 +40,7 @@ impl OrganizeInputs {
 
     fn film(&self, item: &MediaItem, base: NameContext, ext: &str) -> (PathBuf, String) {
         let ctx = NameContext {
-            title: movie_title(item),
+            title: known_title(item.metadata.as_ref(), &item.title),
             year: item.year,
             ..base
         };
@@ -86,10 +77,10 @@ impl OrganizeInputs {
 // What films and episodes share: the probe gives resolution, codec and streams, the file's name
 // the rest.
 fn base_ctx(item: &MediaItem, file: &MediaFile, stem: &str) -> NameContext {
-    let (imdb_id, tmdb_id) = item_ids(item);
+    let known = item.metadata.as_ref();
     NameContext {
-        imdb_id,
-        tmdb_id,
+        imdb_id: known.and_then(|m| m.imdb_id.clone()),
+        tmdb_id: known.map(|m| m.tmdb_id),
         ..quality_ctx(file, &kroma_scene::parse_release_name(stem))
     }
 }
@@ -123,18 +114,9 @@ fn quality_ctx(file: &MediaFile, parsed: &kroma_scene::ParsedRelease) -> NameCon
     }
 }
 
-fn item_ids(item: &MediaItem) -> (Option<String>, Option<u64>) {
-    match item.metadata.as_ref() {
-        Some(m) => (m.imdb_id.clone(), Some(m.tmdb_id)),
-        None => (None, None),
-    }
-}
-
-// Prefer the localized TMDB title, then the parsed item title.
-fn movie_title(item: &MediaItem) -> String {
-    item.metadata
-        .as_ref()
+fn known_title(known: Option<&Metadata>, parsed: &str) -> String {
+    known
         .and_then(|m| m.title.clone())
         .filter(|t| !t.trim().is_empty())
-        .unwrap_or_else(|| item.title.clone())
+        .unwrap_or_else(|| parsed.to_string())
 }

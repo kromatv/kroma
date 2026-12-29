@@ -44,6 +44,19 @@ describe('polling', () => {
     expect(poll).not.toHaveBeenCalled();
   });
 
+  it('ignores an answer that comes once it was told to stop', async () => {
+    const { client } = clientServing([gen()]);
+    const { result, rerender } = renderHook(
+      (active) => useSubtitleGenerations(client, ITEM, { active, onComplete: vi.fn() }),
+      { initialProps: true },
+    );
+
+    rerender(false);
+    await settle();
+
+    expect(result.current.generations).toHaveLength(0);
+  });
+
   it('keeps polling while something is in flight', async () => {
     const { client, poll } = clientServing([gen()]);
     renderHook(() => useSubtitleGenerations(client, ITEM, { onComplete: vi.fn() }));

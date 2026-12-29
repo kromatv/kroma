@@ -1,8 +1,8 @@
-import { type RefObject, useContext, useEffect } from 'react';
+import { type RefObject, useEffect } from 'react';
 import type { View } from 'react-native';
 import { OVERSCAN } from '#ui/components/organisms/virtual/clip';
 import { SETTLE_MS } from '#ui/components/organisms/virtual/strip-motion';
-import { ScrolledReport } from '#ui/lib/scroll/scrolled-report';
+import { useScrolledReport } from '#ui/lib/scroll/scrolled-report.hook';
 import { useTrailingRow } from '#ui/lib/scroll/trailing-row.hook';
 import {
   catchUpWindow,
@@ -41,20 +41,10 @@ export function useGridTravel(options: GridTravelOptions): GridTravel {
 
   const offset =
     fraction === null ? stripOffset(focusedRow, metrics) : freeOffset(fraction, metrics);
-  useScrolledReport(offset, onScrolledChange);
+  const report = useScrolledReport(onScrolledChange);
+  const scrolled = offset > 0;
+  useEffect(() => report(scrolled), [scrolled, report]);
 
   const shown = catchUpWindow(focusedRow, settledRow, metrics, OVERSCAN);
   return { shown, offset, wheeling: fraction !== null };
-}
-
-function useScrolledReport(
-  offset: number,
-  onScrolledChange: GridTravelOptions['onScrolledChange'],
-): void {
-  const report = useContext(ScrolledReport);
-  const notify = onScrolledChange ?? report;
-  const scrolled = offset > 0;
-  useEffect(() => {
-    notify?.(scrolled);
-  }, [scrolled, notify]);
 }

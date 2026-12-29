@@ -10,11 +10,13 @@ use std::time::Duration;
 use wasmtime::component::{Component, HasSelf, Linker};
 use wasmtime::Engine;
 
+use crate::background::after_everything_else;
 use crate::bindings::{Module, ModulePre};
 use crate::state::State;
 use crate::{Compilation, HostError};
 
 pub(crate) const EPOCH_TICK: Duration = Duration::from_millis(10);
+const READ_AT_ONCE: usize = 1024 * 1024;
 
 /// The engine every module runs on, with WASI and the KROMA imports linked
 /// once. Holding it keeps a thread ticking the epoch that CPU budgets count.
@@ -33,7 +35,8 @@ fn sha256_hex(bytes: &[u8]) -> String {
 fn file_sha256_hex(path: &Path) -> std::io::Result<String> {
     use sha2::Digest;
     let mut hasher = sha2::Sha256::new();
-    std::io::copy(&mut std::fs::File::open(path)?, &mut hasher)?;
+    let mut file = std::io::BufReader::with_capacity(READ_AT_ONCE, std::fs::File::open(path)?);
+    std::io::copy(&mut file, &mut hasher)?;
     Ok(hex::encode(hasher.finalize()))
 }
 
@@ -53,6 +56,11 @@ fn keep(copy: &Path, stamp: &Path, expected: &str, machine_code: &[u8]) -> std::
     }
     written?;
     std::fs::write(stamp, format!("{expected}-{}", sha256_hex(machine_code)))
+}
+
+fn recorded(stamp: &Path, expected: &str) -> Option<String> {
+    let found = std::fs::read_to_string(stamp).ok()?;
+    found.strip_prefix(&format!("{expected}-")).map(str::to_string)
 }
 
 impl WasmHost {
@@ -82,7 +90,7 @@ impl WasmHost {
     /// Compiles a component and resolves its imports against the host's, so an
     /// import the host does not provide fails here rather than on first call.
     pub fn compile(&self, wasm: &[u8]) -> Result<ModuleComponent, HostError> {
-        let component = Component::new(&self.engine, wasm).map_err(HostError::Compile)?;
+        let component = after_everything_else(|| Component::new(&self.engine, wasm)).map_err(HostError::Compile)?;
         self.linked(&component)
     }
 
@@ -107,7 +115,8 @@ impl WasmHost {
             Kept::Changed => Readied::CopyRefused,
             Kept::Absent => Readied::Compiled,
         };
-        let machine_code = self.engine.precompile_component(wasm).map_err(HostError::Compile)?;
+        let machine_code =
+            after_everything_else(|| self.engine.precompile_component(wasm)).map_err(HostError::Compile)?;
         let component = match keep(copy, &stamp, &expected, &machine_code) {
             Ok(()) => {
                 drop(machine_code);
@@ -125,11 +134,26 @@ impl WasmHost {
         Ok((self.linked(&component)?, readied))
     }
 
+    /// Whether [`Self::compile_keeping`] finds the machine code of `key` kept at
+    /// `copy`, by the record beside it alone: the copy itself is read when it is
+    /// loaded.
+    pub fn keeps(&self, copy: &Path, key: &str) -> bool {
+        recorded(&copy.with_extension("stamp"), &self.stamp_for(key)).is_some() && copy.exists()
+    }
+
+    /// The component `key` names, from the machine code
+    /// [`Self::compile_keeping`] kept at `copy` and nothing else. `None` when what
+    /// is there is not that component's, was changed since, or links no more.
+    pub fn from_copy(&self, copy: &Path, key: &str) -> Option<ModuleComponent> {
+        let stamp = copy.with_extension("stamp");
+        match self.kept(copy, &stamp, &self.stamp_for(key)) {
+            Kept::Loaded(component) => self.linked(&component).ok(),
+            Kept::Changed | Kept::Absent => None,
+        }
+    }
+
     fn kept(&self, copy: &Path, stamp: &Path, expected: &str) -> Kept {
-        let recorded = std::fs::read_to_string(stamp)
-            .ok()
-            .and_then(|found| found.strip_prefix(&format!("{expected}-")).map(str::to_string));
-        let (Some(recorded), Ok(actual)) = (recorded, file_sha256_hex(copy)) else {
+        let (Some(recorded), Ok(actual)) = (recorded(stamp, expected), file_sha256_hex(copy)) else {
             return Kept::Absent;
         };
         if actual != recorded {

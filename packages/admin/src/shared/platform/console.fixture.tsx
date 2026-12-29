@@ -1,4 +1,4 @@
-import type { User } from '@kromatv/client/accounts';
+import { type Permission, User } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
 import { AdminHostProvider } from '@kromatv/module-sdk';
 import { I18nProvider } from '@kromatv/ui';
@@ -18,6 +18,17 @@ import {
 import { pathShows, targetHref } from '#admin/shared/platform/admin-target';
 
 const BASE = 'http://kroma.test';
+
+/** The account of the person at the console, with these permissions. */
+export const signedIn = (permissions: readonly Permission[]) =>
+  User.parse({
+    id: 'u-0',
+    email: 'owner@example.test',
+    username: 'owner',
+    permissions,
+    createdAt: '2026-01-01T00:00:00Z',
+    hasPin: false,
+  });
 
 /** A signed-in client that reaches no server: every request it makes fails. */
 export function offlineClient() {

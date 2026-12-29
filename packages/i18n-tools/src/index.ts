@@ -31,6 +31,8 @@ export type { Source } from './source.ts';
 export { type TodoEntry, type TodoOptions, todo } from './todo.ts';
 export { REPO, workspace } from './workspace.ts';
 export { type Context, type Print } from './context.ts';
+export { sourceFiles } from './key-commands.ts';
+export { createMessage, removeMessage } from './keys.ts';
 export { writeTypes } from './types.ts';
 export { run, usage } from './run.ts';
 export { moduleSet } from './workspace.ts';

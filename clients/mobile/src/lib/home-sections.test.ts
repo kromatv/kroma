@@ -19,6 +19,7 @@ const section = (id: string, items: HomeEntry[], over: Partial<CardSection> = {}
   title: id,
   layout: 'rail',
   notes: {},
+  arrivals: {},
   items,
   ...over,
 });

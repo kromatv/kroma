@@ -198,3 +198,47 @@ fn a_component_ready_from_its_copy_runs_from_the_file_mapped_in_place() {
         "{maps}"
     );
 }
+
+#[test]
+fn a_kept_copy_starts_the_component_without_the_component() {
+    let dir = temp_dir("copy-alone");
+    let host = WasmHost::new().unwrap();
+    host.compile_keeping(guest_wasm(), &copy_in(&dir), KEY)
+        .unwrap();
+
+    let component = host.from_copy(&copy_in(&dir), KEY).unwrap();
+
+    assert_eq!(
+        text(&probe(&mut sandboxed_from(&component), "/ping", "")),
+        "pong"
+    );
+}
+
+#[test]
+fn a_copy_is_found_only_for_the_component_it_was_compiled_from() {
+    let dir = temp_dir("copy-found");
+    let host = WasmHost::new().unwrap();
+    let before = host.keeps(&copy_in(&dir), KEY);
+    host.compile_keeping(guest_wasm(), &copy_in(&dir), KEY)
+        .unwrap();
+
+    let kept = [KEY, "another"].map(|key| host.keeps(&copy_in(&dir), key));
+    let loaded = [KEY, "another"].map(|key| host.from_copy(&copy_in(&dir), key).is_some());
+
+    assert!(!before);
+    assert_eq!(kept, [true, false]);
+    assert_eq!(loaded, [true, false]);
+}
+
+#[test]
+fn a_copy_changed_after_it_was_kept_starts_nothing() {
+    let dir = temp_dir("copy-tampered");
+    let host = WasmHost::new().unwrap();
+    host.compile_keeping(guest_wasm(), &copy_in(&dir), KEY)
+        .unwrap();
+    std::fs::write(copy_in(&dir), b"another program").unwrap();
+
+    let component = host.from_copy(&copy_in(&dir), KEY);
+
+    assert!(component.is_none());
+}

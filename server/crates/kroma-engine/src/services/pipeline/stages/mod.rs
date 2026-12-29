@@ -15,6 +15,7 @@ pub mod embed;
 pub mod loudness;
 pub mod markers;
 pub mod metadata;
+pub mod preview;
 pub mod probe;
 pub mod ratings;
 pub mod storyboard;

@@ -155,6 +155,7 @@ mod tests {
             .map(|entry| std::fs::read_to_string(entry.unwrap().path()).unwrap())
             .collect();
         assert!(written.contains("boot-tracing-file-marker"), "{written}");
+        assert!(!written.contains('\u{1b}'), "no colour codes in a file");
     }
 
     #[test]

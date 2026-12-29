@@ -1,0 +1,65 @@
+# Preview clips: a few seconds of the film before pressing Play
+
+Status: **AGREED**
+
+A still picture says what a title looks like. A few seconds of the film say what it is like to
+watch. When a viewer stops on a title, the picture starts to move, with nothing to press. It has
+to cost the household close to nothing: no wait, no slower film for the person next door, no disk
+filled with copies.
+
+## The clip
+
+**BROWSE-120** (AGREED) - A clip is about fifteen seconds of the film itself: a few whole shots,
+none of them cut short, each with its own sound.
+
+**BROWSE-121** (AGREED) - The shots come from the first part of the film, after its opening and
+well before its end, so a clip gives no ending away. A series shows the clip of the first
+episode of its first season, and of a special only when the library holds nothing else of it.
+
+**BROWSE-122** (AGREED) - The shots chosen are bright, detailed and calm enough to read at the
+size of a television. A black picture, a title card and a flat wall are passed over.
+
+**BROWSE-123** (AGREED) - A title has a clip whatever its age rating. What a profile may open
+decides what it sees, as it does everywhere else.
+
+**BROWSE-124** (AGREED) - A title too short to spare fifteen seconds, or whose colours the
+server cannot turn into ordinary ones, has no clip. A title with no clip looks exactly as it
+did before there were clips: no empty frame, no message, no spinner.
+
+## Making them
+
+**BROWSE-125** (AGREED) - The server makes the clips by itself, after a title's scrub bar
+pictures, for every title already in the library and for each new one. The owner sees this step
+with the others that prepare a title, and can stop it, start it again or see why it failed.
+
+**BROWSE-126** (AGREED) - Clips are made only while nobody uses the server. When somebody comes
+back in the middle of one, the work stops at once and goes on later with what it had finished.
+
+**BROWSE-127** (AGREED) - The clips of a title weigh one to two megabytes in all, so a thousand
+titles take less room than one film. A language more adds its sound, a fifth of a megabyte, and
+never the picture again. They go when the title goes, and are made again when its file is
+replaced.
+
+**BROWSE-128** (AGREED) - The owner decides whether the server has clips at all. They are off
+until the owner turns them on. Off, no clip is made and none is played.
+
+## Playing them
+
+**BROWSE-129** (AGREED) - A clip starts about a second after a viewer stops on a title and
+fades in over its still picture. Leaving the title brings the still back at once.
+
+**BROWSE-130** (AGREED) - One clip plays at a time on a page. A page whose picture changes by
+itself can be stopped, and stopping it stops the clip too.
+
+**BROWSE-131** (AGREED) - A viewer whose device asks for less motion sees the still picture only.
+Each profile can turn the clips off for itself.
+
+**BROWSE-132** (AGREED) - A clip is seen only by a viewer who may open the title it comes from.
+
+**BROWSE-133** (AGREED) - The sound of a clip keeps one level from shot to shot and passes
+softly from one to the next. A television plays it. A phone and a browser start without it and
+show a button that turns it on. The device remembers what its viewer chose.
+
+**BROWSE-134** (AGREED) - A viewer hears the clip in the audio language of their profile, in the
+dub of their region when the film has one, as when they press Play. A film that does not speak
+their language is heard in the one it opens in.

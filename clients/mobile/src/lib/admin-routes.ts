@@ -17,6 +17,7 @@ const SCREENS: Partial<Record<AdminPath, string>> = {
   '/admin/$': MODULE_PAGE,
   '/admin/ai': '/admin/ai',
   '/admin/backup': '/admin/backup',
+  '/admin/features': '/admin/features',
   '/admin/general': '/admin/general',
   '/admin/history': '/admin/history',
   '/admin/import': '/admin/import',

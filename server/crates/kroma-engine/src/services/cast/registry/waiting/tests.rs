@@ -99,16 +99,11 @@ fn the_order_is_numbered_after_what_the_set_already_applied() {
     assert_eq!(commands[0].seq, 8);
 }
 
-#[test]
-fn an_order_that_waited_too_long_is_dropped() {
+#[tokio::test(start_paused = true)]
+async fn an_order_that_waited_too_long_is_dropped() {
     let reg = Registry::new();
     reg.hold("tv-salon-01", "u1", play("film-1"));
-    reg.waiting
-        .lock()
-        .unwrap()
-        .get_mut("tv-salon-01")
-        .unwrap()
-        .since = Instant::now() - WAITING_TTL - Duration::from_secs(1);
+    tokio::time::advance(WAITING_TTL).await;
 
     let commands = announce_ok(&reg, beat("tv-salon-01", 0, None), "u1", None);
 

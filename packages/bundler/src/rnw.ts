@@ -32,7 +32,7 @@ const KIT_SRC = fileURLToPath(new URL('../../ui/src', import.meta.url));
  * become `react-native-web/Libraries/...` and fail with a confusing error.
  */
 export function webResolve(
-  alias: Record<string, string> = {},
+  alias: Record<string, string>,
   extraDedupe: string[] = [],
 ): NonNullable<UserConfig['resolve']> {
   return {

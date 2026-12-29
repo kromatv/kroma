@@ -9,6 +9,7 @@ import {
   useCommands,
   useContributedCommands,
 } from './command-menu';
+import { press } from '@kromatv/ui/testing';
 
 const mocks = vi.hoisted(() => ({ user: { id: 'viewer', permissions: [] } as object | null }));
 vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ user: mocks.user }) }));
@@ -130,7 +131,7 @@ describe('useCommandMenu', () => {
   it('opens the menu from a control', async () => {
     render(provider(<OpenButton />));
 
-    fireEvent.click(screen.getByRole('button', { name: 'open it' }));
+    press('open it');
     await settle();
 
     expect(isOpen()).toBe(true);
@@ -200,11 +201,11 @@ describe('loading the menu', () => {
     const load = vi.fn().mockRejectedValueOnce(new Error('chunk gone')).mockResolvedValue(Menu);
     render(provider(<OpenButton />, load));
 
-    fireEvent.click(screen.getByRole('button', { name: 'open it' }));
+    press('open it');
     await settle();
-    fireEvent.click(screen.getByRole('button', { name: 'close it' }));
+    press('close it');
     await settle();
-    fireEvent.click(screen.getByRole('button', { name: 'open it' }));
+    press('open it');
     await settle();
 
     expect(isOpen()).toBe(true);
@@ -216,8 +217,6 @@ function QueryOnly() {
 }
 
 const typed = () => screen.getByRole('status').textContent;
-
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
 function QueryBox() {
   const { open, close, setQuery } = useCommandMenu();

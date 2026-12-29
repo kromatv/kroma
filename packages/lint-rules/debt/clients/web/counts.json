@@ -54,7 +54,6 @@
     "clients/web/src/features/accounts/account/passkeys-card.component.tsx": 1,
     "clients/web/src/features/accounts/gate-body.component.tsx": 1,
     "clients/web/src/modules/host.hook.ts": 1,
-    "clients/web/src/modules/module-host-provider.component.tsx": 1,
     "clients/web/src/modules/remotes.ts": 1,
     "clients/web/src/shared/lib/commands/command-menu.tsx": 1
   },
@@ -97,7 +96,6 @@
   "typescript/consistent-type-assertions": {
     "clients/web/src/command-menu.test.tsx": 1,
     "clients/web/src/features/accounts/account/avatar-dialog.test.tsx": 3,
-    "clients/web/src/features/accounts/account/security-rows.test.tsx": 1,
     "clients/web/src/features/accounts/account/sessions-card.test.tsx": 1,
     "clients/web/src/features/accounts/account/ui.tsx": 1,
     "clients/web/src/features/admin/use-admin-commands.test.ts": 7,
@@ -156,7 +154,6 @@
     "clients/web/src/sw.test.ts": 2
   },
   "typescript/no-deprecated": {
-    "clients/web/src/modules/module-host-provider.component.tsx": 1,
     "clients/web/src/modules/remotes.ts": 1,
     "clients/web/src/routes/_app._player.trailer.$kind.$tmdbId.tsx": 1,
     "clients/web/src/routes/_app.index.tsx": 2,
@@ -182,7 +179,6 @@
   },
   "typescript/no-unsafe-type-assertion": {
     "clients/web/src/features/accounts/account/avatar-dialog.test.tsx": 2,
-    "clients/web/src/features/accounts/account/security-rows.test.tsx": 1,
     "clients/web/src/features/accounts/account/sessions-card.test.tsx": 1,
     "clients/web/src/features/accounts/account/ui.tsx": 1,
     "clients/web/src/features/admin/use-module-actions.test.ts": 2,

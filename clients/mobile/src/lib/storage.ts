@@ -15,6 +15,7 @@ const SlimUser = User.pick({
   hasPin: true,
   permissions: true,
   kids: true,
+  flags: true,
 }).extend({
   username: z.string().catch(''),
   email: z.string().catch(''),
@@ -66,6 +67,7 @@ function slim(user: SlimUser): SlimUser {
     hasPin: user.hasPin,
     permissions: user.permissions,
     kids: user.kids,
+    flags: user.flags,
   };
 }
 

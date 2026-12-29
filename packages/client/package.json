@@ -27,7 +27,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-query": "^5.108.10",
     "typescript": "^7.1.2"
   },
   "peerDependencies": {

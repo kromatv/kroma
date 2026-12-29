@@ -12,8 +12,8 @@ use std::sync::LazyLock;
 use fontdue::Font;
 use jpeg_encoder::{ColorType, Encoder};
 use tiny_skia::{
-    Color, GradientStop, LineCap, LinearGradient, Paint, PathBuilder, Pixmap, PixmapPaint, Point,
-    PremultipliedColorU8, Rect, SpreadMode, Stroke, Transform,
+    Color, ColorU8, GradientStop, LineCap, LinearGradient, Paint, PathBuilder, Pixmap, PixmapPaint,
+    Point, Rect, SpreadMode, Stroke, Transform,
 };
 
 const W: u32 = 640;
@@ -88,15 +88,14 @@ fn drawn(card: &Card) -> Option<Pixmap> {
 // Black over the art between two heights, as dark as `alpha` says at either end.
 fn shade(pm: &mut Pixmap, (top, bottom): (f32, f32), (at_top, at_bottom): (u8, u8)) {
     let black = |at, alpha| GradientStop::new(at, Color::from_rgba8(0, 0, 0, alpha));
-    let Some(shader) = LinearGradient::new(
+    let shader = LinearGradient::new(
         Point::from_xy(0.0, top),
         Point::from_xy(0.0, bottom),
         vec![black(0.0, at_top), black(1.0, at_bottom)],
         SpreadMode::Pad,
         Transform::identity(),
-    ) else {
-        return;
-    };
+    );
+    let Some(shader) = shader else { return };
     let paint = Paint {
         shader,
         ..Default::default()
@@ -109,9 +108,9 @@ fn shade(pm: &mut Pixmap, (top, bottom): (f32, f32), (at_top, at_bottom): (u8, u
 }
 
 fn fill(pm: &mut Pixmap, (x, y, w, h): (f32, f32, f32, f32), paint: &Paint) {
-    if let Some(area) = Rect::from_xywh(x, y, w, h) {
-        pm.fill_rect(area, paint, Transform::identity(), None);
-    }
+    let area = Rect::from_xywh(x, y, w, h);
+    let Some(area) = area else { return };
+    pm.fill_rect(area, paint, Transform::identity(), None);
 }
 
 fn paint_scrims(pm: &mut Pixmap) {
@@ -123,19 +122,18 @@ fn paint_scrims(pm: &mut Pixmap) {
 }
 
 fn paint_pill(pm: &mut Pixmap, (x, y, w, h): (f32, f32, f32, f32)) {
-    let mut middle = PathBuilder::new();
-    middle.move_to(x + h / 2.0, y + h / 2.0);
-    middle.line_to(x + w - h / 2.0, y + h / 2.0);
-    if let Some(middle) = middle.finish() {
-        let pill = Stroke {
-            width: h,
-            line_cap: LineCap::Round,
-            ..Default::default()
-        };
-        let mut paint = Paint::default();
-        paint.set_color_rgba8(8, 8, 10, 200);
-        pm.stroke_path(&middle, &paint, &pill, Transform::identity(), None);
-    }
+    let mut line = PathBuilder::new();
+    line.move_to(x + h / 2.0, y + h / 2.0);
+    line.line_to(x + w - h / 2.0, y + h / 2.0);
+    let Some(line) = line.finish() else { return };
+    let pill = Stroke {
+        width: h,
+        line_cap: LineCap::Round,
+        ..Default::default()
+    };
+    let mut paint = Paint::default();
+    paint.set_color_rgba8(8, 8, 10, 200);
+    pm.stroke_path(&line, &paint, &pill, Transform::identity(), None);
 }
 
 fn paint_badge(pm: &mut Pixmap, text: &str, s: f32) {
@@ -205,14 +203,8 @@ fn blit_glyph(
     let Some(mut glyph) = Pixmap::new(m.width as u32, m.height as u32) else {
         return;
     };
-    let px = glyph.pixels_mut();
-    for (i, &c) in bitmap.iter().enumerate() {
-        let r = (color.0 as u16 * c as u16 / 255) as u8;
-        let g = (color.1 as u16 * c as u16 / 255) as u8;
-        let b = (color.2 as u16 * c as u16 / 255) as u8;
-        if let Some(p) = PremultipliedColorU8::from_rgba(r, g, b, c) {
-            px[i] = p;
-        }
+    for (px, &alpha) in glyph.pixels_mut().iter_mut().zip(bitmap) {
+        *px = ColorU8::from_rgba(color.0, color.1, color.2, alpha).premultiply();
     }
     let gx = (pen + m.xmin as f32).round() as i32;
     let gy = (baseline - m.height as f32 - m.ymin as f32).round() as i32;

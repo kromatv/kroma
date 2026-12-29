@@ -1,3 +1,4 @@
+import { press } from '@kromatv/ui/testing';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MessageTarget } from '../overlay/message-target';
@@ -39,10 +40,6 @@ async function editing(target: MessageTarget, read: CatalogMessage) {
 
 function type(label: string, text: string): void {
   fireEvent.change(screen.getByLabelText(label), { target: { value: text } });
-}
-
-function press(name: string): void {
-  fireEvent.click(screen.getByRole('button', { name }));
 }
 
 beforeEach(() => {

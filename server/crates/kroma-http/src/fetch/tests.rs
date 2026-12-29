@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use super::payload::Payload;
 use super::render::{gateway_lines, proxy_lines};
 use super::send::chosen_proxy;
 use super::*;
@@ -347,6 +348,29 @@ fn builder_setters_record_options() {
     assert_eq!(Fetch::new().max_time_secs, 30);
     assert!(!Fetch::new().http2);
     assert!(Fetch::new().http2().http2);
+}
+
+#[test]
+fn the_size_reported_counts_what_each_kind_of_body_carries() {
+    let folder = kroma_testing::temp_dir("payload-size");
+    let file = folder.path().join("channel.zip");
+    std::fs::write(&file, b"twelve bytes").unwrap();
+    let missing = folder.path().join("missing.zip");
+    let parts = [
+        ("name", FormPart::Text("Dune")),
+        ("archive", FormPart::File(&file)),
+        ("gone", FormPart::File(&missing)),
+    ];
+
+    let sizes = [
+        Payload::Empty,
+        Payload::Bytes("text/plain", b"abc"),
+        Payload::Form(&[("q", "dune"), ("page", "2")]),
+        Payload::Multipart(&parts),
+    ]
+    .map(|payload| payload.size());
+
+    assert_eq!(sizes, [0, 3, 12, 16]);
 }
 
 fn gateway() -> crate::egress::Gateway {

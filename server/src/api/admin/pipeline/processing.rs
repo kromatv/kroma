@@ -39,7 +39,8 @@ impl Stage<'_> {
 
 /// `GET /api/admin/pipeline/item/:id` → the treatments applied to one movie or
 /// episode. Movies get probe/metadata/storyboard/embed; episodes get
-/// probe/storyboard/markers (their metadata/embedding live on the show).
+/// probe/storyboard/markers (their metadata/embedding live on the show). A
+/// preview clip is listed for the titles that were asked for one.
 pub async fn item_processing(
     State(state): State<SharedState>,
     _: AnyAdmin,
@@ -47,7 +48,8 @@ pub async fn item_processing(
 ) -> Result<Response, Response> {
     let treatments = query(&state.db, move |pool| {
         let item = db::get_item(&pool, &id)?;
-        item.map(|item| item_treatments(&pool, &item)).transpose()
+        item.map(|item| with_clip(&pool, item_treatments(&pool, &item)?, &[item.id]))
+            .transpose()
     })
     .await?;
     processing(treatments, "item not found")
@@ -67,6 +69,17 @@ fn item_treatments(pool: &db::Pool, item: &MediaItem) -> anyhow::Result<Vec<Trea
     let metadata = stage("metadata", itself, item.metadata.is_some());
     let embed = stage("embed", itself, db::has_vector(pool, &item.id)?);
     treatments(pool, &[probe, metadata, storyboard, subtitles, embed])
+}
+
+fn with_clip(
+    pool: &db::Pool,
+    mut treatments: Vec<Treatment>,
+    subjects: &[String],
+) -> anyhow::Result<Vec<Treatment>> {
+    if db::pipeline::worst_status(pool, "preview", subjects)?.is_some() {
+        treatments.push(stage("preview", subjects, ASSUMED_DONE).treatment(pool)?);
+    }
+    Ok(treatments)
 }
 
 fn season_subject(episode: &MediaItem) -> Option<String> {
@@ -106,7 +119,7 @@ fn show_treatments(pool: &db::Pool, detail: &ShowDetail) -> anyhow::Result<Vec<T
         .map(|episode| episode.id.clone())
         .collect();
     let (files, probed) = probed_files(pool, &episodes)?;
-    treatments(
+    let stages = treatments(
         pool,
         &[
             stage("probe", &files, probed),
@@ -116,7 +129,8 @@ fn show_treatments(pool: &db::Pool, detail: &ShowDetail) -> anyhow::Result<Vec<T
             stage("markers", &seasons, ASSUMED_DONE),
             stage("embed", itself, db::has_vector(pool, &show.id)?),
         ],
-    )
+    )?;
+    with_clip(pool, stages, &episodes)
 }
 
 fn probed_files(pool: &db::Pool, episodes: &[String]) -> anyhow::Result<(Vec<String>, bool)> {

@@ -16,6 +16,7 @@ fn text(id: &str, library: &str, title: &str) -> Text {
             title: Some(title.into()),
             ..Default::default()
         },
+        seasons: BTreeMap::new(),
         tmdb: None,
         elsewhere: Elsewhere::default(),
     }
@@ -51,6 +52,7 @@ fn a_scan_replaces_what_an_earlier_one_read() {
         Some(&Read {
             modified: Some(1_700_000_000_000),
             edit: text("m1", "lib", "Tape three").edit,
+            seasons: BTreeMap::new(),
             tmdb: None,
             elsewhere: Elsewhere::default(),
         })
@@ -164,4 +166,47 @@ fn a_file_tmdb_knows_nothing_about_leads_nowhere() {
     let conn = pool.get().unwrap();
     assert_eq!(lead(&conn, ITEM, "m1").unwrap(), None);
     assert!(leads(&pool, ITEM).unwrap().is_empty());
+}
+
+fn avatar(library: &str) -> Text {
+    let mut show = text("x1", library, "Avatar");
+    show.nfo.subject_kind = SHOW;
+    show.seasons = BTreeMap::from([(2, text("", "", "Earth").edit)]);
+    show
+}
+
+#[test]
+fn a_show_s_file_keeps_the_seasons_it_names_until_it_names_them_no_more() {
+    let pool = temp_pool("text-beside");
+    replace(&pool, &[avatar("lib")], &kept(&[])).unwrap();
+    let held = read_before(&pool).unwrap();
+
+    replace(&pool, &[text("x1", "lib", "Avatar")], &kept(&[])).unwrap();
+
+    let left = read_before(&pool).unwrap();
+    assert_eq!(held["/media/x1.nfo"].seasons, avatar("lib").seasons);
+    assert_eq!(left["/media/x1.nfo"].seasons, BTreeMap::new());
+}
+
+#[test]
+fn a_library_the_scan_could_not_read_keeps_the_seasons_it_named() {
+    let pool = temp_pool("text-beside");
+    replace(&pool, &[avatar("nas")], &kept(&[])).unwrap();
+
+    replace(&pool, &[], &kept(&["nas"])).unwrap();
+
+    let read = read_before(&pool).unwrap();
+    assert_eq!(read["/media/x1.nfo"].seasons.len(), 1);
+}
+
+#[test]
+fn a_file_read_by_a_server_that_read_less_of_it_is_read_again() {
+    let pool = temp_pool("text-beside");
+    replace(&pool, &[avatar("lib")], &kept(&[])).unwrap();
+    pool.write("UPDATE text_beside SET reader = NULL", [])
+        .unwrap();
+
+    let read = read_before(&pool).unwrap();
+
+    assert_eq!(read, HashMap::new());
 }

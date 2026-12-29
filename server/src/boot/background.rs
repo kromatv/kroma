@@ -18,7 +18,7 @@ pub fn spawn(state: &state::SharedState) {
     // Shells out to make each candidate device encode a test frame, so it must
     // not sit in the request that starts the first session - and the operator
     // gets the verdict in the log at boot rather than after a playback fails.
-    tokio::task::spawn_blocking(kroma_media::hls::prime_hwaccel);
+    tokio::task::spawn_blocking(kroma_media::hls::ask_ffmpeg);
     state
         .playback
         .spawn_reaper(state.db.clone(), state.events.clone());
@@ -47,9 +47,7 @@ fn spawn_listings_ahead(state: state::SharedState) {
 
 fn spawn_upgrade_tasks(state: state::SharedState) {
     tokio::task::spawn_blocking(move || {
-        let tasks = services::upgrade_tasks::TASKS;
-        if let Err(e) = services::upgrade_tasks::run_pending(&state, tasks) {
-            tracing::warn!("the upgrade tasks could not run: {e:#}");
-        }
+        services::upgrade_tasks::run_pending(&state, services::upgrade_tasks::TASKS)
+            .unwrap_or_else(|e| tracing::warn!("the upgrade tasks could not run: {e:#}"));
     });
 }

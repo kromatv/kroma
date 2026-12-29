@@ -54,6 +54,28 @@ async fn cache_clear_drops_the_copies_of_the_pictures_too() {
 }
 
 #[tokio::test]
+async fn cache_clear_drops_the_preview_clips_and_has_them_made_again() {
+    let t = test_app();
+    t.state.jobs.interrupt_all();
+    let clips = t.state.config.data_dir.join("previews");
+    std::fs::create_dir_all(&clips).unwrap();
+    std::fs::write(clips.join("m1.h264.mp4"), b"clip").unwrap();
+    kroma_db::pipeline::enqueue(&t.state.db, "preview", "item", "m1", 0, 1).unwrap();
+    let made = kroma_db::pipeline::TaskResult {
+        id: "m1".to_string(),
+        error: None,
+        duration_ms: 1,
+    };
+    kroma_db::pipeline::finish_batch(&t.state.db, "preview", &[made], 2).unwrap();
+
+    let (status, _) = t.owner().post("/api/admin/cache/clear", None).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert!(!clips.join("m1.h264.mp4").exists());
+    assert_eq!(kroma_db::pipeline::counts(&t.state.db, "preview").unwrap().0, 1);
+}
+
+#[tokio::test]
 async fn cache_clear_keeps_the_pictures_only_the_cache_holds() {
     let t = test_app();
     let (owner, _) = t.member("cache-portrait");

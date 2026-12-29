@@ -1,4 +1,5 @@
 import type { ArtRole } from '@kromatv/client/media';
+import { BANNER_ASPECT } from '@kromatv/core';
 
 /** How the artwork dialog draws one of a title's pictures: its width over its
  * height, how it fits that box and the room it keeps around it, the width of the
@@ -27,4 +28,5 @@ export const ART_SHAPE: Readonly<Record<ArtRole, ArtShape>> = {
   backdrop: WIDE,
   logo: { ...WIDE, fit: 'contain', inset: 14, tile: 148 },
   still: WIDE,
+  banner: { ...WIDE, aspect: BANNER_ASPECT, shown: 420 },
 };

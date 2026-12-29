@@ -12,6 +12,7 @@ pub use crate::domain::avatars::*;
 pub use crate::domain::cast::*;
 pub use crate::domain::cast_wake::*;
 pub use crate::domain::crash::*;
+pub use crate::domain::flags;
 pub use crate::domain::import;
 pub use crate::domain::imports;
 pub use crate::domain::title_edit;

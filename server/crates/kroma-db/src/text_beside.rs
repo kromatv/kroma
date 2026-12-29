@@ -3,13 +3,15 @@
 //! by hand ([`crate::title_edits`]). The TMDB id a file names (LIB-85) is what
 //! matching takes for the title, behind the ids a person, an acquisition or an
 //! import gave it. A file that names only an IMDb or a TheTVDB id (LIB-92)
-//! leads to the TMDB id TMDB answers for it, kept here once asked.
+//! leads to the TMDB id TMDB answers for it, kept here once asked. The seasons
+//! a show's file names (LIB-126) are kept apart, each under its own id.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use kroma_domain::title_edit::TitleEdit;
 use rusqlite::{OptionalExtension, Row};
 
+use crate::art_beside::season_id;
 use crate::imports::{Elsewhere, Lead};
 use crate::scanned::{self, Rewrite, Table};
 use crate::{Connection, Pool, Result, params};
@@ -26,9 +28,18 @@ const TEXTS: Table = Table {
         "tmdb_id",
         "imdb_id",
         "tvdb_id",
+        "reader",
     ],
     key: 2,
 };
+const SEASONS: Table = Table {
+    name: "seasons_beside",
+    columns: &["subject_id", "season", "library", "nfo", "edit"],
+    key: 1,
+};
+/// What a scan takes from a `.nfo` file, as a number. It goes up by one with
+/// each tag read that was not before, and every file is then read again.
+const READER: i64 = 2;
 const LEADS: &str = "SELECT subject_id, tmdb_id, imdb_id, tvdb_id FROM text_beside \
                      WHERE subject_kind = ?1 \
                        AND (tmdb_id > 0 OR (tmdb_id IS NULL \
@@ -46,12 +57,14 @@ pub struct Nfo {
     pub modified: Option<i64>,
 }
 
-/// What a scan read from one [`Nfo`]: its text, the TMDB id it names, and
-/// its ids in the catalogues TMDB can be asked by.
+/// What a scan read from one [`Nfo`]: its text, the one it gives each season
+/// of a show by its number, the TMDB id it names, and its ids in the
+/// catalogues TMDB can be asked by.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Text {
     pub nfo: Nfo,
     pub edit: TitleEdit,
+    pub seasons: BTreeMap<u32, TitleEdit>,
     pub tmdb: Option<u64>,
     pub elsewhere: Elsewhere,
 }
@@ -62,6 +75,7 @@ pub struct Text {
 pub struct Read {
     pub modified: Option<i64>,
     pub edit: TitleEdit,
+    pub seasons: BTreeMap<u32, TitleEdit>,
     pub tmdb: Option<u64>,
     pub elsewhere: Elsewhere,
 }
@@ -78,6 +92,10 @@ fn loaded(id: Option<i64>) -> Option<u64> {
 /// whose folders a scan could not all read, keep what they held as well.
 /// Returns how many texts were written: only the ones that changed.
 pub fn replace(pool: &Pool, texts: &[Text], kept: &HashSet<String>) -> Result<usize> {
+    Ok(replace_titles(pool, texts, kept)? + replace_seasons(pool, texts, kept)?)
+}
+
+fn replace_titles(pool: &Pool, texts: &[Text], kept: &HashSet<String>) -> Result<usize> {
     let rows = texts.iter().map(|text| {
         let Text {
             nfo,
@@ -95,10 +113,27 @@ pub fn replace(pool: &Pool, texts: &[Text], kept: &HashSet<String>) -> Result<us
             stored(*tmdb),
             &elsewhere.imdb,
             stored(elsewhere.tvdb),
+            READER,
         ))
     });
     let table = Rewrite {
         table: &TEXTS,
+        kept,
+    };
+    scanned::rewrite(pool, table, rows.collect::<Result<Vec<_>>>()?)
+}
+
+fn replace_seasons(pool: &Pool, texts: &[Text], kept: &HashSet<String>) -> Result<usize> {
+    let named = texts
+        .iter()
+        .flat_map(|text| text.seasons.iter().map(move |season| (&text.nfo, season)));
+    let rows = named.map(|(nfo, (number, edit))| {
+        let id = season_id(&nfo.subject_id, *number);
+        let edit = serde_json::to_string(edit)?;
+        Ok((id, *number, &nfo.library, &nfo.path, edit))
+    });
+    let table = Rewrite {
+        table: &SEASONS,
         kept,
     };
     scanned::rewrite(pool, table, rows.collect::<Result<Vec<_>>>()?)
@@ -114,23 +149,41 @@ fn read_row(r: &Row) -> rusqlite::Result<(String, Option<Read>)> {
     let read = serde_json::from_str(&edit).ok().map(|edit| Read {
         modified,
         edit,
+        seasons: BTreeMap::new(),
         tmdb,
         elsewhere,
     });
     Ok((r.get(0)?, read))
 }
 
-/// What earlier scans read, by the path of each file.
+fn season_row(r: &Row) -> rusqlite::Result<(String, u32, String)> {
+    Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+}
+
+/// What earlier scans read, by the path of each file, leaving out what a
+/// server that read less of a file kept.
 pub fn read_before(pool: &Pool) -> Result<HashMap<String, Read>> {
     let rows: Vec<_> = pool.query_map(
-        "SELECT nfo, modified, edit, tmdb_id, imdb_id, tvdb_id FROM text_beside",
-        [],
+        "SELECT nfo, modified, edit, tmdb_id, imdb_id, tvdb_id FROM text_beside WHERE reader = ?1",
+        [READER],
         read_row,
     )?;
     let read = rows
         .into_iter()
         .filter_map(|(path, read)| read.map(|read| (path, read)));
-    Ok(read.collect())
+    let mut read: HashMap<String, Read> = read.collect();
+    let seasons: Vec<_> = pool.query_map(
+        "SELECT nfo, season, edit FROM seasons_beside",
+        [],
+        season_row,
+    )?;
+    for (path, number, edit) in seasons {
+        let edit = serde_json::from_str(&edit).ok();
+        if let Some((read, edit)) = read.get_mut(&path).zip(edit) {
+            read.seasons.insert(number, edit);
+        }
+    }
+    Ok(read)
 }
 
 fn lead_row(r: &Row) -> rusqlite::Result<(String, Lead)> {

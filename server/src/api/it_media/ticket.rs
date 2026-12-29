@@ -3,8 +3,8 @@ use axum::http::StatusCode;
 
 use crate::api::test_support::{
     byte_routes, demo_item_id, demo_library_ids, device_of, grant_libraries,
-    household_where_the_viewer_only_sees_films, media_ticket_for, raw, seed_playable_item,
-    test_app, ticketed, FILM,
+    household_where_the_viewer_only_sees_films, media_ticket_for, seed_playable_item, test_app,
+    ticketed, FILM,
 };
 use crate::services::jobs::now_secs;
 use crate::services::media_ticket;
@@ -15,7 +15,7 @@ async fn a_request_for_bytes_that_carries_no_credential_at_all_is_refused() {
     let granted = seed_playable_item(&h.app.state, "Granted", FILM);
 
     for uri in byte_routes(&granted) {
-        let (status, _headers, _) = raw(&h.app.app, "GET", &uri, None, None, &[]).await;
+        let (status, _) = h.app.signed_out().get(&uri).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{uri} should refuse");
     }
 }
@@ -25,15 +25,14 @@ async fn a_ticket_reaches_the_bytes_of_a_title_its_account_was_granted() {
     let h = household_where_the_viewer_only_sees_films();
     let granted = seed_playable_item(&h.app.state, "Granted", FILM);
 
-    let (status, headers, _) = raw(
-        &h.app.app,
-        "GET",
-        &ticketed(&format!("/api/items/{granted}/stream"), &h.ticket),
-        None,
-        None,
-        &[],
-    )
-    .await;
+    let (status, headers, _) = h
+        .app
+        .signed_out()
+        .get_with(
+            &ticketed(&format!("/api/items/{granted}/stream"), &h.ticket),
+            &[],
+        )
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers[CONTENT_LENGTH], FILM.len().to_string());
@@ -44,15 +43,7 @@ async fn a_granted_title_the_demo_seed_wrote_no_file_for_says_so_by_name() {
     let h = household_where_the_viewer_only_sees_films();
     let uri = format!("/api/items/{}/stream", demo_item_id("Blade Runner 2049"));
 
-    let (status, _headers, body) = raw(
-        &h.app.app,
-        "GET",
-        &ticketed(&uri, &h.ticket),
-        None,
-        None,
-        &[],
-    )
-    .await;
+    let (status, body) = h.app.signed_out().get(&ticketed(&uri, &h.ticket)).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"], "demo item has no media");
@@ -63,15 +54,7 @@ async fn a_ticket_does_not_reach_a_title_outside_its_accounts_grant() {
     let h = household_where_the_viewer_only_sees_films();
 
     for uri in byte_routes(&h.episode) {
-        let (status, _headers, _) = raw(
-            &h.app.app,
-            "GET",
-            &ticketed(&uri, &h.ticket),
-            None,
-            None,
-            &[],
-        )
-        .await;
+        let (status, _) = h.app.signed_out().get(&ticketed(&uri, &h.ticket)).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{uri} should refuse");
     }
 }
@@ -92,33 +75,18 @@ async fn each_accounts_ticket_carries_that_accounts_grant_and_no_other() {
     let film_uri = format!("/api/items/{film}/stream");
     let episode_uri = format!("/api/items/{episode}/storyboard");
 
-    let (own, _, _) = raw(
-        &t.app,
-        "GET",
-        &ticketed(&film_uri, &films_ticket),
-        None,
-        None,
-        &[],
-    )
-    .await;
-    let (borrowed, _, _) = raw(
-        &t.app,
-        "GET",
-        &ticketed(&film_uri, &series_ticket),
-        None,
-        None,
-        &[],
-    )
-    .await;
-    let (theirs, _, _) = raw(
-        &t.app,
-        "GET",
-        &ticketed(&episode_uri, &films_ticket),
-        None,
-        None,
-        &[],
-    )
-    .await;
+    let (own, _) = t
+        .signed_out()
+        .get(&ticketed(&film_uri, &films_ticket))
+        .await;
+    let (borrowed, _) = t
+        .signed_out()
+        .get(&ticketed(&film_uri, &series_ticket))
+        .await;
+    let (theirs, _) = t
+        .signed_out()
+        .get(&ticketed(&episode_uri, &films_ticket))
+        .await;
 
     assert_eq!(own, StatusCode::OK);
     assert_eq!(borrowed, StatusCode::NOT_FOUND);
@@ -133,7 +101,7 @@ async fn a_ticket_that_has_run_out_is_refused() {
     let lapsed = media_ticket::mint(&h.app.state.media_ticket_key, &device_of(&h), long_ago);
 
     let uri = ticketed(&format!("/api/items/{granted}/stream"), &lapsed);
-    let (status, _headers, _) = raw(&h.app.app, "GET", &uri, None, None, &[]).await;
+    let (status, _) = h.app.signed_out().get(&uri).await;
 
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
@@ -151,7 +119,7 @@ async fn a_ticket_this_install_never_signed_is_refused() {
         "nonsense".to_string(),
     ] {
         let uri = ticketed(&format!("/api/items/{granted}/stream"), &ticket);
-        let (status, _headers, _) = raw(&h.app.app, "GET", &uri, None, None, &[]).await;
+        let (status, _) = h.app.signed_out().get(&uri).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{ticket} should refuse");
     }
 }
@@ -161,7 +129,7 @@ async fn a_ticket_a_revoked_device_left_behind_stops_working() {
     let h = household_where_the_viewer_only_sees_films();
     let granted = seed_playable_item(&h.app.state, "Granted", FILM);
     let uri = ticketed(&format!("/api/items/{granted}/stream"), &h.ticket);
-    let (before, _headers, _) = raw(&h.app.app, "GET", &uri, None, None, &[]).await;
+    let (before, _) = h.app.signed_out().get(&uri).await;
 
     let viewer_id = crate::db::session_user(&h.app.state.db, &h.viewer)
         .expect("read the session")
@@ -169,7 +137,7 @@ async fn a_ticket_a_revoked_device_left_behind_stops_working() {
         .id;
     let revoked =
         crate::db::delete_access_token_by_id(&h.app.state.db, &viewer_id, &device_of(&h)).unwrap();
-    let (after, _headers, _) = raw(&h.app.app, "GET", &uri, None, None, &[]).await;
+    let (after, _) = h.app.signed_out().get(&uri).await;
 
     assert_eq!(before, StatusCode::OK);
     assert!(revoked);
@@ -182,24 +150,16 @@ async fn a_range_request_partway_through_a_film_is_answered_for_the_same_ticket(
     let granted = seed_playable_item(&h.app.state, "Granted", FILM);
     let uri = ticketed(&format!("/api/items/{granted}/stream"), &h.ticket);
 
-    let (first, first_headers, _) = raw(
-        &h.app.app,
-        "GET",
-        &uri,
-        None,
-        None,
-        &[("range", "bytes=0-7")],
-    )
-    .await;
-    let (later, later_headers, _) = raw(
-        &h.app.app,
-        "GET",
-        &uri,
-        None,
-        None,
-        &[("range", "bytes=20-27")],
-    )
-    .await;
+    let (first, first_headers, _) = h
+        .app
+        .signed_out()
+        .get_with(&uri, &[("range", "bytes=0-7")])
+        .await;
+    let (later, later_headers, _) = h
+        .app
+        .signed_out()
+        .get_with(&uri, &[("range", "bytes=20-27")])
+        .await;
 
     assert_eq!(first, StatusCode::PARTIAL_CONTENT);
     assert_eq!(later, StatusCode::PARTIAL_CONTENT);

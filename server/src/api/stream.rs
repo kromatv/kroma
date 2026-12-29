@@ -28,8 +28,11 @@ mod hls_child;
 mod hls_master;
 mod hls_query;
 mod hls_wanted;
+#[cfg(test)]
+mod it_previews;
 mod media_file;
 mod native_subtitles;
+mod preview;
 mod subtitle_steps;
 mod subtitle_track;
 
@@ -68,6 +71,8 @@ pub fn routes() -> Router<SharedState> {
         .nest("/items/{id}/hls/{mode}/{anchor}/{audio}", hls)
         .route("/items/{id}/storyboard", get(storyboard))
         .route("/items/{id}/storyboard.img", get(storyboard_image))
+        .route("/items/{id}/preview", get(preview::item_preview))
+        .route("/shows/{id}/preview", get(preview::show_preview))
         .route("/items/{id}/subtitles/{track}", get(subtitles))
         .route(
             "/items/{id}/subtitles/{track}/{duration}/{file}",

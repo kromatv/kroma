@@ -1,0 +1,19 @@
+{
+  "admin.featureAdmins": "المسؤولون",
+  "admin.featureBeta": "تجريبية",
+  "admin.featureBetaNote": "هذه الميزات غير مكتملة بعد. قد تتغيّر أو تختفي.",
+  "admin.featureChoosePeople": "اختيار أشخاص…",
+  "admin.featureEveryone": "الجميع",
+  "admin.featureForNobody": "اختر شخصًا واحدًا على الأقل",
+  "admin.featureOff": "متوقف",
+  "admin.featurePeople": "{count} شخص",
+  "admin.featurePeople_few": "{count} أشخاص",
+  "admin.featurePeople_many": "{count} شخصًا",
+  "admin.featurePeople_two": "شخصان",
+  "admin.featurePeople_zero": "لا أحد",
+  "admin.featurePeopleHint": "الأشخاص الذين تختارهم وحدهم يملكون هذه الميزة.",
+  "admin.featurePeople_one": "شخص واحد",
+  "admin.featureRefused": "هذه الميزة متوقفة على هذا الخادم",
+  "admin.featuresSub": "اختر من يملك كل ميزة. تتبع جميع التطبيقات ذلك فورًا.",
+  "admin.navFeatures": "الميزات"
+}

@@ -1,4 +1,5 @@
 import { continueLabel, posterColors, whoWatches } from '@kromatv/core';
+import { Feature } from '@kromatv/core/react';
 import { useT } from '@kromatv/ui';
 import { AvatarGroup, MediaCard, Rail } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
@@ -52,9 +53,7 @@ function RoomTile({ item, room, onHold }: Readonly<RoomPlaying & RoomsRailProps>
   );
 }
 
-/** The *Watching together now* row: one card for each room the viewer is in or
- *  invited to, which opens the room. Nothing while there is none. */
-export function RoomsRail({ onHold }: Readonly<RoomsRailProps>) {
+function RoomsNow({ onHold }: Readonly<RoomsRailProps>) {
   const t = useT();
   const rooms = useRoomsNow();
   if (rooms.length === 0) {
@@ -68,5 +67,16 @@ export function RoomsRail({ onHold }: Readonly<RoomsRailProps>) {
         ))}
       </Rail.List>
     </HomeRow>
+  );
+}
+
+/** The *Watching together now* row: one card for each room the viewer is in or
+ *  invited to, which opens the room. Nothing while there is none, and for an
+ *  account without the feature. */
+export function RoomsRail({ onHold }: Readonly<RoomsRailProps>) {
+  return (
+    <Feature flag="watchTogether">
+      <RoomsNow onHold={onHold} />
+    </Feature>
   );
 }

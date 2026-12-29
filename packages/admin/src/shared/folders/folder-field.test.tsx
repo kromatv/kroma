@@ -1,6 +1,6 @@
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { createInputTestHost, press } from '@kromatv/ui/testing';
+import { screen, waitFor } from '@testing-library/react';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
@@ -52,26 +52,16 @@ function stage(field: ReactNode) {
   );
 }
 
-function tap(element: Element | undefined) {
-  if (element) {
-    fireEvent.click(element);
-  }
-}
-
-function press(name: string) {
-  tap(screen.getAllByRole('button', { name }).at(-1));
-}
-
 async function open(name: string) {
   const named = await screen.findAllByText(name);
-  tap(named.at(-1));
+  press(named.at(-1));
 }
 
 describe('a single folder field', () => {
   it('browses the server from its volumes and keeps the folder chosen', async () => {
     stage(<OneFolder start="" />);
 
-    tap(screen.getByText('Pick one'));
+    press(screen.getByText('Pick one'));
     expect(await screen.findByText('Volumes')).toBeTruthy();
     await open('media');
     await open('films');
@@ -116,7 +106,7 @@ describe('a list of folders', () => {
   it('adds a folder at the end', async () => {
     stage(<ManyFolders start={['/media']} />);
 
-    tap(screen.getByText('Add a folder'));
+    press(screen.getByText('Add a folder'));
     await open('backups');
     press('Use this folder');
 
@@ -152,7 +142,7 @@ describe('a list of folders', () => {
   it('drops a folder from the list', async () => {
     stage(<ManyFolders start={['/media', '/backups']} />);
 
-    tap(screen.getAllByRole('button', { name: 'Remove folder' })[0]);
+    press(screen.getAllByRole('button', { name: 'Remove folder' })[0]);
 
     await waitFor(() => expect(screen.queryByText('/media')).toBeNull());
     expect(screen.getByText('/backups')).toBeTruthy();

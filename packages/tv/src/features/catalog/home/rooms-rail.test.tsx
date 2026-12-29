@@ -1,6 +1,8 @@
 import { fakeClient } from '@kromatv/client/test';
 import { ServerEvent } from '@kromatv/client/events';
+import type { FlagValues } from '@kromatv/client/flags';
 import type { Room } from '@kromatv/client/together';
+import { FlagsProvider } from '@kromatv/core/react';
 import { heldRoom } from '@kromatv/core/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';
@@ -35,18 +37,20 @@ function clientWith(rooms: () => Room[]) {
   });
 }
 
-async function home(rooms: () => Room[]) {
+async function home(rooms: () => Room[], flags?: FlagValues) {
   const events: EventTapFeed = createEventTap();
   const client = clientWith(rooms);
   const onHold = vi.fn();
   host.render(
     onScreen(
       <ConnectionProvider value={connectionWith({ client, events })}>
-        <TvClientProvider client={client}>
-          <TvNavProvider screens={stubScreens({ profiles: () => <RoomsRail onHold={onHold} /> })}>
-            <TvOutlet />
-          </TvNavProvider>
-        </TvClientProvider>
+        <FlagsProvider value={flags}>
+          <TvClientProvider client={client}>
+            <TvNavProvider screens={stubScreens({ profiles: () => <RoomsRail onHold={onHold} /> })}>
+              <TvOutlet />
+            </TvNavProvider>
+          </TvClientProvider>
+        </FlagsProvider>
       </ConnectionProvider>,
       { remote: true },
     ),
@@ -62,6 +66,15 @@ describe('RoomsRail', () => {
     expect(screen.getByText(HEADING)).toBeTruthy();
     expect(screen.getByText('Ana is watching')).toBeTruthy();
     expect(screen.getByLabelText('Ana is watching')).toBeTruthy();
+  });
+
+  it('is nothing for an account without the feature, and asks for no rooms', async () => {
+    const rooms = vi.fn(() => [heldRoom()]);
+
+    await home(rooms, { watchTogether: false });
+
+    expect(screen.queryByText(HEADING)).toBeNull();
+    expect(rooms).not.toHaveBeenCalled();
   });
 
   it('is nothing while there is no room', async () => {

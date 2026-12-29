@@ -85,13 +85,13 @@ impl HostCtx for AppState {
     }
 
     fn setting_bool(&self, key: &str, default: bool) -> bool {
-        let serving = || self.config.https_override.or(self.direct.has_door().then_some(true));
+        let serving = || self.config.https.on.or(self.direct.has_door().then_some(true));
         let known = (key == "httpsEnabled").then(serving).flatten();
         known.unwrap_or_else(|| self.settings.get(key).as_bool().unwrap_or(default))
     }
 
     fn setting_i64(&self, key: &str, default: i64) -> i64 {
-        let forced = self.config.https_port_override.filter(|_| key == "httpsPort");
+        let forced = self.config.https.port.filter(|_| key == "httpsPort");
         let stored = || whole_number(&self.settings.get(key)).unwrap_or(default);
         forced.map_or_else(stored, i64::from)
     }

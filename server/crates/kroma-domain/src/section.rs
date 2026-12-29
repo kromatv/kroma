@@ -9,25 +9,9 @@ use serde::Serialize;
 
 use crate::media::{show_card, MediaCard, MediaItem, Show};
 
-/// How a section asks to be drawn. A client that draws only rails says so, and
-/// is served rails (see `GET /api/home`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Layout {
-    /// A row of posters.
-    #[default]
-    Rail,
-    /// A row of landscape cards, each with room for a line under its title.
-    Wide,
-    /// A row whose order is the point: the entries are numbered.
-    Ranked,
-    /// One title, given the width of the page.
-    Spotlight,
-    /// Several titles under one name, given the width of the page.
-    Collection,
-    /// The few titles the page opens on, one at a time.
-    Hero,
-}
+mod shape;
+
+pub use shape::{Arrival, Layout, Lead, LeadCard, LeadPerson};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Section {
@@ -41,8 +25,12 @@ pub struct Section {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
     pub layout: Layout,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lead: Option<Lead>,
     #[serde(skip_serializing_if = "HashMap::is_empty")]
     pub notes: HashMap<String, String>,
+    #[serde(skip_serializing_if = "HashMap::is_empty")]
+    pub arrivals: HashMap<String, Arrival>,
     // The rail's entries — movies *or* shows — already capped and de-duplicated
     // against earlier rows. A `type`-tagged union so the client switches on it
     // (mirrors `SearchHit`): a movie carries a `MediaItem`, a show a `Show`.
@@ -66,16 +54,25 @@ impl Section {
             title,
             reason,
             layout: Layout::Rail,
+            lead: None,
             notes: HashMap::new(),
+            arrivals: HashMap::new(),
             items,
         }
     }
 
-    /// Leaves out the entries `keep` refuses, with what was said of them.
+    /// Leaves out the entries `keep` refuses, with what was said of them, and
+    /// all of them when it refuses the title the section starts from: its
+    /// heading names that title.
     pub fn keep(&mut self, keep: impl Fn(&SectionItem) -> bool) {
+        if matches!(&self.lead, Some(Lead::Title { entry }) if !keep(entry)) {
+            self.lead = None;
+            self.items.clear();
+        }
         self.items.retain(keep);
         let shown: HashSet<&str> = self.items.iter().map(SectionItem::id).collect();
         self.notes.retain(|id, _| shown.contains(id.as_str()));
+        self.arrivals.retain(|id, _| shown.contains(id.as_str()));
     }
 }
 
@@ -98,8 +95,12 @@ pub struct CardSection {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
     pub layout: Layout,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lead: Option<LeadCard>,
     #[serde(skip_serializing_if = "HashMap::is_empty")]
     pub notes: HashMap<String, String>,
+    #[serde(skip_serializing_if = "HashMap::is_empty")]
+    pub arrivals: HashMap<String, Arrival>,
     pub items: Vec<SectionCard>,
 }
 
@@ -131,7 +132,9 @@ impl From<Section> for CardSection {
             title: section.title,
             reason: section.reason,
             layout: section.layout,
+            lead: section.lead.map(LeadCard::from),
             notes: section.notes,
+            arrivals: section.arrivals,
             items: section.items.into_iter().map(SectionCard::from).collect(),
         }
     }
@@ -168,7 +171,17 @@ mod tests {
             title: "Pour vous".into(),
             reason: None,
             layout: Layout::Wide,
+            lead: None,
             notes: HashMap::from([("s1".to_string(), "3 nouveaux épisodes".to_string())]),
+            arrivals: HashMap::from([(
+                "s1".to_string(),
+                Arrival {
+                    season: 2,
+                    episode: 7,
+                    count: 3,
+                    at: "2026-12-28T20:00:00Z".into(),
+                },
+            )]),
             items: vec![
                 SectionItem::Movie {
                     item: Box::new(movie),
@@ -200,6 +213,48 @@ mod tests {
 
         assert_eq!(cards["layout"], json!("wide"));
         assert_eq!(cards["notes"]["s1"], json!("3 nouveaux épisodes"));
+        assert_eq!(
+            cards["arrivals"]["s1"],
+            json!({ "season": 2, "episode": 7, "count": 3, "at": "2026-12-28T20:00:00Z" })
+        );
+    }
+
+    #[test]
+    fn a_section_that_starts_from_a_title_sends_its_card_and_empties_when_it_is_refused() {
+        let mut because = rail();
+        because.lead = Some(Lead::Title {
+            entry: because.items[0].clone(),
+        });
+        let mut hidden = because.clone();
+
+        because.keep(|_| true);
+        hidden.keep(|entry| entry.id() != "m1");
+
+        let lead = serde_json::to_value(CardSection::from(because)).unwrap()["lead"].clone();
+        assert_eq!((&lead["type"], &lead["entry"]["type"]), (&json!("title"), &json!("movie")));
+        assert_eq!(lead["entry"]["item"].get("files"), None);
+        assert!(hidden.lead.is_none() && hidden.items.is_empty());
+    }
+
+    #[test]
+    fn a_section_about_someone_keeps_them_whatever_titles_are_left_out() {
+        let mut person = rail();
+        person.lead = Some(Lead::Person(LeadPerson {
+            name: "Michael Mann".into(),
+            tmdb_id: Some(638),
+            photo: None,
+            directs: true,
+            held: 4,
+            seen: 2,
+        }));
+
+        person.keep(|_| false);
+
+        let lead = serde_json::to_value(CardSection::from(person)).unwrap()["lead"].clone();
+        assert_eq!(
+            lead,
+            json!({ "type": "person", "name": "Michael Mann", "tmdbId": 638, "directs": true, "held": 4, "seen": 2 })
+        );
     }
 
     #[test]
@@ -212,9 +267,9 @@ mod tests {
 
         let shown = |section: &Section| section.items.iter().map(|e| e.id().to_string()).collect::<Vec<_>>();
         assert_eq!(shown(&without_the_show), ["m1"]);
-        assert!(without_the_show.notes.is_empty());
+        assert!(without_the_show.notes.is_empty() && without_the_show.arrivals.is_empty());
         assert_eq!(shown(&without_the_film), ["s1"]);
-        assert!(without_the_film.notes.contains_key("s1"));
+        assert!(without_the_film.notes.contains_key("s1") && without_the_film.arrivals.contains_key("s1"));
     }
 
     #[test]
@@ -224,7 +279,9 @@ mod tests {
         let wire = serde_json::to_value(plain).unwrap();
 
         assert_eq!(wire["layout"], json!("rail"));
-        assert_eq!(wire.get("notes"), None);
+        for unsaid in ["lead", "notes", "arrivals"] {
+            assert_eq!(wire.get(unsaid), None, "{unsaid}");
+        }
     }
 
     #[test]

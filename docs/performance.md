@@ -134,6 +134,11 @@ one disk far above the others, look at that disk. When they all rose together,
 compare `writtenBytes` with what the disks wrote: close to it, the server was
 writing; far below it, another program was.
 
+A program a module starts, such as the torrent client, can write gigabytes, and
+the kernel would keep them in memory in place of the database. So each time one
+has written 256 MiB more, the server lets go of the files it wrote: a download
+holds a few hundred megabytes of the page cache at most, however long it lasts.
+
 ```bash
 jq -c 'select(.type == "memory") | {at: (.atMs / 1000 | todate), writtenBytes, disks: (.machineDisks | map_values({writtenBytes, requests, waitedMs, busyMs}))}' perf.jsonl
 ```

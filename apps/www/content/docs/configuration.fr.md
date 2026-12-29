@@ -119,6 +119,7 @@ garde sa valeur par défaut tant que vous ne le changez pas.
 
 | Réglage | Emplacement | Rôle |
 | --- | --- | --- |
+| **Fonctionnalités** | **Serveur** > **Fonctionnalités** | Qui a chaque fonctionnalité : tout le monde, les administrateurs, les personnes que vous choisissez, ou personne. Une fonctionnalité désactivée quitte aussitôt toutes les apps, et une séance Regarder ensemble ouverte se ferme en moins de 15 secondes, sans arrêter le film. Une fonctionnalité sous **Bêta** n'est pas terminée, et reste désactivée tant que vous ne l'activez pas. |
 | **Seuil de reprise** | **Serveur** > **Général** | La part d'un titre à regarder avant de pouvoir le reprendre. 5 % par défaut, comme dans Jellyfin. À 0 %, seules les 15 premières secondes sont ignorées. |
 | **Seuil de visionnage** | **Serveur** > **Général** | La part d'un titre à regarder pour qu'il compte comme vu. 90 % par défaut, comme dans Plex et Jellyfin. Quand KROMA a trouvé le début du générique de fin, l'atteindre suffit toujours. |
 | **Langue de repli des métadonnées (TMDB)** | **Serveur** > **Général** | La langue dans laquelle KROMA identifie les titres, et celle de ses tâches et de ses modules. Une personne connectée lit sa propre langue quand TMDB la propose. |
@@ -136,6 +137,7 @@ garde sa valeur par défaut tant que vous ne le changez pas.
 | Variable | Valeur par défaut | Rôle |
 | --- | --- | --- |
 | `KROMA_RELEASES_URL` | les versions de KROMA sur GitHub | Le flux de versions que lit **Mises à jour du serveur**. |
+| `KROMA_BETA_FEATURES` | `0` | `1` active pour tout le monde les fonctionnalités encore en bêta, tant que vous n'avez rien choisi sous **Serveur** > **Fonctionnalités**. |
 | `KROMA_STATS_URL` | le collecteur de KROMA | La destination des statistiques anonymes. Une version de développement n'envoie rien sans cette variable. |
 | `KROMA_APNS_KEY_P8`, `KROMA_APNS_KEY_ID`, `KROMA_APNS_TEAM_ID`, `KROMA_APNS_TOPIC`, `KROMA_FCM_SERVICE_ACCOUNT` | aucune | Les identifiants de notification d'un fork qui publie ses propres applications. Les applications de KROMA passent par son relais. |
 | `KROMA_EMBED_MODEL_DIR` | aucune | Un dossier de modèle transmis aux programmes que lance le module Embeddings. |

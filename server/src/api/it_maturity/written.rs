@@ -2,8 +2,8 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use crate::api::test_support::{
-    FILM, HeldHousehold, household_where_the_viewer_is_held_at_ten, rate_item, raw,
-    seed_playable_item, ticketed,
+    FILM, HeldHousehold, household_where_the_viewer_is_held_at_ten, rate_item, seed_playable_item,
+    ticketed,
 };
 
 async fn rated(h: &HeldHousehold, id: &str, rating: &str) {
@@ -15,7 +15,7 @@ async fn rated(h: &HeldHousehold, id: &str, rating: &str) {
 
 async fn streamed(h: &HeldHousehold, id: &str) -> StatusCode {
     let uri = ticketed(&format!("/api/items/{id}/stream"), &h.ticket);
-    raw(&h.app.app, "GET", &uri, None, None, &[]).await.0
+    h.app.signed_out().get_with(&uri, &[]).await.0
 }
 
 #[tokio::test]

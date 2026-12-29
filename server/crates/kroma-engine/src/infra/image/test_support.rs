@@ -37,11 +37,12 @@ for a in "$@"; do
   prev=$a
 done
 case "$src" in *ffmpeg-fails*) exit 1;; esac
-case "$*" in *libwebp*) case "$src" in *no-libwebp*) exit 1;; esac;; esac
+case "$*" in *"-c:v libwebp"*) case "$src" in *no-libwebp*) exit 1;; esac;; esac
 echo "$*" > "$out"
 "#;
 
 const FFPROBE: &str = r#"for a in "$@"; do src=$a; done
+case "$src" in -version) exit;; *killed*) kill -9 $$;; esac
 tail -n 1 "$src"
 "#;
 

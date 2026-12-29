@@ -3,8 +3,9 @@
 The file names and the tags other media servers read from an `.nfo` file, which
 KROMA follows so a library moved from one of them keeps its text and its
 matches ([`docs/spec/library/README.md`](../spec/library/README.md), LIB-84,
-LIB-85, LIB-89, LIB-92, LIB-102, LIB-103 and LIB-104).
-Read 2026-11-24, a season's file 2026-12-15, `<tag>` 2026-12-18.
+LIB-85, LIB-89, LIB-92, LIB-102 to LIB-104 and LIB-126).
+Read 2026-11-24, a season's file 2026-12-15, `<tag>` 2026-12-18,
+`<namedseason>` and `<seasonplot>` 2026-12-28.
 
 ## Sources
 
@@ -14,7 +15,8 @@ Read 2026-11-24, a season's file 2026-12-15, `<tag>` 2026-12-18.
   [NFO files/Combination](https://kodi.wiki/view/NFO_files/Combination), and
   for `<tag>` its source,
   [`VideoInfoTag.cpp`](https://github.com/xbmc/xbmc/blob/master/xbmc/video/VideoInfoTag.cpp),
-  which splits each list tag at the item separator of `AdvancedSettings.cpp`.
+  which splits each list tag at the item separator of `AdvancedSettings.cpp`,
+  and reads and writes `<namedseason>` and `<seasonplot>`.
 - **J**: Jellyfin, [Local .nfo metadata](https://jellyfin.org/docs/general/server/metadata/nfo).
   Local metadata always comes before a remote provider such as TMDb.
 - **P**: Plex, [Using NFO metadata files with Plex](https://support.plex.tv/articles/using-nfo-metadata-files-with-plex/).
@@ -48,6 +50,7 @@ An XML document saved as UTF-8 (K, P). Its root is `<movie>` for a film and
 | `<originaltitle>` | The title in its own language | K, J, P | read; shown under the title when the two differ |
 | `<tagline>` | The tagline | K, J, P | read; shown above the summary |
 | `<director>` | One director a tag, repeated for each | K, J | read; replaces the provider's directors, and a show's creators; a name the provider did not give leads to the page of the best known person TMDB has under it (LIB-99) |
+| `<credits>`, `<writer>` | One writer a tag, repeated for each. K keeps its writers in `<credits>` (`VideoInfoTag.cpp`). J reads both and splits a tag at `/` (`BaseNfoParser.cs`) | K, J | read, both, each tag split at `/`, a name in both once; replaces the provider's writers and the rest of its crew but the directors; a name the provider did not give leads to the page of the best known person TMDB has under it (LIB-127). None of the three keeps a producer or a composer |
 | `<studio>` | One studio a tag, repeated for each: a film's production company, a show's network | K, J | read; replaces the provider's studios (LIB-100) |
 | `<country>` | One country a tag, repeated for each, that made the title. J also splits a tag at `/` | K, J | read, each tag split at `/`; a country's name or its ISO 3166 code; replaces the provider's countries (LIB-102) |
 | `<originallanguage>` | The language the title was made in, as a language tag such as `ja` | K | read; replaces the provider's original language (LIB-102). A tag KROMA does not know is not read |
@@ -107,8 +110,15 @@ Its root is `<season>` (J). KROMA reads two tags:
 | `<plot>` | The season's summary | J | read |
 | `<seasonnumber>` | The season's number | J | not read: the season is the one its folder and its episodes name |
 
-A show's own file may name its seasons instead, with `<namedseason number="1">`
-and `<seasonplot number="1">` (K). KROMA does not read those.
+A show's own file, `tvshow.nfo`, may name its seasons instead, one tag for each
+season, whose `number` attribute says which, 0 for the specials:
+
+| Tag | What | Source | KROMA |
+| --- | --- | --- | --- |
+| `<namedseason number="1">` | The season's name | K, J | read where `season.nfo` gives no name, unless it only numbers the season |
+| `<seasonplot number="1">` | The season's summary. K added it in v22 | K | read where `season.nfo` gives no `<plot>` |
+
+A tag with no `number`, or one that is not a number, is passed over.
 
 The text comes before the provider's in every language, and a name the provider
 gives that only numbers the season is not shown either. What a person writes

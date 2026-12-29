@@ -31,6 +31,7 @@ const section = (over: Partial<CardSection>): CardSection => ({
   title: 'Row',
   layout: 'rail',
   notes: {},
+  arrivals: {},
   items: [],
   ...over,
 });

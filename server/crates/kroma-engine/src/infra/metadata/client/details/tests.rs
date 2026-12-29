@@ -16,6 +16,19 @@ fn a_movie_keeps_the_genre_ids_beside_the_names_they_came_with() {
 }
 
 #[test]
+fn the_pictures_of_a_title_are_read_at_the_size_each_is_kept_at() {
+    let raw = r#"{"id": 603, "title": "The Matrix", "poster_path": "/p.jpg", "backdrop_path": "/b.jpg",
+        "images": {"logos": [{"file_path": "/l.png", "iso_639_1": "en"}]}}"#;
+    let d: Details = serde_json::from_str(raw).unwrap();
+
+    let meta = metadata_from(d, Target::Movie, 603, "en", "US");
+
+    assert_eq!(meta.poster_url, Some(format!("{IMG}/w500/p.jpg")));
+    assert_eq!(meta.backdrop_url, Some(format!("{IMG}/w1280/b.jpg")));
+    assert_eq!(meta.logo_url, Some(format!("{IMG}/w500/l.png")));
+}
+
+#[test]
 fn a_film_and_a_show_keep_the_name_they_were_made_under() {
     let film = r#"{"id": 129, "title": "Spirited Away",
         "original_title": "千と千尋の神隠し"}"#;

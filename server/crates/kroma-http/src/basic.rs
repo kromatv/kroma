@@ -1,26 +1,18 @@
+const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
 pub(crate) fn encode(input: &[u8]) -> String {
-    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
-    for chunk in input.chunks(3) {
-        let b = [
-            chunk[0],
-            *chunk.get(1).unwrap_or(&0),
-            *chunk.get(2).unwrap_or(&0),
-        ];
-        let n = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
-        let chars = [
-            ALPHABET[(n >> 18) as usize & 63],
-            ALPHABET[(n >> 12) as usize & 63],
-            ALPHABET[(n >> 6) as usize & 63],
-            ALPHABET[n as usize & 63],
-        ];
-        // n input bytes yield n+1 real chars; the rest is padding.
-        let keep = chunk.len() + 1;
-        for (i, c) in chars.iter().enumerate() {
-            out.push(if i < keep { *c as char } else { '=' });
+    input.chunks(3).flat_map(four_chars).collect()
+}
+
+fn four_chars(bytes: &[u8]) -> [char; 4] {
+    let byte = |at: usize| bytes.get(at).copied().unwrap_or_default();
+    let bits = u32::from_be_bytes([byte(0), byte(1), byte(2), 0]);
+    [0, 1, 2, 3].map(|at| {
+        if at > bytes.len() {
+            return '=';
         }
-    }
-    out
+        ALPHABET[(bits << (6 * at) >> 26) as usize].into()
+    })
 }
 
 #[cfg(test)]

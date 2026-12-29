@@ -41,6 +41,7 @@ import type { ServerBrowse } from '#tv/app/server-browse';
 import { ARTWORK_SCALE, ArtworkPrefProvider, createArtworkPref } from '#tv/shared/settings/store';
 import { useAppReady } from '#tv/app/use-app-ready.hook';
 import { useCatalogue } from '#tv/app/use-catalogue.hook';
+import { useFlagsRefresh } from '#tv/app/use-flags-refresh.hook';
 import { useOwnerRoad } from '#tv/app/use-owner-road.hook';
 import { useRouteGuards } from '#tv/app/use-route-guards.hook';
 import { useScreenResponder } from '#tv/app/use-screen-responder.hook';
@@ -256,6 +257,7 @@ function TvRouterGuard({ onReady }: Readonly<{ onReady: () => void }>) {
   const { user } = useAuth();
   useOwnerRoad();
   useKidsLook(user);
+  useFlagsRefresh();
   useRouteGuards();
   useAppReady(onReady);
   return <TvOutlet />;

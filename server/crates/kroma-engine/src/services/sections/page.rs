@@ -9,10 +9,12 @@ use super::board::{Board, Draft};
 use super::shelves;
 
 mod hydrated;
+mod shapes;
 #[cfg(test)]
 mod statement_tests;
 
 use hydrated::{hydrated, on_disk, Row};
+use shapes::draw_each_shape_once;
 
 const MAX_SECTIONS: usize = 18;
 
@@ -129,8 +131,8 @@ impl<'a, 'b> Page<'a, 'b> {
     }
 
     fn cap(&self, draft: &Draft) -> usize {
-        let rail = matches!(draft.layout, Layout::Rail | Layout::Wide | Layout::Collection) && !draft.factual();
-        if rail {
+        let shortened = draft.layout.is_a_row() && !draft.factual();
+        if shortened {
             draft.cap.min(self.row_cap.max(draft.min))
         } else {
             draft.cap
@@ -191,7 +193,7 @@ pub(super) fn compose(board: &Board, show_recent: bool) -> Vec<Section> {
     let mut rows = in_order(board, Page::new(board).lay(&drafts));
     rows.truncate(MAX_SECTIONS);
     let mut sections = hydrated(board, rows);
-    feature_one(&mut sections);
+    draw_each_shape_once(&mut sections);
     sections
 }
 
@@ -233,14 +235,6 @@ pub(super) fn laid(board: &Board, drafts: Vec<Draft>) -> Vec<Section> {
     hydrated(board, rows)
 }
 
-fn feature_one(sections: &mut [Section]) {
-    let mut collections = sections.iter_mut().filter(|section| section.layout == Layout::Collection);
-    collections.next();
-    for section in collections {
-        section.layout = Layout::Rail;
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::super::board::CLAIM_GENRE;
@@ -271,26 +265,5 @@ mod tests {
         assert_eq!(row_cap(10), 8);
         assert_eq!(row_cap(78), 13);
         assert_eq!(row_cap(600), 20);
-    }
-
-    fn drawn(id: &str, layout: Layout) -> Section {
-        Section {
-            layout,
-            ..Section::rail(id, id.to_string(), None, Vec::new())
-        }
-    }
-
-    #[test]
-    fn a_page_features_one_collection_and_draws_the_others_as_rails() {
-        let mut sections = vec![
-            drawn("for-you", Layout::Rail),
-            drawn("themed:christmas", Layout::Collection),
-            drawn("curated:nolan", Layout::Collection),
-        ];
-
-        feature_one(&mut sections);
-
-        let layouts: Vec<Layout> = sections.iter().map(|section| section.layout).collect();
-        assert_eq!(layouts, [Layout::Rail, Layout::Collection, Layout::Rail]);
     }
 }

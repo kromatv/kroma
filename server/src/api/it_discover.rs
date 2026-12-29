@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use kroma_requests::testing::FakeTmdb;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{raw, test_app_with_tmdb, TestApp};
+use crate::api::test_support::{test_app_with_tmdb, TestApp};
 
 fn film(n: u64) -> Value {
     json!({ "id": 9_000 + n, "title": format!("Film {n}"), "poster_path": format!("/{n}.jpg") })
@@ -120,7 +120,7 @@ fn severance() -> Value {
 
 async fn read_in_french(t: &TestApp, uri: &str) -> (StatusCode, Value) {
     let french = [("accept-language", "fr")];
-    let (status, _, body) = raw(&t.app, "GET", uri, Some(&t.token), None, &french).await;
+    let (status, _, body) = t.owner().get_with(uri, &french).await;
     (status, body)
 }
 
@@ -176,4 +176,64 @@ async fn a_detail_asked_again_is_answered_the_same_without_asking_tmdb() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(again, first);
     assert_eq!(tmdb.requests().len(), 1);
+}
+
+#[tokio::test]
+async fn a_search_reads_the_kind_it_was_asked_for() {
+    let t = test_app_with_tmdb();
+    let tmdb = FakeTmdb::start_shared(|_| (200, seventy_films()));
+
+    let (status, found) = t.owner().get("/api/discover/search?q=dune&type=tv").await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(found["results"][0]["kind"], "show");
+    assert!(
+        tmdb.requests()[0].starts_with("/search/tv"),
+        "{:?}",
+        tmdb.requests()
+    );
+}
+
+#[tokio::test]
+async fn a_provider_that_fails_is_an_error_and_not_an_empty_page() {
+    let t = test_app_with_tmdb();
+    let _tmdb = FakeTmdb::start_shared(|_| (401, json!({})));
+
+    let (searched, _) = t.owner().get("/api/discover/search?q=dune").await;
+    let (trending, _) = t.owner().get("/api/discover/trending").await;
+
+    assert_eq!(searched, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(trending, StatusCode::INTERNAL_SERVER_ERROR);
+}
+
+#[tokio::test]
+async fn a_title_the_provider_says_nothing_of_is_not_found() {
+    let t = test_app_with_tmdb();
+    let _tmdb = FakeTmdb::start_shared(|_| (200, json!({})));
+
+    let (unknown, body) = t.owner().get("/api/discover/movie/1").await;
+    let (no_kind, _) = t.owner().get("/api/discover/person/1").await;
+
+    assert_eq!(unknown, StatusCode::NOT_FOUND);
+    assert_eq!(body["code"], "error.itemNotFound");
+    assert_eq!(no_kind, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn a_season_lists_its_episodes_and_one_the_provider_cannot_answer_none() {
+    let t = test_app_with_tmdb();
+    let _tmdb = FakeTmdb::start_shared(|target| match target.contains("/season/1") {
+        true => (
+            200,
+            json!({ "episodes": [{ "episode_number": 1, "name": "Good News" }] }),
+        ),
+        false => (404, json!({})),
+    });
+
+    let (known, first) = t.owner().get("/api/discover/tv/95396/season/1").await;
+    let (unknown, second) = t.owner().get("/api/discover/tv/95396/season/2").await;
+
+    assert_eq!((known, unknown), (StatusCode::OK, StatusCode::OK));
+    assert_eq!(first["episodes"][0]["name"], "Good News");
+    assert_eq!(second["episodes"], json!([]));
 }

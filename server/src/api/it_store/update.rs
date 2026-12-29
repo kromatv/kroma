@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{point_store_at, registry_serving, send, test_app, text, TestApp};
+use crate::api::test_support::{point_store_at, registry_serving, test_app, TestApp};
 
 const VPN: &str = "tv.kroma.vpn";
 const UNREACHABLE: &str = "https://127.0.0.1:1/2.kmod";
@@ -35,7 +35,7 @@ async fn offer_needing(t: &TestApp, version: &str, dependencies: Value) {
 
 async fn update(t: &TestApp, body: Value) -> Value {
     let uri = "/api/admin/store/update";
-    let (status, outcome) = send(&t.app, "POST", uri, Some(&t.token), Some(body)).await;
+    let (status, outcome) = t.owner().post(uri, body).await;
     assert_eq!(status, StatusCode::OK, "{outcome}");
     outcome
 }
@@ -116,14 +116,10 @@ async fn an_update_says_when_the_catalog_cannot_be_read() {
     installed_from(&t, "registry");
     point_store_at(&t, "http://127.0.0.1:1/registry.json");
 
-    let (status, message) = text(
-        &t.app,
-        "POST",
-        "/api/admin/store/update",
-        Some(&t.token),
-        Some(json!({})),
-    )
-    .await;
+    let (status, message) = t
+        .owner()
+        .text("POST", "/api/admin/store/update", json!({}))
+        .await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(message.starts_with("update failed: registry"), "{message}");

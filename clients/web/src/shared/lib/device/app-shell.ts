@@ -1,6 +1,6 @@
 const CACHE = 'kroma-shell';
 const PAGE = '/';
-const NEAR_MS = 150;
+const NEAR_MS = 50;
 const HASHED = /\/assets\/[\w.-]+/g;
 
 const openShell = () => caches.open(CACHE);

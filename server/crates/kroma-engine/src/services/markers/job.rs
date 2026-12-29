@@ -51,7 +51,7 @@ pub fn detect_season(ctx: &JobContext, season: &Season) -> Result<usize> {
     let plan = Plan {
         fingerprinting: mode == "fingerprint" && eps.len() >= 2,
         pictures: mode == "fingerprint",
-        ffprobe: ctx.state.ffprobe_available,
+        ffprobe: ctx.state.ffprobe.is_available(),
         workers: workers(machine::cores()),
     };
     if plan.fingerprinting {
@@ -225,10 +225,8 @@ fn rng((a, b): (u64, u64)) -> String {
 }
 
 fn ep_label(e: &MediaItem) -> String {
-    match (e.season, e.episode) {
-        (Some(s), Some(ep)) => format!("S{s}E{ep}"),
-        _ => e.title.clone(),
-    }
+    let code = e.season.zip(e.episode).map(|(s, ep)| format!("S{s}E{ep}"));
+    code.unwrap_or_else(|| e.title.clone())
 }
 
 #[cfg(test)]

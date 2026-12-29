@@ -111,17 +111,13 @@ mod tests {
         )
         .unwrap();
 
-        let LanMessage::Answer { reply: failed, .. } = failed else {
-            panic!("not an answer")
+        let reply_of = |message| match message {
+            LanMessage::Answer { reply, .. } => Some(LanReply::from(reply)),
+            LanMessage::Hello => None,
         };
-        let LanMessage::Answer {
-            reply: answered, ..
-        } = answered
-        else {
-            panic!("not an answer")
-        };
-        assert_eq!(LanReply::from(failed), Err(LanFailure::OtherKey));
-        assert_eq!(LanReply::from(answered).map(|a| a.status), Ok(200));
+        assert_eq!(reply_of(LanMessage::Hello), None);
+        assert_eq!(reply_of(failed), Some(Err(LanFailure::OtherKey)));
+        assert_eq!(reply_of(answered).map(|reply| reply.map(|a| a.status)), Some(Ok(200)));
     }
 
     #[test]

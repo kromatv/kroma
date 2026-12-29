@@ -1,7 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { failTerminal } from './failure';
 import { load } from './load';
-import { sourceUrl } from './source';
 import { type EngineCore, type EngineRig, patchCore, positionOf } from './types';
 
 const isAv1 = (item: MediaItem) => item.video?.codec === 'av1';
@@ -24,12 +23,10 @@ export function nextAttempt(core: EngineCore, item: MediaItem): Partial<EngineCo
 export function fallBack(rig: EngineRig, error: unknown): void {
   const { core, item, localUri } = rig;
   const next = localUri ? null : nextAttempt(core, item);
-  const at = core.pendingSeek ?? positionOf(core);
   if (next) {
     patchCore(core, next);
-    void load(rig, at);
+    void load(rig, core.pendingSeek ?? positionOf(core));
     return;
   }
-  const uri = localUri ?? core.sourceUri ?? sourceUrl(rig, at);
-  failTerminal(rig, { error, uri, id: core.loadId });
+  failTerminal(rig, { error, uri: core.sourceUri, id: core.loadId });
 }

@@ -1,7 +1,7 @@
 import type { ItemId } from '@kromatv/client/media';
 import { Sidebar } from '@kromatv/ui/kit';
-import { onScreen, windowWidth } from '@kromatv/ui/testing';
-import { act, render, screen } from '@testing-library/react';
+import { onScreen, steer, windowWidth } from '@kromatv/ui/testing';
+import { render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -24,12 +24,6 @@ function drawUnderRemote(ui: ReactElement, shell: AppPlatform) {
       { remote: true },
     ),
   );
-}
-
-async function press(key: string) {
-  await act(async () => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
 }
 
 function recordingPlays(played: ItemId[]): AppPlatform {
@@ -81,9 +75,9 @@ describe('a continue rail', () => {
       <ContinueRail entries={[startedFilm('itm_1', 600_000, 6_000_000)]} />,
       recordingPlays(played),
     );
-    await press('ArrowRight');
+    await steer('ArrowRight');
 
-    await press('Enter');
+    await steer('Enter');
 
     expect(played).toEqual(['itm_1']);
   });

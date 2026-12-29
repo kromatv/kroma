@@ -35,8 +35,6 @@ export type ManagedTitle = Readonly<{
 
 type Pipeline = Readonly<{ treatments: readonly Treatment[] | null; reprocess: () => void }>;
 
-const POSTER = ['poster'] as const;
-
 function usePermits() {
   const { user } = useAuth();
   const can = (permission: Permission) => (user ? hasPermission(user, permission) : false);
@@ -59,7 +57,7 @@ async function rematch({ kind, id, title }: ManagedTitle, onChanged: () => void)
 
 type SeasonEdit = (season: ManagedSeason) => void;
 
-type SeasonEdits = Readonly<{ info: SeasonEdit; poster: SeasonEdit }>;
+type SeasonEdits = Readonly<{ info: SeasonEdit; artwork: SeasonEdit }>;
 
 function useSeasonEdits({ kind, id, title }: ManagedTitle): SeasonEdits {
   const t = useT();
@@ -79,7 +77,7 @@ function useSeasonEdits({ kind, id, title }: ManagedTitle): SeasonEdits {
       const edit = TitleInfoDialog.call({ ...subject(season), shown: shown(season) });
       void reloadAfter(edit);
     },
-    poster: (season) => void reloadAfter(ArtworkDialog.call({ ...subject(season), roles: POSTER })),
+    artwork: (season) => void reloadAfter(ArtworkDialog.call(subject(season))),
   };
 }
 
@@ -104,7 +102,7 @@ type Follow = Readonly<{ refresh: () => void; editSeason: SeasonEdits }>;
 
 function libraryEntries(props: ManagedTitle, follow: Follow, t: Translate) {
   const { kind, id, title, shown, seasons } = props;
-  const { info, poster } = follow.editSeason;
+  const { info, artwork } = follow.editSeason;
   return (
     <>
       <Menu.Item
@@ -123,7 +121,7 @@ function libraryEntries(props: ManagedTitle, follow: Follow, t: Translate) {
       </Menu.Item>
       {seasonEntries(
         seasons,
-        { icon: 'library-photo', label: t('artwork.seasonAction'), edit: poster },
+        { icon: 'library-photo', label: t('artwork.seasonAction'), edit: artwork },
         t,
       )}
       <Menu.Item icon="wand" onSelect={() => void rematch(props, follow.refresh)}>
@@ -188,7 +186,7 @@ interface TitleManage {
 }
 
 /** The Manage submenu of a title's More menu, for the people who look after the
- * library: its text, its artwork, each season's name, summary and poster on a
+ * library: its text, its artwork, each season's name, summary and artwork on a
  * show and its match (`library.manage`), then how far the pipeline has come
  * with it, a reprocess and a film's media details (`settings.manage`), with the
  * treatments the menu's button reads its cue from. Null for anyone else, and

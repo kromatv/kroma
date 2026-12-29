@@ -151,6 +151,26 @@ impl ServerModule<RemoteHost> for Demo {
     }
 }
 
+struct Beside;
+
+#[async_trait]
+impl ServerModule<RemoteHost> for Beside {
+    fn id(&self) -> &'static str {
+        "tv.kroma.beside"
+    }
+
+    fn events(&self) -> Vec<&'static str> {
+        vec!["demo.beside"]
+    }
+
+    async fn on_event(&self, _host: RemoteHost, topic: String, payload: serde_json::Value) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push((format!("beside: {topic}"), payload));
+    }
+}
+
 #[cfg(not(feature = "storage"))]
 pub struct NeedsSchema;
 
@@ -298,7 +318,7 @@ pub fn running() -> &'static Running {
             env(dir.path(), "tv.kroma.demo", &core_socket),
             &socket,
             wire,
-            vec![Box::new(Demo)],
+            vec![Box::new(Beside), Box::new(Demo)],
         );
         let host = rx.recv_timeout(Duration::from_secs(30)).expect("booted");
         let running = Running {

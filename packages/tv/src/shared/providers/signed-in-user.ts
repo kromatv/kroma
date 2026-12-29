@@ -1,10 +1,7 @@
 import { type StoredSession, User } from '@kromatv/client/accounts';
 
 function sameValue(a: unknown, b: unknown): boolean {
-  if (Array.isArray(a) && Array.isArray(b)) {
-    return a.length === b.length && a.every((value, at) => value === b[at]);
-  }
-  return a === b;
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
 }
 
 function sameUser(a: User, b: User): boolean {

@@ -99,6 +99,14 @@ describe('accounts', () => {
     await expect(loadAccounts()).resolves.toEqual([admin]);
   });
 
+  it('keeps the features each profile has, so a start offline draws the same app', async () => {
+    const without = account({ user: { ...account().user, flags: { watchTogether: false } } });
+
+    await saveAccounts([without]);
+
+    await expect(loadAccounts()).resolves.toEqual([without]);
+  });
+
   it('reads an account stored before rights were kept as holding none', async () => {
     const { permissions: _, ...older } = account().user;
     store.set(ACCOUNTS_KEY, JSON.stringify([{ ...account(), user: older }]));

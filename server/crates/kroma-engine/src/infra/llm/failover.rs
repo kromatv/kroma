@@ -78,9 +78,6 @@ mod tests {
     }
 
     impl LlmClient for Scripted {
-        fn available(&self) -> bool {
-            true
-        }
         fn complete(&self, _: &str, _: &str, _: u32) -> Result<String> {
             self.asked.lock().unwrap().push(self.name);
             match self.answers.lock().unwrap().remove(0) {

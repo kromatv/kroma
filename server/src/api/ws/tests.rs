@@ -1,11 +1,14 @@
 use super::viewer::{Credential, Viewer};
 use crate::api::test_support::{
-    EventSocket, TestApp, demo_item_id, household_where_the_viewer_is_held_at_ten,
-    household_where_the_viewer_only_sees_films, seed_session, serve, test_app,
+    EventSocket, TestApp, demo_item_id, half_a_minute_passes, handshake,
+    household_where_the_viewer_is_held_at_ten, household_where_the_viewer_only_sees_films,
+    seed_session, serve, test_app,
 };
 use crate::db;
 use crate::infra::events::ServerEvent;
 use crate::model::Permission;
+use crate::model::flags::{Audience, Flag};
+use crate::services::flags;
 
 fn job_log() -> ServerEvent {
     ServerEvent::JobLog {
@@ -158,9 +161,113 @@ async fn a_socket_with_no_device_ends_with_its_session() {
     let (member_id, _) = seed_session(&t.state, "m@test.dev", "member", &[]);
     db::create_session(&t.state.db, "bare-session", &member_id, i64::MAX, None).unwrap();
     let mut who = signed_in(&t, "bare-session").await;
+    assert!(who.television().is_none());
     db::delete_session(&t.state.db, "bare-session").unwrap();
 
     let still = who.still_signed_in(&t.state).await;
 
     assert!(!still);
+}
+
+#[tokio::test]
+async fn a_socket_opens_on_the_features_its_account_has() {
+    let t = test_app();
+    let (_, member) = t.member("ana");
+    flags::choose(&t.state, Flag::WatchTogether, &Audience::Admins);
+
+    let theirs = socket(&t, &member).await.hello;
+    let the_owners = socket(&t, &t.token).await.hello;
+
+    assert_eq!(theirs["flags"]["watchTogether"], false);
+    assert_eq!(the_owners["flags"]["watchTogether"], true);
+}
+
+#[tokio::test]
+async fn a_member_socket_hears_that_a_feature_changed_hands() {
+    let t = test_app();
+    let (_, member) = t.member("ana");
+    let mut socket = socket(&t, &member).await;
+
+    flags::choose(&t.state, Flag::WatchTogether, &Audience::Nobody);
+
+    assert_eq!(socket.next().await["type"], "flags.updated");
+}
+
+#[tokio::test]
+async fn a_database_that_cannot_answer_signs_no_socket_out() {
+    let t = test_app();
+    let mut who = signed_in(&t, &t.token).await;
+    t.sql("ALTER TABLE users RENAME TO out_of_reach");
+
+    let still = who.still_signed_in(&t.state).await;
+
+    assert!(still && who.is_admin());
+}
+
+#[tokio::test]
+async fn a_socket_that_answers_its_pings_stays_open() {
+    let t = test_app();
+    let mut socket = socket(&t, &t.token).await;
+    for _ in 0..3 {
+        half_a_minute_passes().await;
+        socket.pinged().await;
+        socket.pong().await;
+    }
+
+    t.state.events.publish(updated("film"));
+
+    assert_eq!(socket.next().await["id"], "film");
+}
+
+#[tokio::test]
+async fn a_socket_that_left_a_ping_unanswered_is_closed_at_the_next() {
+    let t = test_app();
+    let mut socket = socket(&t, &t.token).await;
+    half_a_minute_passes().await;
+    socket.pinged().await;
+
+    half_a_minute_passes().await;
+
+    socket.ended().await;
+}
+
+#[tokio::test]
+async fn a_socket_whose_account_is_gone_is_closed_instead_of_pinged() {
+    let t = test_app();
+    let (member_id, member) = t.member("member");
+    let mut socket = socket(&t, &member).await;
+    db::delete_user(&t.state.db, &member_id).unwrap();
+
+    half_a_minute_passes().await;
+
+    assert!(!socket.ended().await.contains(&0x89));
+}
+
+#[tokio::test]
+async fn a_socket_that_fell_behind_goes_on_with_the_newest() {
+    let t = test_app();
+    let mut socket = socket(&t, &t.token).await;
+
+    for n in 0..2_000 {
+        t.state.events.publish(updated(&n.to_string()));
+    }
+
+    let first = socket.next().await["id"].clone();
+    let mut last = first.clone();
+    while last != "1999" {
+        last = socket.next().await["id"].clone();
+    }
+    assert_ne!(first, "0");
+}
+
+#[tokio::test]
+async fn a_socket_with_no_session_or_an_unknown_one_is_not_opened() {
+    let t = test_app();
+    let addr = serve(&t).await;
+
+    let (_, without) = handshake(addr, "kroma").await;
+    let (_, unknown) = handshake(addr, "kroma.session.made-up").await;
+
+    assert!(without.starts_with("HTTP/1.1 401"), "{without}");
+    assert!(unknown.starts_with("HTTP/1.1 401"), "{unknown}");
 }

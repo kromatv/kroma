@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::Arc;
 
+use kroma_engine::infra::probe::Ffprobe;
 use kroma_engine::point::Point;
 use kroma_engine::services::settings::Settings;
 use kroma_engine::state::{AppState, ModuleWiring, SharedState};
@@ -30,6 +31,11 @@ pub fn test_app() -> TestApp {
 
 /// The torrents module as a catalog offers it, at `version`.
 pub fn offered(version: &str) -> CatalogModule {
+    published("tv.kroma.torrents", version)
+}
+
+/// `id` as a catalog offers it, with something to install.
+pub fn published(id: &str, version: &str) -> CatalogModule {
     CatalogModule {
         artifacts: vec![Artifact {
             target: None,
@@ -38,7 +44,7 @@ pub fn offered(version: &str) -> CatalogModule {
             sha256: Some("00".into()),
             signature: None,
         }],
-        ..catalog::test_module("tv.kroma.torrents", version)
+        ..catalog::test_module(id, version)
     }
 }
 
@@ -98,5 +104,5 @@ fn test_state(data_dir: &Path, supervisor: &Arc<Supervisor>) -> SharedState {
         network_listeners: Arc::new(Vec::new),
     };
     let embedder = Point::absent("embedder");
-    AppState::new(config, false, db, settings, embedder, wiring)
+    AppState::new(config, Ffprobe::absent(), db, settings, embedder, wiring)
 }

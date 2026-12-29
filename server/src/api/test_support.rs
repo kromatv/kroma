@@ -19,11 +19,11 @@ mod sso;
 mod waiting;
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
 use axum::Router;
+use kroma_engine::infra::probe::Ffprobe;
 use kroma_engine::point::Point;
 use tempfile::TempDir;
 
@@ -51,8 +51,8 @@ pub use modules::{
 };
 pub use passkey::{SoftPasskey, PASSKEY_ORIGIN};
 pub use point_module::{module_answering, HeardCalls};
-pub use requests::{fetch, get, get_from, opened, raw, raw_from, send, send_from, text, upload};
-pub use socket::{serve, EventSocket};
+pub use requests::{fetch, get, get_from, opened, raw, raw_from, send, send_from, text};
+pub use socket::{half_a_minute_passes, handshake, serve, EventSocket};
 pub use sso::{at_provider, ProviderRound, Returned, ORIGIN};
 pub use waiting::{join, mint_invitation, put_to_wait, seed_waiting};
 
@@ -132,19 +132,6 @@ pub fn test_app() -> TestApp {
     build_app(None, &[], None)
 }
 
-const ALONE: &str = "KROMA_TEST_ALONE";
-
-/// `test`, named by its whole path, again in a process of its own, for what a
-/// process settles once. `None` in that process.
-pub fn alone(test: &str) -> Option<Command> {
-    if std::env::var_os(ALONE).is_some() {
-        return None;
-    }
-    let mut again = Command::new(std::env::current_exe().unwrap());
-    again.args(["--exact", test, "--nocapture"]).env(ALONE, "1");
-    Some(again)
-}
-
 /// Like [`test_app`] but speaking to a mail relay at `relay_url`, a stub a
 /// test runs on a local port, rather than the closed port the default aims at.
 pub fn test_app_with_mail_relay(relay_url: &str) -> TestApp {
@@ -170,7 +157,7 @@ pub fn test_app_served_at(web_url: Option<&str>, public_ip_url: Option<&str>) ->
 
 /// Like [`test_app`] but with HTTPS refused by the environment (`KROMA_HTTPS=0`).
 pub fn test_app_without_https() -> TestApp {
-    build_app_with(None, &[], |config| config.https_override = Some(false))
+    build_app_with(None, &[], |config| config.https.on = Some(false))
 }
 
 /// Like [`test_app`] but answering the origins the operator named.
@@ -304,7 +291,7 @@ fn build_app_answering(
     let supervisor = test_supervisor(&data_dir);
     let parts = Parts {
         config,
-        ffprobe_available: false,
+        ffprobe: Ffprobe::absent(),
         db: db.clone(),
         settings,
     };
@@ -316,7 +303,7 @@ fn build_app_answering(
     ));
     let state = AppState::new(
         parts.config,
-        parts.ffprobe_available,
+        parts.ffprobe,
         parts.db,
         parts.settings,
         answering.embedder,

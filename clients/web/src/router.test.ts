@@ -73,3 +73,9 @@ it('decides where a visitor opens in their browser, and never for the page every
 
   expect(H.openAtSignIn).toHaveBeenCalledExactlyOnceWith(router);
 });
+
+it('holds no outline of a page once the page is there', async () => {
+  const router = await getRouter();
+
+  expect(router.options.defaultPendingMinMs).toBe(0);
+});

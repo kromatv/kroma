@@ -39,7 +39,7 @@ pub fn epoch_ms(at: SystemTime) -> i64 {
 /// When a file last changed, in epoch milliseconds. 0 on a disk that keeps no
 /// date.
 pub fn changed_ms(file: &Metadata) -> i64 {
-    file.modified().map_or(0, epoch_ms)
+    file.modified().map(epoch_ms).unwrap_or_default()
 }
 
 /// When a file last changed, in epoch seconds, as [`changed_ms`] says it.

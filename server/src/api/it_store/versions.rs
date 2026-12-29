@@ -2,9 +2,10 @@ use axum::http::StatusCode;
 use serde_json::{json, Value};
 
 use crate::api::test_support::{
-    get, installed_module, point_store_at, registry_serving, send, store_row, test_app, text,
-    TestApp,
+    get, installed_module, point_store_at, registry_serving, store_row, test_app, TestApp,
 };
+
+const PLAN: &str = "/api/admin/store/plan";
 
 fn version(server: &str, file: &str) -> Value {
     json!({
@@ -79,17 +80,11 @@ async fn an_install_plan_takes_the_version_this_server_runs() {
     let t = test_app();
     point_store_at(&t, &spawn_registry(json!([newest()]), Some(record())).await);
 
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        "/api/admin/store/plan",
-        Some(&t.token),
-        Some(json!({ "id": "tv.kroma.vpn" })),
-    )
-    .await;
+    let (status, body) = t.owner().post(PLAN, json!({ "id": "tv.kroma.vpn" })).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["modules"][0]["version"], json!("1.4.0"));
+    assert_eq!(body["held"], json!(false));
 }
 
 #[tokio::test]
@@ -105,14 +100,8 @@ async fn a_dependant_whose_range_misses_the_runnable_version_is_refused_naming_b
         &spawn_registry(json!([newest(), app]), Some(record())).await,
     );
 
-    let (status, message) = text(
-        &t.app,
-        "POST",
-        "/api/admin/store/plan",
-        Some(&t.token),
-        Some(json!({ "id": "tv.kroma.app" })),
-    )
-    .await;
+    let (status, message) =
+        t.owner().text("POST", PLAN, json!({ "id": "tv.kroma.app" })).await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(
@@ -131,14 +120,7 @@ async fn versions(t: &TestApp) -> Value {
 }
 
 async fn plan(t: &TestApp, version: &str) -> (StatusCode, String) {
-    text(
-        &t.app,
-        "POST",
-        "/api/admin/store/plan",
-        Some(&t.token),
-        Some(json!({ "id": VPN, "version": version })),
-    )
-    .await
+    t.owner().text("POST", PLAN, json!({ "id": VPN, "version": version })).await
 }
 
 fn dated_record() -> Value {
@@ -210,7 +192,7 @@ async fn the_versions_of_a_module_no_registry_lists_cannot_be_read() {
     point_store_at(&t, &spawn_registry(json!([]), None).await);
 
     let uri = "/api/admin/store/tv.kroma.vpn/versions";
-    let (status, message) = text(&t.app, "GET", uri, Some(&t.token), None).await;
+    let (status, message) = t.owner().text("GET", uri, None).await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(message, "'tv.kroma.vpn' is not in any registry");

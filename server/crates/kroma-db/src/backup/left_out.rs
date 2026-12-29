@@ -8,6 +8,7 @@ const REBUILT_BY_A_SCAN: &[&str] = &[
     "files",
     "items",
     "libraries",
+    "seasons_beside",
     "shows",
     "text_beside",
 ];

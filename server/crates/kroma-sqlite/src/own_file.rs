@@ -78,10 +78,15 @@ fn owned(path: &Path) -> Result<()> {
         bail!("{} is not a regular file", path.display());
     }
     #[cfg(unix)]
-    if std::os::unix::fs::MetadataExt::nlink(&meta) != 1 {
+    if shared(std::os::unix::fs::MetadataExt::nlink(&meta)) {
         bail!("{} has another name on this disk", path.display());
     }
     Ok(())
+}
+
+#[cfg(unix)]
+fn shared(names: u64) -> bool {
+    names > 1
 }
 
 #[cfg(all(test, unix))]

@@ -1,5 +1,5 @@
-use rusqlite::types::ToSqlOutput;
-use rusqlite::{Connection, ToSql};
+use rusqlite::types::Value;
+use rusqlite::{params_from_iter, Connection};
 
 use super::{row_to_download, DownloadOrder, DownloadRow, DL_COLS};
 
@@ -33,37 +33,23 @@ fn like_pattern(needle: &str) -> String {
     out
 }
 
-enum Bound {
-    Text(String),
-    Int(i64),
-}
-
-impl ToSql for Bound {
-    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-        match self {
-            Bound::Text(s) => s.to_sql(),
-            Bound::Int(n) => n.to_sql(),
-        }
-    }
-}
-
 // One `column IN (…)` term, or nothing when the caller named no values. Values
 // are always bound; only the PLACEHOLDER numbering is built from how many binds
 // the clauses before it already took.
-fn any_of(column: &str, values: &[String], binds: &mut Vec<Bound>) -> Option<String> {
+fn any_of(column: &str, values: &[String], binds: &mut Vec<Value>) -> Option<String> {
     if values.is_empty() {
         return None;
     }
     let slots: Vec<String> = (0..values.len())
         .map(|i| format!("?{}", binds.len() + 1 + i))
         .collect();
-    binds.extend(values.iter().map(|v| Bound::Text(v.clone())));
+    binds.extend(values.iter().map(|v| Value::Text(v.clone())));
     Some(format!("{column} IN ({})", slots.join(", ")))
 }
 
-fn where_clause(filter: &DownloadFilter) -> (String, Vec<Bound>) {
+fn where_clause(filter: &DownloadFilter) -> (String, Vec<Value>) {
     let mut clauses: Vec<String> = Vec::new();
-    let mut binds: Vec<Bound> = Vec::new();
+    let mut binds: Vec<Value> = Vec::new();
 
     clauses.extend(any_of("status", &filter.statuses, &mut binds));
     clauses.extend(any_of("client_id", &filter.client_ids, &mut binds));
@@ -73,7 +59,7 @@ fn where_clause(filter: &DownloadFilter) -> (String, Vec<Bound>) {
         clauses.push(format!(
             "(release_title LIKE {slot} ESCAPE '\\' OR COALESCE(title, '') LIKE {slot} ESCAPE '\\')"
         ));
-        binds.push(Bound::Text(like_pattern(search)));
+        binds.push(Value::Text(like_pattern(search)));
     }
     if filter.unlinked {
         clauses.push("tmdb_id = 0".to_string());
@@ -89,10 +75,9 @@ fn where_clause(filter: &DownloadFilter) -> (String, Vec<Bound>) {
 /// How many rows the filter matches, for the page count.
 pub fn count_downloads(conn: &Connection, filter: &DownloadFilter) -> rusqlite::Result<i64> {
     let (where_sql, binds) = where_clause(filter);
-    let params: Vec<&dyn ToSql> = binds.iter().map(|b| b as &dyn ToSql).collect();
     conn.query_row(
         &format!("SELECT COUNT(*) FROM downloads{where_sql}"),
-        params.as_slice(),
+        params_from_iter(binds),
         |r| r.get(0),
     )
 }
@@ -109,14 +94,13 @@ pub fn page_downloads(
     let order_sql = order.clause();
     let limit_slot = format!("?{}", binds.len() + 1);
     let offset_slot = format!("?{}", binds.len() + 2);
-    binds.push(Bound::Int(limit));
-    binds.push(Bound::Int(offset));
-    let params: Vec<&dyn ToSql> = binds.iter().map(|b| b as &dyn ToSql).collect();
+    binds.push(Value::Integer(limit));
+    binds.push(Value::Integer(offset));
     let mut stmt = conn.prepare(&format!(
         "SELECT {DL_COLS} FROM downloads{where_sql} \
          {order_sql} LIMIT {limit_slot} OFFSET {offset_slot}"
     ))?;
-    let rows = stmt.query_map(params.as_slice(), row_to_download)?;
+    let rows = stmt.query_map(params_from_iter(binds), row_to_download)?;
     rows.collect()
 }
 

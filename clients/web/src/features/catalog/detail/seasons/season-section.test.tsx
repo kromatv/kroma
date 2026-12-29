@@ -1,4 +1,4 @@
-import { declared } from '@kromatv/ui/testing';
+import { declared, windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -47,9 +47,12 @@ const gaps = () => screen.queryAllByRole('checkbox').map((row) => row.getAttribu
 const widths = () =>
   [...document.querySelectorAll('div')].map((element) => declared(element, 'width'));
 
+const banner = () => document.querySelector('img[src*="banner"]');
+
 beforeAll(() => import('#web/features/catalog/detail/report/report-panel.component'));
 beforeEach(() => {
   titleServer();
+  windowWidth(1280);
 });
 
 describe('the episodes on disk', () => {
@@ -59,7 +62,7 @@ describe('the episodes on disk', () => {
     await show(heldShow({ seasons: [heldSeason(1, { cast })] }));
 
     const episode = screen.getByText('1. Part 1.1');
-    const heading = screen.getByRole('heading', { name: 'Cast' });
+    const heading = screen.getByRole('heading', { name: 'Cast and crew' });
     expect(
       episode.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -162,7 +165,8 @@ describe('the row of an episode on disk', () => {
       </>,
     );
 
-    await press('Report a problem');
+    await press('More actions');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Report a problem' }));
 
     expect(await screen.findByRole('dialog', { name: 'S01E01 · Part 1.1' })).toBeTruthy();
   });
@@ -190,6 +194,22 @@ describe('the count over the list', () => {
 
     expect(screen.getByText('10 episodes')).toBeTruthy();
     expect(screen.getByText('1 episode')).toBeTruthy();
+  });
+});
+
+describe('the banner over the episodes', () => {
+  it('is there for a season that has one', async () => {
+    await show(heldShow({ seasons: [heldSeason(1, { bannerUrl: '/api/images/banner.webp' })] }));
+
+    const episode = screen.getByText('1. Part 1.1');
+    expect(banner()?.compareDocumentPosition(episode)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('is left out for a season that has none', async () => {
+    await show(heldShow());
+
+    expect(screen.getByText('1. Part 1.1')).toBeTruthy();
+    expect(banner()).toBeNull();
   });
 });
 

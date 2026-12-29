@@ -14,6 +14,7 @@ use std::sync::Arc;
 
 use crate::config::Config;
 use crate::db;
+use crate::infra::probe::Ffprobe;
 use crate::point::Point;
 use crate::services::settings::Settings;
 use crate::state::{AppState, SharedState};
@@ -81,7 +82,7 @@ fn build_state_serving(
         network_providers: Arc::new(Vec::new),
         network_listeners: Arc::new(Vec::new),
     };
-    let state = AppState::new(config, false, db, settings, embedder, wiring);
+    let state = AppState::new(config, Ffprobe::absent(), db, settings, embedder, wiring);
     state.own_scratch_dir(scratch);
     state
 }
@@ -166,7 +167,7 @@ fn stamped(dim: usize, calls: &std::sync::atomic::AtomicUsize) -> Vec<f32> {
 
 /// Build a minimal, real [`SharedState`]: fresh temp DB, loaded settings, an
 /// unanswered `embedder` point, empty module services, no module jobs, and
-/// `ffprobe_available = false`.
+/// no ffprobe.
 /// The state owns the scratch `data_dir`, which goes when its last clone does.
 pub(crate) fn test_state() -> SharedState {
     build_state(Point::absent("embedder"), None)
@@ -182,8 +183,8 @@ pub(crate) fn test_state_reading(folder: &std::path::Path) -> SharedState {
 /// Like [`test_state`], with HTTPS on `port` asked for by the environment.
 pub(crate) fn test_state_forcing_https(port: u16) -> SharedState {
     build_state_with(Point::absent("embedder"), None, Vec::new(), |config| {
-        config.https_override = Some(true);
-        config.https_port_override = Some(port);
+        config.https.on = Some(true);
+        config.https.port = Some(port);
     })
 }
 
@@ -320,8 +321,17 @@ pub(crate) struct FakeLlm {
 impl FakeLlm {
     /// Answer every completion with `content`.
     pub(crate) fn always(content: &str) -> Self {
-        let content = content.to_string();
+        Self::in_turn(&[content])
+    }
+
+    /// Answer each completion with the next of `contents`, the last of them from
+    /// then on.
+    pub(crate) fn in_turn(contents: &[&str]) -> Self {
+        let contents: Vec<String> = contents.iter().map(ToString::to_string).collect();
+        let answered = std::cell::Cell::new(0);
         Self::routed(move |_| {
+            let at = answered.replace(answered.get() + 1);
+            let content = &contents[at.min(contents.len() - 1)];
             (
                 200,
                 serde_json::json!({

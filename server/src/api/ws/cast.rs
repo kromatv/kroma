@@ -34,15 +34,15 @@ pub(super) fn cast_hello(
         return;
     };
     *receiver = Some(receiver_id.clone());
-    if let Some(row) = state.cast.row(&receiver_id) {
-        let heard = Heard {
-            user_id: who.id(),
-            peer: &who.ip,
-            row,
-            hint: wake,
-        };
-        arrived(state, heard);
-    }
+    let (user_id, peer) = (who.id(), who.ip.as_str());
+    let row = state.cast.row(&receiver_id);
+    let heard = row.map(|row| Heard {
+        user_id,
+        peer,
+        row,
+        hint: wake,
+    });
+    heard.into_iter().for_each(|heard| arrived(state, heard));
     let to = Issued {
         user_id: who.id(),
         receiver_id: &receiver_id,

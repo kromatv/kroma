@@ -1,7 +1,7 @@
 import { KromaApiError } from '@kromatv/client';
 import { I18nProvider } from '@kromatv/ui';
-import { createInputTestHost, onScreen, wearsRing } from '@kromatv/ui/testing';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { createInputTestHost, onScreen, press, pressKey, wearsRing } from '@kromatv/ui/testing';
+import { act, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { TvNavProvider } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
@@ -40,15 +40,9 @@ beforeEach(() => {
   state.user = MAX;
 });
 
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
-
 async function digits(code: string) {
   for (const name of code) {
-    fireEvent.click(screen.getByRole('button', { name }));
+    press(name);
   }
   await act(() => Promise.resolve());
 }
@@ -93,8 +87,8 @@ describe('PinPanel', () => {
     mount();
     expect(screen.getByText('Set a PIN')).toBeTruthy();
 
-    press('ArrowRight');
-    press('Enter');
+    pressKey('ArrowRight');
+    pressKey('Enter');
     expect(screen.getByText('Choose a 4 digit PIN')).toBeTruthy();
     await digits('1234');
     expect(screen.getByText('Enter the PIN again')).toBeTruthy();
@@ -107,11 +101,11 @@ describe('PinPanel', () => {
 
   it('leaves the keypad for the left row on Back without saving anything', () => {
     mount();
-    press('ArrowRight');
-    press('Enter');
+    pressKey('ArrowRight');
+    pressKey('Enter');
     expect(wearsRing(screen.getByRole('button', { name: '1' }))).toBe(true);
 
-    press('Escape');
+    pressKey('Escape');
 
     expect(screen.queryByRole('button', { name: '1' })).toBeNull();
     expect(screen.getByText('Set a PIN')).toBeTruthy();
@@ -125,7 +119,7 @@ const refused = (status: number, body?: unknown) => new KromaApiError(status, 'n
 function choose(action: 'Change PIN' | 'Remove PIN') {
   state.user = { ...MAX, hasPin: true };
   mount();
-  fireEvent.click(screen.getByRole('button', { name: action }));
+  press(action);
 }
 
 describe('a profile that has a PIN', () => {
@@ -210,8 +204,8 @@ describe('a first PIN', () => {
   it('is asked again when the server refuses it', async () => {
     state.setPin.mockRejectedValue(new KromaApiError(400, 'no'));
     mount();
-    press('ArrowRight');
-    press('Enter');
+    pressKey('ArrowRight');
+    pressKey('Enter');
 
     await digits('1234');
     await digits('1234');

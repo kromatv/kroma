@@ -1,11 +1,11 @@
 use std::time::{Duration, Instant};
 
 use axum::http::StatusCode;
+use kroma_testing::alone;
 use serde_json::Value;
 
 use crate::api::test_support::{
-    alone, demo_item_id, demo_library_ids, grant_libraries, opened, raw, seed_playable_item,
-    test_app, TestApp,
+    demo_item_id, demo_library_ids, grant_libraries, opened, seed_playable_item, test_app, TestApp,
 };
 
 const SRT: &[u8] = b"1\n00:00:00,200 --> 00:00:01,500\nBonjour\n";
@@ -75,17 +75,14 @@ async fn a_prepared_download_is_served_with_a_length_and_resumes_from_its_etag()
 
     let made = prepared(&t, &item).await;
     let uri = format!("/api/items/{item}/download?video=h264");
-    let (status, whole, _) = raw(&t.app, "GET", &uri, Some(&t.token), None, &[]).await;
+    let (status, whole, _) = t.owner().get_with(&uri, &[]).await;
     let etag = whole[axum::http::header::ETAG].to_str().unwrap().to_owned();
-    let (resumed, part, _) = raw(
-        &t.app,
-        "GET",
-        &uri,
-        Some(&t.token),
-        None,
-        &[("range", "bytes=10-"), ("if-range", &etag)],
-    )
-    .await;
+    let (resumed, part, _) = t
+        .owner()
+        .get_with(&uri, &[("range", "bytes=10-"), ("if-range", &etag)])
+        .await;
+    let past_the_end = [("range", "bytes=99999999-")];
+    let (refused, nameless, _) = t.owner().get_with(&uri, &past_the_end).await;
 
     assert_eq!(made["status"], "ready", "{made}");
     let bytes = made["bytes"].as_u64().expect("a length");
@@ -100,6 +97,8 @@ async fn a_prepared_download_is_served_with_a_length_and_resumes_from_its_etag()
         part["content-range"],
         format!("bytes 10-{}/{bytes}", bytes - 1).as_str()
     );
+    assert_eq!(refused, StatusCode::RANGE_NOT_SATISFIABLE);
+    assert!(!nameless.contains_key("content-disposition"));
 }
 
 fn with_an_ffmpeg_that_waits(dir: &std::path::Path) -> std::ffi::OsString {
@@ -252,15 +251,10 @@ async fn a_download_nothing_made_ahead_streams_as_it_is_remuxed() {
     let t = test_app();
     let item = playable(&t).await;
 
-    let (status, headers, _) = raw(
-        &t.app,
-        "GET",
-        &format!("/api/items/{item}/download?video=h264"),
-        Some(&t.token),
-        None,
-        &[],
-    )
-    .await;
+    let (status, headers, _) = t
+        .owner()
+        .get_with(&format!("/api/items/{item}/download?video=h264"), &[])
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers["content-type"], "video/mp4");

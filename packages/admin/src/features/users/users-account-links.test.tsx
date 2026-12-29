@@ -1,7 +1,7 @@
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { createInputTestHost, onScreen, press } from '@kromatv/ui/testing';
+import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { member } from '#admin/features/users/users.fixture';
 import { AccountLinks } from '#admin/features/users/users-account-links.component';
@@ -59,10 +59,6 @@ function show(fields: Parameters<typeof member>[0] = {}) {
       </KitProvider>
     </I18nProvider>,
   );
-}
-
-function press(name: string) {
-  fireEvent.click(screen.getByRole('button', { name }));
 }
 
 describe('a way back in for a member who is locked out', () => {

@@ -1,9 +1,10 @@
-import { useInboxStream } from '@kromatv/app';
+import { useAccountStream } from '@kromatv/app';
 import { Box, useSidebar } from '@kromatv/ui/kit';
 import { createFileRoute, Outlet } from '@tanstack/react-router';
 import { CatalogModalHosts } from '#web/features/catalog/modal-hosts.component';
 import { AppCast } from '#web/app/app-cast.component';
 import { AppSidebar, MobileTopbar } from '#web/app/sidebar.component';
+import { useKeptLook } from '#web/app/use-kept-look.hook';
 import { usePagesAtHand } from '#web/app/use-pages-at-hand.hook';
 import { NotificationPresses } from '#web/features/notifications/notification-presses.component';
 import { SealPush } from '#web/features/notifications/seal-push.component';
@@ -46,8 +47,9 @@ function AppCastBar() {
 function AppLayout() {
   const { ready, authed } = useRequireAuth();
   useKidsRoutes();
-  useInboxStream(useWebRuntime().client, useViewerId());
+  useAccountStream(useWebRuntime().client, useViewerId());
   usePagesAtHand();
+  useKeptLook();
   if (!(ready && authed)) {
     return null;
   }

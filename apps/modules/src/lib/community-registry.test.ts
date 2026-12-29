@@ -14,7 +14,7 @@ const listed = vi.hoisted(() => {
 
 vi.mock('../../community.json', () => ({ default: listed }));
 
-const OFFICIAL = 'https://github.com/kromatv/kroma/releases/download/modules/modules.json';
+const OFFICIAL = 'https://github.com/kromatv/modules/releases/download/modules/modules.json';
 const LUMEN = {
   id: 'lumen',
   name: 'Lumen',

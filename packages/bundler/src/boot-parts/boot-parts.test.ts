@@ -106,7 +106,7 @@ describe('bootParts', () => {
   });
 
   it('has the page run the script that opens it, which knows what the client starts from', async () => {
-    const ahead = { page: 'src/screen.js', script: 'src/opening.js' };
+    const ahead = { pages: { screen: ['src/screen.js'] }, script: 'src/opening.js' };
 
     const page = await build(pageWithHead, { ahead });
 
@@ -114,7 +114,8 @@ describe('bootParts', () => {
     expect(JSON.parse(known)).toEqual({
       boot: partsOf(page),
       later: [],
-      ahead: { scripts: [], words: {} },
+      sheet: '',
+      ahead: { screen: { scripts: [], words: {} } },
     });
     expect(page).toContain('globalThis.opened=PAGE_FILES');
   });

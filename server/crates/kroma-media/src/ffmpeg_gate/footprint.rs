@@ -33,7 +33,7 @@ impl Footprint {
         Self(DECODER_BASE + pixels * per_pixel)
     }
 
-    /// A pass that decodes `video` and encodes it to AV1 at 720p or below, whose
+    /// A pass that decodes `video` and encodes it to AV1 at 1080p or below, whose
     /// encoder holds far more than the decoder does.
     pub fn encoding_av1(video: Option<&VideoStream>) -> Self {
         Self(Self::decoding(video).bytes() + AV1_ENCODER)

@@ -1,11 +1,15 @@
 //! The `.nfo` file Kodi, Jellyfin and Plex keep beside a title's files, read
 //! for its name, original title, sort title, tagline, summary, release date,
-//! year, genres, directors, age rating, cast, studios, countries, original
-//! language, runtime and tags, and the TMDB, IMDb and TheTVDB ids it names,
-//! the one beside an episode's file, read for its name, summary and air date,
-//! and the `season.nfo` in a season's folder, read for its name and summary
+//! year, genres, directors, writers, age rating, cast, studios, countries,
+//! original language, runtime and tags, the name and the summary a show's gives
+//! each of its seasons, and the TMDB, IMDb and TheTVDB ids it names, the one
+//! beside an episode's file, read for its name, summary and air date, and the
+//! `season.nfo` in a season's folder, read for its name and summary
 //! (`docs/reference/nfo-files.md`).
 
+mod seasons;
+
+use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
@@ -13,7 +17,7 @@ use std::path::Path;
 use roxmltree::{Document, Node};
 
 use crate::db::imports::Elsewhere;
-use crate::model::title_edit::{season_name, Actor, TitleEdit};
+use crate::model::title_edit::{Actor, CrewCredit, TitleEdit};
 
 /// The largest `.nfo` file read, in bytes.
 pub const MAX_BYTES: u64 = 1 << 20;
@@ -26,11 +30,15 @@ pub const EPISODE: &str = "episodedetails";
 /// The root element of a season's `season.nfo`.
 pub const SEASON: &str = "season";
 
+const WRITER: &str = "Writer";
+
 /// What a `.nfo` file gives its title: its text, cut to what a title holds,
-/// the TMDB id it names, and its ids on IMDb and TheTVDB.
+/// the one a show's file gives each season by its number, the TMDB id it
+/// names, and its ids on IMDb and TheTVDB.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Contents {
     pub edit: TitleEdit,
+    pub seasons: BTreeMap<u32, TitleEdit>,
     pub tmdb: Option<u64>,
     pub elsewhere: Elsewhere,
 }
@@ -86,15 +94,13 @@ fn parsed(text: &str, root: &str) -> Contents {
 fn described(document: &str, root: &str) -> Option<Contents> {
     let doc = Document::parse(document.trim_start_matches('\u{feff}')).ok()?;
     let el = doc.root_element();
-    if !el.has_tag_name(root) {
-        return None;
-    }
     let edit = match root {
         EPISODE => episode_edit(el),
-        SEASON => season_edit(el),
+        SEASON => seasons::own_edit(el),
         _ => {
             return Some(Contents {
                 edit: title_edit(el).clipped(),
+                seasons: seasons::named_in(el),
                 ..named_ids(el)
             });
         }
@@ -118,8 +124,9 @@ fn title_edit(el: Node<'_, '_>) -> TitleEdit {
         directors: Some(texts(el, "director").collect()),
         content_rating: texts(el, "mpaa").next(),
         cast: Some(actors(el)),
+        crew: Some(writers(el)),
         studios: Some(texts(el, "studio").collect()),
-        countries: Some(countries(el)),
+        countries: Some(split_texts(el, "country").collect()),
         original_language: texts(el, "originallanguage").next(),
         runtime: texts(el, "runtime").find_map(minutes_in),
         tags: Some(texts(el, "tag").collect()),
@@ -135,23 +142,14 @@ fn episode_edit(el: Node<'_, '_>) -> TitleEdit {
     }
 }
 
-fn season_edit(el: Node<'_, '_>) -> TitleEdit {
-    let name = texts(el, "title").chain(texts(el, "seasonname")).next();
-    TitleEdit {
-        title: season_name(name),
-        overview: texts(el, "plot").next(),
-        ..TitleEdit::default()
-    }
-}
-
 fn named_ids(el: Node<'_, '_>) -> Contents {
     Contents {
-        edit: TitleEdit::default(),
         tmdb: named_id(el, "tmdb", id_in),
         elsewhere: Elsewhere {
             imdb: named_id(el, "imdb", imdb_in),
             tvdb: named_id(el, "tvdb", id_in),
         },
+        ..Contents::default()
     }
 }
 
@@ -200,10 +198,18 @@ fn imdb_in(text: &str) -> Option<String> {
     held.then(|| id.to_string())
 }
 
-fn countries(el: Node<'_, '_>) -> Vec<String> {
-    texts(el, "country")
-        .flat_map(|text| text.split('/').map(str::to_string).collect::<Vec<_>>())
+fn writers(el: Node<'_, '_>) -> Vec<CrewCredit> {
+    split_texts(el, "credits")
+        .chain(split_texts(el, "writer"))
+        .map(|name| CrewCredit {
+            name,
+            job: WRITER.to_string(),
+        })
         .collect()
+}
+
+fn split_texts<'a>(el: Node<'a, 'a>, name: &'a str) -> impl Iterator<Item = String> + 'a {
+    texts(el, name).flat_map(|text| text.split('/').map(str::to_string).collect::<Vec<_>>())
 }
 
 fn minutes_in(text: String) -> Option<u32> {

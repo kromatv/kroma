@@ -15,11 +15,7 @@ pub(super) fn read<T: DeserializeOwned, P: Params>(
     let rows = statement
         .query_map(params, cells)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    let columns: Arc<[String]> = statement
-        .column_names()
-        .into_iter()
-        .map(str::to_owned)
-        .collect();
+    let columns: Arc<[String]> = statement.column_names().map(str::to_owned).collect();
     rows.into_iter()
         .map(|values| {
             let row = Row {

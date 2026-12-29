@@ -5,6 +5,7 @@ use std::process::Command;
 use super::*;
 use crate::db::art_beside::{poster_of, source_of};
 use crate::db::metadata_core::ITEM;
+use crate::infra::probe::Ffprobe;
 use crate::test_support::{seed_movie, test_state};
 
 fn picture(stream: u32, name: Option<&str>, (width, height): (u32, u32)) -> AttachedPicture {
@@ -63,7 +64,7 @@ fn seed_film_at(state: &SharedState, film: &Path) {
 
 fn probing_with_ffprobe(state: &SharedState) -> Probing {
     Probing {
-        ffprobe: true,
+        ffprobe: Ffprobe::default(),
         ..Probing::of(state)
     }
 }

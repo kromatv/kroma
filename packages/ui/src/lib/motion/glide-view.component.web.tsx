@@ -16,6 +16,7 @@ export function GlideView({
   opacity,
   scale,
   ms,
+  delay = 0,
   easing,
   still = false,
   style,
@@ -27,6 +28,7 @@ export function GlideView({
     transform,
     transitionProperty: transform ? 'transform, opacity' : 'opacity',
     transitionDuration: still ? '0ms' : `${ms}ms`,
+    transitionDelay: still ? '0ms' : `${delay}ms`,
     transitionTimingFunction: easing.css,
   } as ViewStyle;
   return <View style={[style, motion]}>{children}</View>;

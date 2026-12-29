@@ -1,6 +1,7 @@
+import { press } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { art, openArtwork, pictures, press, turnTo } from './artwork-dialog.fixture';
+import { art, openArtwork, pictures, turnTo } from './artwork-dialog.fixture';
 
 const PICKED = new File(['picture'], 'poster.png', { type: 'image/png' });
 const PICKED_URL = 'blob:http://localhost/picked';
@@ -76,8 +77,8 @@ it('sends the picture as picked for the poster when the browser cannot draw the 
 });
 
 it.each([
-  { kind: 'season', id: 's1:2', role: 'poster', other: 'Thumbnail' },
-  { kind: 'item', id: 'e1', role: 'still', other: 'Poster' },
+  { kind: 'season', id: 's1:2', role: 'poster' },
+  { kind: 'item', id: 'e1', role: 'still' },
 ] as const)('changes only the $role of a $kind that has one picture', async (subject) => {
   const { kind, id, role } = subject;
   pictureCannotBeDrawn();
@@ -90,6 +91,42 @@ it.each([
 
   await waitFor(() => expect(art.choose).toHaveBeenCalledWith({ kind, id, role }, PICKED));
   expect(art.get).toHaveBeenCalledWith(kind, id);
+});
+
+it.each([
+  { kind: 'item', id: 'm1', tabs: ['Poster', 'Backdrop', 'Logo'] },
+  { kind: 'show', id: 's1', tabs: ['Poster', 'Backdrop', 'Logo', 'Banner'] },
+  { kind: 'season', id: 's1:2', tabs: ['Poster', 'Banner'] },
+] as const)('offers the pictures a $kind has', ({ kind, id, tabs }) => {
+  openArtwork(kind, id);
+
+  expect(screen.getAllByRole('radio').map((tab) => tab.textContent)).toEqual(tabs);
+});
+
+it('says where a banner shows and looks for none on TMDB', async () => {
+  art.get.mockResolvedValue(pictures({}, { banner: '/api/images/beside-b.webp' }));
+  openArtwork('season', 's1:2');
+  expect(screen.getByText('On TMDB')).toBeTruthy();
+
+  turnTo('Banner');
+
+  expect(await screen.findByText(/^Shown above the episodes/)).toBeTruthy();
+  expect(drawn('/api/images/beside-b.webp')).toBe(true);
+  expect(screen.queryByText('On TMDB')).toBeNull();
+});
+
+it('frames an uploaded banner before it is sent for the season', async () => {
+  pictureCannotBeDrawn();
+  art.choose.mockResolvedValue({ url: '/api/images/chosen-b.webp' });
+  openArtwork('season', 's1:2');
+  turnTo('Banner');
+  upload(PICKED);
+
+  press('Use this picture');
+
+  await waitFor(() =>
+    expect(art.choose).toHaveBeenCalledWith({ kind: 'season', id: 's1:2', role: 'banner' }, PICKED),
+  );
 });
 
 it('sends a picked logo as it is, without a frame', async () => {

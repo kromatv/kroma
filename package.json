@@ -119,6 +119,7 @@
     "server:build": "cd server && cargo build --release",
     "prepare": "(git config core.hooksPath .githooks || true) && bun run gen:types",
     "hooks:install": "git config core.hooksPath .githooks",
+    "flags": "bun packages/flag-tools/src/cli.ts",
     "i18n": "bun packages/i18n-tools/src/cli.ts",
     "gen:types": "bun packages/i18n-tools/src/cli.ts types"
   },
@@ -143,11 +144,11 @@
     "oxlint": "1.89.0",
     "oxlint-tsgolint": "7.0.2005",
     "playwright": "^1.66.0",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "react-native-web": "^0.21.4",
     "typescript": "^7.1.2",
-    "vite": "8.4.4",
+    "vite": "8.4.6",
     "vitest": "^5.1.2",
     "zod": "^4.6.7"
   },
@@ -178,14 +179,14 @@
   "overrides": {
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "expo-modules-core": "58.2.3",
+    "expo-modules-core": "58.2.4",
     "expo-modules-jsi": "58.0.24",
     "parse5": "8.1.1",
     "react-native": "npm:react-native-tvos@0.88.2-0",
-    "vite": "8.4.4"
+    "vite": "8.4.6"
   },
   "dependencies": {
-    "expo-modules-core": "58.2.3",
+    "expo-modules-core": "58.2.4",
     "react-native": "npm:react-native-tvos@0.88.2-0"
   },
   "patchedDependencies": {
@@ -194,10 +195,11 @@
     "react-native-web@0.21.4": "patches/react-native-web@0.21.4.patch",
     "react-native-tvos@0.88.2-0": "patches/react-native-tvos@0.88.2-0.patch",
     "@kesha-antonov/react-native-background-downloader@4.6.4": "patches/@kesha-antonov%2Freact-native-background-downloader@4.6.4.patch",
-    "@expo/cli@58.1.26": "patches/@expo%2Fcli@58.1.26.patch",
-    "expo-modules-autolinking@58.1.0": "patches/expo-modules-autolinking@58.1.0.patch",
+    "@expo/cli@58.1.27": "patches/@expo%2Fcli@58.1.27.patch",
+    "expo-modules-autolinking@58.1.1": "patches/expo-modules-autolinking@58.1.1.patch",
     "@livekit/react-native-webrtc@150.1.0": "patches/@livekit%2Freact-native-webrtc@150.1.0.patch",
-    "@vitest/coverage-istanbul@5.1.2": "patches/@vitest%2Fcoverage-istanbul@5.1.2.patch"
+    "@vitest/coverage-istanbul@5.1.2": "patches/@vitest%2Fcoverage-istanbul@5.1.2.patch",
+    "ssh2@2.0.0": "patches/ssh2@2.0.0.patch"
   },
   "//overrides": [
     "ONE copy of every type-bearing package, forced onto transitive peers.",
@@ -230,7 +232,7 @@
     "It and `expo-modules-jsi` are pinned exactly, in `overrides` too. Its iOS",
     "framework ships precompiled against upstream React Native: from 58.0.30 it",
     "links `RCTStatusBarAppearance`, which react-native-tvos has only from 0.88.2-0,",
-    "and on an older fork the app dies at launch. 58.2.3 was built against",
+    "and on an older fork the app dies at launch. 58.2.4 was built against",
     "expo-modules-jsi 58.0.24. Move the two together, to a release whose framework",
     "asks React for nothing the pinned react-native-tvos lacks."
   ]

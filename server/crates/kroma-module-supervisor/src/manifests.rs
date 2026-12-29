@@ -58,19 +58,25 @@ impl Supervisor {
         cache.get_or_insert_with(|| self.scan_manifests()).clone()
     }
 
-    fn scan_manifests(&self) -> Vec<ModuleManifest> {
-        let Ok(entries) = std::fs::read_dir(self.installed_root()) else {
-            return Vec::new();
-        };
-        let mut scanned: Vec<ModuleManifest> = entries
+    /// The names of the folders the modules are installed in, each one its
+    /// module's id.
+    pub(crate) fn folders_of_modules(&self) -> impl Iterator<Item = String> {
+        let entries = std::fs::read_dir(self.installed_root()).into_iter().flatten();
+        entries
             .filter_map(Result::ok)
-            .filter(|e| e.path().is_dir())
+            .filter(|e| e.file_type().is_ok_and(|kind| !kind.is_file()))
+            .map(|e| e.file_name().to_string_lossy().into_owned())
             // An install unpacks beside the installed modules, and sets the
             // version it replaces aside there, so a listing taken mid-install
             // would otherwise report a second module with the same id.
-            .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
-            .filter_map(|e| {
-                let dir = e.path();
+            .filter(|name| !name.starts_with('.'))
+    }
+
+    fn scan_manifests(&self) -> Vec<ModuleManifest> {
+        let mut scanned: Vec<ModuleManifest> = self
+            .folders_of_modules()
+            .filter_map(|id| {
+                let dir = self.installed_dir(&id);
                 let text = std::fs::read_to_string(dir.join("module.json")).ok()?;
                 match serde_json::from_str::<ModuleManifest>(&text) {
                     Ok(manifest) => Some(manifest),

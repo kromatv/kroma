@@ -1,4 +1,4 @@
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, press } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { TvAddKids } from './tv-add-kids.component';
@@ -32,14 +32,6 @@ vi.mock('./settings/pin-panel.component', () => ({ PinPanel: () => <div>pin pane
 
 const { render } = createInputTestHost();
 
-function press(name: RegExp) {
-  fireEvent.click(screen.getAllByRole('button', { name }).at(-1) ?? document.body);
-}
-
-function pick(name: RegExp) {
-  fireEvent.click(screen.getByRole('button', { name }));
-}
-
 function nameLeo() {
   press(/^Name/);
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Léo' } });
@@ -65,7 +57,7 @@ describe('a Kids profile made from the television’s picker', () => {
     await waitFor(() => expect(screen.getByText('Switzerland')).toBeTruthy());
 
     nameLeo();
-    pick(/7\+/);
+    press(/7\+/);
     press(/Create the profile/);
 
     await waitFor(() => expect(mocks.switchProfile).toHaveBeenCalled());
@@ -83,9 +75,9 @@ describe('a Kids profile made from the television’s picker', () => {
     await waitFor(() => expect(screen.getByText('Switzerland')).toBeTruthy());
 
     press(/^Ratings country/);
-    fireEvent.click(screen.getByRole('radio', { name: 'Germany' }));
+    press('Germany', 'radio');
     nameLeo();
-    pick(/10\+/);
+    press(/10\+/);
     press(/Create the profile/);
 
     await waitFor(() => expect(mocks.createKids).toHaveBeenCalled());
@@ -98,7 +90,7 @@ describe('a Kids profile made from the television’s picker', () => {
     render(onScreen(<TvAddKids />));
 
     nameLeo();
-    pick(/10\+/);
+    press(/10\+/);
     press(/Create the profile/);
 
     await waitFor(() => expect(screen.getByText('Lock your profile with a PIN?')).toBeTruthy());

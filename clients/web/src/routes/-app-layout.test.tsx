@@ -7,7 +7,7 @@ const app = vi.hoisted(() => ({ client: {}, listen: vi.fn() }));
 
 vi.mock('@kromatv/app', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/app')>()),
-  useInboxStream: app.listen,
+  useAccountStream: app.listen,
 }));
 vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/ui/kit')>()),
@@ -26,6 +26,7 @@ vi.mock('#web/app/sidebar.component', () => ({
   ),
   MobileTopbar: () => <div>topbar</div>,
 }));
+vi.mock('#web/app/use-kept-look.hook', () => ({ useKeptLook: () => undefined }));
 vi.mock('#web/features/catalog/modal-hosts.component', () => ({ CatalogModalHosts: () => null }));
 vi.mock('#web/features/notifications/notification-presses.component', () => ({
   NotificationPresses: () => null,

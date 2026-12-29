@@ -1,5 +1,9 @@
 //! Driving one request through the router under test, in-process.
 
+use std::future::Future;
+use std::sync::Arc;
+use std::time::Duration;
+
 use axum::Router;
 use axum::body::Body;
 use axum::extract::ConnectInfo;
@@ -190,6 +194,16 @@ pub struct Client<'a> {
 }
 
 impl TestApp {
+    /// Asks, then waits for what the answer left running behind it.
+    pub async fn settled<T>(&self, asking: impl Future<Output = T>) -> T {
+        let held = Arc::strong_count(&self.state);
+        let answer = asking.await;
+        while Arc::strong_count(&self.state) > held {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        answer
+    }
+
     pub fn owner(&self) -> Client<'_> {
         self.signed_in(&self.token)
     }
@@ -222,6 +236,15 @@ impl Client<'_> {
         self.send("GET", uri, None).await
     }
 
+    /// A `GET` sent with `headers`, which answers with its own as well.
+    pub async fn get_with(
+        &self,
+        uri: &str,
+        headers: &[(&str, &str)],
+    ) -> (StatusCode, axum::http::HeaderMap, Value) {
+        raw(self.app, "GET", uri, self.token, None, headers).await
+    }
+
     pub async fn post(&self, uri: &str, body: impl Into<Option<Value>>) -> (StatusCode, Value) {
         self.send("POST", uri, body).await
     }
@@ -246,6 +269,24 @@ impl Client<'_> {
     ) -> (StatusCode, Value) {
         send(self.app, method, uri, self.token, body.into()).await
     }
+
+    /// Like [`send`](Self::send), for the handlers that answer `text/plain`.
+    pub async fn text(
+        &self,
+        method: &str,
+        uri: &str,
+        body: impl Into<Option<Value>>,
+    ) -> (StatusCode, String) {
+        text(self.app, method, uri, self.token, body.into()).await
+    }
+
+    /// `POST`s `bytes` as the whole body, the way a file upload arrives, and reads the answer as
+    /// text.
+    pub async fn upload(&self, uri: &str, bytes: Vec<u8>) -> (StatusCode, String) {
+        let mut req = build_request("POST", uri, self.token, None);
+        *req.body_mut() = Body::from(bytes);
+        text_of(self.app, req).await
+    }
 }
 
 /// Drive one request and return `(status, body as text)`, for the handlers that
@@ -258,27 +299,14 @@ pub async fn text(
     json: Option<Value>,
 ) -> (StatusCode, String) {
     let req = build_request(method, uri, token, json.map(|v| v.to_string()));
+    text_of(app, req).await
+}
+
+async fn text_of(app: &Router, req: Request<Body>) -> (StatusCode, String) {
     let resp = app.clone().oneshot(req).await.expect("router response");
     let status = resp.status();
     let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
         .await
         .expect("read body");
     (status, String::from_utf8_lossy(&bytes).into_owned())
-}
-
-/// `POST` raw bytes as the whole body, the way a file upload arrives, as the
-/// session `token`. Returns the status alone.
-pub async fn upload(app: &Router, uri: &str, token: &str, bytes: Vec<u8>) -> StatusCode {
-    let mut req = Request::builder()
-        .method("POST")
-        .uri(uri)
-        .header("authorization", format!("Bearer {token}"))
-        .body(Body::from(bytes))
-        .expect("build request");
-    req.extensions_mut().insert(ConnectInfo(LOOPBACK_PEER));
-    app.clone()
-        .oneshot(req)
-        .await
-        .expect("router response")
-        .status()
 }

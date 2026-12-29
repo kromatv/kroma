@@ -8,6 +8,7 @@
 
 mod backup;
 mod diagnostics;
+mod flags;
 mod importers;
 mod imports;
 mod jobs;
@@ -19,6 +20,7 @@ mod module_call;
 mod module_config;
 pub(crate) mod module_dev;
 mod module_places;
+pub(crate) mod module_work;
 mod modules;
 mod network;
 mod notifications;
@@ -81,6 +83,7 @@ fn noun_routes() -> Router<SharedState> {
         .merge(reports::routes())
         .merge(libraries::routes())
         .merge(settings::routes())
+        .merge(flags::routes())
         .merge(setup::routes())
         .merge(storage::routes())
         .merge(stats::routes())
@@ -92,16 +95,21 @@ fn noun_routes() -> Router<SharedState> {
         .merge(diagnostics::routes())
         .merge(importers::routes())
         .merge(imports::routes())
-        .merge(modules::routes())
-        .merge(module_places::routes())
-        .merge(module_config::routes())
-        .merge(module_dev::routes())
+        .merge(module_noun_routes())
         .merge(notifications::routes())
         .merge(store::routes())
         .merge(pipeline::routes())
         .merge(performance::routes())
         .merge(backup::routes())
         .merge(updates::routes())
+}
+
+fn module_noun_routes() -> Router<SharedState> {
+    Router::new()
+        .merge(modules::routes())
+        .merge(module_places::routes())
+        .merge(module_config::routes())
+        .merge(module_dev::routes())
 }
 
 /// A noun read and written whole at `path`, and each of its `actions` at

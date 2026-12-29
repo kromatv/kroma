@@ -3,9 +3,15 @@ import { describe, expect, it } from 'vitest';
 
 const TILE = 100;
 
+interface Page {
+  spatial?: boolean;
+  /** Each tab stands in a slot of its own, as a rail lays its tiles. */
+  slotted?: boolean;
+}
+
 function tablist(
   selected: { current: string },
-  { spatial = false }: { spatial?: boolean } = {},
+  { spatial = false, slotted = false }: Page = {},
 ): SpatialNavigator {
   const nav = new SpatialNavigator();
   nav.registerNode('page', { orientation: 'vertical', spatial });
@@ -16,8 +22,12 @@ function tablist(
   });
   nav.registerNode('tabs', { parent: 'page', orientation: 'horizontal' });
   ['t0', 't1', 't2', 't3'].forEach((id, at) => {
+    const parent = slotted ? `slot-${id}` : 'tabs';
+    if (slotted) {
+      nav.registerNode(parent, { parent: 'tabs', index: at });
+    }
     nav.registerNode(id, {
-      parent: 'tabs',
+      parent,
       focusable: true,
       preferred: () => selected.current === id,
       rect: (): Rect => ({ x: at * TILE, y: 100, width: TILE - 10, height: 50 }),
@@ -44,6 +54,18 @@ describe('a row with a preferred child', () => {
 
     expect(nav.focusedId).toBe('t3');
   });
+
+  it.each([{ spatial: false }, { spatial: true }])(
+    'is entered on that child when each stands in a slot of its own (%o)',
+    ({ spatial }) => {
+      const nav = tablist({ current: 't2' }, { spatial, slotted: true });
+      nav.focus('above');
+
+      nav.handle('down');
+
+      expect(nav.focusedId).toBe('t2');
+    },
+  );
 
   it('is entered on the child preferred now, not the one it was left on', () => {
     const selected = { current: 't1' };

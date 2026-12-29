@@ -4,11 +4,11 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 use serde_json::json;
-use webauthn_rs::prelude::RegisterPublicKeyCredential;
+use webauthn_rs::prelude::{Passkey, RegisterPublicKeyCredential};
 
 use super::ceremony::{
-    allowed_origins, parse_passkeys, relying_party, require_discoverable, stash, take, user_uuid,
-    Ceremony,
+    allowed_origins, parse_passkeys, refused, relying_party, require_discoverable, stash, take,
+    user_uuid, Ceremony,
 };
 use crate::api::accounts::AuthMember;
 use crate::api::dto::PasskeyInfo;
@@ -37,14 +37,9 @@ pub async fn register_start(
         .into_iter()
         .map(|(_, pk)| pk.cred_id().clone())
         .collect();
-    let (mut options, reg) = webauthn
-        .start_passkey_registration(
-            user_uuid(&user.id),
-            &user.username,
-            &user.username,
-            Some(held),
-        )
-        .map_err(|_| lerr(loc, StatusCode::BAD_REQUEST, "passkey.startFailed"))?;
+    let (handle, name) = (user_uuid(&user.id), &user.username);
+    let started = webauthn.start_passkey_registration(handle, name, name, Some(held));
+    let (mut options, reg) = started.map_err(|_| refused(loc, "passkey.startFailed"))?;
     require_discoverable(&mut options);
     let ceremony_id = stash(Ceremony::Register {
         user_id: user.id,
@@ -72,11 +67,7 @@ pub async fn register_finish(
 ) -> Result<Json<PasskeyInfo>, Response> {
     let webauthn = relying_party(&headers, loc, &allowed_origins(&state))?;
     let Some(Ceremony::Register { user_id, reg }) = take(&body.ceremony_id) else {
-        return Err(lerr(
-            loc,
-            StatusCode::BAD_REQUEST,
-            "passkey.ceremonyExpired",
-        ));
+        return Err(refused(loc, "passkey.ceremonyExpired"));
     };
     // A ceremony is bound to the account that started it.
     if user_id != user.id {
@@ -84,11 +75,8 @@ pub async fn register_finish(
     }
     let passkey = webauthn
         .finish_passkey_registration(&body.credential, &reg)
-        .map_err(|_| lerr(loc, StatusCode::BAD_REQUEST, "passkey.registerFailed"))?;
-    let stored = serde_json::to_string(&passkey)
-        .map_err(|_| lerr(loc, StatusCode::INTERNAL_SERVER_ERROR, "error.internal"))?;
-    let id = hex::encode(passkey.cred_id());
-    let enrolled = (id, name_of(&body, loc), stored);
+        .map_err(|_| refused(loc, "passkey.registerFailed"))?;
+    let enrolled = (name_of(&body, loc), passkey);
     let info = query(&state.db, move |pool| enrol(&pool, &user_id, enrolled)).await?;
     Ok(Json(info))
 }
@@ -96,8 +84,10 @@ pub async fn register_finish(
 fn enrol(
     pool: &db::Pool,
     user_id: &str,
-    (id, name, stored): (String, String, String),
+    (name, passkey): (String, Passkey),
 ) -> anyhow::Result<PasskeyInfo> {
+    let id = hex::encode(passkey.cred_id());
+    let stored = serde_json::to_string(&passkey)?;
     let created_at = db::insert_passkey(pool, &id, user_id, &name, &stored)?;
     Ok(PasskeyInfo {
         id,

@@ -1,25 +1,15 @@
-import { type Permission, User } from '@kromatv/client/accounts';
+import type { Permission } from '@kromatv/client/accounts';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { createInputTestHost, press } from '@kromatv/ui/testing';
+import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { PickedFile } from '#admin/shared/platform/admin-platform';
 import { backupJob } from '#admin/features/backup/backup-job.fixture';
 import { BackupScreen } from '#admin/features/backup/backup.component';
-import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
+import { answeringClient, ConsoleStage, signedIn } from '#admin/shared/platform/console.fixture';
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
 
 const inputHost = createInputTestHost();
-
-const signedIn = (permissions: readonly Permission[]) =>
-  User.parse({
-    id: 'u-0',
-    email: 'owner@example.test',
-    username: 'owner',
-    permissions,
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
 
 const KEYBOARD = { entry: { physicalKeyboard: true } };
 const OWNER: readonly Permission[] = ['settings.manage', 'users.manage'];
@@ -60,18 +50,8 @@ function console({ answers = {}, permissions = OWNER, file, saved }: Stage = {})
   return heard;
 }
 
-function tap(element: Element | undefined) {
-  if (element) {
-    fireEvent.click(element);
-  }
-}
-
-function press(name: string | RegExp) {
-  tap(screen.getAllByRole('button', { name }).at(-1));
-}
-
 function choose(name: string) {
-  tap(screen.getAllByRole('switch', { name }).at(-1));
+  press(screen.getAllByRole('switch', { name }).at(-1));
 }
 
 describe('the backup page', () => {

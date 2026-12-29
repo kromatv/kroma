@@ -1,8 +1,8 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { audioTracksOf, canDecodeAudioCodec, masterNeedsAac } from './audio-support';
-import { decodableVideoCodecs, type PlaybackCapabilities } from './capabilities';
+import { capabilities, decodableVideoCodecs, type PlaybackCapabilities } from './capabilities';
 import { canDirectPlay } from './directplay';
-import { MSE_CAPS, NATIVE_TV_CAPS, SAFARI_CAPS } from './runtime-caps';
+import { AVPLAY_HLS_CAPS, MSE_CAPS, NATIVE_TV_CAPS, SAFARI_CAPS } from './runtime-caps';
 
 export type PlayerEngineKind = 'direct' | 'web-mse' | 'tizen-avplay' | 'webos' | 'desktop-mpv';
 
@@ -88,6 +88,20 @@ export function nativeDirectPlayable(
     NATIVE_CONTAINERS[os].has(containerOf(item)) &&
     canDirectPlay(item, tvFileCaps(set)).canDirectPlay
   );
+}
+
+/** `caps` as the player of a native client has them over the server's HLS
+ * master, a narrower set than from a file. A television refuses the whole stream
+ * for one sound it does not know, so what is left out has to reach it as AAC. */
+export function nativeHlsCaps(
+  os: keyof typeof NATIVE_CONTAINERS,
+  caps: PlaybackCapabilities = capabilities(),
+): PlaybackCapabilities {
+  const isTelevisionMaker = os === 'tizen' || os === 'webos';
+  const audio = isTelevisionMaker
+    ? AVPLAY_HLS_CAPS.audio
+    : { ...caps.audio, dts: false, truehd: false };
+  return { ...caps, audio };
 }
 
 function webEngine(item: MediaItem, env: PlayEnv): EngineDecision {

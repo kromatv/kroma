@@ -1,8 +1,10 @@
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use tokio::time::advance;
 
 use super::*;
 use crate::services::cast::registry::test_support::{announce_ok, beat};
-use crate::services::cast::registry::Hello;
+use crate::services::cast::registry::{Hello, RECEIVER_TTL};
 
 #[test]
 fn commands_replay_until_they_are_acked() {
@@ -42,8 +44,8 @@ fn the_inbox_is_bounded_and_keeps_the_freshest() {
     assert_eq!(pending.last().unwrap().seq, (MAX_INBOX + 5) as u64);
 }
 
-#[test]
-fn commands_for_an_unknown_or_dead_receiver_are_refused() {
+#[tokio::test(start_paused = true)]
+async fn commands_for_an_unknown_or_dead_receiver_are_refused() {
     let reg = Registry::new();
     assert!(reg
         .enqueue("tv-ghost-01", "u1", CastCommand::Pause)
@@ -57,10 +59,7 @@ fn commands_for_an_unknown_or_dead_receiver_are_refused() {
     );
 
     announce_ok(&reg, beat("tv-salon-01", 0, None), "u1", None);
-    {
-        let mut map = reg.inner.write().unwrap();
-        map.get_mut("tv-salon-01").unwrap().last_seen = Instant::now() - Duration::from_secs(120);
-    }
+    advance(RECEIVER_TTL).await;
     assert!(reg
         .enqueue("tv-salon-01", "u1", CastCommand::Pause)
         .is_none());
@@ -72,8 +71,8 @@ fn commands_for_an_unknown_or_dead_receiver_are_refused() {
     assert!(reg.reap().is_empty());
 }
 
-#[test]
-fn a_socket_acks_by_sequence_and_keeps_itself_alive() {
+#[tokio::test(start_paused = true)]
+async fn a_socket_acks_by_sequence_and_keeps_itself_alive() {
     let reg = Registry::new();
     reg.attach(
         Hello {
@@ -92,11 +91,9 @@ fn a_socket_acks_by_sequence_and_keeps_itself_alive() {
     assert_eq!(pending.len(), 1);
     assert_eq!(pending[0].seq, 2);
 
-    {
-        let mut map = reg.inner.write().unwrap();
-        map.get_mut("tv-salon-01").unwrap().last_seen = Instant::now() - Duration::from_secs(40);
-    }
+    advance(RECEIVER_TTL - Duration::from_secs(1)).await;
     reg.touch("tv-salon-01");
+    advance(RECEIVER_TTL - Duration::from_secs(1)).await;
     assert!(reg.reap().is_empty());
     assert_eq!(reg.list("u1").len(), 1);
 }

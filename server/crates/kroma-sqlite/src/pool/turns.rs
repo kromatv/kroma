@@ -1,6 +1,5 @@
 use std::cell::Cell;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Condvar, LazyLock, Mutex, PoisonError, Weak};
+use std::sync::{Condvar, Mutex, MutexGuard, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -16,8 +15,7 @@ const WAITER_GONE_AFTER: Duration = Duration::from_millis(10);
 const GIVE_WAY_AT_MOST: Duration = Duration::from_millis(30);
 const GIVE_WAY_STEP: Duration = Duration::from_millis(1);
 
-static EPOCH: LazyLock<Instant> = LazyLock::new(Instant::now);
-static LAST_WAIT_NS: AtomicU64 = AtomicU64::new(0);
+static LAST_WAIT: Mutex<Option<Instant>> = Mutex::new(None);
 static COMMITS: Mutex<u64> = Mutex::new(0);
 static COMMITTED: Condvar = Condvar::new();
 
@@ -26,7 +24,7 @@ thread_local! {
     static COMMITTING: Cell<Option<Weak<PoolInner>>> = const { Cell::new(None) };
 }
 
-pub(super) fn take_turns(conn: &Connection, pool: Weak<PoolInner>) -> Result<()> {
+pub(super) fn take_turns(conn: &mut Connection, pool: Weak<PoolInner>) -> Result<()> {
     conn.busy_handler(Some(wait_for_turn))
         .context("install the write lock wait")?;
     let committing = move || {
@@ -35,8 +33,8 @@ pub(super) fn take_turns(conn: &Connection, pool: Weak<PoolInner>) -> Result<()>
     };
     conn.commit_hook(Some(committing))
         .context("install the commit watch")?;
-    conn.wal_hook(Some(after_commit));
-    Ok(())
+    conn.wal_hook(Some(after_commit))
+        .context("install the log watch")
 }
 
 pub(crate) fn until_free(run: impl Fn() -> rusqlite::Result<()>) -> rusqlite::Result<()> {
@@ -74,16 +72,16 @@ fn next_wait(waited: Duration) -> Option<Duration> {
 }
 
 fn wait_for_commit(at_most: Duration) {
-    LAST_WAIT_NS.store(since_epoch().max(1), Ordering::Relaxed);
-    let commits = COMMITS.lock().unwrap_or_else(PoisonError::into_inner);
+    *held(&LAST_WAIT) = Some(Instant::now());
+    let commits = held(&COMMITS);
     let seen = *commits;
     let _ = COMMITTED
         .wait_timeout_while(commits, at_most, |now| *now == seen)
         .unwrap_or_else(PoisonError::into_inner);
 }
 
-fn after_commit(wal: &Wal, pages: i32) -> rusqlite::Result<()> {
-    *COMMITS.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+fn after_commit(wal: &mut Wal, pages: i32) -> rusqlite::Result<()> {
+    *held(&COMMITS) += 1;
     COMMITTED.notify_all();
     if let Some(pool) = COMMITTING.take().and_then(|pool| pool.upgrade()) {
         checkpoint::committed(&pool, wal, pages);
@@ -94,22 +92,17 @@ fn after_commit(wal: &Wal, pages: i32) -> rusqlite::Result<()> {
 
 fn give_way() {
     let until = Instant::now() + GIVE_WAY_AT_MOST;
-    while someone_waits() && Instant::now() < until {
+    while is_waiting(*held(&LAST_WAIT)) && Instant::now() < until {
         thread::sleep(GIVE_WAY_STEP);
     }
 }
 
-fn someone_waits() -> bool {
-    let last = LAST_WAIT_NS.load(Ordering::Relaxed);
-    last != 0 && since_epoch().saturating_sub(last) < nanos(WAITER_GONE_AFTER)
+fn is_waiting(last_wait: Option<Instant>) -> bool {
+    last_wait.is_some_and(|at| at.elapsed() < WAITER_GONE_AFTER)
 }
 
-fn since_epoch() -> u64 {
-    nanos(EPOCH.elapsed())
-}
-
-fn nanos(duration: Duration) -> u64 {
-    u64::try_from(duration.as_nanos()).unwrap_or(u64::MAX)
+fn held<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> {
+    lock.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[cfg(test)]

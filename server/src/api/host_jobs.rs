@@ -53,13 +53,10 @@ async fn register_job(
     state.jobs.register_remote(key, category, schedule, run);
     let overlaid = blocking(move || {
         state.jobs.load_schedules(&state.db);
-        Ok(())
+        Ok(StatusCode::NO_CONTENT)
     });
-    if let Err(failed) = overlaid.await {
-        return failed;
-    }
     tracing::info!(module = %body.module_id, key, "registered remote job");
-    StatusCode::NO_CONTENT.into_response()
+    overlaid.await.into_response()
 }
 
 fn claimed_key(state: &SharedState, body: &RegisterJobBody) -> Result<&'static str, Response> {
@@ -86,11 +83,7 @@ fn schedule_of(body: &RegisterJobBody, key: &str) -> Option<String> {
 
 fn category_of(body: &RegisterJobBody, key: &str) -> Category {
     body.category.parse::<Category>().unwrap_or_else(|()| {
-        tracing::warn!(
-            category = %body.category,
-            key,
-            "unknown job category from module; defaulting to acquisition"
-        );
+        tracing::warn!(category = %body.category, key, "unknown job category, filed under acquisition");
         Category::Acquisition
     })
 }
@@ -108,16 +101,21 @@ fn remote_run(supervisor: Arc<Supervisor>, module_id: String, key: String) -> Re
         let url = endpoint.url(&format!("/_job/run/{key}"));
         let resp = kroma_http::Loopback::new()
             .header("authorization", format!("Bearer {host_token}"))
-            // Imports move whole files across disks; allow up to 30 minutes.
-            .max_time(30 * 60)
+            .max_time(LONGEST_RUN_SECS)
             .post_json(&url, &serde_json::Value::Null)?;
-        if (200..300).contains(&resp.status) {
-            Ok(())
-        } else {
-            anyhow::bail!("the module answered HTTP {}: {}", resp.status, resp.text());
-        }
+        let done = (200..300).contains(&resp.status);
+        anyhow::ensure!(
+            done,
+            "the module answered HTTP {}: {}",
+            resp.status,
+            resp.text()
+        );
+        Ok(())
     })
 }
+
+// Imports move whole files across disks.
+const LONGEST_RUN_SECS: u32 = 30 * 60;
 
 type KeyPool = Mutex<HashMap<String, &'static str>>;
 
@@ -153,154 +151,4 @@ fn leak_key(key: &str) -> Option<&'static str> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::api::test_support::{TestApp, installed_module, test_app};
-
-    fn pool() -> KeyPool {
-        Mutex::new(HashMap::new())
-    }
-
-    #[test]
-    fn a_key_seen_twice_is_leaked_once() {
-        let pool = pool();
-
-        let first = leak_key_in(&pool, "acquisition.import");
-        let second = leak_key_in(&pool, "acquisition.import");
-
-        assert_eq!(first, Some("acquisition.import"));
-        assert_eq!(first.map(str::as_ptr), second.map(str::as_ptr));
-    }
-
-    #[test]
-    fn a_key_no_job_could_be_named_is_refused_before_anything_is_leaked() {
-        let pool = pool();
-
-        assert_eq!(leak_key_in(&pool, &"a".repeat(MAX_KEY_LEN + 1)), None);
-        assert_eq!(leak_key_in(&pool, ""), None);
-        assert_eq!(leak_key_in(&pool, "../../../etc/passwd"), None);
-        assert_eq!(leak_key_in(&pool, "acquisition import"), None);
-        assert_eq!(leak_key_in(&pool, &"k".repeat(MAX_KEY_LEN + 1)), None);
-
-        assert!(pool.lock().unwrap().is_empty());
-        assert!(leak_key_in(&pool, &"a".repeat(MAX_KEY_LEN)).is_some());
-    }
-
-    #[test]
-    fn a_module_sending_endless_new_keys_stops_being_leaked_to() {
-        let pool = pool();
-
-        for n in 0..MAX_KEYS {
-            assert!(leak_key_in(&pool, &format!("flood.{n}")).is_some(), "{n}");
-        }
-
-        assert_eq!(leak_key_in(&pool, "flood.past-the-ceiling"), None);
-        assert_eq!(pool.lock().unwrap().len(), MAX_KEYS);
-    }
-
-    #[tokio::test]
-    async fn a_registration_the_core_will_not_leak_for_registers_no_job() {
-        let t = test_app();
-        let body = serde_json::json!({
-            "moduleId": "tv.kroma.flood",
-            "key": "not a job key",
-            "category": "maintenance",
-        });
-
-        let (status, _) = t
-            .module("test-host-token")
-            .post("/api/_host/register-job", body)
-            .await;
-
-        assert_eq!(status, StatusCode::BAD_REQUEST);
-        assert_eq!(t.state.jobs.resolve("not a job key"), None);
-    }
-
-    async fn registers_one_sweep(t: &TestApp, token: &str, module: &str) -> StatusCode {
-        let body = serde_json::json!({
-            "moduleId": module,
-            "key": "one.sweep",
-            "category": "maintenance",
-        });
-        let uri = "/api/_host/register-job";
-        t.module(token).post(uri, body).await.0
-    }
-
-    #[tokio::test]
-    async fn a_module_cannot_register_a_job_key_another_module_holds() {
-        let t = test_app();
-        let one = installed_module(&t, "tv.kroma.one", "");
-        let two = installed_module(&t, "tv.kroma.two", "");
-
-        let first = registers_one_sweep(&t, &one, "tv.kroma.one").await;
-        let taken = registers_one_sweep(&t, &two, "tv.kroma.two").await;
-        let again = registers_one_sweep(&t, &one, "tv.kroma.one").await;
-
-        assert_eq!(first, StatusCode::NO_CONTENT);
-        assert_eq!(taken, StatusCode::CONFLICT);
-        assert_eq!(again, StatusCode::NO_CONTENT);
-    }
-
-    #[tokio::test]
-    async fn an_uninstalled_module_leaves_its_job_key_to_another() {
-        let t = test_app();
-        let one = installed_module(&t, "tv.kroma.one", "");
-        let two = installed_module(&t, "tv.kroma.two", "");
-        registers_one_sweep(&t, &one, "tv.kroma.one").await;
-        let uri = "/api/admin/store/tv.kroma.one";
-
-        let (removed, _) = t.owner().delete(uri).await;
-
-        let taken = registers_one_sweep(&t, &two, "tv.kroma.two").await;
-        assert_eq!(removed, StatusCode::OK);
-        assert_eq!(taken, StatusCode::NO_CONTENT);
-    }
-
-    #[tokio::test]
-    async fn a_schedule_no_scheduler_could_read_leaves_the_job_manual_only() {
-        let t = test_app();
-        let body = serde_json::json!({
-            "moduleId": "tv.kroma.flood",
-            "key": "flood.hourly",
-            "category": "maintenance",
-            "schedule": "whenever you like",
-        });
-
-        let (status, _) = t
-            .module("test-host-token")
-            .post("/api/_host/register-job", body)
-            .await;
-
-        assert_eq!(status, StatusCode::NO_CONTENT);
-        let listed = t.state.jobs.list(&t.state);
-        let job = listed
-            .iter()
-            .find(|j| j.key == "flood.hourly")
-            .expect("job registered");
-        assert_eq!(job.schedule, None);
-    }
-
-    #[tokio::test]
-    async fn a_module_job_registered_after_boot_takes_the_schedule_an_admin_saved() {
-        let t = test_app();
-        crate::db::upsert_job_schedule(&t.state.db, "flood.saved", Some("0 3 * * *"), false)
-            .unwrap();
-        let body = serde_json::json!({
-            "moduleId": "tv.kroma.flood",
-            "key": "flood.saved",
-            "category": "maintenance",
-            "schedule": "0 4 * * *",
-        });
-
-        let (status, _) = t
-            .module("test-host-token")
-            .post("/api/_host/register-job", body)
-            .await;
-
-        assert_eq!(status, StatusCode::NO_CONTENT);
-        let listed = t.state.jobs.list(&t.state);
-        let job = listed.iter().find(|j| j.key == "flood.saved").unwrap();
-        assert_eq!(job.schedule.as_deref(), Some("0 3 * * *"));
-        assert!(!job.enabled);
-    }
-}
+mod tests;

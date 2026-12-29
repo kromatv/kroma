@@ -294,15 +294,24 @@ mod tests {
 
     #[test]
     fn a_signature_that_cannot_be_read_is_refused_rather_than_read_as_unsigned() {
-        let unreadable = ArtifactSignature {
-            public_key: "ed25519-not base64".into(),
-            value: String::new(),
+        let author = Author::new();
+        let signed = || author.signing("1.0.0", &sha256());
+        let key = |public_key: &str| ArtifactSignature {
+            public_key: public_key.into(),
+            ..signed()
         };
-        let entry = offered("1.0.0", Some(unreadable));
+        let short = ArtifactSignature {
+            value: "AAAA".into(),
+            ..signed()
+        };
 
-        let refused = accepted_signer(&entry, None).unwrap_err();
+        for unreadable in [key("ed25519-not base64"), key("ed25519-AAAA"), short] {
+            let entry = offered("1.0.0", Some(unreadable));
 
-        assert!(refused.to_string().contains("cannot read"), "{refused}");
+            let refused = accepted_signer(&entry, None).unwrap_err();
+
+            assert!(refused.to_string().contains("cannot read"), "{refused}");
+        }
     }
 
     #[test]

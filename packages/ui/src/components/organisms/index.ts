@@ -90,6 +90,8 @@ export type {
 export { ConfirmDialog, ConfirmHost, Dialog, useConfirm } from './dialog';
 export type { DrawerBandProps, DrawerCloseProps, DrawerRootProps, DrawerSide } from './drawer';
 export { Drawer } from './drawer';
+export type { FoldRailFrameProps, FoldRailItemProps, FoldRailRootProps } from './fold-rail';
+export { FoldRail } from './fold-rail';
 export type { GalleryItemProps, GalleryRootProps } from './gallery';
 export { Gallery } from './gallery';
 export type {
@@ -154,6 +156,8 @@ export type {
 export { NavigationMenu, navigationMenuVariants } from './navigation-menu';
 export type { NearbyTvListProps } from './nearby-tv-list';
 export { NearbyTvList } from './nearby-tv-list';
+export type { PeekGroundProps, PeekPictureProps, PeekRiseProps, PeekRootProps } from './peek';
+export { Peek } from './peek';
 export { PerfHud } from './perf-hud';
 export type {
   PopoverOpenDetails,
@@ -238,6 +242,13 @@ export type {
   SidebarView,
 } from './sidebar';
 export { Sidebar, useSidebar } from './sidebar';
+export type {
+  SlideshowDriftProps,
+  SlideshowPicturesProps,
+  SlideshowRootProps,
+  SlideshowWordsProps,
+} from './slideshow';
+export { Slideshow } from './slideshow';
 export type { SplashBackdropProps, SplashCover } from './splash-backdrop';
 export { SplashBackdrop } from './splash-backdrop';
 export type {
@@ -262,5 +273,5 @@ export type {
 export { TagField } from './tag-field';
 export type { ToasterProps, ToastOptions, ToastPosition, ToastSize } from './toast';
 export { Toaster, toast } from './toast';
-export type { VirtualGridProps, VirtualRailProps } from './virtual';
+export type { GridHandle, VirtualGridProps, VirtualRailProps } from './virtual';
 export { VirtualGrid, VirtualRail } from './virtual';

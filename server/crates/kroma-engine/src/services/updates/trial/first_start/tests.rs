@@ -167,12 +167,15 @@ fn a_build_that_hands_over_in_its_first_minute_keeps_what_it_left_for_the_next()
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_build_passes_after_a_minute_of_serving() {
+async fn a_build_passes_after_a_minute_of_serving_and_deletes_the_one_it_replaced() {
     let installed = replaced(current(), current());
+    let hidden = installed.releases.join(".replaced-3600000");
+    std::fs::create_dir(&hidden).unwrap();
     let since = tokio::time::Instant::now();
 
     installed.starts().passes_by_serving().await;
 
     assert_eq!(since.elapsed().as_secs(), 60);
     assert!(OnTrial::of(&installed.config).is_none());
+    assert!(!hidden.exists());
 }

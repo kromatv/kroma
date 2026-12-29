@@ -1,5 +1,3 @@
-use std::sync::Arc;
-use std::time::Duration;
 
 use axum::body::Bytes;
 use axum::http::{HeaderMap, StatusCode};
@@ -13,7 +11,7 @@ use crate::api::test_support::{
 const HD_ONLY: &str = "maxw=1920&maxh=1920";
 
 async fn location(t: &TestApp, uri: &str) -> (StatusCode, String) {
-    let (status, headers, _) = raw(&t.app, "GET", uri, Some(&t.token), None, &[]).await;
+    let (status, headers, _) = t.owner().get_with(uri, &[]).await;
     let location = headers
         .get("location")
         .and_then(|v| v.to_str().ok())
@@ -119,15 +117,7 @@ async fn a_file_ffmpeg_can_read_is_remuxed_into_a_playlist_the_player_opens() {
     let t = test_app();
     let id = seed_playable_item(&t.state, "Clip", &clip_bytes());
 
-    let (status, headers, _) = raw(
-        &t.app,
-        "GET",
-        &master(&id, "copy", ""),
-        Some(&t.token),
-        None,
-        &[],
-    )
-    .await;
+    let (status, headers, _) = t.owner().get_with(&master(&id, "copy", ""), &[]).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
@@ -193,13 +183,10 @@ async fn a_beginning_asked_for_ahead_of_play_never_costs_a_re_encode() {
 }
 
 async fn got_ready(t: &TestApp, uri: &str) -> usize {
-    let held = Arc::strong_count(&t.state);
-    let (status, _, body) = raw(&t.app, "POST", uri, None, None, &[("user-agent", TV)]).await;
+    let asking = raw(&t.app, "POST", uri, None, None, &[("user-agent", TV)]);
+    let (status, _, body) = t.settled(asking).await;
     assert_eq!(status, StatusCode::ACCEPTED);
     assert!(body.is_null());
-    while Arc::strong_count(&t.state) > held {
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
     t.state.hls.live().await.len()
 }
 
@@ -244,7 +231,7 @@ async fn a_title_without_a_file_has_nothing_to_get_ready() {
     let t = test_app();
     let playlist = child(&demo_item_id("Sintel"), "copy", "index.m3u8");
 
-    let (status, ..) = raw(&t.app, "POST", &playlist, Some(&t.token), None, &[]).await;
+    let (status, _) = t.owner().post(&playlist, None).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert!(t.state.hls.live().await.is_empty());
@@ -407,15 +394,7 @@ async fn a_subtitle_for_a_tv_that_names_none_is_not_found() {
     let t = test_app();
     let id = film(&t);
 
-    let (status, _, body) = raw(
-        &t.app,
-        "GET",
-        &child(&id, "copy", "subtitles.m3u8"),
-        Some(&t.token),
-        None,
-        &[],
-    )
-    .await;
+    let (status, body) = t.owner().get(&child(&id, "copy", "subtitles.m3u8")).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body, json!({ "error": "no subtitle to show" }));
@@ -499,25 +478,9 @@ async fn the_playlist_in_parts_is_redirected_to_itself_in_the_mode_it_plays() {
 async fn a_child_of_a_running_session_is_served_out_of_it() {
     let t = test_app();
     let id = seed_playable_item(&t.state, "Clip", &clip_bytes());
-    raw(
-        &t.app,
-        "GET",
-        &master(&id, "copy", ""),
-        Some(&t.token),
-        None,
-        &[],
-    )
-    .await;
+    t.owner().get_with(&master(&id, "copy", ""), &[]).await;
 
-    let (status, headers, _) = raw(
-        &t.app,
-        "GET",
-        &child(&id, "copy", "init.mp4"),
-        Some(&t.token),
-        None,
-        &[],
-    )
-    .await;
+    let (status, headers, _) = t.owner().get_with(&child(&id, "copy", "init.mp4"), &[]).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers.get("content-type").unwrap(), "video/mp4");
@@ -528,15 +491,7 @@ async fn a_child_of_a_session_nobody_started_is_not_found() {
     let t = test_app();
     let id = demo_item_id("The Matrix");
 
-    let (status, headers, _) = raw(
-        &t.app,
-        "GET",
-        &child(&id, "copy", "seg_00000.m4s"),
-        Some(&t.token),
-        None,
-        &[],
-    )
-    .await;
+    let (status, headers, _) = t.owner().get_with(&child(&id, "copy", "seg_00000.m4s"), &[]).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(headers.get("cache-control").unwrap(), "no-store");
@@ -547,15 +502,7 @@ async fn a_child_asked_for_under_a_mode_nothing_parses_is_refused() {
     let t = test_app();
     let id = demo_item_id("The Matrix");
 
-    let (status, _, _) = raw(
-        &t.app,
-        "GET",
-        &child(&id, "h264-bogus", "init.mp4"),
-        Some(&t.token),
-        None,
-        &[],
-    )
-    .await;
+    let (status, _) = t.owner().get(&child(&id, "h264-bogus", "init.mp4")).await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
@@ -564,15 +511,7 @@ async fn a_child_asked_for_under_a_mode_nothing_parses_is_refused() {
 async fn a_child_of_an_item_the_viewer_cannot_reach_is_never_served() {
     let t = test_app();
 
-    let (status, _, _) = raw(
-        &t.app,
-        "GET",
-        &child("deadbeef", "copy", "init.mp4"),
-        Some(&t.token),
-        None,
-        &[],
-    )
-    .await;
+    let (status, _) = t.owner().get(&child("deadbeef", "copy", "init.mp4")).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -590,25 +529,10 @@ async fn a_codec_redirect_keeps_the_selected_native_subtitle() {
 async fn native_subtitles_wrap_the_media_playlist_without_losing_its_anchor() {
     let t = test_app();
     let id = seed_playable_item(&t.state, "Native Clip", &clip_bytes());
-    let (status, headers, _) = raw(
-        &t.app,
-        "GET",
-        &master(&id, "copy", "subtitle=0"),
-        Some(&t.token),
-        None,
-        &[],
-    )
-    .await;
+    let (status, headers, _) = t.owner().get_with(&master(&id, "copy", "subtitle=0"), &[]).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers.get("x-hls-start").unwrap(), "0.000");
-    let (_, playlist) = crate::api::test_support::text(
-        &t.app,
-        "GET",
-        &master(&id, "copy", "subtitle=0"),
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (_, playlist) = t.owner().text("GET", &master(&id, "copy", "subtitle=0"), None).await;
     assert!(playlist.contains("TYPE=SUBTITLES"), "{playlist}");
     assert!(playlist.contains(&format!("/api/items/{id}/hls/copy/0/0/index.m3u8\n")));
 }
@@ -619,7 +543,7 @@ async fn a_subtitle_that_names_no_track_is_refused_before_the_item_is_read() {
 
     for source in ["g:", "g:../secret", "french", "-1"] {
         let uri = master("nobody", "copy", &format!("subtitle={source}"));
-        let (status, _, body) = raw(&t.app, "GET", &uri, Some(&t.token), None, &[]).await;
+        let (status, body) = t.owner().get(&uri).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{source}");
         assert_eq!(
             body,
@@ -635,7 +559,7 @@ async fn a_film_whose_disk_is_unplugged_is_not_found_at_once() {
     std::fs::remove_file(t.state.config.data_dir.join("Unplugged.mp4")).unwrap();
 
     let uri = master(&id, "copy", "");
-    let (status, _, body) = raw(&t.app, "GET", &uri, Some(&t.token), None, &[]).await;
+    let (status, body) = t.owner().get(&uri).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(

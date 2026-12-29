@@ -317,17 +317,16 @@ describe('decide', () => {
     expect(JSON.stringify(one.catalog)).toBe(JSON.stringify(two.catalog));
   });
 
-  it('moves a carried entry onto the repository the catalog is published from', () => {
+  it('keeps the address another repository published a carried module at', () => {
     const live = cutUnder(entry('tv.kroma.whisper', '0.2.0', 'w'), 'someone/kroma');
 
     const { plan, catalog: out } = decide([], catalog(live), CONTEXT);
 
     expect(plan.carried).toEqual(['tv.kroma.whisper']);
-    expect(out.modules[0]?.url).toContain(`github.com/${REPO}/releases/download/`);
-    expect(JSON.stringify(out.modules)).not.toContain('someone/kroma');
+    expect(out.modules).toEqual([live]);
   });
 
-  it('moves an unchanged module’s published entry onto the current repository', () => {
+  it('keeps the address another repository published an unchanged module at', () => {
     const live = cutUnder(entry('tv.kroma.indexer', '0.1.0', 'a'), 'someone/kroma');
 
     const { plan, catalog: out } = decide(
@@ -337,19 +336,6 @@ describe('decide', () => {
     );
 
     expect(plan.unchanged).toEqual(['tv.kroma.indexer']);
-    expect(out.modules[0]?.artifacts[0]?.url).toContain(`github.com/${REPO}/releases/download/`);
-  });
-
-  it('leaves a download URL that is not a GitHub release alone', () => {
-    const live = entry('tv.kroma.whisper', '0.2.0', 'w');
-    live.url = 'https://cdn.example.com/whisper.kmod';
-    live.artifacts = live.artifacts.map((a) => ({
-      ...a,
-      url: 'https://cdn.example.com/whisper.kmod',
-    }));
-
-    const { catalog: out } = decide([], catalog(live), CONTEXT);
-
-    expect(out.modules[0]?.url).toBe('https://cdn.example.com/whisper.kmod');
+    expect(out.modules).toEqual([live]);
   });
 });

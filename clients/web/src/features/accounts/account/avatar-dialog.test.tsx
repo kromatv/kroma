@@ -1,6 +1,6 @@
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { createInputTestHost, onScreen, press } from '@kromatv/ui/testing';
+import { screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AvatarDialog } from './avatar-dialog.component';
@@ -26,10 +26,6 @@ const inputHost = createInputTestHost();
 const onClose = vi.fn();
 const PICKED = new File(['original'], 'me.jpg', { type: 'image/jpeg' });
 const PHOTO_URL = 'blob:http://localhost/picked';
-
-function press(name: string) {
-  fireEvent.click(screen.getByRole('button', { name }));
-}
 
 function open() {
   return inputHost.render(<AvatarDialog file={PICKED} src={PHOTO_URL} onClose={onClose} />, {

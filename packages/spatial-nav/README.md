@@ -151,8 +151,10 @@ spatial node.
 **One flag makes an item the way in.** `preferred` on a `<NavigatorItem>` makes
 it where a move into its container lands, from wherever the move comes: before
 the child the container was last left on, and before the nearest one under a
-spatial container. Inside the container it is walked past like any other. It is
-how a tablist is entered on its selected tab, so arriving never turns the page.
+spatial container, and whether it is a child of the container or stands alone in
+a slot of it, as the tiles of a rail do. Inside the container it is walked past
+like any other. It is how a tablist is entered on its selected tab, so arriving
+never turns the page.
 
 **One flag makes a container remember.** A hidden `<Activity>` cleans up the
 effects under it, so every node of a hidden page leaves the tree, and the memory

@@ -41,18 +41,41 @@ pub async fn profile(
     req: Request,
     next: Next,
 ) -> Response {
-    let profiler = kroma_perf::profiler();
-    let route = route_of(&req, |id| supervisor.is_running(id));
-    let Some(scope) = profiler.request(method_name(req.method()), &route) else {
-        return next.run(req).await;
-    };
     let bearer = bearer_from_headers(req.headers());
-    let mut response = scope.clone().run(next.run(req)).await;
-    let bytes = response.body().size_hint().exact();
-    let finished = profiler.finish(&scope, Some(response.status().as_u16()), bytes);
+    let (mut response, finished) = measured(&supervisor, req, next).await;
+    let Some(finished) = finished else {
+        return response;
+    };
     let is_told = reads_the_cost(&state, bearer, BUILD).await;
     let _ = is_told.then(|| report(&mut response, &finished));
     response
+}
+
+/// [`profile`] for what a module asks of the core. Its token is no
+/// administrator's session, so the cost is told to nobody and the database is
+/// not asked whose token it is.
+pub async fn profile_callback(
+    State(supervisor): State<Arc<Supervisor>>,
+    req: Request,
+    next: Next,
+) -> Response {
+    measured(&supervisor, req, next).await.0
+}
+
+async fn measured(
+    supervisor: &Supervisor,
+    req: Request,
+    next: Next,
+) -> (Response, Option<Finished>) {
+    let profiler = kroma_perf::profiler();
+    let route = route_of(&req, |id| supervisor.is_running(id));
+    let Some(scope) = profiler.request(method_name(req.method()), &route) else {
+        return (next.run(req).await, None);
+    };
+    let response = scope.clone().run(next.run(req)).await;
+    let bytes = response.body().size_hint().exact();
+    let finished = profiler.finish(&scope, Some(response.status().as_u16()), bytes);
+    (response, Some(finished))
 }
 
 async fn reads_the_cost(state: &SharedState, bearer: Option<String>, build: Build) -> bool {

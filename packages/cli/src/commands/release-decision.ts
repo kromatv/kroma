@@ -10,18 +10,6 @@ export function tagFor(id: string, version: string): string {
   return `${id}@${version}`;
 }
 
-const RELEASE_DOWNLOAD = /^(https:\/\/github\.com\/)[^/]+\/[^/]+(\/releases\/download\/)/;
-
-function underRepo(entry: Entry, repo: string): Entry {
-  const move = (url: string): string =>
-    url.replace(RELEASE_DOWNLOAD, (_, host: string, tail: string) => `${host}${repo}${tail}`);
-  return {
-    ...entry,
-    url: move(entry.url),
-    artifacts: entry.artifacts.map((a) => ({ ...a, url: move(a.url) })),
-  };
-}
-
 /** A module that names no source points at the repository its release is on. */
 const withSource = (entry: Entry, repo: string): Entry => ({
   ...entry,
@@ -70,8 +58,8 @@ export interface PlannedRelease {
 export interface Plan {
   publish: PlannedRelease[];
   unchanged: string[];
-  /** In the live catalog but not packed here: kept, so a partial run cannot
-   *  delete the rest from everyone's Store. */
+  /** In the live catalog but not packed here: kept at the address each was
+   *  published at, so a partial run cannot delete the rest from everyone's Store. */
   carried: string[];
 }
 
@@ -148,7 +136,7 @@ export function decide(
   published: Catalog,
   { repo, now, server }: ReleaseContext,
 ): Decisions {
-  const live = new Map(published.modules.map((m) => [m.id, underRepo(m, repo)]));
+  const live = new Map(published.modules.map((m) => [m.id, m]));
   const local = toEntries(
     bundles,
     ({ manifest: { id, version } }) =>

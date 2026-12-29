@@ -7,6 +7,9 @@ export { useKidsCountry } from './kids-country.hook';
 export { useDebouncedValue } from './debounced-value.hook';
 export type { DeviceKids, DeviceKidsHost } from './device-kids.hook';
 export { useDeviceKids } from './device-kids.hook';
+export type { FeatureProps } from './flags/feature.component';
+export { Feature } from './flags/feature.component';
+export { FlagsProvider, useFlag, useFlagValues } from './flags/flags';
 export type {
   CheckPrompt,
   CheckPromptOptions,

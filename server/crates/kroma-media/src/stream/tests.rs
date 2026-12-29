@@ -215,6 +215,25 @@ async fn a_range_whose_if_range_names_another_version_gets_the_whole_file() {
 }
 
 #[tokio::test]
+async fn bytes_made_from_a_file_are_answered_in_ranges_under_its_type_and_its_etag() {
+    let file = scratch_file();
+    let (_, of_the_file, _) = served_file(file.path(), &[]).await;
+    let asked = HeaderMap::from_iter([(header::RANGE, HeaderValue::from_static("bytes=2-4"))]);
+
+    let made = stream_made_from((file.path(), b"abcdefgh".to_vec()), &asked, Unmetered).await;
+    let (status, headers, body) = answered(made).await;
+
+    assert_eq!(
+        (status, body),
+        (StatusCode::PARTIAL_CONTENT, b"cde".to_vec())
+    );
+    assert_eq!(headers[header::CONTENT_RANGE], "bytes 2-4/8");
+    for same in [header::CONTENT_TYPE, header::ETAG, header::LAST_MODIFIED] {
+        assert_eq!(headers[&same], of_the_file[&same]);
+    }
+}
+
+#[tokio::test]
 async fn a_missing_file_carries_no_validators() {
     let headers = HeaderMap::new();
 

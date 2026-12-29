@@ -144,7 +144,7 @@ pub fn read_the_files_probed_before(state: &SharedState) -> anyhow::Result<()> {
 }
 
 fn read_the_unread(probing: &Probing) -> anyhow::Result<()> {
-    if !probing.ffprobe {
+    if !probing.ffprobe.is_available() {
         return Ok(());
     }
     let unread = art_embedded::unread_files(&probing.pool)?;

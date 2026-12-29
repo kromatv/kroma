@@ -1,0 +1,15 @@
+{
+  "admin.featureAdmins": "Administradores",
+  "admin.featureBeta": "Beta",
+  "admin.featureBetaNote": "Estas funciones no están terminadas. Pueden cambiar o desaparecer.",
+  "admin.featureChoosePeople": "Elegir personas…",
+  "admin.featureEveryone": "Todo el mundo",
+  "admin.featureForNobody": "Elige al menos a una persona",
+  "admin.featureOff": "Desactivado",
+  "admin.featurePeople": "{count} personas",
+  "admin.featurePeopleHint": "Solo las personas que elijas tienen esta función.",
+  "admin.featurePeople_one": "{count} persona",
+  "admin.featureRefused": "Esta función está desactivada en este servidor",
+  "admin.featuresSub": "Elige quién tiene cada función. Todas las aplicaciones se actualizan al momento.",
+  "admin.navFeatures": "Funciones"
+}

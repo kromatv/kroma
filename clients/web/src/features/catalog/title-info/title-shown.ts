@@ -14,6 +14,7 @@ export interface TitleShown {
     character?: string | null;
     profileUrl?: string | null;
   }>[];
+  crew: readonly Readonly<{ name: string; job: string; profileUrl?: string | null }>[];
   studios: readonly string[];
   countries: readonly string[];
   tags: readonly string[];
@@ -32,6 +33,7 @@ export const NOTHING_SHOWN: TitleShown = {
   genres: [],
   directors: [],
   cast: [],
+  crew: [],
   studios: [],
   countries: [],
   tags: [],

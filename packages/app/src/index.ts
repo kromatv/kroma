@@ -35,6 +35,7 @@ export type { OwnPictureProps } from './features/accounts/picture/use-own-pictur
 export { OwnPicture } from './features/accounts/picture/own-picture.component';
 export { ProviderButton } from './features/accounts/provider-button.component';
 export { Welcome } from './features/accounts/welcome/welcome.component';
+export { useDrawnInSteps } from './shared/layout/drawn-in-steps.hook';
 export { GENRE_GAP, genreCellMin } from './shared/layout/genre-grid';
 export { usePageWidth } from './shared/layout/page-width.hook';
 export { posterWidth } from './shared/layout/poster-width';
@@ -52,18 +53,16 @@ export { HeroCarousel, HeroSkeleton } from './features/catalog/home/hero-carouse
 export { AlphabetRail, RAIL_RESERVE } from './features/catalog/browse/alphabet-rail.component';
 export type { PersonProfileProps } from './features/catalog/person/person-profile.component';
 export { PersonProfile } from './features/catalog/person/person-profile.component';
+export { SeasonBanner } from './features/catalog/season/season-banner.component';
 export type { ServerPage } from './features/catalog/share/shareable-link';
 export { shareableLink } from './features/catalog/share/shareable-link';
 export { AirPlayStage } from './features/playback/airplay-stage.component';
 export { usePositionsRefresh } from './features/playback/positions-refresh.hook';
+export { useAccountStream } from './shared/events/account-stream.hook';
 export { watchEvents } from './shared/events/watch-events';
 export { modulesQuery } from './shared/modules/modules-query';
 export { WatchTogether } from './features/together/watch-together.component';
-export {
-  useInboxCount,
-  useInboxStream,
-  useMarkInboxSeen,
-} from './features/notifications/inbox.hook';
+export { useInboxCount, useMarkInboxSeen } from './features/notifications/inbox.hook';
 export { useRoomsHeld } from './features/together/use-rooms-held.hook';
 export { useRoomsNow } from './features/together/use-rooms-now.hook';
 export { useRoomTiles } from './features/together/use-room-tiles.hook';

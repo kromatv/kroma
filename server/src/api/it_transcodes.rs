@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{raw, seed_playable_item, test_app};
+use crate::api::test_support::{seed_playable_item, test_app};
 
 #[tokio::test]
 async fn transcodes_names_the_silicon_even_when_nothing_is_re_encoding() {
@@ -25,7 +25,7 @@ async fn a_film_being_re_encoded_is_listed_by_its_title() {
     let clip = std::fs::read(kroma_testing::clip(dir.path())).unwrap();
     let film = seed_playable_item(&t.state, "Heat", &clip);
     let uri = format!("/api/items/{film}/hls/h264-copy/0/0/index.m3u8");
-    let (started, _, _) = raw(&t.app, "GET", &uri, Some(&t.token), None, &[]).await;
+    let (started, _) = t.owner().get(&uri).await;
 
     let (status, body) = t.owner().get("/api/admin/transcodes").await;
 

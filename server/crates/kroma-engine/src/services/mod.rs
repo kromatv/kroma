@@ -18,6 +18,7 @@ pub mod direct;
 pub mod email;
 pub mod embeddings;
 pub mod enrich;
+pub mod flags;
 pub mod folders;
 pub mod home_rows;
 pub mod image_cache;

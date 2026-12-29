@@ -4,14 +4,15 @@ use std::process::{Child, Command, Output, Stdio};
 use std::time::Duration;
 
 use kroma_config::Config;
+use kroma_engine::infra::probe::Ffprobe;
 use kroma_engine::services::demo::media;
 use kroma_engine::services::server_key::RELAY_SETTING;
 use kroma_engine::services::settings::Settings;
 use kroma_pass::Identity;
+use kroma_testing::alone;
 use serde_json::json;
 
 use super::{startup, tracing};
-use crate::api::test_support::alone;
 
 fn free_port() -> String {
     let holding = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -67,6 +68,7 @@ fn a_server_serves_what_its_folder_holds_under_its_rules_until_it_is_told_to_sto
     let port = free_port();
     written_demo(home.path());
     let db = cut_off_with_a_relay(home.path());
+    db.write("DROP TABLE upgrade_tasks", []).unwrap();
     server
         .stdout(Stdio::piped())
         .env("KROMA_DATA_DIR", home.path())
@@ -83,6 +85,7 @@ fn a_server_serves_what_its_folder_holds_under_its_rules_until_it_is_told_to_sto
         said.contains(&format!("KROMA listening on http://127.0.0.1:{port}")),
         "{said}"
     );
+    assert!(said.contains("the upgrade tasks could not run"), "{said}");
     assert!(said.contains("shutdown signal received"), "{said}");
     assert_eq!(kroma_db::counts(&db).unwrap(), (2, 8, 2));
     let refused = "SELECT count(*) > 0 FROM network_flows_daily WHERE host = 'eu1.kroma.test' AND verdict = 'blocked'";
@@ -95,7 +98,9 @@ fn a_machine_with_neither_ffprobe_nor_curl_is_told_what_it_goes_without() {
     let Some(mut bare) = alone(test) else {
         let _written_before_the_end = tracing::init_tracing(Path::new("/dev/null/logs"));
         let config = Config { tmdb_api_key: Some("a key".into()), ..Config::default() };
-        assert!(!startup::announce(&config));
+        let ffprobe = Ffprobe::default();
+        startup::look_for_programs(&config, &ffprobe);
+        assert!(!ffprobe.is_available());
         return;
     };
 

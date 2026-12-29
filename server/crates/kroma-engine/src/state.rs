@@ -1,5 +1,5 @@
 //! Process-wide application state. The library lives in SQLite; this just holds
-//! the connection pool, resolved config, and the ffprobe-availability flag.
+//! the connection pool, resolved config, and whether ffprobe answers.
 
 use std::sync::Arc;
 
@@ -10,6 +10,7 @@ use crate::infra::external_subtitles::ExternalSubtitles;
 use crate::infra::metadata;
 use crate::infra::metrics::Metrics;
 use crate::infra::or_warn::OrWarn as _;
+use crate::infra::previews::Previews;
 use crate::infra::storyboard::Storyboard;
 use crate::services::account_cache::AccountCache;
 use crate::services::activity;
@@ -25,6 +26,7 @@ use crate::services::subtitles::GenRegistry;
 use crate::services::trending_lists::TrendingLists;
 use crate::services::watched::Watched;
 use kroma_media::hls;
+use kroma_media::probe::Ffprobe;
 
 /// Resolves a point name to every module currently contributing it. The core
 /// holds only this: it never learns which module answers, or what the point is
@@ -54,7 +56,7 @@ pub struct ModuleWiring {
 
 pub struct AppState {
     pub config: Config,
-    pub ffprobe_available: bool,
+    pub ffprobe: Ffprobe,
     pub db: Pool,
     pub account_cache: AccountCache,
     pub settings: Settings,
@@ -130,7 +132,7 @@ fn recover_interrupted_work(db: &Pool) {
 impl AppState {
     pub fn new(
         config: Config,
-        ffprobe_available: bool,
+        ffprobe: Ffprobe,
         db: Pool,
         settings: Settings,
         embedder: crate::point::Point,
@@ -151,7 +153,7 @@ impl AppState {
             network_points(&db, &settings, &contributions)
                 .with_providers(network_providers)
                 .with_listeners(network_listeners)
-                .with_core_ports(config.port, config.https_port_override)
+                .with_core_ports(config.port, config.https.port)
                 .with_declared(permissions),
         );
         let events = Bus::new();
@@ -167,7 +169,7 @@ impl AppState {
             presence: crate::services::presence::Presence::new(events.clone()),
             glimpses: Default::default(),
             config,
-            ffprobe_available,
+            ffprobe,
             progress: Arc::new(ProgressWriter::new(db.clone())),
             search: Arc::new(SearchEngine::watching(&db).expect("init search index")),
             people: Watched::new(&db, crate::db::Credits::TABLES),
@@ -205,6 +207,11 @@ impl AppState {
             #[cfg(test)]
             scratch_dir: std::sync::OnceLock::new(),
         })
+    }
+
+    /// The preview clips this server keeps.
+    pub fn previews(&self) -> Previews {
+        Previews::new(&self.config.data_dir)
     }
 }
 
@@ -304,7 +311,7 @@ mod tests {
         };
         let state = AppState::new(
             config,
-            false,
+            Ffprobe::absent(),
             db,
             settings,
             crate::point::Point::absent("embedder"),

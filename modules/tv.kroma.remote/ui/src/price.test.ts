@@ -18,6 +18,12 @@ describe('priceIn', () => {
     expect(priceIn('en', { amount: 2950, currencies: CURRENCIES })).toBe('$29.50');
   });
 
+  it('counts in dollars when no currency is named', () => {
+    askingFor('fr-FR');
+
+    expect(priceIn('en', { amount: 2900, currencies: [] })).toBe('$29');
+  });
+
   it('writes the amount the way the reader does, in their own currency', () => {
     askingFor('fr-FR');
 

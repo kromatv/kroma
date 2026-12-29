@@ -1,19 +1,20 @@
 //! Integration tests for the read-only catalogue query surface: library-scoped
 //! browse + pagination on `media.rs` and `search.rs`, the themed recommendation
 //! rows (`recommend.rs`), the TMDB-gated metadata handler (`metadata.rs`), and
-//! the public theme-song endpoint (`themes.rs`). No network, ffmpeg, or disk
-//! assets are reached.
+//! the public theme-song endpoint (`themes.rs`). No network is reached; the
+//! storyboard draws a real clip with ffmpeg.
 
 use axum::http::StatusCode;
 use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
 use crate::api::test_support::{
-    demo_item_id, demo_show_id, raw, store_settings, test_app, test_app_with_tmdb,
+    demo_item_id, demo_show_id, store_settings, test_app, test_app_with_tmdb,
 };
 use crate::db;
 
 mod bearer;
+mod storyboard;
 mod ticket;
 
 async fn movies_library_id(t: &crate::api::test_support::TestApp) -> String {
@@ -162,6 +163,21 @@ async fn an_episode_is_looked_up_as_its_show_and_a_film_as_a_film() {
 }
 
 #[tokio::test]
+async fn a_show_is_answered_with_what_tmdb_holds_of_it() {
+    let t = test_app_with_tmdb();
+    let found = json!([{ "id": 2316, "name": "The Office" }]);
+    let held = json!({ "id": 2316, "overview": "Paper, in Scranton.", "results": found });
+    let holds = |path: &str| if path.contains("/tv") { 200 } else { 404 };
+    let _tmdb = FakeTmdb::start_shared(move |path| (holds(path), held.clone()));
+
+    let uri = format!("/api/shows/{}/metadata", demo_show_id("The Office"));
+    let (status, shown) = t.owner().get(&uri).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(shown["overview"], "Paper, in Scranton.");
+}
+
+#[tokio::test]
 async fn metadata_routes_require_a_session() {
     let t = test_app();
     let id = demo_item_id("The Matrix");
@@ -203,7 +219,7 @@ async fn a_cached_theme_is_served_with_a_week_of_cache() {
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("424242.mp3"), b"ID3fake-mp3-bytes").unwrap();
 
-    let (status, headers, _) = raw(&t.app, "GET", "/api/themes/424242.mp3", None, None, &[]).await;
+    let (status, headers, _) = t.signed_out().get_with("/api/themes/424242.mp3", &[]).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers["cache-control"], "public, max-age=604800");
 }

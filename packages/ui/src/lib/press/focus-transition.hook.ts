@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated } from 'react-native';
 import { motion } from '#ui/core/tokens';
 import { type PressScale, pressScaleFor, useLongestSide } from '#ui/lib/press/press-dip';
 import { ease } from '../motion/ease';
+import { settle } from '../motion/settle';
 
 const EASE = ease.out.native;
 
@@ -13,6 +14,7 @@ const STILL: Record<string, unknown> = {};
  *  that was never focused, or that has no scale, holds no animation. */
 export function useFocusScale(focused: boolean, to: number): Record<string, unknown> {
   const [scale, setScale] = useState<Animated.Value | null>(null);
+  const rest = useRef<number | null>(1);
   if (focused && to !== 1 && !scale) {
     setScale(new Animated.Value(1));
   }
@@ -21,14 +23,11 @@ export function useFocusScale(focused: boolean, to: number): Record<string, unkn
     if (!scale) {
       return undefined;
     }
-    const anim = Animated.timing(scale, {
-      toValue: focused ? to : 1,
-      duration: motion.duration.base,
-      easing: EASE,
-      useNativeDriver: true,
+    return settle(scale, rest, {
+      to: focused ? to : 1,
+      ms: motion.duration.base,
+      easing: ease.out,
     });
-    anim.start();
-    return () => anim.stop();
   }, [focused, scale, to]);
 
   return scale ? { transform: [{ scale }] } : STILL;

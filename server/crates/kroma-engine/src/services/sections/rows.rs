@@ -4,11 +4,11 @@
 use std::collections::HashSet;
 
 use crate::db;
-use crate::model::Layout;
+use crate::model::{Layout, LeadPerson};
 use crate::services::reco::rank::{is_acclaimed, spread};
 use crate::services::reco::{genre, spelled, Feature, Scored, Title};
 
-use super::board::{Board, Draft, CLAIM_GENRE, CLAIM_PERSON, CLAIM_SEED, FETCH, MIN_ITEMS};
+use super::board::{Board, Draft, Starts, CLAIM_GENRE, CLAIM_PERSON, CLAIM_SEED, FETCH, MIN_ITEMS};
 
 const HERO_PICKS: usize = 3;
 const HERO_CAP: usize = 5;
@@ -128,7 +128,9 @@ impl<'a> Board<'a> {
 
     pub(super) fn top_picks(&self) -> Option<Draft> {
         let picks = spread(&self.ranked, FETCH);
-        Some(Draft::rail("for-you", self.t("content.forYou", &[]), Self::ids(picks, FETCH)))
+        let ids = Self::ids(picks.iter().copied(), FETCH);
+        let draft = Draft::rail("for-you", self.t("content.forYou", &[]), ids).drawn(Layout::Stage);
+        Some(self.noted(draft, &picks))
     }
 
     /// "Because you watched X", for the latest titles the viewer clearly
@@ -148,22 +150,34 @@ impl<'a> Board<'a> {
         seeds
             .into_iter()
             .take(SEEDS)
-            .filter_map(|seed| {
-                let name = db::get_title(self.pool, &seed.facts.id).ok()??.title;
-                let mut kin: Vec<(&Title, f32)> = self
-                    .ranked
-                    .iter()
-                    .filter(|s| seed.genres.is_empty() || seed.genres.iter().any(|g| s.title.has_genre(*g)))
-                    .map(|s| (s.title, seed.resemblance(s.title), s.score))
-                    .filter(|(_, resemblance, _)| *resemblance >= RESEMBLES)
-                    .map(|(title, resemblance, score)| (title, 0.7 * resemblance + 0.3 * score))
-                    .collect();
-                kin.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.facts.id.cmp(&b.0.facts.id)));
-                let ids = Self::ids(kin.into_iter().map(|(title, _)| title), FETCH);
-                let heading = self.t("content.becauseYouWatched", &[("title", &name)]);
-                Some(Draft::rail(format!("because:{}", seed.facts.id), heading, ids).claiming(CLAIM_SEED))
-            })
+            .filter_map(|seed| self.because_of(seed))
             .collect()
+    }
+
+    fn because_of(&self, seed: &Title) -> Option<Draft> {
+        let name = db::get_title(self.pool, &seed.facts.id).ok()??.title;
+        let heading = self.t("content.becauseYouWatched", &[("title", &name)]);
+        let ids = Self::ids(self.kin_of(seed), FETCH);
+        Some(
+            Draft::rail(format!("because:{}", seed.facts.id), heading, ids)
+                .drawn(Layout::Because)
+                .starting(Starts::Title(seed.facts.id.clone()))
+                .claiming(CLAIM_SEED),
+        )
+    }
+
+    /// The titles that resemble `seed`, the closest and best first.
+    fn kin_of(&self, seed: &Title) -> impl Iterator<Item = &'a Title> {
+        let mut kin: Vec<(&'a Title, f32)> = self
+            .ranked
+            .iter()
+            .filter(|s| seed.genres.is_empty() || seed.genres.iter().any(|g| s.title.has_genre(*g)))
+            .map(|s| (s.title, seed.resemblance(s.title), s.score))
+            .filter(|(_, resemblance, _)| *resemblance >= RESEMBLES)
+            .map(|(title, resemblance, score)| (title, 0.7 * resemblance + 0.3 * score))
+            .collect();
+        kin.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.facts.id.cmp(&b.0.facts.id)));
+        kin.into_iter().map(|(title, _)| title)
     }
 
     /// One row per genre the viewer leans to, the strongest leaning first.
@@ -181,7 +195,7 @@ impl<'a> Board<'a> {
                     self.t("content.genreForYou", &[("genre", &name)]),
                     Self::ids(members, FETCH),
                 );
-                Some(draft.at_least(MIN_GENRE_ITEMS).claiming(CLAIM_GENRE))
+                Some(draft.drawn(Layout::Mosaic).at_least(MIN_GENRE_ITEMS).claiming(CLAIM_GENRE))
             })
             .take(GENRE_ROWS)
             .collect()
@@ -193,32 +207,45 @@ impl<'a> Board<'a> {
             .taste
             .leanings(self.catalog, LEANING_SUPPORT, |f| credited(f).is_some())
             .into_iter()
-            .filter_map(|(feature, _)| {
-                let members: Vec<&Title> = self
-                    .ranked
-                    .iter()
-                    .map(|s| s.title)
-                    .filter(|title| title.weight_of(&feature) > 0.0)
-                    .collect();
-                let (key, heading) = credited(&feature)?;
-                let name = members.iter().find_map(|title| {
-                    spelled(&title.facts.cast, key).or_else(|| spelled(&title.facts.directors, key))
-                })?;
-                let draft = Draft::rail(
-                    format!("person:{key}"),
-                    self.t(heading, &[("name", name)]),
-                    Self::ids(members.iter().copied(), FETCH),
-                );
-                Some(draft.at_least(MIN_PERSON_ITEMS).claiming(CLAIM_PERSON))
-            })
+            .filter_map(|(feature, _)| self.credits_of(&feature))
             .take(PEOPLE_ROWS)
             .collect()
+    }
+
+    fn credits_of(&self, feature: &Feature) -> Option<Draft> {
+        let members: Vec<&Title> =
+            self.ranked.iter().map(|s| s.title).filter(|title| title.weight_of(feature) > 0.0).collect();
+        let (key, heading) = credited(feature)?;
+        let name = members.iter().find_map(|title| {
+            spelled(&title.facts.cast, key).or_else(|| spelled(&title.facts.directors, key))
+        })?;
+        let ids = Self::ids(members.iter().copied(), FETCH);
+        Some(
+            Draft::rail(format!("person:{key}"), self.t(heading, &[("name", name)]), ids)
+                .drawn(Layout::Person)
+                .starting(Starts::Person(self.somebody(feature, name)))
+                .at_least(MIN_PERSON_ITEMS)
+                .claiming(CLAIM_PERSON),
+        )
+    }
+
+    fn somebody(&self, feature: &Feature, name: &str) -> LeadPerson {
+        let theirs = || self.catalog.titles.iter().filter(|title| title.weight_of(feature) > 0.0);
+        LeadPerson {
+            name: name.to_string(),
+            tmdb_id: None,
+            photo: None,
+            directs: matches!(feature, Feature::Director(_)),
+            held: theirs().count(),
+            seen: theirs().filter(|title| self.viewer.taste.seen.contains(&title.facts.id)).count(),
+        }
     }
 
     pub(super) fn acclaimed(&self) -> Option<Draft> {
         let members = self.ranked.iter().map(|s| s.title).filter(|title| is_acclaimed(title));
         Some(
             Draft::rail("acclaimed", self.t("content.acclaimed", &[]), Self::ids(members, FETCH))
+                .drawn(Layout::Lines)
                 .at_least(MIN_ITEMS + 1),
         )
     }
@@ -237,6 +264,7 @@ impl<'a> Board<'a> {
         });
         Some(
             Draft::rail("quick", self.t("content.quickWatch", &[]), Self::ids(members, FETCH))
+                .drawn(Layout::Ends)
                 .at_least(MIN_ITEMS + 1),
         )
     }

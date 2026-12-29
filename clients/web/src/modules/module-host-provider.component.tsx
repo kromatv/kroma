@@ -11,27 +11,26 @@ import {
   useModuleHostState,
   useVisibleModuleNav,
 } from '@kromatv/module-sdk';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useModuleHost } from '#web/modules/host.hook';
 import { watchHotModules } from '#web/modules/hot-swap';
-import { createModuleRuntime } from '#web/modules/registry';
+import { ModuleCodeAtHand } from '#web/modules/module-code-at-hand.component';
+import { useModuleRuntime, useModuleSet } from '#web/modules/module-set.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
 const NO_CONTRIBUTIONS: ModuleContributions = { nav: [], routes: [], panels: [] };
 
 export function ModuleHostProvider({ children }: Readonly<{ children: ReactNode }>) {
   const { client } = useAuth();
-  const queryClient = useQueryClient();
-  const [runtime] = useState(() =>
-    createModuleRuntime(() => queryClient.fetchQuery(modulesQuery(client))),
-  );
-  const { registry: moduleRegistry, remotes, listModules } = runtime;
+  const runtime = useModuleRuntime();
+  const { registry: moduleRegistry, remotes } = runtime;
   const [revision, setRevision] = useState(0);
+  const onChange = useCallback(() => setRevision((r) => r + 1), []);
   const host = useModuleHost(revision, runtime);
   useEffect(
-    () => watchHotModules(moduleRegistry, remotes.isDevRemote, () => setRevision((r) => r + 1)),
-    [moduleRegistry, remotes],
+    () => watchHotModules(moduleRegistry, remotes.isDevRemote, onChange),
+    [moduleRegistry, remotes, onChange],
   );
 
   // A bundled interface may have no server half installed.
@@ -49,24 +48,8 @@ export function ModuleHostProvider({ children }: Readonly<{ children: ReactNode 
     [host, revision, moduleRegistry],
   );
 
-  const refresh = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: ['modules'] });
-    await remotes.loadRuntimeRemotes(moduleRegistry);
-    try {
-      const listed = host ? await listModules() : [];
-      const present = new Set<string>(listed.map((m) => m.id));
-      for (const id of moduleRegistry.ids()) {
-        if (!present.has(id) && remotes.isLoadedRemote(id)) {
-          moduleRegistry.unregister(id);
-          remotes.forgetRemote(id);
-        }
-      }
-    } catch (e) {
-      console.warn('[modules] refresh reconcile failed', e);
-    }
-    await queryClient.invalidateQueries({ queryKey: ['admin', 'modules'] });
-    setRevision((r) => r + 1);
-  }, [host, queryClient, moduleRegistry, remotes, listModules]);
+  const started = host !== null;
+  const refresh = useModuleSet({ runtime, listed: manifest, started, onChange });
 
   const value = useMemo<ModuleHostState>(
     () => ({
@@ -82,6 +65,7 @@ export function ModuleHostProvider({ children }: Readonly<{ children: ReactNode 
   );
   return (
     <ModuleHostStateProvider value={value}>
+      <ModuleCodeAtHand ready={remotes.ready} />
       <ModuleSharedProvider ready={remotes.ready}>{children}</ModuleSharedProvider>
     </ModuleHostStateProvider>
   );

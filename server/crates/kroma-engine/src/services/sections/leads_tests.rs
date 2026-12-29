@@ -1,0 +1,98 @@
+use super::fixtures::{film, finish, ids_of, row, seed, seed_many, viewer, Film};
+use super::{build_home, page, Grounds};
+use crate::model::{Layout, Lead, LeadPerson, Section};
+use crate::services::reco::genre::{COMEDY, HORROR};
+use crate::state::SharedState;
+use crate::test_support;
+
+fn by_a_director(state: &SharedState, n: usize) {
+    for i in 0..n {
+        let id = format!("cm{i}");
+        seed(state, Film { director: "Celine Marchand", ..film(&id, &[COMEDY]) });
+    }
+}
+
+fn home_of_a_fan() -> (SharedState, String) {
+    let state = test_support::test_state();
+    by_a_director(&state, 9);
+    seed_many(&state, "h", 14, &[HORROR]);
+    let user = viewer(&state, "fan");
+    for id in ["cm0", "cm1", "cm2"] {
+        finish(&state, &user, id);
+    }
+    (state, user)
+}
+
+fn starting<'a>(sections: &'a [Section], kind: &str) -> &'a Section {
+    let found = sections.iter().find(|section| section.id.starts_with(kind));
+    found.unwrap_or_else(|| panic!("no {kind} row among {:?}", ids(sections)))
+}
+
+fn ids(sections: &[Section]) -> Vec<&str> {
+    sections.iter().map(|section| section.id.as_str()).collect()
+}
+
+#[test]
+fn a_row_that_follows_a_title_carries_the_title_it_follows() {
+    let (state, user) = home_of_a_fan();
+    let grounds = Grounds::read(&state, &state.db, &user);
+    let board = grounds.board(&state, &state.db, "en");
+
+    let sections = page::laid(&board, board.because());
+
+    let because = starting(&sections, "because:");
+    let Some(Lead::Title { entry }) = &because.lead else {
+        panic!("no title: {:?}", because.lead)
+    };
+    assert_eq!(because.layout, Layout::Because);
+    assert_eq!(because.id, format!("because:{}", entry.id()));
+    assert!(!ids_of(because).contains(&entry.id()));
+}
+
+#[test]
+fn a_row_about_a_director_says_how_many_of_their_films_are_here_and_seen() {
+    let (state, user) = home_of_a_fan();
+    let grounds = Grounds::read(&state, &state.db, &user);
+    let board = grounds.board(&state, &state.db, "en");
+
+    let sections = page::laid(&board, board.people());
+
+    let person = starting(&sections, "person:");
+    let Some(Lead::Person(somebody)) = &person.lead else {
+        panic!("nobody: {:?}", person.lead)
+    };
+    let expected = LeadPerson {
+        name: "Celine Marchand".into(),
+        tmdb_id: Some(7),
+        photo: Some("/p.webp".into()),
+        directs: true,
+        held: 9,
+        seen: 3,
+    };
+    assert_eq!(person.layout, Layout::Person);
+    assert_eq!(*somebody, expected);
+}
+
+#[test]
+fn a_page_never_draws_one_shape_twice_but_a_rail() {
+    let (state, user) = home_of_a_fan();
+
+    let sections = build_home(&state, &state.db, "en", &user);
+
+    let mut shapes: Vec<Layout> = sections.iter().map(|section| section.layout).collect();
+    shapes.retain(|shape| *shape != Layout::Rail);
+    let distinct: std::collections::HashSet<Layout> = shapes.iter().copied().collect();
+    assert_eq!(shapes.len(), distinct.len(), "{shapes:?}");
+    assert!(shapes.len() > 3, "{shapes:?}");
+}
+
+#[test]
+fn a_title_picked_for_the_viewer_says_why_it_was() {
+    let (state, user) = home_of_a_fan();
+
+    let sections = build_home(&state, &state.db, "en", &user);
+
+    let picked = row(&sections, "for-you").expect("the picks of this viewer");
+    assert_eq!(picked.layout, Layout::Stage);
+    assert!(!picked.notes.is_empty());
+}

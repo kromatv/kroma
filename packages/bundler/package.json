@@ -31,6 +31,7 @@
     "./props-docs": "./src/props-docs/props-docs.ts",
     "./react-compiler": "./src/react-compiler/react-compiler.ts",
     "./regexp-floor": "./src/legacy/regexp-floor.ts",
+    "./reveal-at-once": "./src/reveal-at-once.ts",
     "./rnw": "./src/rnw.ts",
     "./root-on-server": "./src/root-on-server/root-on-server.ts",
     "./shell": "./src/shell/shell.ts",
@@ -46,7 +47,7 @@
     "typecheck": "bun check"
   },
   "dependencies": {
-    "@babel/core": "^7.29.20",
+    "@babel/core": "^7.29.21",
     "@babel/plugin-transform-arrow-functions": "^7.29.17",
     "@babel/plugin-transform-classes": "^7.29.20",
     "@babel/preset-env": "^7.29.20",
@@ -58,7 +59,7 @@
     "@kromatv/ui": "workspace:*",
     "@mdx-js/mdx": "^3.1.1",
     "@mdx-js/rollup": "^3.1.1",
-    "@tanstack/react-start": "^1.170.1",
+    "@tanstack/react-start": "^1.170.3",
     "@types/babel__core": "^7.20.5",
     "@vitejs/plugin-react": "^6.3.1",
     "acorn": "^8.19.2",
@@ -79,7 +80,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }

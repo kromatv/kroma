@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{demo_item_id, demo_show_id, raw, test_app, test_app_with_tmdb};
+use crate::api::test_support::{demo_item_id, demo_show_id, test_app, test_app_with_tmdb};
 
 #[tokio::test]
 async fn content_routes_reject_anonymous_callers() {
@@ -44,19 +44,22 @@ async fn module_proxy_404s_an_unknown_module() {
 async fn spa_cache_headers_tag_hashed_assets_immutable() {
     let t = test_app();
 
-    let (_s, headers, _) = raw(&t.app, "GET", "/some-spa-route", None, None, &[]).await;
+    let (_s, headers, _) = t.signed_out().get_with("/some-spa-route", &[]).await;
     assert_eq!(
         headers.get("cache-control").and_then(|v| v.to_str().ok()),
         Some("no-cache"),
     );
 
-    let (_s, headers, _) = raw(&t.app, "GET", "/assets/index-DXQwrN_7.js", None, None, &[]).await;
+    let (_s, headers, _) = t
+        .signed_out()
+        .get_with("/assets/index-DXQwrN_7.js", &[])
+        .await;
     assert_eq!(
         headers.get("cache-control").and_then(|v| v.to_str().ok()),
         Some("public, max-age=31536000, immutable"),
     );
 
-    let (_s, headers, _) = raw(&t.app, "GET", "/api/health", None, None, &[]).await;
+    let (_s, headers, _) = t.signed_out().get_with("/api/health", &[]).await;
     assert!(headers.get("cache-control").is_none());
 }
 

@@ -1,15 +1,14 @@
 //! Serving: the HTTP listener, the optional HTTPS one, the socket modules call
 //! back on, and the modules themselves, from the moment the port opens to the
-//! one the process is asked to stop.
+//! one the process is asked to stop. Requests are answered before the modules
+//! are up, and until the jobs and the modules have stopped.
 
 use std::future::Future;
 use std::net::SocketAddr;
 use std::sync::Arc;
-use std::time::Duration;
 
 use anyhow::Context;
 use axum::Router;
-use axum_server::Handle;
 use kroma_engine::services::{listings, people, sections};
 use kroma_engine::state::SharedState;
 use kroma_module_host::NetworkPolicyOf;
@@ -17,13 +16,11 @@ use kroma_module_supervisor::Supervisor;
 use tokio::net::TcpListener;
 use tracing::info;
 
-use super::door;
+use super::beside::WaysBeside;
 use super::folders::folder_roots;
 use super::https::{
-    build_https, cert_download_route, https_redirect_router, redirects, spawn_https_listener,
-    Https, CERT_ROUTE,
+    build_https, cert_download_route, https_redirect_router, redirects, Https, CERT_ROUTE,
 };
-use super::public_certificate;
 use super::seam::{SeamSocket, Served};
 use super::shutdown;
 use super::sockets::{own_ports_of, NetworkSockets};
@@ -31,21 +28,20 @@ use super::wiring::enabled_in;
 use crate::api;
 use crate::api::host_events::{deliver, Subscriptions};
 
-const HTTPS_DRAIN: Duration = Duration::from_secs(3);
-
-/// Serve until a shutdown signal, then stop the jobs and every module.
-/// Takes ownership of both: nothing outlives this call.
+/// Serve on `listener` until a shutdown signal, then stop the jobs and every
+/// module. Takes ownership of all three: nothing outlives this call.
 pub async fn run(
     state: SharedState,
     supervisor: Arc<Supervisor>,
-    addr: SocketAddr,
+    listener: TcpListener,
 ) -> anyhow::Result<()> {
     let serving = Serving::ready(state, supervisor);
-    let listener = listen(addr).await?;
     serving.until(listener, shutdown::signalled()).await
 }
 
-async fn listen(addr: SocketAddr) -> anyhow::Result<TcpListener> {
+/// Opens the port at `addr`. Whoever calls from here on waits for the answer
+/// [`run`] gives, instead of being refused while the server starts.
+pub async fn listen(addr: SocketAddr) -> anyhow::Result<TcpListener> {
     TcpListener::bind(addr)
         .await
         .with_context(|| format!("failed to bind {addr}"))
@@ -95,32 +91,22 @@ impl Serving {
         info!("KROMA listening on http://{}  ({role})", listener.local_addr()?);
         rule_module_traffic(&self.state, &self.supervisor);
         let seam = open_seam(&self.state, &self.supervisor, self.subscriptions);
+        let beside = WaysBeside::open(&self.state, self.app.clone(), self.https);
         start_modules(&self.state, &self.supervisor);
-        let relayed = super::relay::keep(&self.state, self.app.clone());
-        let door = self
-            .https
-            .is_none()
-            .then(|| door::keep(&self.state, self.app.clone()));
-        let https = serve_https(&self.state, &self.app, self.https);
+        let (state, supervisor) = (self.state.clone(), self.supervisor);
+        let work_ended = async move {
+            stop.await;
+            shutdown::stop_work(&state, supervisor).await;
+        };
 
-        shutdown::serve_until(listener, redirecting.unwrap_or(self.app), stop).await?;
+        shutdown::serve_until(listener, redirecting.unwrap_or(self.app), work_ended).await?;
 
-        https.graceful_shutdown(Some(HTTPS_DRAIN));
-        drop((relayed, door));
-        shutdown::stop_work(&self.state, self.supervisor).await;
+        beside.close().await;
+        self.state.hls.close().await;
         drop(seam);
         shutdown::write_what_is_pending(&self.state).await;
         Ok(())
     }
-}
-
-fn serve_https(state: &SharedState, app: &Router, https: Option<Https>) -> Handle<SocketAddr> {
-    let handle = Handle::new();
-    if let Some(https) = https {
-        spawn_https_listener(&https, app, handle.clone());
-        tokio::spawn(public_certificate::keep(state.clone(), https.shown));
-    }
-    handle
 }
 
 fn rule_module_traffic(state: &SharedState, supervisor: &Supervisor) {
@@ -145,22 +131,37 @@ fn open_seam(
     (socket, served)
 }
 
+// A plain thread: the runtime waits for its own blocking tasks when it ends, and
+// one that compiles a module would keep a server from stopping.
 fn start_modules(state: &SharedState, supervisor: &Arc<Supervisor>) {
-    supervisor.spawn_enabled(&**state);
+    learn_public_address(state.clone());
+    keep_lists_ahead(state);
+    let enabled = enabled_in(&state.settings);
+    supervisor.expect_enabled(&*enabled);
+    let runtime = tokio::runtime::Handle::current();
+    let (state, supervisor) = (state.clone(), supervisor.clone());
+    std::thread::spawn(move || {
+        supervisor.spawn_enabled(&*enabled);
+        if !supervisor.is_closing() {
+            let _entered = runtime.enter();
+            once_modules_are_up(&state, &supervisor);
+        }
+    });
+}
+
+fn once_modules_are_up(state: &SharedState, supervisor: &Arc<Supervisor>) {
     supervisor.spawn_watchdog();
     supervisor.spawn_hot_reload();
     spawn_module_auto_update(state, supervisor);
-    learn_public_address(state.clone());
-    keep_ahead(state);
+    sections::warm_up(state.clone());
+    sections::keep_homes_ahead(state.clone());
 }
 
 fn learn_public_address(state: SharedState) {
     tokio::spawn(async move { state.direct.learn_public_address(&state.settings).await });
 }
 
-fn keep_ahead(state: &SharedState) {
-    sections::warm_up(state.clone());
-    sections::keep_homes_ahead(state.clone());
+fn keep_lists_ahead(state: &SharedState) {
     let listed = listings::warm_listings(state.clone());
     people::warm_credits_after(state.clone(), listed);
     listings::keep_listings_ahead(state.clone());

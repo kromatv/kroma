@@ -33,10 +33,7 @@ impl ExternalSubtitles {
     /// are offered in. Blocking on a cache miss; run it on a blocking thread.
     pub fn of(&self, abs: &str) -> Vec<ExternalSubtitle> {
         let video = Path::new(abs);
-        let Some(folder) = video.parent() else {
-            return Vec::new();
-        };
-        external_subtitles::beside(video, &self.files_in(folder))
+        external_subtitles::beside(video, &self.files_in(video.parent().unwrap_or(video)))
     }
 
     pub fn tracks_of(&self, abs: &str) -> Vec<SubtitleTrack> {
@@ -122,8 +119,7 @@ fn read_folder(folder: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
     for entry in entries.flatten().take(MOST_ENTRIES) {
         match entry.file_type() {
             Ok(kind) if kind.is_dir() => folders.push(entry.path()),
-            Ok(_) => files.push(entry.path()),
-            Err(_) => (),
+            _ => files.push(entry.path()),
         }
     }
     (files, folders)
@@ -200,6 +196,7 @@ mod tests {
         let film = dir.path().join("Film/Film.mkv");
         write(&film);
         write(&dir.path().join("Film/Subs/Film.en.srt"));
+        write(&dir.path().join("Film/Subs/Film/3_French.srt"));
         write(&dir.path().join("Film/Extras/Film.de.srt"));
 
         let found = ExternalSubtitles::default().tracks_of(&film.to_string_lossy());
@@ -208,7 +205,7 @@ mod tests {
             .iter()
             .map(|track| track.language.as_deref())
             .collect();
-        assert_eq!(languages, vec![Some("en")]);
+        assert_eq!(languages, vec![Some("en"), Some("fr")]);
     }
 
     #[test]
