@@ -1,5 +1,6 @@
+import { sizedBy } from '@kromatv/ui/testing';
 import { act, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GridInsert } from '#web/features/catalog/use-grid-breaks.hook';
 import { gridGeometry, VirtualTileGrid } from '#web/features/catalog/virtual-tile-grid.component';
 
@@ -44,18 +45,11 @@ describe('gridGeometry', () => {
 
 const topOf = (text: string) => screen.queryByText(text)?.parentElement?.style.top;
 
-class QuietResizeObserver {
-  observe = vi.fn();
-  disconnect = vi.fn();
-}
-
 const TITLES = Array.from({ length: 80 }, (_, n) => `t${n}`);
 
 function showGrid(inserts: GridInsert[]) {
-  vi.stubGlobal('ResizeObserver', QuietResizeObserver);
   vi.stubGlobal('innerHeight', 600);
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1046);
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(500);
   const { container } = render(
     <VirtualTileGrid
       data={TITLES}
@@ -75,6 +69,8 @@ const nextFrame = () => {
 };
 
 describe('VirtualTileGrid', () => {
+  beforeAll(() => sizedBy(() => ({ height: 500 })));
+
   beforeEach(() => {
     vi.useFakeTimers();
   });

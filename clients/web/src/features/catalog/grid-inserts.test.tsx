@@ -9,6 +9,7 @@ const resizes: Array<() => void> = [];
 
 class FakeResizeObserver {
   observe = vi.fn();
+  unobserve = vi.fn();
   disconnect = vi.fn();
 
   constructor(fire: () => void) {

@@ -1,14 +1,10 @@
 import type { TmdbCredit } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
+import { sizedBy } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TmdbFilmography } from '#web/features/catalog/person/tmdb-filmography.component';
 import { NOWHERE, showPages } from '#web/shared/lib/navigation/memory-router.fixture';
-
-class QuietResizeObserver {
-  observe = vi.fn();
-  disconnect = vi.fn();
-}
 
 const CREDITS: TmdbCredit[] = [
   { tmdbId: 603, title: 'The Matrix', mediaType: 'movie', year: 1999, character: 'Neo' },
@@ -16,8 +12,9 @@ const CREDITS: TmdbCredit[] = [
   { tmdbId: 438_631, title: 'Dune', mediaType: 'movie', year: 2021, job: 'Director' },
 ];
 
+beforeAll(() => sizedBy(() => undefined));
+
 beforeEach(() => {
-  vi.stubGlobal('ResizeObserver', QuietResizeObserver);
   vi.stubGlobal('innerHeight', 600);
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1046);
 });
