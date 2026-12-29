@@ -2,7 +2,7 @@
 
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { press, pressKey } from './testing-press';
+import { press, pressBesidePanel, pressKey } from './testing-press';
 
 const heard = vi.fn();
 const keep = (event: Event) => event.preventDefault();
@@ -27,6 +27,28 @@ describe('press', () => {
   it('fails where there is nothing to press, instead of pressing nothing', () => {
     expect(() => press(undefined)).toThrow('nothing to press');
     expect(() => press('Close')).toThrow('Close');
+  });
+});
+
+describe('pressBesidePanel', () => {
+  it('presses the page around the panel on top, which has no name', () => {
+    render(
+      ['sheet', 'dialog'].map((under) => (
+        <button key={under} type="button" aria-hidden tabIndex={-1} onClick={() => heard(under)} />
+      )),
+    );
+
+    pressBesidePanel();
+
+    expect(heard.mock.calls).toEqual([['dialog']]);
+  });
+
+  it('fails with no panel to press beside, and with no page at all', () => {
+    expect(pressBesidePanel).toThrow('nothing to press');
+
+    vi.stubGlobal('document', undefined);
+    expect(pressBesidePanel).toThrow('nothing to press');
+    vi.unstubAllGlobals();
   });
 });
 
