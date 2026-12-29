@@ -2,7 +2,7 @@ import { useDevicePreferences } from './device-preferences';
 
 import { LANG_NO_PREF, LANG_OFF, LOCALES, langKey, langOptions, localeLabel } from '@kromatv/core';
 import type { Locale, MessageKey, Translate } from '@kromatv/i18n';
-import { useLocale, useSetLocale } from '@kromatv/ui';
+import { CLIP_MODE_LABEL, CLIP_MODES, useLocale, usePreviewClips, useSetLocale } from '@kromatv/ui';
 import { useEffect, useState } from 'react';
 import { getGpuRendering, setGpuRendering } from '#tv/shared/device/desktop-gpu';
 import { isLinuxDesktopShell } from '#tv/shared/playback/engine';
@@ -96,6 +96,20 @@ export const engineSetting: SettingsItem = choiceItem({
   options: availableEngines,
   valueLabel: (v) => ENGINE_LABEL_KEY[v],
   useValue: () => useStoredPref(useEnginePref()),
+});
+
+export const previewClipsSetting: SettingsItem = choiceItem({
+  id: 'previewClips',
+  level: 'device',
+  label: 'settings.previewClips',
+  icon: 'photo-video',
+  flag: 'previewClips',
+  options: () => CLIP_MODES,
+  valueLabel: (mode) => CLIP_MODE_LABEL[mode],
+  useValue: () => {
+    const { mode, choose } = usePreviewClips();
+    return [mode, choose] as const;
+  },
 });
 
 export const gpuRenderingSetting: SettingsItem = toggleItem({

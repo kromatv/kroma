@@ -27,6 +27,7 @@ import { LocaleProvider } from '#tv/shared/providers/locale.component';
 import { PlaybackCapabilitiesProvider } from '#tv/shared/providers/playback-capabilities';
 import { RecommendProvider } from '#tv/shared/providers/recommend';
 import { ServerOwnerProvider } from '#tv/shared/providers/server-owner';
+import { TitleClipsProvider } from '#tv/shared/providers/title-clips.component';
 import { TitleMarksProvider } from '#tv/shared/providers/title-marks.component';
 import { RouteCrashBoundary } from '#tv/app/route-crash-boundary.component';
 import { TvClientProvider, TvNavProvider, TvOutlet } from '#tv/shared/navigation/router';
@@ -213,9 +214,11 @@ export function TvApp({
                                                           value={urgentNotices}
                                                         >
                                                           <FilmAheadProvider value={playback}>
-                                                            <TvRouterGuard
-                                                              onReady={() => setIsReady(true)}
-                                                            />
+                                                            <TitleClipsProvider>
+                                                              <TvRouterGuard
+                                                                onReady={() => setIsReady(true)}
+                                                              />
+                                                            </TitleClipsProvider>
                                                           </FilmAheadProvider>
                                                         </UrgentNoticesProvider>
                                                       </HomeConsentProvider>

@@ -1,11 +1,12 @@
-import { useT, useThemeAudio } from '@kromatv/ui';
+import { usePreviewClips, useT, useThemeAudio } from '@kromatv/ui';
 import { BackButton, Box, Ground, IconButton, styles } from '@kromatv/ui/kit';
+import { heroSound } from '#web/features/catalog/detail/hero/hero-sound';
 
 const DIAMETER = 42;
 
 const s = styles({
   back: { absolute: true, z: 3, start: 16, top: 16, '@md': { start: 32, top: 26 } },
-  theme: { absolute: true, z: 3, end: 16, top: 16, '@md': { end: 32, top: 26 } },
+  sound: { absolute: true, z: 3, end: 16, top: 16, '@md': { end: 32, top: 26 } },
 });
 
 /** Back, in the corner of the artwork. */
@@ -20,24 +21,29 @@ export function HeroBack({ onBack }: Readonly<{ onBack: () => void }>) {
   );
 }
 
-/** Plays the title's theme while its page is open, with the button that
- * silences it in the corner across from Back. Nothing without a theme. */
-export function HeroTheme({ url }: Readonly<{ url: string | null }>) {
+/** Plays the title's theme while its page is open, and one button for what is
+ * heard, the theme or the clip over the artwork, in the corner across from
+ * Back. Nothing without either. */
+export function HeroSound({
+  themeUrl,
+  clipShown,
+}: Readonly<{ themeUrl: string | null; clipShown: boolean }>) {
   const t = useT();
-  const theme = useThemeAudio(url);
-  if (!theme.active) {
+  const theme = useThemeAudio(themeUrl);
+  const sound = heroSound({ theme, clips: usePreviewClips(), clipShown });
+  if (!sound) {
     return null;
   }
   return (
-    <Box style={s.theme}>
+    <Box style={s.sound}>
       <Ground tone="dark">
         <IconButton
           variant="scrim"
           diameter={DIAMETER}
           glyph={19}
-          icon={theme.muted ? 'volume-off' : 'volume'}
-          label={t(theme.muted ? 'content.unmuteTheme' : 'content.muteTheme')}
-          onPress={theme.toggle}
+          icon={sound.heard ? 'volume' : 'volume-off'}
+          label={t(sound.label)}
+          onPress={sound.press}
         />
       </Ground>
     </Box>

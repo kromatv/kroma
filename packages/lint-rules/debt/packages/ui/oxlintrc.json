@@ -150,7 +150,6 @@
         "packages/ui/src/services/auth.hook.tsx",
         "packages/ui/src/services/locale.component.tsx",
         "packages/ui/src/services/subtitle-generations.hook.ts",
-        "packages/ui/src/services/theme-audio.hook.native.ts",
         "packages/ui/src/services/theme-audio.hook.ts",
         "packages/ui/src/services/up-next.hook.ts",
         "packages/ui/src/testing-style.tsx",
@@ -370,10 +369,7 @@
       }
     },
     {
-      "files": [
-        "packages/ui/src/services/playback.hook.ts",
-        "packages/ui/src/services/theme-audio.hook.native.ts"
-      ],
+      "files": ["packages/ui/src/services/playback.hook.ts"],
       "rules": {
         "react-hooks/exhaustive-deps": "off"
       }

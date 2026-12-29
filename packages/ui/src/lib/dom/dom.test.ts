@@ -1,12 +1,43 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { setDocumentLanguage, webDocument, webWindow } from './dom';
+import { setDocumentLanguage, watchSight, webDocument, webWindow } from './dom';
 
 describe('webDocument', () => {
   it('is the document in a browser, and null where there is none', () => {
     expect(webDocument()).toBe(document);
     vi.stubGlobal('document', undefined);
     expect(webDocument()).toBeNull();
+  });
+});
+
+describe('watchSight', () => {
+  it('counts an element in sight from the very share it is asked for', () => {
+    const seen: boolean[] = [];
+    let look: ((ratio: number) => void) | undefined;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+        constructor(told: (entries: { intersectionRatio: number }[]) => void) {
+          look = (ratio) => told([{ intersectionRatio: ratio }]);
+        }
+      },
+    );
+
+    watchSight(document.createElement('div'), 0.3, (inSight) => seen.push(inSight));
+    look?.(0.29);
+    look?.(0.3);
+
+    expect(seen).toEqual([false, true]);
+  });
+
+  it('never tells on an engine that cannot say, and is stopped all the same', () => {
+    const told = vi.fn();
+
+    watchSight(document.createElement('div'), 0.3, told)();
+
+    expect(told).not.toHaveBeenCalled();
   });
 });
 

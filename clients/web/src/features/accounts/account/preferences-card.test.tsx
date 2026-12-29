@@ -1,7 +1,9 @@
-import type { User } from '@kromatv/client/accounts';
+import { type User, UserId } from '@kromatv/client/accounts';
+import { FlagsProvider } from '@kromatv/core/react';
 import type { Locale } from '@kromatv/i18n';
-import { I18nProvider } from '@kromatv/ui';
-import { screen } from '@testing-library/react';
+import { I18nProvider, PreviewClipsProvider } from '@kromatv/ui';
+import { cleanup, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { person, press } from '#web/shared/lib/providers/page-stage.fixture';
 import { BlurPreferenceProvider, getBlurPref } from '#web/shared/lib/settings/blur-pref';
@@ -15,13 +17,16 @@ const update = vi.fn();
 const updateUser = vi.fn();
 const onLocaleChange = vi.fn<(locale: Locale) => void>();
 
-function show(user: Partial<User> | null = {}) {
-  const page = (
+function show(
+  user: Partial<User> | null = {},
+  around: (card: ReactElement) => ReactElement = (card) => card,
+) {
+  const page = around(
     <I18nProvider locale="en" onLocaleChange={onLocaleChange}>
       <BlurPreferenceProvider>
         <PreferencesCard />
       </BlurPreferenceProvider>
-    </I18nProvider>
+    </I18nProvider>,
   );
   return showPage(page, {
     client: { accounts: { update, ratings: { get: () => new Promise(() => undefined) } } },
@@ -105,6 +110,24 @@ describe('the look and the language of the interface', () => {
 
     expect(getBlurPref()).toBe(false);
     expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('says how the preview clips play, for an account that has them', async () => {
+    const user = { id: UserId.parse('ana'), audioLanguage: null };
+    await show();
+    expect(screen.queryByRole('combobox', { name: /Preview clips/ })).toBeNull();
+    cleanup();
+
+    await show({}, (card) => (
+      <FlagsProvider value={{ previewClips: true }}>
+        <PreviewClipsProvider user={user} av1={false} first="silent">
+          {card}
+        </PreviewClipsProvider>
+      </FlagsProvider>
+    ));
+    await choose('Preview clips', 'With sound');
+
+    expect(chosen('Preview clips')).toBe('Preview clips: With sound');
   });
 
   it('speaks the language picked', async () => {

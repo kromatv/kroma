@@ -1,5 +1,6 @@
 import { sizedImageUrl } from '@kromatv/core';
 import { Box, styles, useBreakpoint } from '@kromatv/ui/kit';
+import type { ReactNode } from 'react';
 import { Image } from '#web/shared/ui';
 
 // On a phone the rem stops alone would cover the whole viewport.
@@ -60,11 +61,13 @@ const s = styles({
 /** Layered backdrop + scrims for the cinematic `DetailHero`. The text sits on
  * an *unknown* key-art image, so the scrims hold a dark ground under the whole
  * text column whatever the art (white included) and let the art show past it:
- * beside the column from `md`, above it in a band on a phone. */
+ * beside the column from `md`, above it in a band on a phone. `children` lie on
+ * the art, under the scrims. */
 export function HeroBackdrop({
   backdrop,
   gradient: art,
-}: Readonly<{ backdrop: string | null; gradient: string }>) {
+  children,
+}: Readonly<{ backdrop: string | null; gradient: string; children?: ReactNode }>) {
   const wide = useBreakpoint() !== 'base';
 
   const sized = sizedImageUrl(backdrop, typeof window !== 'undefined' ? window.innerWidth : 960);
@@ -73,6 +76,7 @@ export function HeroBackdrop({
     return (
       <Box style={s.band}>
         {image}
+        {children}
         <Box fill style={s.bandFade} />
       </Box>
     );
@@ -80,6 +84,7 @@ export function HeroBackdrop({
   return (
     <>
       {image}
+      {children}
       <Box fill style={s.vignette} />
       <Box fill style={s.sideFade} />
       <Box fill style={s.bottomFade} />

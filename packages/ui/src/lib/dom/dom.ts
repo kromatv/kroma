@@ -36,6 +36,25 @@ export function setDocumentLanguage(tag: string): void {
   root.dir = directionOf(tag);
 }
 
+/** Tells whether `share` of an element, from 0 to 1, is in the window: at once,
+ *  and as it changes until the returned call. An engine that cannot say never
+ *  tells. */
+export function watchSight(
+  element: Element,
+  share: number,
+  told: (inSight: boolean) => void,
+): () => void {
+  if (typeof IntersectionObserver === 'undefined') {
+    return () => undefined;
+  }
+  const watch = new IntersectionObserver(
+    (entries) => told(entries.some((entry) => entry.intersectionRatio >= share)),
+    { threshold: share },
+  );
+  watch.observe(element);
+  return () => watch.disconnect();
+}
+
 const CARET_TAGS: ReadonlySet<string> = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 /** Whether `element` is a form field or an editable region: where the keys

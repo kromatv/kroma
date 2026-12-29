@@ -1,6 +1,7 @@
 import { posterColors } from '@kromatv/core';
-import { useT } from '@kromatv/ui';
-import { Box, classes, styles } from '@kromatv/ui/kit';
+import { previewedTitle, usePreviewClip, useT } from '@kromatv/ui';
+import { Box, classes, PreviewClip, styles } from '@kromatv/ui/kit';
+import { useState } from 'react';
 import { heldTitle } from '#web/features/catalog/detail/held-title';
 import {
   HERO_TEXT_END,
@@ -9,9 +10,10 @@ import {
 } from '#web/features/catalog/detail/hero-backdrop.component';
 import type { HeroActionsProps } from '#web/features/catalog/detail/hero/hero-actions.component';
 import { HeroCopy } from '#web/features/catalog/detail/hero/hero-copy.component';
-import { HeroBack, HeroTheme } from '#web/features/catalog/detail/hero/hero-corners.component';
+import { HeroBack, HeroSound } from '#web/features/catalog/detail/hero/hero-corners.component';
 import { HeroFields } from '#web/features/catalog/detail/hero/hero-fields.component';
 import { HeroPoster } from '#web/features/catalog/detail/hero/hero-poster.component';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { audioString, subString } from '#web/features/catalog/detail/media-labels';
 import type { TitleView } from '#web/shared/lib/catalog/title-view';
 import { useBack } from '#web/shared/lib/navigation/use-back.hook';
@@ -54,15 +56,20 @@ function TitleFields({ view }: Readonly<{ view: TitleView }>) {
 export function TitleHero(props: HeroActionsProps) {
   const { view } = props;
   const artId = artIdOf(view);
-  const back = useBack(heldTitle(view) ? SECTION[view.kind] : '/search');
+  const held = heldTitle(view);
+  const back = useBack(held ? SECTION[view.kind] : '/search');
+  const clip = usePreviewClip(useWebRuntime().client, held && previewedTitle(held.playable));
+  const [clipShown, setClipShown] = useState(false);
   return (
     <div className={classes(s.frame)}>
       <HeroBackdrop
         backdrop={view.backdrop}
         gradient={`linear-gradient(135deg, ${posterColors(artId).join(', ')})`}
-      />
+      >
+        <PreviewClip {...clip} onShow={setClipShown} />
+      </HeroBackdrop>
       <HeroBack onBack={back} />
-      <HeroTheme url={view.themeUrl} />
+      <HeroSound themeUrl={view.themeUrl} clipShown={clipShown} />
       <div className={classes(page.gutter)}>
         <Box style={s.columns}>
           <HeroPoster artId={artId} poster={view.poster} />

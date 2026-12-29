@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { vi } from 'vitest';
@@ -19,6 +19,18 @@ export const useAnimatedScrollHandler =
   (moved: Moved) =>
   ({ nativeEvent }: { nativeEvent: unknown }) =>
     moved(nativeEvent);
+
+export const useAnimatedReaction = <Value>(
+  prepare: () => Value,
+  react: (now: Value, before: Value | null) => void,
+) => {
+  const now = prepare();
+  const before = useRef<Value | null>(null);
+  useEffect(() => {
+    react(now, before.current);
+    before.current = now;
+  });
+};
 
 const held = (value: number): SharedValue<number> => ({
   value,

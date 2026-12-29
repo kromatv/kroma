@@ -3,6 +3,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FADE_IN_MS, FADE_OUT_MS, TARGET_VOLUME } from '#ui/lib/theme-audio';
+import { speak } from '#ui/lib/clip/clip-voice';
 import { memoryStorage } from '#ui/map-store.fixture';
 import { useThemeAudio } from './theme-audio.hook';
 
@@ -170,6 +171,48 @@ describe('useThemeAudio', () => {
 
     await after(400);
     expect(a.volume).toBeCloseTo(TARGET_VOLUME, 5);
+  });
+
+  it('gives way to a clip that is heard, and comes back after it', async () => {
+    renderHook(() => useThemeAudio(THEME));
+    await after(FADE_IN_MS + 50);
+
+    let hush: (() => void) | undefined;
+    act(() => {
+      hush = speak();
+    });
+    await after(300);
+    expect([audioAt().volume, audioAt().paused]).toEqual([0, true]);
+
+    act(() => hush?.());
+    await after(450);
+    expect(audioAt().volume).toBeCloseTo(TARGET_VOLUME, 5);
+  });
+
+  it('lets a clip be heard on the page of a title without a theme', () => {
+    renderHook(() => useThemeAudio(null));
+
+    let hush: (() => void) | undefined;
+    act(() => {
+      hush = speak();
+    });
+    act(() => hush?.());
+
+    expect(created).toHaveLength(0);
+  });
+
+  it('waits for the end of a clip that is heard already, and stays muted for who muted it', async () => {
+    const hush = speak();
+    const { result } = renderHook(() => useThemeAudio(THEME));
+    await after(FADE_IN_MS);
+    expect(audioAt().play).not.toHaveBeenCalled();
+
+    act(() => result.current.toggle());
+    act(() => hush());
+    await after(450);
+
+    expect(result.current.muted).toBe(true);
+    expect(audioAt().play).not.toHaveBeenCalled();
   });
 
   it('fades out AND pauses on unmount, so the theme cannot outlive the page', async () => {

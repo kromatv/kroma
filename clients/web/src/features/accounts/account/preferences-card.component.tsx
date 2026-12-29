@@ -1,6 +1,7 @@
+import { ClipModeSelect } from '@kromatv/app';
 import { LOCALES } from '@kromatv/core';
-import { useLocale, useSetLocale, useT } from '@kromatv/ui';
-import { LanguagePicker, ListRow, Switch } from '@kromatv/ui/kit';
+import { useLocale, usePreviewClips, useSetLocale, useT } from '@kromatv/ui';
+import { LanguagePicker, ListRow, Select, Switch } from '@kromatv/ui/kit';
 import { NoteRow } from '#web/features/accounts/account/note-row.component';
 import { RatingsCountryRow } from '#web/features/accounts/account/ratings-country-row.component';
 import { TrackLanguageRow } from '#web/features/accounts/account/track-language-row.component';
@@ -44,15 +45,33 @@ function BlurRow() {
   );
 }
 
+function PreviewClipsRow() {
+  const t = useT();
+  const { offered } = usePreviewClips();
+  return offered ? (
+    <PrefRow
+      icon="photo-video"
+      label={t('settings.previewClips')}
+      desc={t('settings.previewClipsDesc')}
+      control={
+        <ClipModeSelect>
+          <Select.Trigger />
+        </ClipModeSelect>
+      }
+    />
+  ) : null;
+}
+
 /** The languages of the interface, of the sound and of the subtitles, whose age
- * ratings are shown, and the blur, which this device alone keeps. Each one is
- * saved the moment it is chosen. */
+ * ratings are shown, and the blur and the preview clips, which this device alone
+ * keeps. Each one is saved the moment it is chosen. */
 export function PreferencesCard() {
   const save = useSave();
   return (
     <ListRow.Group>
       <InterfaceLanguageRow />
       <BlurRow />
+      <PreviewClipsRow />
       <TrackLanguageRow track="audioLanguage" save={save} />
       <TrackLanguageRow track="subtitleLanguage" save={save} />
       <RatingsCountryRow />
