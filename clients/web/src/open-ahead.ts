@@ -3,14 +3,17 @@ import { loadLocalePref } from '@kromatv/client';
 import { accessTokenHere, holdsSession } from '@kromatv/client/accounts';
 import { deviceLanguageTags, matchLocale } from '@kromatv/i18n/locales';
 import { splashPicture } from '#web/shared/lib/accounts/splash-picture';
-import { askHomeAhead } from '#web/shared/lib/catalog/home-ahead';
+import { homeAsks } from '#web/shared/lib/catalog/home-asks';
 import { askAhead } from '#web/shared/lib/connection/answers-ahead';
+import { asksOf } from '#web/shared/lib/connection/kept-asks';
+import { askOnceSignedIn } from '#web/shared/lib/connection/session-ahead';
 import { showLook } from '#web/shared/lib/look/show-look';
 import { bootPictureCss } from '#web/shared/ui/page/boot-picture';
 
 declare const PAGE_FILES: OpeningFiles<'signIn' | 'home'>;
 
 const FILES_IN_ONE_STEP = 8;
+const REPEATED_ASK_KEPT_MS = 8000;
 const AT_SIGN_IN = new Set(['/', '/login']);
 
 function readerLanguage(): string | undefined {
@@ -83,7 +86,10 @@ function openSession(accessToken: string): void {
   const headers = inReaderLanguage();
   const session = askAhead('/api/auth/token', { headers, body: { accessToken } });
   if (location.pathname === '/') {
-    void askHomeAhead(session, headers);
+    void askOnceSignedIn(session, homeAsks(), { headers });
+  } else {
+    const asked = { headers, keptMs: REPEATED_ASK_KEPT_MS };
+    void askOnceSignedIn(session, asksOf(location.pathname), asked);
   }
 }
 

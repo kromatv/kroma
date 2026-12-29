@@ -2,6 +2,7 @@ import { AdminPlatformContext } from '@kromatv/admin';
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { useWebAdminPlatform } from '#web/features/admin/use-web-admin-platform.hook';
+import { myRequestsAhead } from '#web/features/requests/pages-ahead';
 import { RequestsHubPage } from '#web/features/requests/requests-hub.component';
 import { AccountModuleHost } from '#web/modules/account-module-host.component';
 
@@ -11,6 +12,7 @@ const Search = z.object({
 
 export const Route = createFileRoute('/_app/requests')({
   validateSearch: (raw: Record<string, unknown>) => Search.parse(raw),
+  loader: ({ context }) => myRequestsAhead(context.runtime),
   component: RequestsPage,
 });
 

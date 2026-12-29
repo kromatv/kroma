@@ -99,7 +99,8 @@ Run in one go, nothing answers meanwhile. So:
 - For somebody signed in, it opens the session and asks for the client at once,
   then for the words of the reader's language and, at `/`, the code of the home.
   When the session answers, it asks for what the home draws
-  (`clients/web/src/shared/lib/catalog/home-ahead.ts`). The client finds those
+  (`clients/web/src/shared/lib/catalog/home-asks.ts`), or on a page of the console
+  for all that page asked last time. The client finds those
   answers waiting instead of asking for one after the other: with 200 ms for a round
   trip to the server, the titles of a first visit show 1.3 s after it starts instead
   of 1.95. The build finds the files of a page from the modules of its routes
@@ -176,8 +177,34 @@ Three things a browser does to that page:
   a reader opens, with its words, and of the player
   (`clients/web/src/app/use-pages-at-hand.hook.ts`), then of the module pages the
   menu links to, with everything a module reads from the host
-  (`clients/web/src/modules/module-code-at-hand.component.tsx`). The console's own
-  pages wait for the first press.
+  (`clients/web/src/modules/module-code-at-hand.component.tsx`). The code of the
+  console's own pages comes three seconds after the console first opens.
+- A page of the console often asks for one thing, then for another once the first
+  is there. The browser keeps the addresses each page asked for in its first two
+  and a half seconds (`clients/web/src/shared/lib/connection/kept-asks.ts`), never
+  the answers. The next time somebody points at a link to it, all of them are asked
+  for at once (`page-asks.ts` beside it), so the page waits for one round trip. An
+  answer is handed out once, within five seconds, and any write drops them all.
+- Pointing at Films or Series also sorts and filters their titles, tallies the genres
+  and the languages, and picks the artwork behind the heading
+  (`clients/web/src/features/catalog/browse/browse-ahead.ts`). Each is worked out
+  once for a list and kept as long as the list is.
+- Pointing at a title asks for all its page needs at once. What TMDB knows of a show
+  is asked for by the TMDB id the list already holds
+  (`clients/web/src/shared/lib/catalog/show-bundle.ts`), and again when the show
+  itself names another. Then come the pictures at the top of the page
+  (`clients/web/src/features/catalog/detail/hero/hero-art.ts`). Pointing at another
+  title stops those still on their way.
+- Pointing at Search asks for what is trending, and at My requests for the requests.
+- A poster grid draws the rows in view first, then those around them a row a frame,
+  and what is laid across it once the reader comes near. A band keeps the height it
+  was drawn at for as long as the tab is open, so that going back finds the page as
+  long as it was. My List and the films of an actor are the same grid: `under` is the
+  height it keeps below each poster for the caption.
+- A picture that was not there yet fades in over 200 ms, and one that was is drawn at
+  once.
+- Search asks the library 40 ms after a letter and the provider 150 ms after the
+  last one, and shows the first without waiting for the second.
 - A page whose data is not there after 150 ms shows its outline, and takes its place
   the moment the data lands: the router holds no outline for a minimum time
   (`defaultPendingMinMs` in `clients/web/src/router.tsx`).
