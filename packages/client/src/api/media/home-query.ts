@@ -1,5 +1,5 @@
 import { type Query, queryString } from '../../core/http/query';
-import type { SectionLayoutRequest } from './schemas';
+import type { SectionLayoutRequest } from './sections';
 
 /** What a client asks of the home beyond rails: the layouts it draws. Naming
  * none gets rails only, which is what every client drew before layouts existed. */

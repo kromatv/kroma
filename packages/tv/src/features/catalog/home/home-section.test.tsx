@@ -35,6 +35,7 @@ const section = (layout: Layout, over: Partial<CardSection> = {}): CardSection =
   title: 'Trending now',
   layout,
   notes: {},
+  arrivals: {},
   items: ENTRIES,
   ...over,
 });

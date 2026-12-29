@@ -8,19 +8,17 @@ import { type DownloadChoice, downloadQuery, preparedDownloadApi } from './prepa
 import { rematchApi } from './rematch';
 import { titleEditsApi } from './title-edits';
 import {
-  CardSection,
   Health,
   Library,
   MediaCard,
   MediaItem,
-  Section,
-  SectionItem,
   Show,
   ShowCard,
   ShowDetail,
   SplashEntry,
 } from './schemas';
 import { PersonDetailResponse, PersonResponse, SearchResponse } from './search';
+import { CardSection, Section, SectionItem } from './sections';
 import { type Chapter, ChapterList, type HlsAudioFilter, StoryboardManifest } from './tracks';
 
 /** What this device can decode, for the HLS master builder.

@@ -404,7 +404,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-2** (SHIPPED) - A viewer with no history still opens on a full page: with nothing to <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-3** (SHIPPED) - The home is the same on every surface: the same sections, in the same <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-4** (SHIPPED) - The order of a row sways from one day to the next and holds still <sub>[README.md](browse/README.md)</sub>
-- **BROWSE-5** (SHIPPED) - Every section names one of six layouts: a **rail** of posters; a <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-5** (SHIPPED) - Every section names one layout, and the shape says what the section <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-6** (SHIPPED) - A client is only sent the layouts it says it can draw. A layout it <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-7** (SHIPPED) - An app released before a layout existed therefore keeps a home it can <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-8** (SHIPPED) - A section may say one line about an entry: why it is offered to this <sub>[README.md](browse/README.md)</sub>
@@ -467,7 +467,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-65** (SHIPPED) - A subtitle file beside a video, and a subtitle downloaded for it, <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-66** (SHIPPED) - With both filters set, a series passes only when one of its episodes <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-67** (SHIPPED) - A viewer who may request titles searches TMDB as well as the <sub>[README.md](browse/README.md)</sub>
-- **BROWSE-68** (SHIPPED) - A page features at most one collection: the season's theme while it <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-68** (SHIPPED) - A page draws each shape once, rails and wide rails aside: the first <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-69** (SHIPPED) - The Films page and the Series page lay sections across their grid, <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-70** (SHIPPED) - A section is a title of that kind picked for the viewer, a collection <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-71** (SHIPPED) - A section shows only titles the grid holds as filtered, none another <sub>[README.md](browse/README.md)</sub>
@@ -488,6 +488,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-86** (SHIPPED) - The Films and Series pages offer every genre their titles carry in one <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-87** (SHIPPED) - The list marks the genre that is set, and its first choice goes back to <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-88** (SHIPPED) - On the web and on mobile, the page of a genre opens the same list, and <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-89** (SHIPPED) - A section says what it starts from, where that is part of its shape: <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-120** (AGREED) - A clip is about fifteen seconds of the film itself: a few whole shots, <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-121** (AGREED) - The shots come from the first part of the film, after its opening and <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-122** (AGREED) - The shots chosen are bright, detailed and calm enough to read at the <sub>[preview-clips.md](browse/preview-clips.md)</sub>

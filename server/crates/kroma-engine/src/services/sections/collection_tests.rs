@@ -62,8 +62,8 @@ fn a_curated_collection_is_drawn_as_one_only_for_a_client_that_asks() {
     let user = viewer(&state, "fan");
 
     let sections = build_home(&state, &state.db, "en", &user);
-    let drawn = adapt(&sections, Accepts::parse(Some("hero,spotlight,collection,ranked,wide")));
-    let older = adapt(&sections, Accepts::parse(Some("hero,spotlight,ranked,wide")));
+    let drawn = adapt(&sections, &Accepts::parse(Some("hero,spotlight,collection,ranked,wide")));
+    let older = adapt(&sections, &Accepts::parse(Some("hero,spotlight,ranked,wide")));
 
     let collection = row(&drawn, "curated:nolan").expect("the collection");
     assert_eq!(collection.layout, Layout::Collection);

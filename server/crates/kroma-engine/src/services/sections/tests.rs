@@ -197,8 +197,11 @@ fn a_show_that_gained_episodes_says_what_is_new_in_it() {
     let sections = build_home(&state, &state.db, "en", &user);
 
     let fed = row(&sections, "new-episodes").expect("a new episodes row");
-    assert_eq!(fed.layout, Layout::Wide);
+    let arrival = &fed.arrivals["old-show"];
+    assert_eq!(fed.layout, Layout::Episodes);
     assert_eq!(ids_of(fed), ["old-show"]);
+    assert_eq!((arrival.season, arrival.episode, arrival.count), (2, 3, 2));
+    assert_eq!(arrival.at[..10], stamp(2)[..10]);
     assert_eq!(fed.notes["old-show"], "2 new episodes");
 }
 
@@ -267,8 +270,8 @@ fn a_client_that_draws_only_rails_is_served_rails() {
     let sections = build_home(&state, &state.db, "en", &user);
     assert_eq!(row(&sections, "trending").unwrap().layout, Layout::Ranked);
 
-    let legacy = adapt(&sections, Accepts::parse(None));
-    let modern = adapt(&sections, Accepts::parse(Some("hero, spotlight,ranked,wide")));
+    let legacy = adapt(&sections, &Accepts::parse(None));
+    let modern = adapt(&sections, &Accepts::parse(Some("hero, spotlight,ranked,wide")));
 
     assert!(legacy.iter().all(|s| s.layout == Layout::Rail));
     assert!(row(&legacy, "hero").is_none() && row(&legacy, "spotlight").is_none());

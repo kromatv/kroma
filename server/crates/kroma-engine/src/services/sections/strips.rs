@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use crate::model::Layout;
 use crate::services::reco::Scored;
 
-use super::board::{Board, Draft, FETCH};
+use super::board::{Board, Draft, Starts, FETCH};
 use super::browse::{Browse, BrowseSort};
 
 const UNWATCHED_FOR_DAYS: i64 = 180;
@@ -27,7 +27,9 @@ impl<'a> Board<'a> {
         loop {
             let before = out.len();
             for family in &mut families {
-                out.extend(family.next().map(|draft| self.kept_to(browse, draft).drawn(Layout::Wide)));
+                out.extend(family.next().map(|draft| {
+                    self.kept_to(browse, draft).drawn(Layout::Wide).starting(Starts::Nowhere)
+                }));
             }
             if out.len() == before {
                 return out;

@@ -38,16 +38,22 @@ turn. A client that does not tell its clock is given the last one that account t
 
 Status: **SHIPPED**
 
-**BROWSE-5** (SHIPPED) - Every section names one of six layouts: a **rail** of posters; a
-**wide** rail of landscape cards with room for a line under each title; a **ranked** rail whose
-entries are numbered because their order is the point; a **spotlight**, one title given the
-width of the page; a **collection**, several titles under one name given the width of the page,
-with a line on what they share; and the **hero**, the few titles the page opens on, shown one
-at a time.
+**BROWSE-5** (SHIPPED) - Every section names one layout, and the shape says what the section
+is. A **rail** is a row of posters, and a **wide** rail a row of landscape cards with room for a
+line under each title. A **ranked** rail is numbered because its order is the point. A
+**spotlight** gives one title the width of the page, a **collection** gives it to several titles
+under one name with a line on what they share, and the **hero** is the few titles the page opens
+on, shown one at a time. Nine more each belong to one kind of section: **episodes** (shows that
+gained episodes, day by day), **stage** (one poster at a time, with why it was picked),
+**because** (what a title the viewer watched leads to), **person** (somebody's titles along the
+years), **mosaic** (a genre), **dense** (what was just added, on two rows), **lines** (each
+title's own line in large type), **ends** (each title with the time it would end) and **shelf**
+(the viewer's list, one title open with what it is and the next ones beside it).
 
 **BROWSE-6** (SHIPPED) - A client is only sent the layouts it says it can draw. A layout it
-cannot draw arrives as a rail when the section still reads as one, and is left out when it does
-not: a hero is not a row of five posters.
+cannot draw arrives as a rail when the section still reads as one, new episodes as a wide rail
+where the client draws those, and is left out when it does not: a hero is not a row of five
+posters.
 
 **BROWSE-7** (SHIPPED) - An app released before a layout existed therefore keeps a home it can
 draw, and still gains every new row that is a rail.
@@ -55,6 +61,11 @@ draw, and still gains every new row that is a rail.
 **BROWSE-8** (SHIPPED) - A section may say one line about an entry: why it is offered to this
 viewer ("for you, from this director", "on your list", "new") or what is new in it ("3 new
 episodes"). A client shows the line where its layout has room for one.
+
+**BROWSE-89** (SHIPPED) - A section says what it starts from, where that is part of its shape:
+the title the viewer watched, or the person it is about with how many of their titles the library
+holds and how many the viewer has seen. A section that starts from a title the viewer may not see
+is left out.
 
 ## What a page holds
 
@@ -66,9 +77,10 @@ library, so that a library of thirty titles is not spent on its first screen.
 **BROWSE-10** (SHIPPED) - No recommendation repeats a title another recommendation on the same
 page already offers. The hero and the spotlight choose first, because they show a title large.
 
-**BROWSE-68** (SHIPPED) - A page features at most one collection: the season's theme while it
-is in season, and otherwise a collection put together for everyone (a director's films, a saga)
-that says why. Any other row that could have been one is a rail.
+**BROWSE-68** (SHIPPED) - A page draws each shape once, rails and wide rails aside: the first
+section that asks for a shape has it, and a later one that asks for the same is a rail. So a page
+features at most one collection: the season's theme while it is in season, and otherwise a
+collection put together for everyone (a director's films, a saga) that says why.
 
 **BROWSE-11** (SHIPPED) - A row that lists facts (what was added, what gained episodes, what
 is trending, what the viewer saved or loved) shows what it lists, whatever the other rows hold.

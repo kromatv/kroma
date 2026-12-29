@@ -27,6 +27,7 @@ const section = (id: string, layout: CardSection['layout']): CardSection => ({
   title: id,
   layout,
   notes: {},
+  arrivals: {},
   items: [SILO],
 });
 

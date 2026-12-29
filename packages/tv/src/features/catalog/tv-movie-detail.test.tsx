@@ -49,6 +49,7 @@ const SUGGESTED: Section = {
   reason: null,
   layout: 'rail',
   notes: {},
+  arrivals: {},
   items: [{ type: 'movie', item: ARRIVAL }],
 };
 

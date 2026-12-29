@@ -10,7 +10,7 @@ use super::{ShowRatings, Table, Viewer, seen_among};
 use crate::api::util::query;
 use crate::db;
 use crate::model::{
-    ContinueItem, DiscoverEntry, Kind, MediaCard, MediaItem, Section, SectionItem, Show,
+    ContinueItem, DiscoverEntry, Kind, Lead, MediaCard, MediaItem, Section, SectionItem, Show,
 };
 use crate::state::SharedState;
 
@@ -89,9 +89,14 @@ pub fn keep_sections(viewer: &Viewer, sections: Arc<Vec<Section>>) -> Arc<Vec<Se
 
 fn keep_section_entries(viewer: &Viewer, section: &mut Section) {
     section.keep(|entry| viewer.sees_entry(entry));
+    let started = match &mut section.lead {
+        Some(Lead::Title { entry }) => Some(entry),
+        _ => None,
+    };
     section
         .items
         .iter_mut()
+        .chain(started)
         .for_each(|entry| viewer.relabel_entry(entry));
 }
 
