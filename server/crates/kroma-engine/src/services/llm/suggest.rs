@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::db::TitleFull;
 use crate::i18n;
-use crate::services::llm::{in_each_language, text_shape};
+use crate::services::llm::{in_each_language, text_shape, Question};
 use crate::state::SharedState;
 
 mod cache;
@@ -22,6 +22,7 @@ use near::Near;
 
 const MIN_MEMBERS: usize = 4;
 const MOST_MEMBERS: usize = 15;
+const NO_JSON: &str = "the reply holds no JSON to read";
 
 /// A generated suggestion: a localized one-line reason per language + resolved
 /// member ids.
@@ -50,15 +51,24 @@ pub fn suggest_for(
     if near.len() < MIN_MEMBERS {
         return Ok(None);
     }
-    let reply = llm.complete(&rules(), &about(&seed, &near), max_tokens)?;
-    Ok(answered(&seed.id, &near, &reply))
+    let question = Question {
+        llm: llm.as_ref(),
+        system: &rules(),
+        user: &about(&seed, &near),
+        max_tokens,
+    };
+    let answer = question.read_with(|reply| parse(reply).ok_or(NO_JSON))?;
+    Ok(answered(&seed.id, &near, answer))
 }
 
-fn answered(seed_id: &str, near: &Near, reply: &str) -> Option<Suggestion> {
-    let Some(spec) = parse(reply) else {
-        tracing::warn!(item = %seed_id, characters = reply.len(), "AI suggestion dropped: the reply holds no JSON to read");
-        return None;
-    };
+fn answered(
+    seed_id: &str,
+    near: &Near,
+    answer: std::result::Result<Spec, &str>,
+) -> Option<Suggestion> {
+    let spec = answer
+        .inspect_err(|problem| tracing::warn!(item = %seed_id, "AI suggestion dropped: {problem}"))
+        .ok()?;
     let mut ids = near.chosen(&spec.members);
     if ids.len() < MIN_MEMBERS {
         tracing::info!(item = %seed_id, named = spec.members.len(), held = ids.len(), "AI suggestion dropped: too few titles of the list");

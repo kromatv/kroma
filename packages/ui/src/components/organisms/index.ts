@@ -156,6 +156,8 @@ export type {
 export { NavigationMenu, navigationMenuVariants } from './navigation-menu';
 export type { NearbyTvListProps } from './nearby-tv-list';
 export { NearbyTvList } from './nearby-tv-list';
+export type { PeekGroundProps, PeekPictureProps, PeekRiseProps, PeekRootProps } from './peek';
+export { Peek } from './peek';
 export { PerfHud } from './perf-hud';
 export type {
   PopoverOpenDetails,
@@ -271,5 +273,5 @@ export type {
 export { TagField } from './tag-field';
 export type { ToasterProps, ToastOptions, ToastPosition, ToastSize } from './toast';
 export { Toaster, toast } from './toast';
-export type { VirtualGridProps, VirtualRailProps } from './virtual';
+export type { GridHandle, VirtualGridProps, VirtualRailProps } from './virtual';
 export { VirtualGrid, VirtualRail } from './virtual';

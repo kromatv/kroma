@@ -86,6 +86,15 @@ export class SpatialNavigator {
     return true;
   }
 
+  /** Lets go of where the containers under `id` were last left: the next move in opens them as the
+   *  first one did. */
+  forget(id: string): void {
+    const node = this.tree.get(id);
+    if (node !== undefined) {
+      this.tree.forget(node);
+    }
+  }
+
   handle(direction: Direction): boolean {
     if (direction === 'release') {
       return this.release();

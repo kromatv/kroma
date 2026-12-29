@@ -1,4 +1,6 @@
 {
+  "flags.previewClips": "Extraits des titres",
+  "flags.previewClipsHint": "Quelques secondes d’un titre se lancent quand on s’y arrête. Le serveur prépare ces extraits quand personne n’utilise KROMA.",
   "flags.watchTogether": "Regarder ensemble",
   "flags.watchTogetherHint": "À plusieurs sur un même titre, au même moment, chacun sur son écran."
 }

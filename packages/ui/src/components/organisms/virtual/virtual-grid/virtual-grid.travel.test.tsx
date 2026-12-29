@@ -1,11 +1,11 @@
 import { act, render } from '@testing-library/react';
-import { StrictMode } from 'react';
+import { createRef, StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { ScrolledReport } from '#ui/lib/scroll/scrolled-report';
 import { contentRoot, layout, onScreen, wearsRing } from '#ui/testing';
 import { VirtualGrid } from './virtual-grid.component';
-import type { VirtualGridProps } from './virtual-grid-props';
+import type { GridHandle, VirtualGridProps } from './virtual-grid-props';
 
 const ROW = 100;
 const SCREENFUL = 4;
@@ -103,14 +103,25 @@ describe('a grid that leaves its first rows', () => {
     expect(report).toHaveBeenLastCalledWith(false);
   });
 
-  it('tells its own listener in place of the page', () => {
+  it('tells its own listener and the page', () => {
     const onScrolledChange = vi.fn();
     open(20, { onScrolledChange });
 
     pressDown(SCREENFUL);
 
     expect(onScrolledChange).toHaveBeenLastCalledWith(true);
-    expect(report).not.toHaveBeenCalled();
+    expect(report).toHaveBeenLastCalledWith(true);
+  });
+
+  it('comes back to its first row when the page asks', () => {
+    const ref = createRef<GridHandle>();
+    open(20, { ref });
+    pressDown(SCREENFUL * 2);
+    report.mockClear();
+
+    act(() => ref.current?.toStart());
+
+    expect(report).toHaveBeenCalledWith(false);
   });
 });
 

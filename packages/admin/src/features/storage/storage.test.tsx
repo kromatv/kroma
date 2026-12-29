@@ -100,6 +100,13 @@ describe('the storage page', () => {
     expect(screen.getByText('84%')).toBeTruthy();
   });
 
+  it('names each gauge by the disk it measures, for a screen reader', async () => {
+    storage();
+
+    expect((await screen.findByRole('progressbar', { name: 'Media' })).ariaValueNow).toBe('90');
+    expect(screen.getByRole('progressbar', { name: '/' }).ariaValueNow).toBe('25');
+  });
+
   it('says so when the server sees no disk', async () => {
     storage({ ...STORAGE, volumes: [] });
 

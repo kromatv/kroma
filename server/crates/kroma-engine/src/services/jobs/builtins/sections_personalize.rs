@@ -5,6 +5,7 @@
 
 use super::prelude::*;
 use crate::infra::llm::LlmClient;
+use crate::services::llm::Question;
 use crate::services::sections::{generate, taste};
 
 // Nightly: name per-account taste clusters into personalized rows.
@@ -38,6 +39,8 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
     let tally = pass.every(&users)?;
     finish(ctx, &tally, users.len())
 }
+
+type Taste = (String, Vec<generate::GenSection>);
 
 struct Pass<'a> {
     ctx: &'a JobContext,
@@ -92,14 +95,19 @@ impl Pass<'_> {
             self.llm.describe(),
             system.len() + user.len()
         ));
-        match self.llm.complete(&system, &user, self.max_tokens) {
-            Ok(reply) => self.keep(uid, &reply),
-            Err(e) => {
-                self.ctx
-                    .error(format!("{}: LLM request failed: {e:#}", short_id(uid)));
-                Ok(Outcome::Unanswered)
-            }
-        }
+        let question = Question {
+            llm: self.llm,
+            system: &system,
+            user: &user,
+            max_tokens: self.max_tokens,
+        };
+        let problem = match question.read_with(|reply| self.usable(reply)) {
+            Ok(Ok(taste)) => return self.keep(uid, &taste),
+            Ok(Err(problem)) => problem,
+            Err(e) => format!("LLM request failed: {e:#}"),
+        };
+        self.ctx.error(format!("{}: {problem}", short_id(uid)));
+        Ok(Outcome::Unanswered)
     }
 
     fn prompt(
@@ -129,24 +137,23 @@ impl Pass<'_> {
         ));
     }
 
-    fn keep(&self, uid: &str, reply: &str) -> Result<Outcome> {
+    fn usable(&self, reply: &str) -> std::result::Result<Taste, String> {
         let problem = match generate::parse_response(reply, &self.vocabulary) {
-            Ok((profile, sections)) if !sections.is_empty() => {
-                let json = serde_json::to_string(&sections).unwrap_or_else(|_| "[]".into());
-                crate::db::set_user_taste(&self.ctx.state.db, uid, Some(&profile), &json)?;
-                self.ctx
-                    .info(format!("{}: {} sections", short_id(uid), sections.len()));
-                return Ok(Outcome::Named);
+            Ok((_, sections)) if sections.is_empty() => {
+                "model returned no usable sections".to_owned()
             }
-            Ok(_) => "model returned no usable sections".to_owned(),
+            Ok(taste) => return Ok(taste),
             Err(e) => format!("could not parse model reply: {e}"),
         };
-        self.ctx.error(format!(
-            "{}: {problem} reply: {}",
-            short_id(uid),
-            snippet(reply)
-        ));
-        Ok(Outcome::Unanswered)
+        Err(format!("{problem} reply: {}", snippet(reply)))
+    }
+
+    fn keep(&self, uid: &str, (profile, sections): &Taste) -> Result<Outcome> {
+        let json = serde_json::to_string(sections).unwrap_or_else(|_| "[]".into());
+        crate::db::set_user_taste(&self.ctx.state.db, uid, Some(profile), &json)?;
+        self.ctx
+            .info(format!("{}: {} sections", short_id(uid), sections.len()));
+        Ok(Outcome::Named)
     }
 }
 
@@ -312,6 +319,44 @@ mod tests {
                 .unwrap();
             assert_eq!(profile.as_deref(), Some("Previously known"));
         }
+    }
+
+    #[test]
+    fn a_reply_that_cannot_be_read_is_asked_for_once_more() {
+        for mangled in [
+            r#"{"profile":"x","sections":[{"title":"Slow Burn"},{oops}]}"#,
+            r#"{"profile":"x","sections":[]}"#,
+        ] {
+            let state = test_state();
+            let user = user_of(&state);
+            seed_history(&state, &user);
+            let llm = FakeLlm::in_turn(&[mangled, GOOD_REPLY]);
+            llm.configure(&state);
+
+            run(&JobContext::for_test(state.clone())).unwrap();
+
+            let (_, sections) = crate::db::get_user_taste(&state.db, &user)
+                .unwrap()
+                .unwrap();
+            let asked = llm.requests();
+            assert!(sections.contains("Slow Burn Thrillers"), "{sections}");
+            assert_eq!(asked.len(), 2);
+            assert_eq!(asked[0], asked[1]);
+        }
+    }
+
+    #[test]
+    fn a_model_that_mangles_both_replies_is_left_alone() {
+        let state = test_state();
+        let user = user_of(&state);
+        seed_history(&state, &user);
+        let llm = FakeLlm::in_turn(&["I'd rather not.", "Still no.", GOOD_REPLY]);
+        llm.configure(&state);
+
+        let failed = run(&JobContext::for_test(state.clone()));
+
+        assert!(failed.is_err());
+        assert_eq!(llm.requests().len(), 2);
     }
 
     #[test]

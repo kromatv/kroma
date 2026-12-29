@@ -149,8 +149,8 @@ describe('Img on React Native', () => {
     expect(img.draws()).toBe(drawn);
   });
 
-  it('draws contained art once, with nothing to measure when it loads', () => {
-    const img = mount({ src: 'a.jpg', fit: 'contain', position: '50% 20%', noCrossFade: true });
+  it('draws contained art once in the middle of its box, with nothing to measure', () => {
+    const img = mount({ src: 'a.jpg', fit: 'contain', noCrossFade: true });
     const drawn = img.draws();
 
     img.load();
@@ -176,6 +176,25 @@ describe('Img on React Native', () => {
 
     expect(img.fit()).toBe('stretch');
     expect(img.placed()).toMatchObject({ left: 0, top: -12.5, width: 100, height: 150 });
+  });
+
+  it('stands a logo on the side of its box it was given, whole', () => {
+    const img = mount({ src: 'a.png', fit: 'contain', position: 'left bottom' });
+
+    img.measure(300, 90);
+    img.load();
+
+    expect(img.fit()).toBe('stretch');
+    expect(img.placed()).toMatchObject({ left: 0, top: 0, width: 60, height: 90 });
+  });
+
+  it('tells a decoder that places the art on which side a logo stands', () => {
+    const props: ImgProps = { src: 'a.png', fit: 'contain', position: 'left bottom' };
+
+    const img = mount(props, { places: true });
+
+    expect(img.fit()).toBe('contain');
+    expect(img.focal()).toEqual({ x: 0, y: 1 });
   });
 
   it('leaves the focal point to a decoder that places the art, and draws once', () => {

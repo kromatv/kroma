@@ -1,4 +1,6 @@
 {
+  "flags.previewClips": "Clip xem trước",
+  "flags.previewClipsHint": "Khi dừng ở một phim, vài giây của phim sẽ tự phát. Máy chủ tạo các clip này khi không ai dùng KROMA.",
   "flags.watchTogether": "Xem chung",
   "flags.watchTogetherHint": "Nhiều người cùng xem một nội dung vào cùng một lúc, mỗi người trên màn hình của mình."
 }

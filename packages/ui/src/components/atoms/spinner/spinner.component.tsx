@@ -4,6 +4,7 @@ import { Animated, View } from 'react-native';
 
 import { a11yState } from '#ui/lib/a11y/a11y';
 import { useLoop } from '#ui/lib/motion/loop.hook';
+import { useTDefault } from '#ui/services/i18n';
 
 interface SpinnerProps {
   size?: number;
@@ -12,8 +13,7 @@ interface SpinnerProps {
   /** A token name (`accent`, `textMuted`, `tint/40`) or a colour, for the arc
    *  and, faded, for the track under it. Defaults to the accent. */
   color?: string;
-  /** What is being waited for. Leave it out inside a control that already says
-   *  it is busy (a <Button loading>), where a second name is noise. */
+  /** What is being waited for. Defaults to "Loading". */
   label?: string;
 }
 
@@ -49,6 +49,7 @@ const arcOf = (arc: number, paint: string, scope: StyleScope) =>
 /** The indeterminate busy ring: a rotating arc over a faint track, drawn with
  *  borders instead of SVG so it costs no per-frame path work. */
 function Spinner({ size = 28, thickness, color, label }: Readonly<SpinnerProps>) {
+  const t = useTDefault();
   const scope = useStyleScope();
 
   const spin = useLoop('spin', SPIN_MS);
@@ -58,7 +59,7 @@ function Spinner({ size = 28, thickness, color, label }: Readonly<SpinnerProps>)
   return (
     <Animated.View
       accessibilityRole="progressbar"
-      accessibilityLabel={label}
+      accessibilityLabel={label ?? t('common.loading')}
       {...a11yState({ busy: true })}
       style={[frameOf(size, scope), spin]}
     >

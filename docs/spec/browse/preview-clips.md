@@ -40,8 +40,9 @@ titles take less room than one film. A language more adds its sound, a fifth of 
 never the picture again. They go when the title goes, and are made again when its file is
 replaced.
 
-**BROWSE-128** (AGREED) - The owner decides whether the server has clips at all. They are off
-until the owner turns them on. Off, no clip is made and none is played.
+**BROWSE-128** (AGREED) - The owner decides whether the server has clips at all, and for whom,
+as for any feature behind a switch. They are off until the owner turns them on. Off for
+everyone, no clip is made and none is played.
 
 ## Playing them
 

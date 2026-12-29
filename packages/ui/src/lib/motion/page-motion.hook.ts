@@ -10,6 +10,7 @@ import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useDragGuard } from '#ui/lib/pointer/drag-guard.hook';
 import { keptPan, panHandlers } from '#ui/lib/pointer/pan-gestures';
 import { type Ease, ease } from './ease';
+import { settle } from './settle';
 
 const SLOP = 8;
 const CARRIED_MS = 240;
@@ -88,33 +89,26 @@ function useFinger(finger: Finger) {
   return panHandlers(pan);
 }
 
-function glideTo(at: Animated.Value, page: number, { ms, easing }: PageGlide): void {
-  if (ms === 0) {
-    at.setValue(page);
-    return;
-  }
-  Animated.timing(at, {
-    toValue: page,
-    duration: ms,
-    easing: easing.native,
-    useNativeDriver: true,
-  }).start();
-}
-
 function useGlide(at: Animated.Value, { page, glide }: Readonly<PageMotionOptions>) {
   const letGo = useRef(false);
+  const rest = useRef<number | null>(page);
   const settling = glide.ms === 0 ? glide : LET_GO;
   const follow = useEffectEvent((to: number) => {
-    glideTo(at, to, letGo.current ? settling : glide);
+    settle(at, rest, { to, ...(letGo.current ? settling : glide) });
     letGo.current = false;
   });
   useEffect(() => follow(page), [page]);
 
-  return (next: number) => {
-    letGo.current = next !== page;
-    if (next === page) {
-      glideTo(at, page, settling);
-    }
+  return {
+    held: () => {
+      rest.current = null;
+    },
+    letGoAt: (next: number) => {
+      letGo.current = next !== page;
+      if (next === page) {
+        settle(at, rest, { to: page, ...settling });
+      }
+    },
   };
 }
 
@@ -125,12 +119,13 @@ export function usePageMotion(options: Readonly<PageMotionOptions>): PageMotion 
   const host = useRef<View>(null);
   const from = useRef(page);
   const along = useTowardsEnd(1);
-  const letGoAt = useGlide(at, options);
+  const { held, letGoAt } = useGlide(at, options);
   useDragGuard(host);
 
   const under = (travel: number) => heldBack(from.current - (along * travel) / stride, reach);
   const handlers = useFinger({
     grab: () => {
+      held();
       from.current = page;
       at.stopAnimation((stood) => {
         from.current = stood;
