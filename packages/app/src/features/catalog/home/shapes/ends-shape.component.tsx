@@ -1,11 +1,4 @@
-import {
-  entryId,
-  entryLengthMs,
-  entryTitle,
-  groupsOf,
-  sentenceCase,
-  titleRuntime,
-} from '@kromatv/core';
+import { entryId, entryLengthMs, entryTitle, groupsOf, sentenceCase } from '@kromatv/core';
 import { useEndsAt, useLocale, useT } from '@kromatv/ui';
 import { Box, styles, Text, useTheme, Veil } from '@kromatv/ui/kit';
 import { themeRamp } from '#app/shared/look/theme-ramp';
@@ -21,7 +14,7 @@ const TILE = { narrow: { width: 172, rows: 2 }, wide: { width: 268, rows: 1 } } 
 const s = styles({
   column: { gap: GAP, w: '100%' },
   tile: { w: '100%', h: 124, radius: 'xl', '@lg': { h: 196 } },
-  words: { fill: true, px: 14, py: 12, justify: 'space-between', '@lg': { p: 18 } },
+  words: { fill: true, px: 14, py: 12, gap: 4, justify: 'flex-end', '@lg': { p: 18 } },
 });
 
 const endsRamp = themeRamp((shade) => [
@@ -43,16 +36,11 @@ function EndsTile({ row, width }: Readonly<{ row: RowEntry; width: number }>) {
           <Veil ramp={ramp} />
           <Box style={s.words}>
             <Text variant="title" lines={2}>
+              {title}
+            </Text>
+            <Text variant="label" lines={1}>
               {sentenceCase(ends, locale)}
             </Text>
-            <Box>
-              <Text variant="label" lines={1}>
-                {title}
-              </Text>
-              <Text variant="meta" color="text/80" lines={1}>
-                {entry.type === 'movie' ? titleRuntime(t, entry.item) : null}
-              </Text>
-            </Box>
           </Box>
         </TileArt>
       )}
