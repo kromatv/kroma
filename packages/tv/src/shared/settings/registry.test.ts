@@ -176,8 +176,8 @@ const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(I18nProvider, { locale: 'fr' as Locale, onLocaleChange: H.setLocale, children }),
   );
 
-const withClips = ({ children }: { children: ReactNode }) =>
-  createElement(PreviewClipsProvider, { user: null, av1: false, first: 'silent', children });
+const withClips = (props: { children: ReactNode }) =>
+  createElement(PreviewClipsProvider, { ...props, user: null, av1: false, first: 'silent' });
 
 beforeEach(() => {
   H.user = {};
