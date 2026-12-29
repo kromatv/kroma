@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use super::sent::{DOLBY, film};
+use super::sent::{DOLBY, cut_in_half, film};
 use super::*;
 
 const LINES: [&str; 2] = ["-c:s", "srt"];
@@ -28,6 +28,10 @@ fn by_hand(dir: &Path, source: &Path) -> Vec<u8> {
     std::fs::read(path).unwrap()
 }
 
+fn is_made_by_hand(made: &Path, source: &Path) -> bool {
+    std::fs::read(made).unwrap() == by_hand(made.parent().unwrap(), source)
+}
+
 fn wanted(source: &Path, dir: &Path, engine: VideoEngine) -> Recipe {
     let line = Subtitle::Stream { index: 0, language: None, webvtt: dir.join("0.vtt") };
     Recipe {
@@ -45,7 +49,7 @@ async fn a_download_is_the_one_of_before_byte_for_byte_with_kv1_off() {
 
     let made = file_of(&prepared, &wanted(&source, dir.path(), VideoEngine::Ffmpeg)).await;
 
-    assert!(std::fs::read(made).unwrap() == by_hand(dir.path(), &source));
+    assert!(is_made_by_hand(&made, &source));
     assert!(!dir.path().join("0.vtt").exists());
 }
 
@@ -53,13 +57,12 @@ async fn a_download_is_the_one_of_before_byte_for_byte_with_kv1_off() {
 async fn a_film_cut_in_half_is_downloaded_as_ffmpeg_makes_it_with_kv1_on() {
     let dir = kroma_testing::temp_dir("offline-switched-cut");
     let source = with_lines(dir.path());
-    let whole = std::fs::metadata(&source).unwrap().len();
-    std::fs::File::options().write(true).open(&source).unwrap().set_len(whole / 2).unwrap();
+    cut_in_half(&source);
     let prepared = Prepared::open(dir.path().join("offline"));
 
     let made = file_of(&prepared, &wanted(&source, dir.path(), VideoEngine::Kv1)).await;
 
-    assert!(std::fs::read(made).unwrap() == by_hand(dir.path(), &source));
+    assert!(is_made_by_hand(&made, &source));
 }
 
 #[tokio::test]
