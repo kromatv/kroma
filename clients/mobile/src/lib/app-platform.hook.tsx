@@ -20,6 +20,7 @@ import { Linking, View, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useClientCache } from '#mobile/components/sign-in-hooks';
 import { TitleMenu } from '#mobile/components/title-menu/title-menu.component';
+import { useBrandFilm } from '#mobile/lib/brand-film';
 import { titleRoute } from '#mobile/lib/home-sections';
 import { useGutters } from '#mobile/lib/layout';
 import { useMyList } from '#mobile/lib/my-list.hook';
@@ -74,7 +75,8 @@ function MyList({ id, children }: Readonly<MyListProps>) {
 }
 
 function PageInFront({ children }: Readonly<PageInFrontProps>) {
-  return children(useIsFocused());
+  const { isOver } = useBrandFilm();
+  return children(useIsFocused() && isOver);
 }
 
 function EdgeDock({ children }: Readonly<EdgeDockProps>) {

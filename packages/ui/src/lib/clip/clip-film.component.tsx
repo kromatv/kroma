@@ -1,7 +1,6 @@
 import { type CSSProperties, type RefObject, useEffect, useEffectEvent, useRef } from 'react';
 import { ease } from '#ui/lib/motion/ease';
 import type { ClipFilmProps } from './clip-film.types';
-import { useInSight } from './in-sight.hook';
 import { useVoiceFade } from './voice-fade.hook';
 
 const COVER: CSSProperties = {
@@ -68,8 +67,7 @@ function useFile({ src, sound }: Readonly<ClipFilmProps>): RefObject<HTMLVideoEl
 
 function usePlayed(props: Readonly<ClipFilmProps>): RefObject<HTMLVideoElement | null> {
   const held = useFile(props);
-  const inSight = useInSight(held);
-  const playing = props.playing && inSight;
+  const { playing } = props;
   const silenced = useEffectEvent(props.onSilenced);
 
   useEffect(() => {

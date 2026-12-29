@@ -514,6 +514,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-136** (SHIPPED) - With the beta, the home opens on the hero's titles as a slideshow of <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-137** (SHIPPED) - With the beta, what the viewer left part way comes first: the last <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-138** (SHIPPED) - Where the text of the device is large enough that it would not stand on <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-140** (AGREED) - The slideshow a home opens on plays the clip of the title in view. It <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-141** (AGREED) - A themed collection plays the clip of its first title over its picture. <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 
 ## DISC - [discovery](discovery/)
 

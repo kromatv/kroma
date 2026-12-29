@@ -1,7 +1,8 @@
 import { useT } from '@kromatv/ui';
 import { IconButton } from '@kromatv/ui/kit';
 
-const CONTROL_D = 36;
+/** How wide the round controls of the hero are, in points. */
+export const CONTROL_D = 36;
 
 interface PauseToggleProps {
   paused: boolean;
