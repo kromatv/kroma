@@ -3,6 +3,7 @@ import {
   Box,
   Focusable,
   FocusRing,
+  type HeldLift,
   Img,
   motion,
   styles,
@@ -32,18 +33,21 @@ interface TitleTileProps {
   style?: StyleProp<ViewStyle>;
   /** The pressable's box, as wide as the tile where none is given. */
   hitStyle?: StyleProp<ViewStyle>;
+  /** What it is lifted on while held: `page` where words stand outside its picture. Defaults to `bare`. */
+  lift?: HeldLift;
   children: (hovered: boolean) => ReactNode;
 }
 
 /** A title as one stop: a link to its page, with its quick actions under a long press. */
-export function TitleTile({ row, label, style, hitStyle, children }: Readonly<TitleTileProps>) {
+export function TitleTile(props: Readonly<TitleTileProps>) {
+  const { row, label, style, hitStyle, lift = 'bare', children } = props;
   const { TitleLink, TitleMenu, openTitle } = useAppPlatform();
   const { hovered, hoverProps } = useHover();
   const target = titleTarget(row.entry);
 
   return (
     <Box {...hoverProps} style={style}>
-      <TitleMenu title={heldPage(row.entry)}>
+      <TitleMenu title={heldPage(row.entry)} lift={lift}>
         {(hold) => (
           <Focusable
             {...hold}

@@ -78,7 +78,7 @@ function EpisodeTile({ arrived, side }: Readonly<{ arrived: Arrived; side: numbe
   return (
     <Box w="100%">
       <Day {...arrived} />
-      <TitleTile row={row} label={spoken}>
+      <TitleTile row={row} label={spoken} lift="page">
         {(hovered) => (
           <>
             <Still row={row} width={side * 2} hovered={hovered} />

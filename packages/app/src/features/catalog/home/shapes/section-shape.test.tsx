@@ -6,6 +6,8 @@ import { sizedBy, windowWidth } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
 import { Dimensions } from 'react-native';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppPlatform, TitleMenuProps } from '#app/shared/platform/app-platform';
+import { recordingLifts } from '#app/shared/platform/app-platform.fixture';
 import { drawInShell } from '../home-shell.fixture';
 import type { RowEntry, ShapedSection } from '../row-entry';
 import { movieEntry, rowsOf, showEntry } from '../row-entry.fixture';
@@ -26,7 +28,11 @@ function section(over: Partial<ShapedSection> = {}): ShapedSection {
   return { title: 'Tonight', reason: 'Picked', lead: null, entries: rowsOf(heat, ronin), ...over };
 }
 
-function draw(layout: SectionLayout, over: Partial<ShapedSection> = {}) {
+function draw(
+  layout: SectionLayout,
+  over: Partial<ShapedSection> = {},
+  shell: Partial<AppPlatform> = {},
+) {
   const shown = section(over);
   return drawInShell(
     <SectionShape
@@ -36,6 +42,7 @@ function draw(layout: SectionLayout, over: Partial<ShapedSection> = {}) {
     >
       <Text>a plain row</Text>
     </SectionShape>,
+    shell,
   );
 }
 
@@ -79,6 +86,17 @@ describe('a section of the home', () => {
     }
   });
 });
+
+it.each(SHAPED_LAYOUTS.map((layout) => [layout, layout === 'episodes' ? 'page' : 'bare']))(
+  'lifts a held title of %s on what its picture needs: %s',
+  (layout, ground) => {
+    const lifts: TitleMenuProps['lift'][] = [];
+
+    draw(layout, {}, recordingLifts(lifts));
+
+    expect([...new Set(lifts)]).toEqual([ground]);
+  },
+);
 
 const arrived = (day: number, over: Partial<RowEntry['arrival']> = {}): RowEntry => ({
   entry: andor,
