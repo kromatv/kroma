@@ -1,11 +1,12 @@
-// The JS driver: neither a percentage inset nor an SVG dash offset is a native-driver property.
+// The JS driver: neither a percentage inset nor the path of an arc is a native-driver property.
 
 import { useEffect, useRef, useState } from 'react';
 import { Animated, type StyleProp, type ViewStyle } from 'react-native';
 import { motion } from '#ui/core/tokens';
 import { ease } from '#ui/lib/motion/ease';
+import { arcPath } from '#ui/lib/progress/arc-path';
 import type { RingGeometry } from '#ui/lib/progress/ring';
-import { Circle } from '#ui/lib/host/svg.component';
+import { Path } from '#ui/lib/host/svg.component';
 
 export interface ProgressArcProps extends RingGeometry {
   eased: boolean;
@@ -15,8 +16,6 @@ export interface ProgressFillProps {
   value: number;
   style: StyleProp<ViewStyle>;
 }
-
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 function useSettling(to: number): Animated.Value {
   const [value] = useState(() => new Animated.Value(to));
@@ -42,32 +41,40 @@ function useSettling(to: number): Animated.Value {
   return value;
 }
 
+/** The number `value` holds, drawn again at each step of an animation of it. */
+function useHeldNumber(value: Animated.Value, from: number): number {
+  const [held, setHeld] = useState(from);
+  useEffect(() => {
+    const id = value.addListener((step) => setHeld(step.value));
+    return () => value.removeListener(id);
+  }, [value]);
+  return held;
+}
+
+const shareOf = ({ circumference, dashOffset }: Readonly<RingGeometry>) =>
+  1 - dashOffset / circumference;
+
 /** The arc of a <ProgressRing>, easing to a new length when the value changes
  *  unless `eased` is off. */
 export function ProgressArc({ eased, ...arc }: Readonly<ProgressArcProps>) {
-  if (!eased) {
-    return <Circle {...arcShape(arc)} strokeDashoffset={arc.dashOffset} />;
-  }
-  return <SettlingArc {...arc} />;
+  return eased ? <SettlingArc {...arc} /> : <Arc arc={arc} share={shareOf(arc)} />;
 }
 
 function SettlingArc(arc: Readonly<RingGeometry>) {
-  const offset = useSettling(arc.dashOffset);
-
-  return <AnimatedCircle {...arcShape(arc)} strokeDashoffset={offset} />;
+  const share = shareOf(arc);
+  return <Arc arc={arc} share={useHeldNumber(useSettling(share), share)} />;
 }
 
-function arcShape({ centre, radius, thickness, fill, circumference }: Readonly<RingGeometry>) {
-  return {
-    cx: centre,
-    cy: centre,
-    r: radius,
-    fill: 'none',
-    stroke: fill,
-    strokeWidth: thickness,
-    strokeLinecap: 'round' as const,
-    strokeDasharray: circumference,
-  };
+function Arc({ arc, share }: Readonly<{ arc: RingGeometry; share: number }>) {
+  return (
+    <Path
+      d={arcPath(arc, share)}
+      fill="none"
+      stroke={arc.fill}
+      strokeWidth={arc.thickness}
+      strokeLinecap="round"
+    />
+  );
 }
 
 /** The fill of a <Progress> track, easing to `value` (0..1). `style` paints it
