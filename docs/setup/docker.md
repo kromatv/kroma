@@ -200,7 +200,7 @@ folders are never touched.
 
 ## Optional: hardware transcoding
 
-If the computer has an Intel processor with graphics, KROMA can use it to
+If the computer has Intel or AMD graphics, KROMA can use them to
 convert videos that a screen cannot play, instead of the processor itself. Add
 the device and the group that may open it:
 

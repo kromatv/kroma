@@ -16,7 +16,7 @@ pour cent du processeur. Cette page explique comment y donner accès à KROMA.
 | Matériel | Nom dans le journal | Où |
 | --- | --- | --- |
 | Puce graphique Intel, Quick Sync | `qsv` ou `vaapi` | la plupart des processeurs Intel, y compris les modèles Synology à processeur Intel |
-| Puce graphique AMD, VA-API | `vaapi` | ordinateurs Linux qui exécutent KROMA hors de Docker, avec le pilote AMD installé |
+| Puce graphique AMD, VA-API | `vaapi` | ordinateurs Linux équipés d'une puce graphique AMD, dans Docker ou avec le pilote AMD installé |
 | Cartes graphiques NVIDIA | `nvenc` | ordinateurs équipés d'une carte NVIDIA |
 | Mac à puce Apple et Mac Intel | `videotoolbox` | macOS, quand KROMA s'exécute hors de Docker |
 | Raspberry Pi 4 | `v4l2m2m` | un Raspberry Pi 4, pour une image jusqu'au 1080p |
@@ -52,7 +52,7 @@ Le paquet s'en charge sur les modèles Intel. Vous n'avez rien à faire.
 Consultez [Synology : transcodage matériel](synology.md#transcodage-matériel)
 pour les modèles qui n'ont pas de puce graphique, ou pas de pilote pour elle.
 
-## Docker avec une puce graphique Intel
+## Docker avec une puce graphique Intel ou AMD
 
 KROMA a besoin de trois choses, et la ligne du journal nomme celle qui manque.
 
@@ -83,9 +83,8 @@ KROMA a besoin de trois choses, et la ligne du journal nomme celle qui manque.
 
 Recréez le conteneur avec `docker compose up -d` et relisez le journal.
 
-L'image contient les pilotes Intel : vous n'avez rien d'autre à installer sur
-l'ordinateur. Elle ne contient aucun pilote pour les puces graphiques AMD : dans
-Docker, une puce AMD n'est pas utilisée.
+L'image contient les pilotes Intel et AMD : vous n'avez rien d'autre à installer
+sur l'ordinateur.
 
 ## Docker avec une carte NVIDIA
 
