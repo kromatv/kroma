@@ -63,11 +63,16 @@ allowed too, for [a hotfix](#hotfixes).
 The org runs on GitHub's Free plan: 20 jobs at once across every workflow, 5
 of them on macOS, and a merge to main starts Build & Release, Synology and
 the CI run below together. A job therefore earns its own runner only when it
-runs long enough to gain from one. The five fleet builds share one job, a
-step each, since each built in under a minute behind half a minute of `bun
-install`; every step runs when an earlier one fails, so the log names each
-target that broke. The requirement index is a step of `required`, and the
-Rust coverage is merged by the scan that reads it.
+runs long enough to gain from one. A Mac costs more than its minutes: GitHub
+serves about one at a time, and a job that waits for a Mac holds one of the 20
+places until it gets one or is given up. On 2026-12-29 the jobs that waited held
+four to five places all day, and the 15 or so left ran everything on Linux. So
+both Mac builds of the TV installer share one job, and only what needs a Mac
+asks for one. The five fleet builds share one job, a step each, since each built
+in under a minute behind half a minute of `bun install`; every step runs when an
+earlier one fails, so the log names each target that broke. The requirement
+index is a step of `required`, and the Rust coverage is merged by the scan that
+reads it.
 
 `checks` also reads every shell script with shellcheck (`.shellcheckrc`) and
 every workflow, with the scripts inside it, with actionlint
@@ -254,11 +259,11 @@ same way on each system; `Rust (module host)` runs the same suite on Linux.
 Its tests build a guest component for `wasm32-wasip2`, so the job and the
 server's two test jobs install that target. A pull request runs it for what can
 move that claim: the crate itself, `server/Cargo.lock` (wasmtime), the toolchain
-and the workflow. Main runs it once a night and not on a push, since a Mac it
-holds is one the archives wait for. It keeps no cache, since two more entries
-would push the 10 GB budget below over, and it is not part of `required`.
-Locally, run `rustup target add wasm32-wasip2` once before `cargo test
---workspace` in `server/`.
+and the workflow, on Windows alone. Main runs both systems once a night and not
+on a push, since a Mac it holds is one the archives wait for. It keeps no cache,
+since two more entries would push the 10 GB budget below over, and it is not
+part of `required`. Locally, run `rustup target add wasm32-wasip2` once before
+`cargo test --workspace` in `server/`.
 
 `Mobile iOS compile` builds the phone app for the iOS simulator, Debug and
 unsigned, on `xcode-27`, the image the archives build on, so both compile

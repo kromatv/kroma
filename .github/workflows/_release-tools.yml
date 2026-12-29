@@ -10,7 +10,8 @@ name: Release the television installer
 # The macOS binaries are built ON macOS rather than cross-compiled, because
 # `bun build --compile` leaves an ad-hoc signature the system refuses to run
 # ("killed: 9") until `codesign --force --sign -` replaces it, and codesign
-# exists nowhere else. scripts/compile.ts does that as part of the build.
+# exists nowhere else. scripts/compile.ts does that as part of the build. Both
+# come from one Mac: each compiles in seconds, and a Mac can take an hour to come.
 
 on:
   workflow_call:
@@ -31,15 +32,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target: bun-darwin-arm64
-            label: macOS (Apple silicon)
+          - label: macOS
             runner: macos-15
-          - target: bun-darwin-x64
-            label: macOS (Intel)
-            runner: macos-15
-          - target: bun-linux-x64
-            label: Linux (x86_64)
+            targets: darwin-arm64 darwin-x64
+          - label: Linux
             runner: ubuntu-latest
+            targets: linux-x64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -52,40 +50,54 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --filter '@kromatv/installer'
 
-      - name: Compile
-        env:
-          VERSION: ${{ inputs.version }}
-        run: bun run build:tv-cli --target=${{ matrix.target }} --version="$VERSION"
-
       # The version is in the name too: a downloaded tool outlives the tab it
       # came from.
-      - name: Name it after this build
-        id: binary
+      - name: Compile, and name each after this build
         env:
+          TARGETS: ${{ matrix.targets }}
           VERSION: ${{ inputs.version }}
         run: |
-          BUILT="packages/installer/dist/kroma-tv-${{ matrix.target }}"
-          BUILT="${BUILT/bun-/}"
-          NAMED="packages/installer/dist/kroma-tv-$VERSION-${{ matrix.target }}"
-          NAMED="${NAMED/bun-/}"
-          mv "$BUILT" "$NAMED"
-          echo "path=$NAMED" >> "$GITHUB_OUTPUT"
-          ls -l "$NAMED"
+          for target in $TARGETS; do
+            bun run build:tv-cli --target="bun-$target" --version="$VERSION"
+            mkdir "$RUNNER_TEMP/$target"
+            mv "packages/installer/dist/kroma-tv-$target" "$RUNNER_TEMP/$target/kroma-tv-$VERSION-$target"
+          done
+          ls -l "$RUNNER_TEMP"/*/kroma-tv-*
 
       - name: Check it runs
         # A cross-compiled binary cannot be, so only the host's own is tried.
-        if: matrix.target != 'bun-darwin-x64'
         env:
-          BINARY: ${{ steps.binary.outputs.path }}
+          TARGETS: ${{ matrix.targets }}
           VERSION: ${{ inputs.version }}
         run: |
-          "$BINARY" --help
-          test "$("$BINARY" --version)" = "$VERSION"
+          host="${TARGETS%% *}"
+          binary="$RUNNER_TEMP/$host/kroma-tv-$VERSION-$host"
+          "$binary" --help
+          test "$("$binary" --version)" = "$VERSION"
 
-      - name: Upload the binary
+      - name: Upload the Apple silicon binary
+        if: runner.os == 'macOS'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: kroma-tv-${{ matrix.target }}
-          path: ${{ steps.binary.outputs.path }}
+          name: kroma-tv-bun-darwin-arm64
+          path: ${{ runner.temp }}/darwin-arm64/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload the Intel binary
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kroma-tv-bun-darwin-x64
+          path: ${{ runner.temp }}/darwin-x64/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload the Linux binary
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kroma-tv-bun-linux-x64
+          path: ${{ runner.temp }}/linux-x64/
           if-no-files-found: error
           retention-days: 30
