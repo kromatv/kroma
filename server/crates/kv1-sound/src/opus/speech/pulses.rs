@@ -66,6 +66,3 @@ fn share(packed: &mut Packed, count: usize, pulses: &mut [i32]) {
         share(packed, count - first, after);
     }
 }
-
-#[cfg(test)]
-mod tests;

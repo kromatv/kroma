@@ -1,5 +1,6 @@
 use super::*;
 use crate::bits::testing::written;
+use crate::check::testing::checked;
 
 const CONFIG: &[u8] = b"fLaC\x80\0\0\x22\x01\0\x01\0\0\0\0\0\0\0\x0B\xB8\x03\x70\0\0\0\0";
 
@@ -20,11 +21,7 @@ fn frame([channels, depth]: [u32; 2], samples: &[(u32, u32)]) -> Vec<u8> {
         (0, 16),
     ];
     let each = samples.iter().flat_map(|sample| [(0, 8), *sample]);
-    let mut frame = written(&head.into_iter().chain(each).collect::<Vec<_>>());
-    let check =
-        (0..=u16::MAX).find(|check| is_intact(&[&frame[..], &check.to_be_bytes()].concat()));
-    frame.extend(check.expect("a check").to_be_bytes());
-    frame
+    checked(written(&head.into_iter().chain(each).collect::<Vec<_>>()))
 }
 
 fn heard(frame: &[u8]) -> [f32; 2] {

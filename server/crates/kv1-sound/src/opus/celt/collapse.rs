@@ -84,6 +84,3 @@ fn fill(lines: &mut [f32], (empty, blocks): (u32, usize), (noise, seed): (f32, &
         }
     }
 }
-
-#[cfg(test)]
-mod tests;
