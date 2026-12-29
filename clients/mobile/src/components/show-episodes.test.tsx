@@ -7,6 +7,7 @@ import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-me
 
 const held = vi.hoisted((): { titles: MenuTitle[] } => ({ titles: [] }));
 const play = vi.hoisted(() => vi.fn());
+const download = vi.hoisted(() => vi.fn());
 
 vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
   TitleMenu: ({ title, children }: Readonly<PhoneTitleMenuProps>) => {
@@ -19,7 +20,14 @@ vi.mock('#mobile/lib/session', () => ({
 }));
 vi.mock('#mobile/lib/play.hook', () => ({ usePlay: () => ({ play }) }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
-vi.mock('./download-button.component', () => ({ DownloadButton: () => null }));
+vi.mock('./download-action.hook', () => ({
+  useDownloadAction: () => ({
+    state: { status: 'none' },
+    offered: true,
+    label: 'offline.download',
+    onPress: download,
+  }),
+}));
 vi.mock('./fade-image.component', () => ({ FadeImage: () => null }));
 
 const { EpisodeRow } = await import('./show-episodes.component');
@@ -27,6 +35,7 @@ const { EpisodeRow } = await import('./show-episodes.component');
 afterEach(() => {
   held.titles.length = 0;
   play.mockReset();
+  download.mockReset();
 });
 
 function episode(fields: Partial<MediaItem> = {}): MediaItem {
@@ -95,6 +104,30 @@ describe('an episode row on its show page', () => {
     fireEvent.click(screen.getByText('3. In Perpetuity'));
 
     expect(play).toHaveBeenCalledWith('itm_3');
+  });
+
+  it('says its name, its length, that it was seen and its story to a screen reader', () => {
+    const told = episode({ metadata: metadata({ overview: 'Mark finds a door.' }) });
+
+    render(<EpisodeRow episode={told} progress={undefined} watched />);
+
+    expect(
+      screen.getByRole('button', {
+        name: /^3\. In Perpetuity, .+, content\.watched, Mark finds a door\.$/,
+      }),
+    ).toBeTruthy();
+  });
+
+  it('keeps its download out of the row, where a screen reader can reach it', () => {
+    render(<EpisodeRow episode={episode()} progress={undefined} watched={false} />);
+    const row = screen.getByRole('button', { name: /^3\. In Perpetuity/ });
+    const control = screen.getByRole('button', { name: 'offline.download' });
+
+    fireEvent.click(control);
+
+    expect(row.contains(control)).toBe(false);
+    expect(download).toHaveBeenCalledOnce();
+    expect(play).not.toHaveBeenCalled();
   });
 
   it('hands its long press the episode it stands for', () => {

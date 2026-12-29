@@ -38,6 +38,7 @@ export function SessionProgress({ s }: Readonly<{ s: PlaybackSession }>) {
       </Text>
       <Box flex>
         <Progress
+          label={s.title}
           value={duration ? s.positionMs / duration : 0}
           buffered={loaded}
           waiting={s.state === 'buffering'}

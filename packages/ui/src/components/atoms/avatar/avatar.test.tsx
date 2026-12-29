@@ -40,6 +40,26 @@ describe('the corner of an Avatar', () => {
   });
 });
 
+describe('what an Avatar says without a photo', () => {
+  it('is the whole name, not the initials it draws', () => {
+    render(<Avatar name="Pranathi P" />);
+
+    expect(screen.getByRole('img', { name: 'Pranathi P' }).textContent).toBe('PP');
+  });
+
+  it('is nothing for a face with no name', () => {
+    render(<Avatar />);
+
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('is the name of the photo alone while it loads', () => {
+    render(<Avatar name="Pranathi P" src="/wave.webp" />);
+
+    expect(screen.getAllByRole('img', { name: 'Pranathi P' })).toHaveLength(1);
+  });
+});
+
 describe('the picture of an Avatar', () => {
   const FACE = <Avatar name="Pranathi P" src="/wave.webp" motion="/wave.avif" />;
 

@@ -2,6 +2,7 @@ import { sv, type Variant } from '#ui/core';
 import { typeSpec as textRoles } from '#ui/core/tokens';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
+import { namedText } from '#ui/lib/a11y/named-text';
 import { useTDefault } from '#ui/services/i18n';
 
 const ageRatingVariants = sv({
@@ -72,7 +73,7 @@ function AgeRating({ rating, tone = 'page', size = 'sm' }: Readonly<AgeRatingPro
     ? t('content.ageRatingBorrowed', { label: rating.label, country: rating.country })
     : t('content.ageRating', { label: rating.label });
   return (
-    <Box style={s.root} accessibilityRole="text" accessibilityLabel={name}>
+    <Box style={s.root} {...namedText(name)}>
       <Text lines={1} style={s.label}>
         {rating.label}
       </Text>

@@ -37,6 +37,7 @@ export function UpNextCard({ next, progress }: UpNextCardProps) {
   const { play } = usePlay();
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={() => void play(next.id)}
       style={({ pressed }) => [s.card, pressed && { opacity: 0.85 }]}
     >

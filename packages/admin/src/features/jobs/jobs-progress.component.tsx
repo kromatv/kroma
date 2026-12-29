@@ -18,7 +18,7 @@ export function JobProgress({ count }: Readonly<{ count: JobProgressCount }>) {
   return (
     <Row gap={12}>
       <Box flex>
-        <Progress value={count.done / count.total} rounded />
+        <Progress label={t('jobs.runningNow')} value={count.done / count.total} rounded />
       </Box>
       <Text variant="meta" color="textMuted" shrink={0} tabular>
         {count.done}/{count.total}
