@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
@@ -55,6 +55,7 @@ pub(crate) struct Inner {
     pub name: String,
     pub started: Instant,
     pub started_ms: i64,
+    pub left_out_ns: AtomicU64,
     pub trace: Mutex<Trace>,
 }
 
@@ -71,6 +72,7 @@ impl Scope {
             name,
             started: Instant::now(),
             started_ms: now_ms(),
+            left_out_ns: AtomicU64::new(0),
             trace: Mutex::new(Trace::default()),
         }))
     }
@@ -81,6 +83,18 @@ impl Scope {
 
     pub fn name(&self) -> &str {
         &self.0.name
+    }
+
+    /// Takes `waited`, which was no work of this process, off what the scope
+    /// took: a request waiting for its caller to send the rest of it.
+    pub fn leave_out(&self, waited: Duration) {
+        let waited = u64::try_from(waited.as_nanos()).unwrap_or(u64::MAX);
+        self.0.left_out_ns.fetch_add(waited, Ordering::Relaxed);
+    }
+
+    fn taken_ns(&self) -> u64 {
+        let elapsed = self.0.started.elapsed().as_nanos() as u64;
+        elapsed.saturating_sub(self.0.left_out_ns.load(Ordering::Relaxed))
     }
 
     /// The scope work on this thread or task counts toward, if any.
@@ -103,7 +117,7 @@ impl Scope {
 
     pub(crate) fn add(&self, segment: &Segment) {
         let elapsed_us = segment.elapsed_ns / 1_000;
-        let offset_us = (self.0.started.elapsed().as_micros() as u64).saturating_sub(elapsed_us);
+        let offset_us = (self.taken_ns() / 1_000).saturating_sub(elapsed_us);
         let once = Part {
             count: 1,
             total_ns: segment.elapsed_ns,
@@ -130,7 +144,7 @@ impl Scope {
         let trace = self.0.trace.lock().unwrap();
         let worst_repeat = repeats(&trace.parts).max_by_key(|repeat| repeat.count);
         Run {
-            elapsed_ns: self.0.started.elapsed().as_nanos() as u64,
+            elapsed_ns: self.taken_ns(),
             status,
             bytes,
             segments: trace.segments,
@@ -237,6 +251,19 @@ mod tests {
         assert_eq!(run.segments, 218);
         assert_eq!(run.worst_repeat, Repeat { key: 1, count: 217 });
         assert_eq!(run.parts[&2].total_ns, 30_000_000);
+    }
+
+    #[test]
+    fn what_was_left_out_is_no_part_of_the_run_nor_of_where_a_step_stands_in_it() {
+        let scope = Scope::new(ScopeKind::Request, "POST /auth/token".into());
+        let longer_than_the_test = Duration::from_secs(3_600);
+
+        scope.leave_out(longer_than_the_test);
+        scope.add(&segment(1, 0));
+        let run = scope.run_record(Some(200), None);
+
+        let offset_us = scope.0.trace.lock().unwrap().events[0].offset_us;
+        assert_eq!((run.elapsed_ns, offset_us), (0, 0));
     }
 
     #[test]
