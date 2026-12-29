@@ -69,7 +69,8 @@ function EpisodeThumb({ episode, progress }: Readonly<Omit<EpisodeRowProps, 'wat
 
 function EpisodeText({ episode, watched }: Readonly<{ episode: MediaItem; watched: boolean }>) {
   const t = useT();
-  const runtime = titleRuntime(t, episode);
+  const place = episode.episode === null ? null : t('content.episodeN', { n: episode.episode });
+  const facts = [place, titleRuntime(t, episode)].filter(Boolean).join(' · ');
   const overview = episode.metadata?.overview;
   return (
     <Box style={s.epText}>
@@ -79,7 +80,7 @@ function EpisodeText({ episode, watched }: Readonly<{ episode: MediaItem; watche
         </Text>
         {watched ? <Icon name="check" size={14} thickness={2.4} color="success" /> : null}
       </Box>
-      {runtime ? <Text style={s.epMeta}>{runtime}</Text> : null}
+      {facts ? <Text style={s.epMeta}>{facts}</Text> : null}
       {overview ? (
         <Text lines={2} style={s.epOverview}>
           {overview}

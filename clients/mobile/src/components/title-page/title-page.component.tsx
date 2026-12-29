@@ -15,7 +15,13 @@ import { spacing } from '#mobile/lib/theme';
 
 const HERO_COPY = 120;
 
-export type TitlePageProps = Readonly<Omit<DetailHeroProps, 'scrollY'> & { children: ReactNode }>;
+export type TitlePageProps = Readonly<
+  Omit<DetailHeroProps, 'scrollY'> & {
+    /** Runs each time the page comes within a screen of its end. */
+    onNearEnd?: () => void;
+    children: ReactNode;
+  }
+>;
 
 function useBarOverArt() {
   const { bar } = useBarRoom();
@@ -27,10 +33,10 @@ function useBarOverArt() {
  *  and stretching it as the page is pulled down, then `children` under it. The
  *  bar stays over it, clear on the artwork, and takes the title over once the
  *  hero has scrolled away. */
-export function TitlePage({ art, children, ...hero }: TitlePageProps) {
+export function TitlePage({ art, onNearEnd, children, ...hero }: TitlePageProps) {
   const frame = useWindowDimensions();
   const bar = useBarOverArt();
-  const { fade, onScroll } = useBarFade(heroHeight(frame) - bar.height);
+  const { fade, onScroll } = useBarFade(heroHeight(frame) - bar.height, onNearEnd);
 
   return (
     <Box style={s.screen}>

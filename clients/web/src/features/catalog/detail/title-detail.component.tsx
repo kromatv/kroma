@@ -40,7 +40,8 @@ function RequestRefused({ reason }: Readonly<{ reason: string }>) {
 /** What a shell does about the item a page offers to play before it is played. */
 export type AheadOfPlay = ComponentType<{ id: ItemId }>;
 
-type Props = Readonly<{
+/** What a title's page is handed by its route. */
+export type TitleDetailProps = Readonly<{
   initial: TitleView;
   season?: number;
   similar?: readonly SimilarTarget[];
@@ -53,7 +54,8 @@ function CastOrSeasons({
   season,
   request,
   onPlay,
-}: Pick<Props, 'season'> & Readonly<{ request: TitleRequestState; onPlay: (id: ItemId) => void }>) {
+}: Pick<TitleDetailProps, 'season'> &
+  Readonly<{ request: TitleRequestState; onPlay: (id: ItemId) => void }>) {
   if (request.view.kind === 'movie') {
     return <CastRail cast={request.view.cast} crew={request.view.crew} />;
   }
@@ -62,7 +64,13 @@ function CastOrSeasons({
 
 /** The page of a film or a show, on disk or only known to TMDB. `season` is the
  * one a show opens on, and `similar` replaces the titles `initial` lists. */
-export function TitleDetail({ initial, season, similar, together, ahead: Ahead }: Props) {
+export function TitleDetail({
+  initial,
+  season,
+  similar,
+  together,
+  ahead: Ahead,
+}: TitleDetailProps) {
   const request = useTitleRequest(initial);
   const play = usePlayTitle();
   const { view, busy, error, onRequestClick } = request;

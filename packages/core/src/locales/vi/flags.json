@@ -3,6 +3,8 @@
   "flags.kv1Hint": "Phim bắt đầu nhanh hơn và máy chủ cũng nhẹ việc hơn. Tệp nào không đọc được sẽ phát như trước.",
   "flags.newLayouts": "Trang chủ mới",
   "flags.newLayoutsHint": "Trang chủ mở đầu bằng một trình chiếu, và mỗi mục có một kiểu trình bày riêng.",
+  "flags.newTitlePages": "Trang phim và loạt phim mới",
+  "flags.newTitlePagesHint": "Phim và loạt phim được giới thiệu theo kiểu trình bày mới, từ câu chuyện đến buổi tối bạn xem xong.",
   "flags.previewClips": "Clip xem trước",
   "flags.previewClipsHint": "Khi dừng ở một phim, vài giây của phim sẽ tự phát. Máy chủ tạo các clip này khi không ai dùng KROMA.",
   "flags.watchTogether": "Xem chung",

@@ -1,8 +1,8 @@
 {
-  "content.dayToday": "Today",
-  "content.dayYesterday": "Yesterday",
   "content.endsIfNow": "When each one ends if you press play now",
   "content.heldAndSeen": "You've seen {seen} of the {held} titles here",
+  "content.newToday": "New today",
+  "content.newYesterday": "New yesterday",
   "content.pickUp": "Pick up where you stopped",
   "content.starring": "Starring",
   "content.timeLeft": "{time} left",

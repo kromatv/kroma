@@ -12,6 +12,12 @@ export interface TitleTarget {
   id: string;
 }
 
+/** Somebody's own page: their titles and who they are. */
+export interface PersonTarget {
+  name: string;
+  tmdbId?: number | null;
+}
+
 /** What a shell's `PageGutters` is handed: what to draw given a page-wide row's side padding. */
 export interface PageGuttersProps {
   children: (gutters: ViewStyle) => ReactNode;
@@ -105,6 +111,7 @@ export interface EdgeDockProps {
  *  `TitleLink` is the element a control hands its host to where the browser
  *  follows links: a real anchor to a title's page, to open in a tab or copy.
  *  `openTitle` opens that page from a press, where there is no anchor to follow.
+ *  `PersonLink` and `openPerson` are the same for somebody's own page.
  *  `PageGutters` draws its children told the side padding of a row that runs to
  *  the page's edges: the page's margins on a phone, none where the page pads itself.
  *  `pagePadding` is what the page itself pads its content by, which a hero
@@ -136,6 +143,8 @@ export interface AppPlatform {
   feedback?: (touch: Feedback) => void;
   TitleLink: ComponentType<TitleTarget & ViewProps>;
   openTitle: (target: TitleTarget) => void;
+  PersonLink: ComponentType<PersonTarget & ViewProps>;
+  openPerson: (person: PersonTarget) => void;
   PageGutters: ComponentType<PageGuttersProps>;
   pagePadding: PagePadding;
   PlayLink: ComponentType<PlayTarget & ViewProps>;
@@ -162,6 +171,8 @@ export const AppPlatformContext = createContext<AppPlatform>({
   },
   TitleLink: unmounted,
   openTitle: unmounted,
+  PersonLink: unmounted,
+  openPerson: unmounted,
   PageGutters: unmounted,
   get pagePadding(): never {
     return unmounted();

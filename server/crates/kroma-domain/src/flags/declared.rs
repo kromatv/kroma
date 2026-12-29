@@ -7,6 +7,7 @@ use super::Stage;
 pub enum Flag {
     Kv1,
     NewLayouts,
+    NewTitlePages,
     PreviewClips,
     WatchTogether,
 }
@@ -15,6 +16,7 @@ impl Flag {
     pub const ALL: &[Flag] = &[
         Flag::Kv1,
         Flag::NewLayouts,
+        Flag::NewTitlePages,
         Flag::PreviewClips,
         Flag::WatchTogether,
     ];
@@ -23,6 +25,7 @@ impl Flag {
         match self {
             Flag::Kv1 => ("kv1", Stage::Beta),
             Flag::NewLayouts => ("newLayouts", Stage::Beta),
+            Flag::NewTitlePages => ("newTitlePages", Stage::Beta),
             Flag::PreviewClips => ("previewClips", Stage::Beta),
             Flag::WatchTogether => ("watchTogether", Stage::Released),
         }

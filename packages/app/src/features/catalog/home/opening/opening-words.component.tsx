@@ -1,5 +1,5 @@
 import type { HomeEntry } from '@kromatv/core';
-import { Box, Icon, Slideshow, styles, Text } from '@kromatv/ui/kit';
+import { Box, Icon, Slideshow, styles, Text, type TextProps } from '@kromatv/ui/kit';
 import { EntryFacts } from '../entry-facts.component';
 import { TitleName } from '../title-name.component';
 
@@ -30,10 +30,11 @@ interface OpeningWordsProps {
   entry: HomeEntry;
   note: string | undefined;
   size: keyof typeof LOGO;
+  level?: TextProps['level'];
 }
 
 /** Why the title is there, its name and its facts, each faster than the one over it. */
-export function OpeningWords({ entry, note, size }: Readonly<OpeningWordsProps>) {
+export function OpeningWords({ entry, note, size, level }: Readonly<OpeningWordsProps>) {
   return (
     <>
       {note ? (
@@ -42,7 +43,7 @@ export function OpeningWords({ entry, note, size }: Readonly<OpeningWordsProps>)
         </Slideshow.Drift>
       ) : null}
       <Slideshow.Drift speed={SPEED.name}>
-        <TitleName entry={entry} variant="hero" {...LOGO[size]} />
+        <TitleName entry={entry} variant="hero" level={level} {...LOGO[size]} />
       </Slideshow.Drift>
       <Slideshow.Drift speed={SPEED.facts}>
         <Box style={s.facts}>

@@ -11,7 +11,7 @@ import type {
   UpNext,
 } from '@kromatv/client/media';
 import type { QueryClient } from '@kromatv/client/query';
-import { genreSlugs, type HomeEntry, tmdbIdOf } from '@kromatv/core';
+import { alikeShows, type HomeEntry, tmdbIdOf } from '@kromatv/core';
 import { queryOptions } from '@tanstack/react-query';
 import {
   type MovieCardView,
@@ -83,10 +83,7 @@ export function createQueries(client: QueryClient) {
               ? c.discovery.detail('tv', tmdbId).catch(() => null)
               : Promise.resolve(null),
           ]);
-          const genres = new Set(genreSlugs(show.metadata));
-          const others = shows.filter((s) => s.id !== show.id);
-          const related = others.filter((s) => genreSlugs(s.metadata).some((g) => genres.has(g)));
-          const similarShows = (related.length >= 3 ? related : others).slice(0, 12);
+          const similarShows = alikeShows(shows, show);
           return { detail, similarShows, upNext, discover };
         },
       }),

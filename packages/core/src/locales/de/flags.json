@@ -3,6 +3,8 @@
   "flags.kv1Hint": "Filme starten schneller und belasten den Server weniger. Eine Datei, die sie nicht lesen kann, läuft wie bisher.",
   "flags.newLayouts": "Neue Startseite",
   "flags.newLayoutsHint": "Die Startseite beginnt mit einer Diashow, und jeder ihrer Bereiche hat eine eigene Form.",
+  "flags.newTitlePages": "Neue Film- und Serienseiten",
+  "flags.newTitlePagesHint": "Filme und Serien werden in neuen Formen vorgestellt, von ihrer Geschichte bis zu dem Abend, an dem du fertig bist.",
   "flags.previewClips": "Vorschauclips",
   "flags.previewClipsHint": "Bleibt man auf einem Titel stehen, laufen ein paar Sekunden daraus. Der Server erstellt diese Clips, wenn niemand KROMA nutzt.",
   "flags.watchTogether": "Gemeinsam schauen",

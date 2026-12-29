@@ -3,6 +3,8 @@
   "flags.kv1Hint": "Les films démarrent plus vite et demandent moins de travail au serveur. S'il ne sait pas lire un fichier, celui-ci passe comme avant.",
   "flags.newLayouts": "Nouvel accueil",
   "flags.newLayoutsHint": "L'accueil s'ouvre sur un diaporama, et chacune de ses sections a sa propre forme.",
+  "flags.newTitlePages": "Nouvelles pages film et série",
+  "flags.newTitlePagesHint": "Un film et une série se racontent sous de nouvelles formes, de leur histoire au soir où vous les finirez.",
   "flags.previewClips": "Extraits des titres",
   "flags.previewClipsHint": "Quelques secondes d’un titre se lancent quand on s’y arrête. Le serveur prépare ces extraits quand personne n’utilise KROMA.",
   "flags.watchTogether": "Regarder ensemble",

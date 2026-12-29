@@ -26,7 +26,7 @@ const marks = (entry: HomeEntry) =>
 function LineFoot({ entry }: Readonly<{ entry: HomeEntry }>) {
   return (
     <Box style={s.foot}>
-      <Text variant="label" color="white" lines={1} onArt>
+      <Text variant="title" color="white" lines={2} onArt>
         {entryTitle(entry)}
       </Text>
       <Text variant="meta" color="white/85" lines={1} onArt>

@@ -128,9 +128,9 @@ describe('a series the phone holds the card of', () => {
 
     expect(screen.getByRole('heading', { name: 'Severance' })).toBeTruthy();
     expect(screen.getByText('content.episodes')).toBeTruthy();
-    expect(screen.queryByText('1. Episode 1')).toBeNull();
+    expect(screen.queryByText('Episode 1')).toBeNull();
     give();
-    expect(await screen.findByText('1. Episode 1')).toBeTruthy();
+    expect(await screen.findByText('Episode 1')).toBeTruthy();
   });
 
   it('plays the episode the server names, though pressed before', async () => {
@@ -276,7 +276,7 @@ describe('what a series plays', () => {
     ];
     const { container } = openPage(<ShowRoute />);
 
-    fireEvent.click(await screen.findByText('1. Hello'));
+    fireEvent.click(await screen.findByText('Hello'));
 
     await waitFor(() => expect(container.innerHTML).toContain('width: 25%'));
     expect(phone.play).toHaveBeenCalledWith('s1-s2e1');
@@ -298,8 +298,8 @@ describe('the seasons of a series', () => {
     await opened();
 
     expect(screen.getByRole('button', { name: 'content.season 1' })).toBeTruthy();
-    expect(screen.getByText('1. Episode 1')).toBeTruthy();
-    expect(screen.getByText('2. Episode 2')).toBeTruthy();
+    expect(screen.getByText('Episode 1')).toBeTruthy();
+    expect(screen.getByText('Episode 2')).toBeTruthy();
   });
 
   it('heads the episodes of a season with its banner', async () => {
@@ -317,8 +317,8 @@ describe('the seasons of a series', () => {
     fireEvent.click(screen.getByRole('button', { name: 'content.season 1' }));
     fireEvent.click(await screen.findByText('content.season 2 · Cold Harbor'));
 
-    expect(screen.getByText('1. Hello')).toBeTruthy();
-    expect(screen.queryByText('2. Episode 2')).toBeNull();
+    expect(screen.getByText('Hello')).toBeTruthy();
+    expect(screen.queryByText('Episode 2')).toBeNull();
   });
 
   it('counts the episodes of each season in the menu', async () => {
@@ -356,7 +356,7 @@ describe('the seasons of a series', () => {
     ];
 
     const { container } = openPage(<ShowRoute />);
-    await screen.findByText('1. Episode 1');
+    await screen.findByText('Episode 1');
 
     await waitFor(() => expect(container.innerHTML).toContain('width: 50%'));
     expect(container.querySelectorAll('.tabler-icon-check')).toHaveLength(1);

@@ -29,6 +29,7 @@ interface RailScrollerProps {
 
 const s = styles({
   row: { row: true, align: 'center' },
+  tiles: { row: true, align: 'flex-start' },
 });
 
 const rangeOf = (minWidth: number, scope: StyleScope) =>
@@ -94,7 +95,7 @@ export function RailScroller({
       // that grows.
       contentContainerStyle={[s.row, clipStyles.through, contentStyle, strip]}
     >
-      <View style={[s.row, edgeOf(edge, scope)]}>{children}</View>
+      <View style={[s.tiles, edgeOf(edge, scope)]}>{children}</View>
     </ScrollView>
   );
 }

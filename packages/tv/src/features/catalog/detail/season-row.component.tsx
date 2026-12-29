@@ -1,5 +1,5 @@
 import type { Season } from '@kromatv/client/media';
-import { posterColors, seasonCaption } from '@kromatv/core';
+import { episodeTally, posterColors, seasonCaption } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, PosterCard, Rail, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
 
@@ -34,11 +34,12 @@ export function SeasonRow(row: SeasonRowProps) {
 
 function SeasonPoster({ season, row }: Readonly<{ season: Season; row: SeasonRowProps }>) {
   const t = useT();
-  const episodes = season.episodes.length + (season.missing?.length ?? 0);
+  const held = season.episodes.length;
+  const tally = episodeTally(t, { held, total: held + (season.missing?.length ?? 0) });
   return (
     <PosterCard
       width={POSTER_W}
-      {...seasonCaption(t, season, episodes)}
+      {...seasonCaption(t, season, tally)}
       caption="under"
       art={row.posterFor(season, POSTER_W)}
       tint={posterColors(String(season.number))}

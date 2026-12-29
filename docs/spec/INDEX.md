@@ -514,6 +514,11 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-136** (SHIPPED) - With the beta, the home opens on the hero's titles as a slideshow of <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-137** (SHIPPED) - With the beta, what the viewer left part way comes first: the last <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-138** (SHIPPED) - Where the text of the device is large enough that it would not stand on <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-139** (SHIPPED) - The new pages of a film and of a series are a beta an owner turns on for <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-140** (SHIPPED) - With the beta, a film's page tells its story first, then who plays in it, <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-141** (SHIPPED) - With the beta, a series shows the episode the viewer goes on with, named <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-142** (SHIPPED) - With the beta, the episodes of every season are one list: the next season <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-152** (SHIPPED) - With the beta, what is like a film or a series is a slideshow: one title <sub>[README.md](browse/README.md)</sub>
 
 ## DISC - [discovery](discovery/)
 
