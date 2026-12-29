@@ -41,9 +41,13 @@ function clockOf(format: Intl.DateTimeFormat): TimeFormat | null {
   return figuresAt(0) < figuresAt(1) ? '24h' : null;
 }
 
-function built(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat | null {
+function built(
+  locale: string,
+  shape: Intl.DateTimeFormatOptions,
+  cycle: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat | null {
   try {
-    return new Intl.DateTimeFormat(intlLocale(locale), options);
+    return new Intl.DateTimeFormat(intlLocale(locale), { ...shape, ...cycle });
   } catch {
     return null;
   }
@@ -54,9 +58,7 @@ function firstOnClock(
   shapes: readonly Intl.DateTimeFormatOptions[],
 ): Intl.DateTimeFormat | null {
   const cycles = timeFormat ? CYCLES[timeFormat] : ITS_OWN;
-  const formats = shapes.flatMap((shape) =>
-    cycles.map((cycle) => built(locale, Object.assign({}, shape, cycle))),
-  );
+  const formats = shapes.flatMap((shape) => cycles.map((cycle) => built(locale, shape, cycle)));
   const onClock = formats.find((format) => {
     const clock = format && clockOf(format);
     return clock && clock === (timeFormat ?? clock);
