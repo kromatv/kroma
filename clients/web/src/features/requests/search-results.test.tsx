@@ -38,6 +38,7 @@ const MISSING = discoverFilm();
 function found(over: Partial<DiscoverSearchState> = {}): DiscoverSearchState {
   return {
     loading: false,
+    discovering: false,
     failed: false,
     local: [OWNED],
     people: [PERSON],
@@ -120,6 +121,18 @@ describe('the search results', () => {
 
     expect(screen.queryByText('No results.')).toBeNull();
     expect(screen.queryByRole('heading')).toBeNull();
+  });
+
+  it('shows what the library holds while the provider looks', () => {
+    show(found({ discovering: true, discover: [] }));
+
+    expect(screen.getByText('Dune')).toBeTruthy();
+  });
+
+  it('gives no verdict before the provider has answered', () => {
+    show(found({ discovering: true, local: [], people: [], discover: [] }));
+
+    expect(screen.queryByText('No results.')).toBeNull();
   });
 
   it('says nothing was found when no part holds anything', () => {

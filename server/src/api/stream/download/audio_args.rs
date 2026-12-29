@@ -1,5 +1,6 @@
-//! Which audio tracks the download stream-copies and which it re-encodes,
-//! as the ffmpeg flags that say so.
+//! Which audio tracks the download stream-copies and which it re-encodes.
+
+use kroma_media::offline::{Audio, Sound};
 
 // Copy-safe means fMP4-muxable (mirrors the clients' `FMP4_COPY_CODECS`) AND, when
 // the client declared a `copy` set, present in it - Android phones usually lack
@@ -18,34 +19,24 @@ fn download_copies_audio(codec: Option<&str>, client_set: Option<&str>) -> bool 
 // Every track rides along in stream order: AVFoundation synthesizes local audio
 // selection from the MP4 muxer's single alternate group, so offline pickers select
 // by ordinal.
-pub(super) fn download_audio_args(
+pub(super) fn download_audio(
     tracks: &[crate::model::AudioStream],
     fallback_codec: Option<&str>,
     client_set: Option<&str>,
-) -> Vec<String> {
+) -> Audio {
+    let sound = |codec| match download_copies_audio(codec, client_set) {
+        true => Sound::Copied,
+        false => Sound::Stereo,
+    };
     if tracks.is_empty() {
-        // Unprobed item: the map stays optional so a video-only file still downloads.
-        let mut args: Vec<String> = vec!["-map".into(), "0:a:0?".into()];
-        args.extend(audio_codec_args(
-            ":a",
-            download_copies_audio(fallback_codec, client_set),
-        ));
-        return args;
+        return Audio::First(sound(fallback_codec));
     }
-    let mut sorted: Vec<&crate::model::AudioStream> = tracks.iter().collect();
-    sorted.sort_by_key(|t| t.index);
-    let mut args: Vec<String> = Vec::new();
-    for (out, t) in sorted.iter().enumerate() {
-        // NOT optional (`0:a:N?`): the per-track codec options are numbered by OUTPUT
-        // position, so a map matching nothing shifts every later stream and lands
-        // `copy` on a track meant to be transcoded. Fail loudly instead.
-        args.extend(["-map".into(), format!("0:a:{}", t.index)]);
-        args.extend(audio_codec_args(
-            &format!(":a:{out}"),
-            download_copies_audio(Some(t.codec.as_str()), client_set),
-        ));
-    }
-    args
+    let mut kept: Vec<(u32, Sound)> = tracks
+        .iter()
+        .map(|track| (track.index, sound(Some(track.codec.as_str()))))
+        .collect();
+    kept.sort_by_key(|(index, _)| *index);
+    Audio::Tracks(kept)
 }
 
 pub(super) fn kept_tracks(
@@ -78,13 +69,6 @@ pub(super) fn kept_indices(
 
 fn indices(tracks: &[crate::model::AudioStream]) -> Vec<u32> {
     tracks.iter().map(|t| t.index).collect()
-}
-
-fn audio_codec_args(spec: &str, copy: bool) -> Vec<String> {
-    if copy {
-        return vec![format!("-c{spec}"), "copy".into()];
-    }
-    kroma_media::aac::stereo(spec)
 }
 
 #[cfg(test)]
@@ -143,42 +127,25 @@ mod tests {
     }
 
     #[test]
-    fn download_audio_args_unprobed_fallback() {
-        assert_eq!(
-            download_audio_args(&[], Some("aac"), None),
-            ["-map", "0:a:0?", "-c:a", "copy"]
-        );
-        assert_eq!(
-            download_audio_args(&[], Some("dts"), None),
-            [
-                "-map", "0:a:0?", "-c:a", "aac", "-aac_coder:a", "fast", "-ac:a", "2", "-b:a",
-                "192k",
-            ]
-        );
+    fn a_title_nobody_probed_keeps_its_first_track_by_the_codec_it_says() {
+        assert_eq!(download_audio(&[], Some("aac"), None), Audio::First(Sound::Copied));
+        assert_eq!(download_audio(&[], Some("dts"), None), Audio::First(Sound::Stereo));
+        assert_eq!(download_audio(&[], None, None), Audio::First(Sound::Stereo));
     }
 
     #[test]
-    fn download_audio_args_maps_every_track_with_per_track_codecs() {
+    fn a_track_no_phone_plays_out_of_an_mp4_is_made_stereo() {
         let tracks = [track(0, "eac3"), track(1, "dts"), track(2, "aac")];
-        assert_eq!(
-            download_audio_args(&tracks, Some("eac3"), None),
-            [
-                "-map", "0:a:0", "-c:a:0", "copy", "-map", "0:a:1", "-c:a:1", "aac",
-                "-aac_coder:a:1", "fast", "-ac:a:1", "2", "-b:a:1", "192k", "-map", "0:a:2",
-                "-c:a:2", "copy",
-            ]
-        );
+
+        let kept = [(0, Sound::Copied), (1, Sound::Stereo), (2, Sound::Copied)];
+        assert_eq!(download_audio(&tracks, Some("eac3"), None), Audio::Tracks(kept.to_vec()));
     }
 
     #[test]
-    fn download_audio_args_client_set_forces_transcode_and_sorts_by_index() {
+    fn a_client_that_names_what_it_plays_gets_the_rest_in_stereo_by_index() {
         let tracks = [track(1, "aac"), track(0, "eac3")];
-        assert_eq!(
-            download_audio_args(&tracks, None, Some("aac")),
-            [
-                "-map", "0:a:0", "-c:a:0", "aac", "-aac_coder:a:0", "fast", "-ac:a:0", "2",
-                "-b:a:0", "192k", "-map", "0:a:1", "-c:a:1", "copy",
-            ]
-        );
+
+        let kept = [(0, Sound::Stereo), (1, Sound::Copied)];
+        assert_eq!(download_audio(&tracks, None, Some("aac")), Audio::Tracks(kept.to_vec()));
     }
 }

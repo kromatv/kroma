@@ -6,6 +6,7 @@ use axum::extract::{ConnectInfo, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
+use kroma_media::subtitles::Reading;
 use serde::Deserialize;
 
 use crate::api::extract::AuthUser;
@@ -16,6 +17,7 @@ use crate::infra::events::ServerEvent;
 use crate::model::{MediaItem, User};
 use crate::services::playback::{self, Beat, Ping, Watcher};
 use crate::services::settings;
+use crate::services::video_engine;
 use crate::state::SharedState;
 
 use super::viewing;
@@ -172,9 +174,10 @@ fn prewarm_subtitles(state: &SharedState, item: &MediaItem) {
         return;
     };
     let subs = item.subtitles.clone();
-    let data_dir = state.config.data_dir.clone();
+    let (data_dir, engine) = (state.config.data_dir.clone(), video_engine::offered(state));
     tokio::task::spawn_blocking(move || {
-        let _ = crate::infra::subtitles::extract_pending_locked(&data_dir, &abs, &subs, &|| false);
+        let reading = Reading { engine, cancel: &|| false };
+        let _ = crate::infra::subtitles::extract_pending_locked((&data_dir, &abs), &subs, &reading);
     });
 }
 

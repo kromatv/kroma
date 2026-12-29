@@ -67,6 +67,10 @@ install.
 
 ## Steam Deck
 
+The Steam Deck has an app of its own, which fills the screen of the Deck and
+adds itself to Steam: see [Steam Deck](steam-deck.md). It is in the canary
+channel only for now. To use the desktop app of the stable version instead:
+
 1. Switch to **Desktop Mode**.
 2. Download `KROMA_VERSION_amd64.AppImage`, then make it executable: right-click
    it, select **Properties** > **Permissions**, and tick

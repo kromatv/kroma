@@ -1,7 +1,7 @@
 import type { DiscoverType } from '@kromatv/client/discovery';
 import type { SearchHit } from '@kromatv/client/media';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
@@ -11,7 +11,7 @@ const trending = vi.fn();
 const searchLibrary = vi.fn();
 const searchProvider = vi.fn();
 let permissions: string[] = [];
-const trendingQuery = (page: unknown) => ({
+const trendingQuery = (page?: unknown) => ({
   queryKey: ['discover', 'trending', page],
   queryFn: () => trending(page),
 });
@@ -50,6 +50,9 @@ beforeEach(() => {
 
 const search = (type: DiscoverType = 'all') =>
   renderHook(() => useDiscoverSearch(' dune ', type), { wrapper });
+
+const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const queriesOf = (asked: typeof searchLibrary) => asked.mock.calls.map(([query]) => query);
 
 describe('the trending rail', () => {
   it('hands back this week’s titles for a user who can request', async () => {
@@ -166,16 +169,53 @@ describe('a search', () => {
     await waitFor(() => expect(result.current.discover).toEqual([missing]));
   });
 
-  it('is loading until both have answered', async () => {
+  it('finds in the library and at the provider', async () => {
     const { result } = search();
+    const { loading, discovering, local, discover } = result.current;
 
-    expect(result.current).toMatchObject({ loading: true, local: [], discover: [] });
+    await waitFor(() => expect(result.current.discovering).toBe(false));
 
-    await waitFor(() => expect(result.current.loading).toBe(false));
-
+    expect({ loading, discovering, local, discover }).toEqual({
+      loading: true,
+      discovering: true,
+      local: [],
+      discover: [],
+    });
     expect(result.current).toMatchObject({ local: [FILM, EPISODE], discover: [ENTRY] });
     expect(searchLibrary).toHaveBeenCalledWith('dune', { limit: 24 });
     expect(searchProvider).toHaveBeenCalledWith('dune', { type: 'all' });
+  });
+
+  it('shows what the library holds while the provider has yet to answer', async () => {
+    searchProvider.mockReturnValue(new Promise(() => {}));
+
+    const { result } = search();
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current).toMatchObject({
+      discovering: true,
+      failed: false,
+      local: [FILM, EPISODE],
+      discover: [],
+    });
+  });
+
+  it('asks the library as the reader types, and the provider once they pause', async () => {
+    vi.useFakeTimers();
+    const { rerender } = renderHook(({ typed }) => useDiscoverSearch(typed, 'all'), {
+      wrapper,
+      initialProps: { typed: 'd' },
+    });
+
+    rerender({ typed: 'du' });
+    await pass(60);
+    rerender({ typed: 'dun' });
+    await pass(60);
+    rerender({ typed: 'dune' });
+    await pass(150);
+
+    expect(queriesOf(searchLibrary)).toEqual(['d', 'du', 'dun', 'dune']);
+    expect(queriesOf(searchProvider)).toEqual(['d', 'dune']);
   });
 
   it.each([
@@ -193,7 +233,11 @@ describe('a search', () => {
     const { result } = search();
 
     await waitFor(() => expect(result.current.local).toHaveLength(2));
-    expect(result.current).toMatchObject({ discover: [], canDiscover: false });
+    expect(result.current).toMatchObject({
+      discovering: false,
+      discover: [],
+      canDiscover: false,
+    });
     expect(searchProvider).not.toHaveBeenCalled();
   });
 
@@ -203,8 +247,8 @@ describe('a search', () => {
 
     const { result } = search();
 
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.failed).toBe(false);
+    await waitFor(() => expect(result.current.discovering).toBe(false));
+    expect(result.current).toMatchObject({ loading: false, failed: false });
   });
 
   it('shows what one of them found when the other cannot answer, and says it failed', async () => {

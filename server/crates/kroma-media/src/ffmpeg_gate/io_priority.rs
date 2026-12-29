@@ -90,6 +90,14 @@ fn compute_last() -> std::io::Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "linux")]
+pub(super) fn this_thread_last() {
+    let _ = read_last().and_then(|()| compute_last());
+}
+
+#[cfg(not(target_os = "linux"))]
+pub(super) fn this_thread_last() {}
+
 #[cfg(not(target_os = "linux"))]
 pub(super) fn last_at_the_disk(_cmd: &mut std::process::Command) {}
 
@@ -163,9 +171,9 @@ mod tests {
     }
 
     #[test]
-    fn the_hooks_put_whoever_runs_them_last_at_the_disk_and_the_cpu() {
+    fn a_thread_can_come_last_at_the_disk_and_the_cpu() {
         let ran = thread::spawn(|| {
-            read_last().and_then(|()| compute_last()).unwrap();
+            this_thread_last();
             let nice = unsafe { libc::getpriority(libc::PRIO_PROCESS, 0) };
             (current(), nice)
         });

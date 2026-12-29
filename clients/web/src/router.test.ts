@@ -16,7 +16,9 @@ vi.mock('#web/shared/lib/providers/create-web-runtime', () => ({
 vi.mock('#web/shared/lib/device/app-worker', () => ({ keepAppHere: H.keepAppHere }));
 vi.mock('#web/app/sign-in-ahead', () => ({ openAtSignIn: H.openAtSignIn }));
 vi.mock('#web/modules/remotes', () => ({ prefetchModules: H.prefetchModules }));
-vi.mock('virtual:build-info', () => ({ version: '0.1.39', commit: 'abc1234' }));
+vi.mock('virtual:build-info', () => ({
+  default: { version: '0.1.39', build: 7, commit: 'abc1234', dirty: false },
+}));
 vi.mock('#web/routeTree.gen', async () => {
   const { createRootRoute } = await import('@tanstack/react-router');
   return { routeTree: createRootRoute() };
@@ -52,7 +54,10 @@ it('keeps a built app in the browser', async () => {
 
   await getRouter();
 
-  expect(H.keepAppHere).toHaveBeenCalledTimes(1);
+  expect(H.keepAppHere).toHaveBeenCalledExactlyOnceWith({
+    runs: { version: '0.1.39', build: 7, commit: 'abc1234', dirty: false },
+    readHealth: expect.any(Function),
+  });
 });
 
 it('keeps nothing of a development server, nor while the pages are prerendered', async () => {

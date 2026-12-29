@@ -1,6 +1,6 @@
 // `fill` stretches the box to a positioned parent.
 
-import { Box, Img, type ImgProps, styles } from '@kromatv/ui/kit';
+import { Box, Img, type ImgProps, motion, styles } from '@kromatv/ui/kit';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { imageUrl } from '#web/shared/lib/connection/api';
 
@@ -17,7 +17,12 @@ const s = styles({
 export function Image({ style, fill = false, ...img }: Readonly<ImageProps>) {
   return (
     <Box style={[fill ? s.fill : s.box, style]}>
-      <Img fill {...img} src={img.src?.startsWith('/api/') ? imageUrl(img.src) : img.src} />
+      <Img
+        fill
+        duration={motion.duration.base}
+        {...img}
+        src={img.src?.startsWith('/api/') ? imageUrl(img.src) : img.src}
+      />
     </Box>
   );
 }

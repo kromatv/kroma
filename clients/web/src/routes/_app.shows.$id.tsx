@@ -1,5 +1,6 @@
 import { ShowId } from '@kromatv/client/media';
 import { createFileRoute, redirect } from '@tanstack/react-router';
+import { heroArtAhead } from '#web/features/catalog/detail/hero/hero-art';
 import { ShowPage } from '#web/features/catalog/detail/show-page.component';
 import { FilmAhead } from '#web/features/playback/ahead/film-ahead.component';
 import { validateShowSearch } from '#web/shared/lib/catalog/show-search';
@@ -13,7 +14,9 @@ export const Route = createFileRoute('/_app/shows/$id')({
       throw redirect({ to: '/' });
     }
     const bundle = runtime.queries.catalogQueries.showBundle(ShowId.parse(params.id));
-    await queryClient.query({ ...bundle, staleTime: 'static' });
+    const { show } = (await queryClient.query({ ...bundle, staleTime: 'static' })).detail;
+    const { artwork } = runtime.client.media;
+    heroArtAhead({ poster: artwork.showPosterFor(show), backdrop: artwork.backdropFor(show) });
   },
   pendingComponent: DetailSkeleton,
   component: ShowRoute,

@@ -5,6 +5,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { bandMovie } from '#web/features/catalog/browse/band-movie.fixture';
+import { drawFilms, drawShows } from '#web/features/catalog/browse/browse-ahead';
 import {
   loadBrowse,
   useBrowseBands,
@@ -13,6 +14,8 @@ import {
 import { person } from '#web/shared/lib/providers/page-stage.fixture';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
+
+vi.mock('#web/features/catalog/browse/browse-ahead', { spy: true });
 
 const view = Array.from({ length: 120 }, (_, i) => ({ id: `t${i}` }));
 
@@ -83,6 +86,22 @@ describe('loadBrowse', () => {
     await loadBrowse(createWebTestRuntime({}), 'movies', { sort: 'release' });
 
     expect(asked.sort()).toEqual(['/api/home/bands movies release', '/api/movies']);
+  });
+
+  it.each([
+    ['movies', drawFilms],
+    ['shows', drawShows],
+  ] as const)('has what the page of %s shows worked out before it opens', async (page, draw) => {
+    saveSession({ accessToken: 'ana-access', user: person('ana') });
+    serve('');
+    const { queries, ...runtime } = createWebTestRuntime({});
+
+    await loadBrowse({ ...runtime, queries }, page, { sort: 'title', genre: 'drama' });
+
+    const { moviesView, showsView } = queries.catalogQueries;
+    const { queryKey } = page === 'movies' ? moviesView() : showsView();
+    const titles = runtime.queryClient.getQueryData(queryKey);
+    expect(draw).toHaveBeenCalledExactlyOnceWith(titles, { sort: 'title', genre: 'drama' });
   });
 
   it('opens the shows when the server has no sections', async () => {

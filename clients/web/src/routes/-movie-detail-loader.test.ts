@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { ItemId } from '@kromatv/client/media';
 import { expect, it, vi } from 'vitest';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
