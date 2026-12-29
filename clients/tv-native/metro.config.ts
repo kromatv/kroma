@@ -3,7 +3,7 @@
 // @kromatv/tv uses internally (it mirrors tsconfig.base paths).
 
 import path from 'node:path';
-import { expoWorkspaceConfig } from '../expo-build/metro-workspace.ts';
+import { expoWorkspaceConfig, loadsWhenFirstUsed } from '../expo-build/metro-workspace.ts';
 import { CONSOLE_WORDS } from './src/lib/console-words.ts';
 
 const config = expoWorkspaceConfig(import.meta.dirname, {
@@ -15,13 +15,4 @@ const config = expoWorkspaceConfig(import.meta.dirname, {
 
 config.resolver.blockList = [config.resolver.blockList ?? [], CONSOLE_WORDS].flat();
 
-config.transformer.getTransformOptions = () =>
-  Promise.resolve({
-    transform: {
-      experimentalImportSupport: true,
-      inlineRequires: true,
-      unstable_memoizeInlineRequires: true,
-    },
-  });
-
-export default config;
+export default loadsWhenFirstUsed(config);

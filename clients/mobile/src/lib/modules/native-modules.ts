@@ -13,12 +13,12 @@ import { evaluateNative } from './evaluate-native';
 
 /** Where a native module host reads from: the server's module list, each
  *  bundle's script by its address, the server's address, and the shared
- *  modules a script reads. */
+ *  modules a script reads, asked for once a script is there to read them. */
 export interface NativeSource {
   listModules: () => Promise<readonly ModuleInfo[]>;
   fetchSource: (url: string) => Promise<string>;
   baseUrl: string;
-  shared: Readonly<Record<string, unknown>>;
+  shared: () => Readonly<Record<string, unknown>>;
 }
 
 interface NativeEntry {
@@ -45,7 +45,7 @@ async function evaluateEntry(entry: NativeEntry, source: NativeSource): Promise<
   if (held) {
     return held;
   }
-  const module = evaluateNative(await source.fetchSource(entry.url), source.shared);
+  const module = evaluateNative(await source.fetchSource(entry.url), source.shared());
   if (module.id !== entry.id) {
     throw new Error(`${NATIVE_ENTRY} exports the module "${module.id}", not "${entry.id}"`);
   }
