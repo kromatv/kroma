@@ -39,7 +39,12 @@ export function TitleMenuHeader({ title }: Readonly<{ title: HeldTitle }>) {
         <Img src={art} background={tintGradient(posterColors(title.item.id))} fill />
         {title.kind === 'resume' ? (
           <Box absolute start={0} end={0} bottom={0}>
-            <Progress value={title.progress} thickness={6} rounded={false} />
+            <Progress
+              label={t('content.progressWatched', { percent: Math.round(title.progress * 100) })}
+              value={title.progress}
+              thickness={6}
+              rounded={false}
+            />
           </Box>
         ) : null}
       </Box>

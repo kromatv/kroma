@@ -4,13 +4,19 @@ import { mediaCard, mediaItem, mediaShow, metadata as art, resumeAt } from '@kro
 import { describe, expect, it } from 'vitest';
 import { createTranslator } from '../i18n/i18n';
 import {
+  entriesByYear,
   entryBackdrop,
   entryId,
+  entryLine,
+  entryLogo,
   entryMetadata,
   entryMetaLine,
   entryPoster,
+  entryLengthMs,
   entryProgress,
+  entryScore,
   entryTitle,
+  entryYear,
   type HomeEntry,
 } from './home-entry';
 
@@ -153,5 +159,45 @@ describe('how far into an entry the viewer is', () => {
 
   it('counts the first percent of a show', () => {
     expect(entryProgress(show(null, { progress: 1 }), [])).toBeCloseTo(0.01, 6);
+  });
+});
+
+describe('what a title says of itself', () => {
+  it('is its line, or its name where the catalogue has none', () => {
+    expect(entryLine(movie(art({ tagline: 'A Los Angeles crime saga' })))).toBe(
+      'A Los Angeles crime saga',
+    );
+    expect(entryLine(movie(art({ title: 'Heat', tagline: '' })))).toBe('Heat');
+  });
+
+  it('is its mark, with one figure after the point', () => {
+    expect(entryScore(movie(art({ rating: 8 })))).toBe('8.0★');
+    expect(entryScore(movie(art({ rating: 0 })))).toBeNull();
+    expect(entryScore(movie())).toBeNull();
+  });
+
+  it('is its logo, where the provider has one', () => {
+    expect(entryLogo(client, movie(art({ logoUrl: '/api/logo.png' })), 320)).toContain(
+      '/api/logo.png',
+    );
+    expect(entryLogo(client, movie(), 320)).toBeNull();
+  });
+});
+
+describe('entriesByYear', () => {
+  it('goes from the oldest to the newest, one with no year first', () => {
+    const rows = [{ year: 1998 }, { year: 1995 }, {}].map((facts) => ({
+      entry: movie(null, facts),
+    }));
+
+    expect(entriesByYear(rows).map(({ entry }) => entryYear(entry))).toEqual([null, 1995, 1998]);
+  });
+});
+
+describe('how long a title runs', () => {
+  it('is what its file says, and nothing for a show', () => {
+    const lengths = [movie(null, { durationMs: 7_320_000 }), show()].map(entryLengthMs);
+
+    expect(lengths).toEqual([7_320_000, 0]);
   });
 });

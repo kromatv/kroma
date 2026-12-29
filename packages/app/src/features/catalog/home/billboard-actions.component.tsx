@@ -24,7 +24,7 @@ const s = styles({
   listLabel: { fontSize: mobileTypeSpec.small.size },
 });
 
-type ButtonLook = Pick<ButtonProps, 'icon' | 'variant' | 'style'>;
+type ButtonLook = Pick<ButtonProps, 'icon' | 'variant' | 'size' | 'style'>;
 
 interface ActionProps extends ButtonLook {
   label: string;

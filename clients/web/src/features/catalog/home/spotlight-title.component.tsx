@@ -1,6 +1,7 @@
 import {
   entryBackdrop,
   entryId,
+  entryLogo,
   entryMetadata,
   entryTitle,
   type HomeEntry,
@@ -10,7 +11,7 @@ import {
 import { useT } from '@kromatv/ui';
 import { Box, Row, shade, styles, Text } from '@kromatv/ui/kit';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { entryFacts, entryLogo } from '#web/features/catalog/home/entries';
+import { entryFacts } from '#web/features/catalog/home/entries';
 import { EntryActions } from '#web/features/catalog/home/entry-actions.component';
 import {
   SpotlightBand,

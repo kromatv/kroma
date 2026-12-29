@@ -24,6 +24,10 @@ Your browser opens on `http://localhost:4141`, with the icon the module has.
 Each change is written to `icon.svg` a moment after you make it. The studio
 stops with Ctrl+C.
 
+With no module yet, run `bunx @kromatv/sdk icon` in any folder. The studio opens
+on a new icon and writes no file: **Download** gives you its `icon.svg`, to put
+beside a `module.json` later. Download it before you stop the studio.
+
 - The left column holds what stands on the icon: an icon, one to three
   letters, or your own SVG.
 - In the middle, drag the icon to move it, a corner to resize it and the knob

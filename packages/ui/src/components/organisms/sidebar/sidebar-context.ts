@@ -1,5 +1,5 @@
 import type { TextDirection } from '@kromatv/i18n';
-import { createContext } from 'react';
+import { createContext, use } from 'react';
 import { type ChangeDetails, type ControlOf, defineControl, type ReasonOf } from '#ui/lib/control';
 import { useDirection } from '#ui/lib/language/direction';
 import type { ControlSize } from '#ui/lib/field/field-shell';
@@ -130,18 +130,25 @@ function widthOf(look: SidebarAsideState | null, size: ControlSize, inset: numbe
   return columnWidth(look, size) + 1 + inset;
 }
 
+/** The room the sidebar's column takes beside the page, 0 where no sidebar stands. */
+function useSidebarWidth(): number {
+  const sidebar = use(RootContext);
+  const inset = useOuterInset(sidebar?.side ?? 'start');
+  return sidebar === null ? 0 : widthOf(lookOf(sidebar), sidebar.size, inset);
+}
+
 /** The sidebar as the page sees it: whether it is a sheet, folded or open, and
  *  how much of the room its column takes. */
 function useSidebar(): SidebarView {
   const sidebar = useSidebarRoot('useSidebar');
-  const inset = useOuterInset(sidebar.side);
+  const width = useSidebarWidth();
   const { narrow, open, toggle, toggleSheet } = sidebar;
   const look = lookOf(sidebar);
   return {
     open,
     narrow,
     folded: look?.icons === true,
-    width: widthOf(look, sidebar.size, inset),
+    width,
     toggle: narrow ? toggleSheet : toggle,
   };
 }
@@ -168,6 +175,7 @@ export {
   standsLeft,
   useOuterInset,
   useSidebar,
+  useSidebarWidth,
   useSidebarRoot,
   useSidebarAside,
   useSidebarItem,

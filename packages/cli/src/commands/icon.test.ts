@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readIcon } from '@kromatv/icon-studio';
@@ -47,7 +47,7 @@ it('opens the studio in the browser until it is stopped', async () => {
   const code = await icon({});
 
   expect(code).toBe(0);
-  expect(openStudio).toHaveBeenCalledWith(expect.objectContaining({ dir }), null);
+  expect(openStudio).toHaveBeenCalledWith(expect.objectContaining({ id: 'tv.acme.notes' }), null);
   expect(openBrowser).toHaveBeenCalledWith('http://localhost:4141');
   expect(close).toHaveBeenCalled();
   expect(said()).toContain('http://localhost:4141');
@@ -57,6 +57,31 @@ it('only says where the studio is when asked not to open it', async () => {
   await iconCommand({ cwd: tmpdir(), dir, request: iconRequest({}), open: false });
 
   expect(openBrowser).not.toHaveBeenCalled();
+});
+
+it('opens on an icon to download in a folder with no module', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'kroma-no-module-'));
+
+  const code = await icon({}, { cwd });
+
+  expect(code).toBe(0);
+  expect(openStudio).toHaveBeenCalledWith(expect.objectContaining({ id: null }), null);
+  expect(openBrowser).toHaveBeenCalledWith('http://localhost:4141');
+  expect(close).toHaveBeenCalled();
+  expect(said()).toContain('download the icon');
+  expect(readdirSync(cwd)).toEqual([]);
+});
+
+it('asks for a module where there is something only a module can take', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'kroma-modules-'));
+  const drawing = icon({ ground: 'crimson' }, { cwd });
+  await expect(drawing).rejects.toThrow('no module.json there');
+
+  put(join(cwd, 'modules', 'tv.acme.notes', 'module.json'), manifestOf());
+
+  await expect(icon({}, { cwd })).rejects.toThrow('no module.json there');
+  await expect(icon({}, { cwd, dir: 'art' })).rejects.toThrow('no module.json there');
+  expect(openStudio).not.toHaveBeenCalled();
 });
 
 it('draws what the options ask for, over the icon there is', async () => {

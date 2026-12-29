@@ -31,7 +31,7 @@ function Strength({ password }: Readonly<{ password: string }>) {
   const strength = passwordStrength(password);
   return (
     <Row gap={10}>
-      <Box flex>
+      <Box flex aria-hidden>
         <Progress
           value={strength.value}
           color={strength.color}

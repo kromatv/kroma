@@ -5,6 +5,12 @@
 # they disagree about what the file format supports.
 
 [env]
+# jemalloc is built for one page size and stops at once on a kernel with larger
+# pages. ARM has kernels with 4 KB, 16 KB (a Raspberry Pi 5) and 64 KB pages, and
+# a build for 64 KB runs on all three.
+AARCH64_UNKNOWN_LINUX_MUSL_JEMALLOC_SYS_WITH_LG_PAGE = "16"
+AARCH64_UNKNOWN_LINUX_GNU_JEMALLOC_SYS_WITH_LG_PAGE = "16"
+
 # `libsqlite3-sys`'s bundled build hardcodes FTS3/FTS4/FTS5 and R-Tree into the
 # amalgamation. Nothing in this repo uses any of them: search is tantivy, and
 # there is no `USING fts`, no `MATCH`, no `USING rtree` anywhere. They cost

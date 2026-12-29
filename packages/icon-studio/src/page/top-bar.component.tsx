@@ -1,7 +1,17 @@
-import { Box, Button, IconButton, Menu, styles, Text, useCopy } from '@kromatv/ui/kit';
+import {
+  Box,
+  Button,
+  IconButton,
+  Menu,
+  styles,
+  Text,
+  useCopy,
+  useResponsive,
+} from '@kromatv/ui/kit';
 import { FIRST_DESIGN } from '../design/icon-design';
 import { iconSvg } from '../design/icon-svg';
 import type { TablerIcons } from '../library/tabler';
+import type { Desk } from '../wire';
 import { surprise } from './lib/surprise';
 import type { SaveState } from './state/autosave.hook';
 import { useIcon } from './state/studio-context';
@@ -12,9 +22,12 @@ const SAID = {
   saved: 'Saved to icon.svg',
 };
 
-function saidOf(save: SaveState, server: string | null): string {
+function saidOf(save: SaveState, { id, server }: Desk): string {
   if (save.kind === 'failed') {
     return `Not saved: ${save.why}`;
+  }
+  if (id === null) {
+    return 'Download it to keep it';
   }
   return save.kind === 'saved' && server
     ? `Saved. kroma dev installs it on ${new URL(server).host}`
@@ -33,7 +46,7 @@ function Saved() {
         color={save.kind === 'failed' ? 'danger' : 'textDim'}
         accessibilityLiveRegion="polite"
       >
-        {saidOf(save, desk.server)}
+        {saidOf(save, desk)}
       </Text>
     </Box>
   );
@@ -65,7 +78,7 @@ function download(svg: string) {
   URL.revokeObjectURL(link.href);
 }
 
-function More() {
+function More({ onSurprise }: Readonly<{ onSurprise: (() => void) | null }>) {
   const { desk, design, change } = useIcon();
   const { copy } = useCopy();
   const svg = iconSvg(design, desk.name);
@@ -75,9 +88,16 @@ function More() {
       <Menu.Item icon="copy" onSelect={() => copy(svg)}>
         Copy the SVG
       </Menu.Item>
-      <Menu.Item icon="download" onSelect={() => download(svg)}>
-        Download the SVG
-      </Menu.Item>
+      {desk.id === null ? null : (
+        <Menu.Item icon="download" onSelect={() => download(svg)}>
+          Download the SVG
+        </Menu.Item>
+      )}
+      {onSurprise ? (
+        <Menu.Item icon="dice-5" onSelect={onSurprise}>
+          Surprise me
+        </Menu.Item>
+      ) : null}
       <Menu.Separator />
       <Menu.Item icon="restore" onSelect={() => change(FIRST_DESIGN)}>
         Start over
@@ -86,26 +106,39 @@ function More() {
   );
 }
 
+function Download() {
+  const { desk, design } = useIcon();
+  return (
+    <Button
+      size="sm"
+      variant="primary"
+      icon="download"
+      label="Download"
+      onPress={() => download(iconSvg(design, desk.name))}
+    />
+  );
+}
+
 /** The module's name, what became of the last change, and what acts on the
  *  whole icon. */
 export function TopBar({ icons }: Readonly<{ icons: Promise<TablerIcons> }>) {
-  const { change } = useIcon();
-  const shuffle = async () => {
+  const { desk, change } = useIcon();
+  const loose = desk.id === null;
+  const tight = useResponsive({ base: true, md: false }) && loose;
+  const drawAnew = async () => {
     const tabler = await icons;
     change((now) => surprise(now, tabler, Math.random));
   };
+  const shuffle = () => void drawAnew();
   return (
     <Box style={s.bar}>
       <Saved />
       <BackAndForth />
-      <Button
-        size="sm"
-        variant="glass"
-        icon="dice-5"
-        label="Surprise me"
-        onPress={() => void shuffle()}
-      />
-      <More />
+      {tight ? null : (
+        <Button size="sm" variant="glass" icon="dice-5" label="Surprise me" onPress={shuffle} />
+      )}
+      {loose ? <Download /> : null}
+      <More onSurprise={tight ? shuffle : null} />
     </Box>
   );
 }

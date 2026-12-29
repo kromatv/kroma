@@ -9,7 +9,7 @@ import { nameOf } from '#ui/lib/a11y/name-of';
 import { directChildren, partsOf } from '#ui/lib/parts/parts';
 import type { ChoiceSpec, MenuChoices, MenuGroupProps } from './menu-choice';
 import type { MenuDismissReason } from './menu-context';
-import { Group, GroupLabel, Header, Separator } from './menu-group.component';
+import { Group, GroupLabel, Header, Panel, Separator } from './menu-group.component';
 import { Item, labelOf, type MenuItemProps } from './menu-item';
 import { type MenuSubmenuProps, Submenu } from './menu-submenu.component';
 
@@ -40,6 +40,7 @@ type MenuEntry =
       kind: 'group';
       key: string;
       labelled: boolean;
+      row: boolean;
       name: string | undefined;
       entries: readonly MenuEntry[];
     }
@@ -61,7 +62,7 @@ interface Walk {
 }
 
 const FACES: ReadonlySet<unknown> = new Set([GroupLabel, Header, Separator]);
-const ENTRIES: ReadonlySet<unknown> = new Set([Item, Submenu, Group, ...FACES]);
+const ENTRIES: ReadonlySet<unknown> = new Set([Item, Submenu, Group, Panel, ...FACES]);
 
 function isPart<P>(node: ReactElement, part: JSXElementConstructor<P>): node is ReactElement<P> {
   return node.type === part;
@@ -125,6 +126,7 @@ function groupEntry(props: MenuGroupProps, walk: Walk, path: string): MenuEntry 
     kind: 'group',
     key: path,
     labelled: heading.length > 0,
+    row: props.row === true,
     name: nameOf(heading),
     entries: entriesOf(props.children, inner, path),
   };
@@ -159,12 +161,20 @@ function levelOf(
   return { path: at.path, label: at.label, entries, rows: walk.rows, inset };
 }
 
-/** A Root's menu, walked once: its entries and rows, each submenu's in turn,
- *  and every group anywhere in it that holds a choice. */
-function menuOf(children: ReactNode, label: string | undefined) {
+/** A menu as it was written: its entries and rows, each submenu's in turn, and
+ *  every group anywhere in it that holds a choice, or the panel that says them
+ *  once it is drawn. */
+interface WrittenMenu {
+  level: MenuLevel;
+  choices: readonly ChoiceSpec[];
+  panel: ReactNode;
+}
+
+/** Walks a menu once. */
+function menuOf(children: ReactNode, label: string | undefined): WrittenMenu {
   const choices: ChoiceSpec[] = [];
   const level = levelOf(children, { label, path: 'menu', choices });
-  return { level, choices };
+  return { level, choices, panel: partsOf(children, Panel)[0]?.props.children };
 }
 
 /** The first row the keys can land on, or the first row where none can. */
@@ -217,5 +227,5 @@ function pickRow(
   }
 }
 
-export type { MenuEntry, MenuLevel, MenuRowSpec, RowEntry };
+export type { MenuEntry, MenuLevel, MenuRowSpec, RowEntry, WrittenMenu };
 export { firstEnabled, isEntry, isHeader, isRule, levelsAlong, menuOf, pickRow };

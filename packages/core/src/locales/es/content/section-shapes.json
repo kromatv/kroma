@@ -1,0 +1,11 @@
+{
+  "content.dayToday": "Hoy",
+  "content.dayYesterday": "Ayer",
+  "content.endsIfNow": "A qué hora termina cada película si empiezas ahora",
+  "content.heldAndSeen": "Has visto {seen} de los {held} títulos que hay aquí",
+  "content.pickUp": "Sigue donde lo dejaste",
+  "content.starring": "Con",
+  "content.timeLeft": "Quedan {time}",
+  "content.youMayLike": "Puede que te guste",
+  "content.youWatched": "Has visto"
+}

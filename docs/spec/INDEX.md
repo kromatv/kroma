@@ -510,6 +510,10 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-132** (AGREED) - A clip is seen only by a viewer who may open the title it comes from. <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-133** (AGREED) - The sound of a clip keeps one level from shot to shot and passes <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-134** (AGREED) - A viewer hears the clip in the audio language of their profile, in the <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-135** (SHIPPED) - The shapes of one kind of section, and the opening below, are a beta an <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-136** (SHIPPED) - With the beta, the home opens on the hero's titles as a slideshow of <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-137** (SHIPPED) - With the beta, what the viewer left part way comes first: the last <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-138** (SHIPPED) - Where the text of the device is large enough that it would not stand on <sub>[README.md](browse/README.md)</sub>
 
 ## DISC - [discovery](discovery/)
 

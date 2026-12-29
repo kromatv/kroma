@@ -21,7 +21,12 @@ export function OpProgress({ op }: Readonly<{ op: OpModule }>) {
           </Text>
         ) : null}
       </Row>
-      <Progress value={runningPct(op.phase, pct) / 100} thickness={4} rounded />
+      <Progress
+        label={t(PHASE_KEY[op.phase])}
+        value={runningPct(op.phase, pct) / 100}
+        thickness={4}
+        rounded
+      />
     </Box>
   );
 }
