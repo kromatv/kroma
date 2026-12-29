@@ -22,14 +22,15 @@ export function DevicePicker({
       <legend className="sr-only">{m.download_device_label()}</legend>
       {FAMILIES[family].map((id: DeviceId) => {
         const { icon: Icon, name, isLogoOnly } = DEVICE_FACES[id];
+        const isSelected = selected === id;
         return (
           <button
             key={id}
             type="button"
-            aria-pressed={selected === id}
+            aria-pressed={isSelected}
             aria-controls={controls}
             onClick={() => onSelect(id)}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-[0.95rem] font-semibold transition-colors duration-200 ${selected === id ? 'bg-text text-bg' : 'bg-white/[0.07] text-muted hover:text-text'}`}
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-[0.95rem] font-semibold transition-colors duration-200 ${isSelected ? 'bg-text text-bg' : 'bg-white/[0.07] text-muted hover:text-text'}`}
           >
             <Icon size={20} aria-hidden />
             <span className={isLogoOnly ? 'sr-only' : undefined}>{name()}</span>

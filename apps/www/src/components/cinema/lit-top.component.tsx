@@ -32,7 +32,7 @@ function Words({
 }
 
 /** The top of a page in the dark room: its name, and a Kromie with the beams of the KROMA intro behind it. */
-export function LitTop({ color, kromie, isShort = false, ...page }: Readonly<LitTopProps>) {
+export function LitTop({ color, kromie, isShort, ...page }: Readonly<LitTopProps>) {
   const { canvas, lamp, words } = useBeams(color);
   const room: CSSProperties & Record<'--room', string | undefined> = {
     '--room': WHEEL_COLORS[color],

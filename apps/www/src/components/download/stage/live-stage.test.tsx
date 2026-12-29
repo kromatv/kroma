@@ -3,6 +3,7 @@ import type { Object3D } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { materials, perform, propsByHand } from '#site/components/scene/theatre.fixture';
 import { ScreenPicture } from '#site/lib/devices/screen-picture';
+import { ScreenLight } from '#site/lib/devices/screen-light';
 import { TelevisionPicture } from '#site/lib/devices/television';
 import type { StageId } from '#site/lib/download-stage/plan';
 import { LiveStage } from './live-stage.component';
@@ -30,6 +31,14 @@ function modelsIn(scene: Object3D): string[] {
     }
   });
   return names;
+}
+
+function lampsIn(scene: Object3D): number {
+  let count = 0;
+  scene.traverse((thing) => {
+    count += thing instanceof ScreenLight ? 1 : 0;
+  });
+  return count;
 }
 
 beforeEach(() => propsByHand());
@@ -60,6 +69,14 @@ describe('LiveStage', () => {
     expect(materials(state.scene, ScreenPicture)).toHaveLength(screens);
     expect(modelsIn(state.scene)).not.toEqual([]);
     expect(begin).not.toHaveBeenCalled();
+  });
+
+  it('lights the keys of a laptop with its screen, and nothing on a phone', async () => {
+    const laptop = await stageOf('laptop').performance;
+    const phone = await stageOf('phone').performance;
+
+    expect(lampsIn(laptop.state.scene)).toBe(1);
+    expect(lampsIn(phone.state.scene)).toBe(0);
   });
 
   it('says what stands there, each time it changes, and when nothing does', async () => {

@@ -40,6 +40,10 @@ describe('guessDevice', () => {
     expect(guess(UA.windows, 10)).toBe('windows');
   });
 
+  it('leaves a Mac with one thing to point with a Mac', () => {
+    expect(guess(UA.mac, 1)).toBe('macos');
+  });
+
   it('guesses nothing from a user agent that says nothing', () => {
     expect(guess('')).toBeNull();
     expect(guess('curl/8.7.1')).toBeNull();

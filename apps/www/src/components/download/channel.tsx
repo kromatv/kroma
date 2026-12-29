@@ -1,4 +1,3 @@
-import { canary, release as stable } from 'virtual:kroma-releases';
 import {
   createContext,
   type ReactNode,
@@ -9,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { useDownloadChannelChoice } from '#site/components/download/use-channel-choice.hook';
+import { canary, stable } from '#site/lib/baked-releases';
 import {
   type Channels,
   canaryRelease,
