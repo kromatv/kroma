@@ -1,0 +1,16 @@
+[package]
+name = "kv1-sound"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "The sound of a film as stereo AAC, made in this process: the readers of what films hold, and the one coder"
+license.workspace = true
+
+[dependencies]
+
+[lib]
+bench = false
+
+[[bench]]
+name = "speed"
+harness = false
