@@ -69,11 +69,85 @@ pub(super) fn wait(opening: &[Sample]) -> i64 {
     let decoded: Vec<i64> = pictures.map(|sample| sample.time).collect();
     let mut shown = decoded.clone();
     shown.sort_unstable();
-    let sure = decoded.len().saturating_sub(UNSURE).max(1);
+    let sure = decoded.len().saturating_sub(UNSURE);
     let ahead = shown.iter().zip(&decoded).take(sure);
     ahead
         .map(|(shown, decoded)| shown - decoded)
         .max()
         .unwrap_or(0)
         .max(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::track::Codec;
+    use crate::track::testing::track;
+
+    const SOUND: usize = PICTURE + 1;
+
+    fn at(of: usize, time: i64) -> Sample {
+        Sample {
+            of,
+            time,
+            is_key: false,
+            at: 0,
+            len: 0,
+        }
+    }
+
+    fn pictures(times: &[i64]) -> Vec<Sample> {
+        times.iter().map(|time| at(PICTURE, *time)).collect()
+    }
+
+    #[test]
+    fn pictures_shown_as_they_are_decoded_wait_for_nothing() {
+        assert_eq!(wait(&pictures(&[0, 40, 80, 120])), 0);
+        assert_eq!(wait(&[]), 0);
+    }
+
+    #[test]
+    fn a_picture_waits_as_long_as_it_is_decoded_ahead_of_its_turn() {
+        let mut opening = pictures(&[0, 160, 80, 40, 120]);
+        opening.extend(pictures(&[200; 16]));
+
+        assert_eq!(wait(&opening), 80);
+    }
+
+    #[test]
+    fn sound_does_not_have_the_pictures_wait() {
+        let mut opening = pictures(&[0, 40, 80]);
+        opening.insert(1, at(SOUND, 0));
+        opening.extend(pictures(&[120; 16]));
+
+        assert_eq!(wait(&opening), 0);
+    }
+
+    #[test]
+    fn the_last_pictures_read_are_not_counted_on() {
+        let mut opening = pictures(&[0, 40]);
+        opening.extend(pictures(&[900; 15]));
+        opening.push(at(PICTURE, 80));
+
+        assert_eq!(wait(&opening), 0);
+    }
+
+    #[test]
+    fn a_moment_is_told_on_the_clock_of_each_track() {
+        let picture = Track {
+            scale: 1000,
+            ..track(Codec::H264)
+        };
+        let sound = Track {
+            scale: 48_000,
+            ..track(Codec::Ac3)
+        };
+        let chosen = Chosen {
+            picture: &picture,
+            sounds: vec![&sound],
+        };
+
+        assert_eq!(since(500, PICTURE, &chosen), 500);
+        assert_eq!(since(500, SOUND, &chosen), 24_000);
+    }
 }
