@@ -33,7 +33,7 @@ fn next(sound: [i32; 2]) -> Vec<u8> {
 
 // What each unit sounds like, which is the same all along.
 fn heard(units: &[Vec<u8>]) -> Vec<[f32; 2]> {
-    let mut decoder = Decoder::new(&Stream::of(&first([0, 0])).expect("a stream"));
+    let mut decoder = Decoder::<2>::new(&Stream::of(&first([0, 0])).expect("a stream"));
     let each = units.iter().map(|unit| {
         let mut sound = vec![9.0];
         decoder.read(unit, &mut sound);

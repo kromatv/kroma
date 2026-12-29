@@ -3,9 +3,9 @@ use crate::bits::testing::written;
 
 const CONFIG: &[u8] = b"fLaC\x80\0\0\x22\x01\0\x01\0\0\0\0\0\0\0\x0B\xB8\x03\x70\0\0\0\0";
 
-fn decoder() -> Decoder {
+fn decoder() -> Decoder<2> {
     let config = [CONFIG, &[0; 16]].concat();
-    Decoder::new(&Stream::of(&config).expect("a stream"))
+    Decoder::<2>::new(&Stream::of(&config).expect("a stream"))
 }
 
 // A frame of 256 samples whose channels are each one sample all along.

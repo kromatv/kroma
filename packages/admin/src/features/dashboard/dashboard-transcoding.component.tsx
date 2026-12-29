@@ -59,7 +59,9 @@ function soundLabel(s: LiveTranscode, t: ReturnType<typeof useT>) {
   if (!s.transcodesAudio) {
     return t('admin.tcAudioCopy');
   }
-  return s.audio === 'aac' ? 'AAC' : `AAC · ${s.audio.replace('aac-', '')}`;
+  const [codec, levels] = s.audio.split('-');
+  const name = codec === 'ac3' ? 'Dolby 5.1' : 'AAC';
+  return levels ? `${name} · ${levels}` : name;
 }
 
 function title(s: LiveTranscode, t: ReturnType<typeof useT>) {

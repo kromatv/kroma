@@ -7,13 +7,13 @@ use crate::reader::Reader;
 
 const UNKNOWN_RATE: usize = 3;
 
-/// Dolby sound read into a left and a right channel.
-pub(crate) struct Decoder {
+/// Dolby sound read for so many speakers.
+pub(crate) struct Decoder<const SPEAKERS: usize> {
     blocks: Blocks,
-    mixer: Mixer,
+    mixer: Mixer<SPEAKERS>,
 }
 
-impl Decoder {
+impl<const SPEAKERS: usize> Decoder<SPEAKERS> {
     pub(crate) fn new() -> Self {
         Self {
             blocks: Blocks::default(),
@@ -51,7 +51,7 @@ impl Decoder {
     }
 }
 
-impl Reader for Decoder {
+impl<const SPEAKERS: usize> Reader for Decoder<SPEAKERS> {
     fn read(&mut self, sample: &[u8], sound: &mut Vec<f32>) {
         let mut rest = sample;
         while !rest.is_empty() {

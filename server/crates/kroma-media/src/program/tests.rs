@@ -37,6 +37,7 @@ fn program<'a>(video: Option<&'a VideoStream>, tracks: &'a [AudioStream]) -> Pro
         audio_tracks: tracks,
         duration_ms: Some(8_000),
         engine: VideoEngine::Ffmpeg,
+        speech: None,
     }
 }
 
@@ -122,6 +123,72 @@ fn a_4k_picture_the_device_cannot_draw_is_made_again_at_1080p_with_kv1() {
 
     assert_eq!(on_kv1.effective_mode(COPY, 0, &declared).video, VideoMode::H264At(Rung::P1080));
     assert_eq!(on_ffmpeg.effective_mode(COPY, 0, &declared).video, VideoMode::H264);
+}
+
+fn on_six(codec: &str) -> [AudioStream; 1] {
+    [AudioStream {
+        channels: Some(6),
+        ..audio(0, codec)
+    }]
+}
+
+fn heard(program: &Program<'_>, asked: AudioMode, copy: &str) -> AudioMode {
+    let declared = ClientDecoders {
+        copy: Some(copy.into()),
+        ..Default::default()
+    };
+    let asked = StreamMode::new(VideoMode::Copy, asked);
+    program.effective_mode(asked, 0, &declared).audio
+}
+
+#[test]
+fn a_tv_that_reads_dolby_is_given_six_speakers_where_the_film_has_them() {
+    const DOLBY: &str = "aac,ac3,eac3";
+    let (dts, stereo, dolby) = (on_six("dts"), [audio(0, "opus")], on_six("eac3"));
+    let kv1 = |tracks| Program { engine: VideoEngine::Kv1, ..program(None, tracks) };
+
+    for (tracks, asked, copy, given) in [
+        (&dts, AudioMode::Copy, DOLBY, AudioMode::Ac3),
+        (&dolby, AudioMode::AacNight, DOLBY, AudioMode::Ac3Night),
+        (&dolby, AudioMode::Copy, DOLBY, AudioMode::Copy),
+        (&dts, AudioMode::Copy, "aac,opus", AudioMode::Aac),
+        (&stereo, AudioMode::AacStandard, DOLBY, AudioMode::AacStandard),
+    ] {
+        assert_eq!(heard(&kv1(tracks), asked, copy), given, "{asked:?} {copy}");
+    }
+    assert_eq!(heard(&program(None, &dts), AudioMode::Ac3Boost, DOLBY), AudioMode::AacBoost);
+}
+
+#[test]
+fn a_picture_that_is_made_again_comes_with_two_speakers() {
+    let tracks = on_six("dts");
+    let declared = ClientDecoders {
+        copy: Some("ac3".into()),
+        video: Some("h264".into()),
+        ..Default::default()
+    };
+    let hevc = video("hevc", 1920, 1080, Some(10));
+    let on_kv1 = Program { engine: VideoEngine::Kv1, ..program(Some(&hevc), &tracks) };
+
+    let mode = on_kv1.effective_mode(COPY, 0, &declared);
+
+    assert_eq!(mode, StreamMode::new(VideoMode::H264, AudioMode::Aac));
+}
+
+#[test]
+fn only_kv1_is_told_how_loud_speech_is() {
+    let credential = Credential::new("t", None);
+    let wanted = Wanted {
+        input: "film.mkv",
+        session: START,
+        opener: None,
+        credential: &credential,
+    };
+    let on = |engine| Program { engine, speech: Some(-23.0), ..program(None, &[]) };
+
+    let told = [VideoEngine::Ffmpeg, VideoEngine::Kv1].map(|engine| on(engine).asked(&wanted).speech);
+
+    assert_eq!(told, [None, Some(-23.0)]);
 }
 
 #[test]

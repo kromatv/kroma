@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use crate::support::{Made, PICTURE, film, is_the_same, packets};
-use kv1::{Film, Line, Part, Text, Wanted, Whole};
+use kv1::{Film, Form, Line, Part, Text, Wanted, Whole};
 
 const TWO_SOUNDS: [&str; 10] = [
     "-map", "0:v", "-map", "1:a", "-map", "1:a", "-c:a:0", "eac3", "-c:a:1", "ac3",
@@ -68,7 +68,7 @@ fn a_file_holds_the_picture_every_sound_and_the_text() {
 #[test]
 fn a_file_is_as_long_as_was_told_before_any_of_it_was_read() {
     let made = film("film.mp4", &TWO_SOUNDS);
-    let whole = whole(&made, &[(0, Wanted::Kept), (1, Wanted::Aac(None))]);
+    let whole = whole(&made, &[(0, Wanted::Kept), (1, Form::Stereo.into())]);
     let told = whole.bytes();
 
     let bytes = bytes_from(&whole, 0);
@@ -131,7 +131,7 @@ fn a_film_counted_once_tells_its_length_to_the_next_one() {
 #[test]
 fn the_rest_of_a_file_is_what_it_would_have_been() {
     const TRUE_HD: &[&str] = &["-ac", "2", "-c:a", "truehd", "-strict", "-2"];
-    let two = [(0, Wanted::Aac(None)), (1, Wanted::Kept)];
+    let two = [(0, Form::Stereo.into()), (1, Wanted::Kept)];
     for (name, coded, sounds) in [
         ("film.mp4", &TWO_SOUNDS[..], &two[..]),
         ("film.mkv", TRUE_HD, &two[..1]),
@@ -152,7 +152,7 @@ fn the_rest_of_a_file_is_what_it_would_have_been() {
 #[test]
 fn what_was_learned_of_a_file_spares_the_reading_of_its_start() {
     let made = film("film.mp4", &TWO_SOUNDS);
-    let sounds = [(0, Wanted::Aac(None))];
+    let sounds = [(0, Form::Stereo.into())];
     let first = whole(&made, &sounds);
     let all = bytes_from(&first, 0);
 
@@ -167,7 +167,7 @@ fn what_was_learned_of_a_file_spares_the_reading_of_its_start() {
 #[test]
 fn parts_are_the_same_made_in_any_order() {
     let made = film("film.mp4", &TWO_SOUNDS);
-    let whole = whole(&made, &[(0, Wanted::Aac(None))]);
+    let whole = whole(&made, &[(0, Form::Stereo.into())]);
     let in_order = bytes_from(&whole, 0);
 
     let (mut parts, _) = whole.from(0).expect("the parts");
@@ -193,7 +193,7 @@ fn a_file_has_no_end_before_all_of_it_was_made() {
 #[test]
 fn a_file_is_taken_up_midway_by_one_that_never_made_its_start() {
     let made = film("film.mp4", &TWO_SOUNDS);
-    let sounds = [(0, Wanted::Aac(None))];
+    let sounds = [(0, Form::Stereo.into())];
     let all = bytes_from(&whole(&made, &sounds), 0);
     let middle = all.len() / 2;
 

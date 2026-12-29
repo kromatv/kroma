@@ -1,4 +1,4 @@
-use kv1::Wanted;
+use kv1::{Form, Wanted};
 
 /// What becomes of a track of sound.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,7 +60,7 @@ impl Sound {
     fn wanted(self) -> Wanted {
         match self {
             Self::Copied => Wanted::Kept,
-            Self::Stereo => Wanted::Aac(None),
+            Self::Stereo => Form::Stereo.into(),
         }
     }
 }
@@ -81,7 +81,7 @@ mod tests {
                 "-c:a:2", "copy",
             ]
         );
-        assert_eq!(audio.wanted(), [(0, Wanted::Kept), (3, Wanted::Aac(None)), (5, Wanted::Kept)]);
+        assert_eq!(audio.wanted(), [(0, Wanted::Kept), (3, Form::Stereo.into()), (5, Wanted::Kept)]);
     }
 
     #[test]
@@ -91,6 +91,6 @@ mod tests {
 
         assert_eq!(copied.args(), ["-map", "0:a:0?", "-c:a", "copy"]);
         assert_eq!(made.args()[..4], ["-map", "0:a:0?", "-c:a", "aac"]);
-        assert_eq!(made.wanted(), [(0, Wanted::Aac(None))]);
+        assert_eq!(made.wanted(), [(0, Form::Stereo.into())]);
     }
 }

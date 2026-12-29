@@ -72,6 +72,8 @@ pub struct Program<'a> {
     pub audio_tracks: &'a [AudioStream],
     pub duration_ms: Option<u64>,
     pub engine: VideoEngine,
+    /// How loud speech is in it, in LUFS, where that was measured.
+    pub speech: Option<f64>,
 }
 
 impl Program<'_> {
@@ -88,13 +90,10 @@ impl Program<'_> {
         audio: u32,
         declared: &ClientDecoders,
     ) -> StreamMode {
-        let selected_codec = self
-            .audio_tracks
-            .iter()
-            .find(|t| t.index == audio)
-            .map(|t| t.codec.as_str());
+        let selected = self.audio_tracks.iter().find(|t| t.index == audio);
+        let decodes = declared.copy.as_deref();
         let played = mode
-            .for_client_audio(selected_codec, declared.copy.as_deref())
+            .for_client_audio(selected.map(|t| t.codec.as_str()), decodes)
             .for_client_video(
                 self.video.map(|v| v.codec.as_str()),
                 self.video.and_then(|v| v.bit_depth),
@@ -102,8 +101,10 @@ impl Program<'_> {
             )
             .for_client_frame(self.frame(), declared.maxw.zip(declared.maxh));
         match self.engine {
-            VideoEngine::Ffmpeg => played,
-            VideoEngine::Kv1 => played.within_reach(self.frame()),
+            VideoEngine::Ffmpeg => played.for_two_speakers(),
+            VideoEngine::Kv1 => played
+                .within_reach(self.frame())
+                .for_client_speakers(selected.and_then(|t| t.channels), decodes),
         }
     }
 
@@ -215,6 +216,7 @@ impl Program<'_> {
             anchor,
             source: self.frame(),
             engine: self.engine,
+            speech: self.speech.filter(|_| self.engine == VideoEngine::Kv1),
         }
     }
 

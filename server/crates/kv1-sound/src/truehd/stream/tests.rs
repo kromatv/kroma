@@ -22,8 +22,8 @@ fn a_stream_says_how_it_was_made() {
     let stream = Stream::of(&unit(true, &[mix(vec![])])).expect("a stream");
 
     assert_eq!(
-        (stream.lasting(), stream.rate(), stream.louder()),
-        (40, 48_000, 1.0)
+        (stream.lasting(), stream.rate(), stream.mix()),
+        (40, 48_000, Some(1.0))
     );
 }
 

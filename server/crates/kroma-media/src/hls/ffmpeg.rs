@@ -10,6 +10,7 @@ use crate::input;
 
 use super::hwaccel::Pipeline;
 use super::listing::{GROUP_SECONDS, PIECE_SECONDS};
+use super::mode::evened;
 use super::naming::INIT;
 use super::pace::Pace;
 use super::prelude;
@@ -57,6 +58,8 @@ pub struct Remux<'a> {
     pub input: &'a Path,
     pub audio: u32,
     pub mode: StreamMode,
+    /// How loud speech is in the film, for KV1 to make every film as loud.
+    pub speech: Option<f64>,
     pub start_secs: f64,
     pub pace: Pace,
     pub pipeline: Pipeline,
@@ -175,7 +178,8 @@ impl Remux<'_> {
             return;
         }
         if let Some(filter) = self.mode.audio.filter_chain() {
-            cmd.args(["-af", filter]);
+            let evened = self.speech.map(|speech| format!("volume={:.3},", evened(speech)));
+            cmd.arg("-af").arg(evened.unwrap_or_default() + filter);
         }
         cmd.args(crate::aac::stereo(":a"));
     }

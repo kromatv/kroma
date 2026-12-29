@@ -1,8 +1,10 @@
 //! The tables of ETSI TS 102 114, annex D.
 
+mod bass;
 mod exact;
 mod usual;
 
+pub(super) use bass::BASS;
 pub(super) use exact::EXACT;
 pub(super) use usual::USUAL;
 

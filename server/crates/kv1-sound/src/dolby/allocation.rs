@@ -11,6 +11,8 @@ use crate::bits::Bits;
 
 const BANDS: usize = 50;
 const NOTHING_CODED: i32 = -960;
+/// The gain of a frame that tells none, among the eight there are.
+pub(super) const USUAL_GAIN: u32 = 4;
 
 /// How much of the allocation has to be worked out again.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -77,7 +79,7 @@ impl Allocation {
 
     /// Has the gain of a frame that tells none.
     pub(super) fn set_usual_gain(&mut self) {
-        self.set_gain(640);
+        self.set_gain((USUAL_GAIN as i32 + 1) * 128);
     }
 
     fn set_gain(&mut self, gain: i32) {

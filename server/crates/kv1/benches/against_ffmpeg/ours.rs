@@ -4,7 +4,7 @@ use std::process::{Command, ExitCode};
 use std::time::Instant;
 
 use kv1::subtitles::{Pictures, Script, Vtt};
-use kv1::{Captions, Film, Unread, Wanted, Whole};
+use kv1::{Captions, Film, Form, Unread, Wanted, Whole};
 
 use super::cost::Cost;
 use super::works::WORKS;
@@ -55,7 +55,7 @@ pub fn kept(film: &Path) -> Done {
 }
 
 pub fn converted(film: &Path) -> Done {
-    pieces(film, Wanted::Aac(None), |count| 0..count)
+    pieces(film, Form::Stereo.into(), |count| 0..count)
 }
 
 fn pieces(film: &Path, wanted: Wanted, which: impl Fn(usize) -> Range<usize>) -> Done {

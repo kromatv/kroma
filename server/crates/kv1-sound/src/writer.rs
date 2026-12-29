@@ -1,13 +1,13 @@
 /// Numbers of any width put one after the other in a run of bytes.
 #[derive(Default)]
-pub(super) struct Writer {
+pub(crate) struct Writer {
     bytes: Vec<u8>,
     held: u64,
     waiting: u32,
 }
 
 impl Writer {
-    pub(super) fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.bytes.clear();
         self.held = 0;
         self.waiting = 0;
@@ -15,7 +15,7 @@ impl Writer {
 
     /// The low `width` bits of `value`, at most 32.
     #[inline(always)]
-    pub(super) fn put(&mut self, value: u32, width: u32) {
+    pub(crate) fn put(&mut self, value: u32, width: u32) {
         self.held = self.held << width | u64::from(value);
         self.waiting += width;
         if self.waiting >= 32 {
@@ -25,12 +25,12 @@ impl Writer {
         }
     }
 
-    pub(super) fn flag(&mut self, is_set: bool) {
+    pub(crate) fn flag(&mut self, is_set: bool) {
         self.put(u32::from(is_set), 1);
     }
 
     /// Fills the last byte with zeros.
-    pub(super) fn close(&mut self) {
+    pub(crate) fn close(&mut self) {
         self.put(0, (8 - self.waiting % 8) % 8);
         while self.waiting > 0 {
             self.waiting -= 8;
@@ -38,7 +38,16 @@ impl Writer {
         }
     }
 
-    pub(super) fn bytes(&self) -> &[u8] {
+    /// Adds zeros up to `size` bytes, once closed.
+    pub(crate) fn lengthen(&mut self, size: usize) {
+        self.bytes.resize(size, 0);
+    }
+
+    pub(crate) fn bytes(&self) -> &[u8] {
         &self.bytes
+    }
+
+    pub(crate) fn bytes_mut(&mut self) -> &mut [u8] {
+        &mut self.bytes
     }
 }

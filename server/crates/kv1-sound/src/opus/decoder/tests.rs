@@ -36,7 +36,7 @@ fn quiet() -> &'static [u8] {
 fn read(config: &[u8], sample: &[u8]) -> Vec<f32> {
     let stream = Stream::of(config, sample).expect("a stream");
     let mut sound = vec![7.0; 2];
-    Decoder::new(&stream).read(sample, &mut sound);
+    Decoder::<2>::new(&stream).read(sample, &mut sound);
     assert_eq!(&sound[..2], [7.0; 2]);
     sound.split_off(2)
 }
@@ -105,7 +105,7 @@ fn a_track_may_be_louder_than_its_streams() {
 #[test]
 fn what_is_damaged_is_silent_and_as_long() {
     let stream = Stream::of(&HEAD, loud()).expect("a stream");
-    let mut decoder = Decoder::new(&stream);
+    let mut decoder = Decoder::<2>::new(&stream);
     let mut sound = Vec::new();
 
     decoder.read(&[31 << 3 | 1, 0], &mut sound);

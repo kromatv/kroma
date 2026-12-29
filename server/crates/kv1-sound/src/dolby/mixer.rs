@@ -1,24 +1,28 @@
 use std::f64::consts::PI;
 
 use super::blocks::Halved;
-use super::channel::{Channel, LINES};
+use super::channel::{BASS, COUNT, Channel, LINES};
 use super::frame::Frame;
+use crate::room::{Gain, Place, STEREO};
 use crate::transform::Cosine;
 
 const HALF: usize = LINES / 2;
 const LOUDEST: f32 = 32_768.0;
+/// The channel of the second language, where there are two.
+const SECOND: usize = 2;
 
-/// Turns the lines of all channels into two. They are mixed before they are
-/// turned into sound, so that six channels cost no more than two.
-pub(super) struct Mixer {
+/// Turns the lines of all channels into sound for each speaker. They are mixed
+/// before they are turned, so that six channels cost no more than two where only
+/// two are heard.
+pub(super) struct Mixer<const SPEAKERS: usize> {
     whole: Cosine,
     half: Cosine,
     slope: [f32; LINES],
-    /// What each of the two still sounds like after its last block.
-    fading: [[f32; LINES]; 2],
+    /// What each speaker still sounds like after its last block.
+    fading: [[f32; LINES]; SPEAKERS],
 }
 
-/// The lines of one of the two, those in one piece and those in two halves.
+/// The lines of one speaker, those in one piece and those in two halves.
 struct Mixed {
     whole: [f32; LINES],
     halves: [f32; LINES],
@@ -26,23 +30,23 @@ struct Mixed {
     has_halves: bool,
 }
 
-impl Mixer {
+impl<const SPEAKERS: usize> Mixer<SPEAKERS> {
     pub(super) fn new() -> Self {
         Self {
             whole: Cosine::new(LINES),
             half: Cosine::new(HALF),
             slope: slope(),
-            fading: [[0.0; LINES]; 2],
+            fading: [[0.0; LINES]; SPEAKERS],
         }
     }
 
     /// Adds `blocks` of silence to `sound`.
     pub(super) fn silence(&mut self, blocks: usize, sound: &mut Vec<f32>) {
-        sound.resize(sound.len() + blocks * 2 * LINES, 0.0);
-        self.fading = [[0.0; LINES]; 2];
+        sound.resize(sound.len() + blocks * SPEAKERS * LINES, 0.0);
+        self.fading = [[0.0; LINES]; SPEAKERS];
     }
 
-    /// Adds a block to `sound`, a left and a right sample after another.
+    /// Adds a block to `sound`, a sample for each speaker after another.
     #[inline(always)]
     pub(super) fn mix(
         &mut self,
@@ -50,26 +54,24 @@ impl Mixer {
         (is_halved, loudness): (&Halved, [f32; 2]),
         sound: &mut Vec<f32>,
     ) {
-        let gains = gains(frame);
-        let mut sides = [[0.0; LINES]; 2];
-        for (side, samples) in sides.iter_mut().enumerate() {
-            let gain = |channel: usize| {
-                let program = if frame.layout == 0 { channel - 1 } else { 0 };
-                gains[channel - 1][side] * loudness[program]
-            };
+        let gains = gains::<SPEAKERS>(frame);
+        let mut speakers = [[0.0; LINES]; SPEAKERS];
+        for (speaker, samples) in speakers.iter_mut().enumerate() {
             let mut mixed = Mixed::SILENT;
-            for channel in frame.full() {
-                mixed.add(&channels[channel].lines, gain(channel), is_halved[channel]);
+            for channel in frame.coded(false) {
+                let program = usize::from(frame.layout == 0 && channel == SECOND);
+                let gain = gains[channel][speaker] * loudness[program];
+                mixed.add(&channels[channel].lines, gain, is_halved[channel]);
             }
             let block = mixed.sound(&mut self.whole, &mut self.half);
-            overlap(&self.slope, &block, (&mut self.fading[side], samples));
+            overlap(&self.slope, &block, (&mut self.fading[speaker], samples));
         }
-        let [left, right] = &sides;
-        sound.extend(
-            left.iter()
-                .zip(right)
-                .flat_map(|(left, right)| [*left, *right]),
-        );
+        let from = sound.len();
+        sound.resize(from + SPEAKERS * LINES, 0.0);
+        let (all, _) = sound[from..].as_chunks_mut::<SPEAKERS>();
+        for (at, all) in all.iter_mut().enumerate() {
+            *all = std::array::from_fn(|speaker| speakers[speaker][at]);
+        }
     }
 }
 
@@ -152,29 +154,42 @@ fn halves(lines: &[f32; LINES], half: &mut Cosine) -> ([f32; HALF], [f32; HALF])
     (turned(0), turned(1))
 }
 
-// How loud each full channel goes into the left and the right, by layout.
-fn gains(frame: &Frame) -> [[f32; 2]; 5] {
-    const ALIKE: [f32; 2] = [std::f32::consts::FRAC_1_SQRT_2; 2];
-    const LEFT: [f32; 2] = [1.0, 0.0];
-    const RIGHT: [f32; 2] = [0.0, 1.0];
-    const NONE: [f32; 2] = [0.0; 2];
-    let center = [frame.mix.center(); 2];
+// How loud each channel is on each speaker, by layout.
+fn gains<const SPEAKERS: usize>(frame: &Frame) -> [Gain<SPEAKERS>; COUNT] {
+    use Place::{AroundLeft, AroundRight, Behind, Left, Middle, Right};
+    let places: &[Place] = match frame.layout {
+        0 | 2 => &[Left, Right],
+        1 => &[Middle],
+        3 => &[Left, Middle, Right],
+        4 => &[Left, Right, Behind],
+        5 => &[Left, Middle, Right, Behind],
+        6 => &[Left, Right, AroundLeft, AroundRight],
+        _ => &[Left, Middle, Right, AroundLeft, AroundRight],
+    };
+    let mut gains = [[0.0; SPEAKERS]; COUNT];
+    for (gain, place) in gains[1..].iter_mut().zip(places) {
+        *gain = place.gain();
+        if let Some(told) = told(frame, *place).filter(|_| SPEAKERS == STEREO) {
+            *gain = gain.map(|gain| if gain > 0.0 { told } else { 0.0 });
+        }
+    }
+    gains[BASS] = Place::Bass.gain();
+    gains
+}
+
+// How loud a frame says a channel goes into two speakers, where it says.
+fn told(frame: &Frame, place: Place) -> Option<f32> {
     let around = frame.mix.around();
-    let behind = [around * std::f32::consts::FRAC_1_SQRT_2; 2];
-    let (left, right) = ([around, 0.0], [0.0, around]);
-    match frame.layout {
-        0 | 2 => [LEFT, RIGHT, NONE, NONE, NONE],
-        1 => [ALIKE, NONE, NONE, NONE, NONE],
-        3 => [LEFT, center, RIGHT, NONE, NONE],
-        4 => [LEFT, RIGHT, behind, NONE, NONE],
-        5 => [LEFT, center, RIGHT, behind, NONE],
-        6 => [LEFT, RIGHT, left, right, NONE],
-        _ => [LEFT, center, RIGHT, left, right],
+    match place {
+        Place::Middle if frame.layout > 1 => Some(frame.mix.center()),
+        Place::AroundLeft | Place::AroundRight => Some(around),
+        Place::Behind => Some(around * std::f32::consts::FRAC_1_SQRT_2),
+        _ => None,
     }
 }
 
 // The rising half of the window blocks overlap with, made of a Kaiser window.
-fn slope() -> [f32; LINES] {
+pub(super) fn slope() -> [f32; LINES] {
     const SHARPNESS: f64 = 5.0;
     let across = |at: usize| 2.0 * at as f64 / LINES as f64 - 1.0;
     let kaiser = |at: usize| bessel(PI * SHARPNESS * (1.0 - across(at).powi(2)).max(0.0).sqrt());

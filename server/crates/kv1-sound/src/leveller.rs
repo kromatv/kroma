@@ -1,8 +1,12 @@
+use crate::room::{CINEMA, Gain, Place, STEREO};
+
 const LOUDEST: f64 = 32_768.0;
 
 /// How loud sound is held down, for a room where it may not be heard far.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Levels {
+    /// What all of it is multiplied by before it is held down.
+    pub before: f64,
     /// Above what level sound is held down, 1.0 being as loud as it can be.
     pub threshold: f64,
     /// How many times less it rises from there on.
@@ -17,13 +21,45 @@ pub struct Levels {
     pub gain: f64,
 }
 
-/// Stereo sound held down as `Levels` say, the way `acompressor` of ffmpeg does.
+/// Sound held down as `Levels` say, the way `acompressor` of ffmpeg does, and kept
+/// from being louder than it can be.
 pub(crate) struct Leveller {
     curve: Curve,
     attack: f64,
     release: f64,
+    before: f64,
     gain: f64,
     power: f64,
+    ceiling: Ceiling,
+}
+
+/// Holds down what would be too loud for a sample, at once, and lets it go slowly.
+struct Ceiling {
+    loudest: f32,
+    kept: f32,
+}
+
+impl Ceiling {
+    // 1 dB under the loudest.
+    const HIGHEST: f32 = 29_204.0;
+
+    fn new(rate: u32) -> Self {
+        const RELEASE: f32 = 0.08;
+        Self {
+            loudest: 0.0,
+            kept: (-1.0 / (RELEASE * rate as f32)).exp(),
+        }
+    }
+
+    #[inline(always)]
+    fn hold(&mut self, all: &mut [f32]) {
+        let now = all.iter().fold(0f32, |now, sample| now.max(sample.abs()));
+        self.loudest = now.max(self.loudest * self.kept);
+        if self.loudest > Self::HIGHEST {
+            let less = Self::HIGHEST / self.loudest;
+            all.iter_mut().for_each(|sample| *sample *= less);
+        }
+    }
 }
 
 struct Curve {
@@ -85,20 +121,25 @@ impl Leveller {
             curve: Curve::of(levels),
             attack: within(levels.attack),
             release: within(levels.release),
-            gain: levels.gain,
+            before: levels.before,
+            gain: levels.before * levels.gain,
             power: 0.0,
+            ceiling: Ceiling::new(rate),
         }
     }
 
-    /// Holds down `sound`, a left and a right sample after another, as loud as 16
-    /// bits can be.
-    pub(crate) fn level(&mut self, sound: &mut [f32]) {
-        for pair in sound.as_chunks_mut::<2>().0 {
-            let heard = pair
-                .iter()
-                .map(|sample| f64::from(sample.abs()))
-                .sum::<f64>()
-                / (2.0 * LOUDEST);
+    /// Holds down `sound`, a sample for each speaker after another, as loud as 16
+    /// bits can be. All of them are held down alike, by how loud they would be on
+    /// two.
+    pub(crate) fn level<const SPEAKERS: usize>(&mut self, sound: &mut [f32]) {
+        let gains = in_two::<SPEAKERS>();
+        for all in sound.as_chunks_mut::<SPEAKERS>().0 {
+            let side = |side: usize| -> f64 {
+                let gains = gains.iter().map(|gain| f64::from(gain[side]));
+                let sum = all.iter().zip(gains);
+                sum.map(|(sample, gain)| f64::from(*sample) * gain).sum()
+            };
+            let heard = (side(0).abs() + side(1).abs()) * self.before / (2.0 * LOUDEST);
             let power = heard * heard;
             let pace = if power > self.power {
                 self.attack
@@ -107,9 +148,20 @@ impl Leveller {
             };
             self.power += (power - self.power) * pace;
             let gain = (self.curve.held(self.power) * self.gain) as f32;
-            pair.iter_mut().for_each(|sample| *sample *= gain);
+            all.iter_mut().for_each(|sample| *sample *= gain);
+            self.ceiling.hold(all);
         }
     }
+}
+
+// How loud each speaker would be on two.
+fn in_two<const SPEAKERS: usize>() -> [Gain<STEREO>; SPEAKERS] {
+    use Place::{AroundLeft, AroundRight, Bass, Left, Middle, Right};
+    const ALL: [Place; CINEMA] = [Left, Middle, Right, AroundLeft, AroundRight, Bass];
+    std::array::from_fn(|speaker| match SPEAKERS {
+        STEREO => [Left, Right][speaker].gain(),
+        _ => ALL[speaker].gain(),
+    })
 }
 
 #[cfg(test)]

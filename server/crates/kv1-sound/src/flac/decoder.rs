@@ -4,38 +4,41 @@ use super::stream::Stream;
 use crate::bits::Bits;
 use crate::check::is_intact;
 use crate::reader::Reader;
-use crate::room::{AROUND_LEFT, AROUND_RIGHT, BASS, BEHIND, CENTER, Gain, LEFT, RIGHT, mix};
+use crate::room::Place::{
+    AroundLeft, AroundRight, Bass, Behind, FarLeft, FarRight, Left, Middle, Right,
+};
+use crate::room::{Place, mix};
 
 // What a channel of a frame is, by how many there are.
-const ROOMS: [&[Gain]; 8] = [
-    &[CENTER],
-    &[LEFT, RIGHT],
-    &[LEFT, RIGHT, CENTER],
-    &[LEFT, RIGHT, AROUND_LEFT, AROUND_RIGHT],
-    &[LEFT, RIGHT, CENTER, AROUND_LEFT, AROUND_RIGHT],
-    &[LEFT, RIGHT, CENTER, BASS, AROUND_LEFT, AROUND_RIGHT],
-    &[LEFT, RIGHT, CENTER, BASS, BEHIND, AROUND_LEFT, AROUND_RIGHT],
+const ROOMS: [&[Place]; 8] = [
+    &[Middle],
+    &[Left, Right],
+    &[Left, Right, Middle],
+    &[Left, Right, AroundLeft, AroundRight],
+    &[Left, Right, Middle, AroundLeft, AroundRight],
+    &[Left, Right, Middle, Bass, AroundLeft, AroundRight],
+    &[Left, Right, Middle, Bass, Behind, AroundLeft, AroundRight],
     &[
-        LEFT,
-        RIGHT,
-        CENTER,
-        BASS,
-        AROUND_LEFT,
-        AROUND_RIGHT,
-        AROUND_LEFT,
-        AROUND_RIGHT,
+        Left,
+        Right,
+        Middle,
+        Bass,
+        FarLeft,
+        FarRight,
+        AroundLeft,
+        AroundRight,
     ],
 ];
 
-/// FLAC sound read into a left and a right channel.
-pub(crate) struct Decoder {
+/// FLAC sound read for so many speakers.
+pub(crate) struct Decoder<const SPEAKERS: usize> {
     /// What the stream says of its frames.
     depth: u32,
     lasting: usize,
     channels: Vec<Vec<i32>>,
 }
 
-impl Decoder {
+impl<const SPEAKERS: usize> Decoder<SPEAKERS> {
     pub(crate) fn new(stream: &Stream) -> Self {
         Self {
             depth: stream.depth(),
@@ -68,21 +71,19 @@ impl Decoder {
     }
 }
 
-impl Reader for Decoder {
+impl<const SPEAKERS: usize> Reader for Decoder<SPEAKERS> {
     fn read(&mut self, sample: &[u8], sound: &mut Vec<f32>) {
         let frame = Frame::read(sample);
         let whole = frame.filter(|_| is_intact(sample));
         match whole.and_then(|frame| self.read_frame(&frame, sample)) {
             Some(loudness) => {
-                mix(
-                    &self.channels,
-                    (ROOMS[self.channels.len() - 1], loudness),
-                    sound,
-                );
+                let places = ROOMS[self.channels.len() - 1].iter();
+                let gains: Vec<_> = places.map(|place| place.gain::<SPEAKERS>()).collect();
+                mix(&self.channels, (&gains, loudness), sound);
             }
             None => {
                 let lasting = frame.map_or(self.lasting, |frame| frame.lasting);
-                sound.resize(sound.len() + 2 * lasting, 0.0);
+                sound.resize(sound.len() + SPEAKERS * lasting, 0.0);
             }
         }
     }

@@ -6,6 +6,7 @@ use super::{AudioMode, Rung, StreamMode, VideoMode};
 
 const H264_10BIT: &str = "h26410bit";
 const H264: &str = "h264";
+const AC3: &str = "ac3";
 
 impl StreamMode {
     /// The mode whose audio will actually reach the speakers, given the selected
@@ -19,6 +20,29 @@ impl StreamMode {
                 ..self
             },
             _ => self,
+        }
+    }
+
+    /// The mode whose sound fills the room: made for six speakers where the
+    /// selected track has more than two `channels` and the client declared it reads
+    /// Dolby Digital, and for two where not. A client that declares nothing was sent
+    /// to the mode it asks for by one that did. A copied sound stays as it is.
+    pub fn for_client_speakers(self, channels: Option<u32>, client_decodes: Option<&str>) -> Self {
+        let has_more = channels.is_some_and(|channels| channels > 2);
+        let was_sent = self.audio == self.audio.on_six();
+        let reads = client_decodes.map_or(was_sent, |set| declares(set, AC3));
+        let audio = match self.video {
+            VideoMode::Copy if has_more && reads => self.audio.on_six(),
+            _ => self.audio.on_two(),
+        };
+        Self { audio, ..self }
+    }
+
+    /// The mode whose sound two speakers play.
+    pub fn for_two_speakers(self) -> Self {
+        Self {
+            audio: self.audio.on_two(),
+            ..self
         }
     }
 
