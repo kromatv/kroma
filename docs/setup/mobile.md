@@ -131,6 +131,18 @@ You can also pick it in the phone's own settings:
 - **Android 13 or later:** open **Settings** > **Apps** > **KROMA** >
   **Language**. A language picked in KROMA shows there too.
 
+## Choose 12-hour or 24-hour time
+
+KROMA writes times as your phone does, such as `8:15 PM` or `20:15`. To choose
+yourself, open **Account** > **Settings** > **Time format**. The choice belongs
+to your account: the web app and your TVs follow it.
+
+**Automatic** goes back to the phone's own setting. On a computer or a TV, it
+follows the language and the region of the device.
+
+You can make the same choice on the web, in your account settings, and on a TV,
+in **Settings**.
+
 ## Have something to watch before a flight
 
 A download started at the gate depends on the airport's network. KROMA can fill

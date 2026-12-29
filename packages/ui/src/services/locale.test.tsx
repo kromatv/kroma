@@ -7,9 +7,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mapStore } from '#ui/map-store.fixture';
 import { useLocale, useSetLocale } from './i18n';
 import { LocaleProvider } from './locale.component';
+import { useTimeReader } from './time-format';
 
 function Probe() {
   return <>{useLocale()}</>;
+}
+
+function Clock() {
+  return <>{useTimeReader().timeFormat ?? 'the language'}</>;
 }
 
 function fakeClient() {
@@ -32,6 +37,24 @@ function memoryStore() {
 
 beforeEach(() => {
   memoryStore();
+});
+
+describe('the clock times are written on', () => {
+  it.each([
+    { account: '12h', languages: ['en-GB'], clock: '12h' },
+    { account: null, languages: ['en-GB'], clock: '24h' },
+    { account: undefined, languages: ['en'], clock: 'the language' },
+  ] as const)('is $clock for $account on a device in $languages', (setup) => {
+    vi.stubGlobal('navigator', { languages: setup.languages });
+
+    const { container } = render(
+      <LocaleProvider client={fakeClient()} accountLanguage="en" accountTimeFormat={setup.account}>
+        <Clock />
+      </LocaleProvider>,
+    );
+
+    expect(container.textContent).toBe(setup.clock);
+  });
 });
 
 describe('LocaleProvider', () => {

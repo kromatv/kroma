@@ -81,15 +81,12 @@ pub fn keep_sections(viewer: &Viewer, sections: Arc<Served>) -> Arc<Served> {
         return sections;
     }
     let mut kept = sections.to_vec();
-    for section in kept.iter_mut() {
-        keep_section_entries(viewer, section);
-    }
-    kept.retain(|section| !section.items.is_empty());
+    kept.retain_mut(|section| keep_section_entries(viewer, section));
     Arc::new(kept.into())
 }
 
-fn keep_section_entries(viewer: &Viewer, section: &mut Section) {
-    section.keep(|entry| viewer.sees_entry(entry));
+fn keep_section_entries(viewer: &Viewer, section: &mut Section) -> bool {
+    let stands = section.keep(|entry| viewer.sees_entry(entry));
     let started = match &mut section.lead {
         Some(Lead::Title { entry }) => Some(entry),
         _ => None,
@@ -99,6 +96,7 @@ fn keep_section_entries(viewer: &Viewer, section: &mut Section) {
         .iter_mut()
         .chain(started)
         .for_each(|entry| viewer.relabel_entry(entry));
+    stands
 }
 
 pub fn keep_section_item(viewer: &Viewer, entry: Option<SectionItem>) -> Option<SectionItem> {

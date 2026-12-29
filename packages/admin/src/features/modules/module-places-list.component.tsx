@@ -8,11 +8,12 @@ import {
   placeKeys,
   type PlaceWords,
 } from '#admin/shared/module-permissions/module-places';
-import { MoveButtons } from '#admin/shared/sign-in/sign-in-methods.component';
+import { hiddenAfter, type Move, movedBy } from '#admin/shared/arrange/arrange';
+import { ArrangedLine, type LinePlace } from '#admin/shared/arrange/arranged-line.component';
 import type { ModulePlaces, PlaceArrangement } from '@kromatv/client/modules';
 import { readsKey } from '@kromatv/client/query';
 import { useLocale, useT } from '@kromatv/ui';
-import { Box, ListRow, Section, styles, Switch, Text } from '@kromatv/ui/kit';
+import { Box, ListRow, Section, Text } from '@kromatv/ui/kit';
 import { useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -34,16 +35,9 @@ interface Change {
   shown: boolean;
 }
 
-interface Move {
-  from: number;
-  by: -1 | 1;
-}
-
 const PLACES_KEY = ['admin', 'modules', 'places'];
 const UNRANKED = Number.MAX_SAFE_INTEGER;
 const ICON_SIZE = 34;
-
-const s = styles({ hidden: { opacity: 0.5 } });
 
 function rankIn(arrangement: PlaceArrangement | undefined, id: string): number {
   const at = arrangement?.order.indexOf(id) ?? -1;
@@ -74,15 +68,9 @@ function arrangedPlaces(
   });
 }
 
-function moved(arrangements: Arrangements, place: ArrangedPlace, { from, by }: Move) {
+function moved(arrangements: Arrangements, place: ArrangedPlace, move: Move) {
   const ids = place.modules.map((module) => module.id);
-  const upper = Math.min(from, from + by);
-  const order = [
-    ...ids.slice(0, upper),
-    ...ids.slice(upper + 1, upper + 2),
-    ...ids.slice(upper, upper + 1),
-    ...ids.slice(upper + 2),
-  ];
+  const order = movedBy(ids, move);
   const previous = arrangements[place.key] ?? { order: [], hidden: [] };
   const elsewhere = previous.order.filter((other) => !order.includes(other));
   return { ...arrangements, [place.key]: { ...previous, order: [...order, ...elsewhere] } };
@@ -90,11 +78,8 @@ function moved(arrangements: Arrangements, place: ArrangedPlace, { from, by }: M
 
 function toggled(arrangements: Arrangements, { place, module, shown }: Change) {
   const previous = arrangements[place] ?? { order: [], hidden: [] };
-  const hidden = previous.hidden.filter((other) => other !== module);
-  return {
-    ...arrangements,
-    [place]: { ...previous, hidden: shown ? hidden : [...hidden, module] },
-  };
+  const hidden = hiddenAfter(previous.hidden, { id: module, shown });
+  return { ...arrangements, [place]: { ...previous, hidden } };
 }
 
 function usePlaceArrangements() {
@@ -181,7 +166,6 @@ type PlaceSectionProps = Readonly<{
 }>;
 
 function PlaceSection({ place, busy, onMove, onShow }: PlaceSectionProps) {
-  const last = place.modules.length - 1;
   return (
     <Section.Root>
       <Section.Header>
@@ -192,10 +176,9 @@ function PlaceSection({ place, busy, onMove, onShow }: PlaceSectionProps) {
           <PlacedRow
             key={module.id}
             module={module}
-            first={busy || index === 0}
-            last={busy || index === last}
+            place={{ index, count: place.modules.length }}
             busy={busy}
-            onMove={(by) => onMove({ from: index, by })}
+            onMove={onMove}
             onShow={(shown) => onShow({ place: place.key, module: module.id, shown })}
           />
         ))}
@@ -206,32 +189,21 @@ function PlaceSection({ place, busy, onMove, onShow }: PlaceSectionProps) {
 
 type PlacedRowProps = Readonly<{
   module: PlacedModule;
-  first: boolean;
-  last: boolean;
+  place: LinePlace;
   busy: boolean;
-  onMove: (by: -1 | 1) => void;
+  onMove: (move: Move) => void;
   onShow: (shown: boolean) => void;
 }>;
 
-function PlacedRow({ module, first, last, busy, onMove, onShow }: PlacedRowProps) {
+function PlacedRow({ module, ...line }: PlacedRowProps) {
   const t = useT();
   return (
-    <ListRow.Line>
-      <ListRow.Leading>
-        <ModuleIcon src={useInstalledIcon(module.id)} size={ICON_SIZE} />
-      </ListRow.Leading>
-      <Box style={module.shown ? null : s.hidden}>
-        <ListRow.Label lines={1}>{module.name}</ListRow.Label>
-      </Box>
-      <ListRow.Trailing>
-        <MoveButtons name={module.name} first={first} last={last} onMove={onMove} />
-        <Switch
-          checked={module.shown}
-          disabled={busy}
-          label={t('admin.modulePlaces.show', { name: module.name })}
-          onCheckedChange={onShow}
-        />
-      </ListRow.Trailing>
-    </ListRow.Line>
+    <ArrangedLine
+      {...line}
+      name={module.name}
+      leading={<ModuleIcon src={useInstalledIcon(module.id)} size={ICON_SIZE} />}
+      shown={module.shown}
+      showLabel={t('admin.modulePlaces.show', { name: module.name })}
+    />
   );
 }

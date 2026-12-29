@@ -33,6 +33,7 @@ const {
   localeSetting,
   perfHudSetting,
   subtitleLanguageSetting,
+  timeFormatSetting,
 } = await import('./registry');
 const { ARTWORK_SCALE } = await import('./store');
 const { createDevicePreferences, DevicePreferencesProvider } = await import('./device-preferences');
@@ -109,6 +110,18 @@ describe('language preferences', () => {
   });
 });
 
+describe('time format setting', () => {
+  it('leaves it to the television first, then offers either clock', () => {
+    const labels = optionsOf(timeFormatSetting).map((choice) => labelOf(timeFormatSetting, choice));
+
+    expect(labels).toEqual([
+      'timeFormat.auto',
+      'timeFormat.twelveHour',
+      'timeFormat.twentyFourHour',
+    ]);
+  });
+});
+
 describe('keyboard layout setting', () => {
   it('labels every layout it offers', () => {
     const options = optionsOf(keyboardLayoutSetting);
@@ -175,6 +188,18 @@ describe('what each row is bound to', () => {
 
     act(() => subtitle.result.current[1](LANG_OFF));
     expect(H.updateUser).toHaveBeenCalledWith({ subtitleLanguage: LANG_OFF });
+  });
+
+  it('the time format reads the account, and goes back to it when a change is refused', async () => {
+    H.user = { timeFormat: '12h' };
+    H.updateAccount.mockRejectedValueOnce(new Error('refused'));
+    const { result } = renderHook(() => choiceBinding(timeFormatSetting), { wrapper });
+
+    await act(async () => result.current[1]('24h'));
+
+    expect(result.current[0]).toBe('12h');
+    expect(H.updateAccount).toHaveBeenCalledWith({ timeFormat: '24h' });
+    expect(H.updateUser.mock.calls).toEqual([[{ timeFormat: '24h' }], [{ timeFormat: '12h' }]]);
   });
 
   it('the device choices round-trip through their stored preference', () => {

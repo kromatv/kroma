@@ -33,7 +33,7 @@ vi.mock('#mobile/lib/session', () => ({
 }));
 
 import { useLangPrefs } from './lang-prefs.hook';
-import { unsentLanguages } from './unsent-languages';
+import { unsentPreferences } from './unsent-preferences';
 
 function host(queryClient = new QueryClient()): Host {
   const wrapper = ({ children }: { children?: ReactNode }) =>
@@ -99,7 +99,7 @@ describe('writing the choice to the account', () => {
 
     await host(queryClient).updateAccount({ subtitleLanguage: 'de' });
 
-    expect(unsentLanguages(queryClient)).toEqual({ subtitleLanguage: 'de' });
+    expect(unsentPreferences(queryClient)).toEqual({ subtitleLanguage: 'de' });
   });
 
   it('is separate from the mirror, so one cannot stand in for the other', () => {

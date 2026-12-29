@@ -1,4 +1,5 @@
 import { intlLocale, type Locale, type Translate } from '@kromatv/i18n';
+import type { Format } from '@kromatv/ui';
 
 interface Clock {
   hour: number;
@@ -18,7 +19,7 @@ interface Fields {
   weekday: string;
 }
 
-interface Language {
+interface Language extends Pick<Format, 'time'> {
   locale: Locale;
   t: Translate;
 }
@@ -33,12 +34,7 @@ const INTERVAL_KEY = {
   hour: 'jobs.runsEveryHours',
 } as const;
 
-const STYLES = {
-  clock: { hour: '2-digit', minute: '2-digit' },
-  weekday: { weekday: 'long' },
-} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
-
-const FORMATS = new Map<string, Intl.DateTimeFormat>();
+const WEEKDAYS = new Map<Locale, Intl.DateTimeFormat>();
 
 function fieldsOf(expr: string): Fields | null {
   const [minute, hour, day, month, weekday, ...more] = expr.trim().split(/\s+/);
@@ -116,34 +112,31 @@ export function parseCron(expr: string): CronPlan | null {
   return READERS.map((read) => read(fields)).find((plan) => plan !== null) ?? null;
 }
 
-function dateFormat(locale: Locale, style: keyof typeof STYLES): Intl.DateTimeFormat {
-  const key = `${locale}:${style}`;
-  const cached = FORMATS.get(key);
+function weekdayFormat(locale: Locale): Intl.DateTimeFormat {
+  const cached = WEEKDAYS.get(locale);
   if (cached) {
     return cached;
   }
-  const made = new Intl.DateTimeFormat(intlLocale(locale), STYLES[style]);
-  FORMATS.set(key, made);
+  const made = new Intl.DateTimeFormat(intlLocale(locale), { weekday: 'long' });
+  WEEKDAYS.set(locale, made);
   return made;
 }
 
-function clockText({ hour, minute }: Clock, locale: Locale): string {
-  const at = new Date(SUNDAY);
-  at.setHours(hour, minute);
-  return dateFormat(locale, 'clock').format(at);
+function clockText({ hour, minute }: Clock, time: Language['time']): string {
+  return time(new Date(SUNDAY).setHours(hour, minute)) ?? '';
 }
 
 function weekdayText(weekday: number, locale: Locale): string {
   const on = new Date(SUNDAY);
   on.setDate(SUNDAY.getDate() + weekday);
-  return dateFormat(locale, 'weekday').format(on);
+  return weekdayFormat(locale).format(on);
 }
 
-function planInWords(plan: CronPlan, { locale, t }: Language): string {
+function planInWords(plan: CronPlan, { locale, t, time: write }: Language): string {
   if (plan.kind === 'interval') {
     return t(INTERVAL_KEY[plan.unit], { count: plan.count });
   }
-  const time = clockText(plan, locale);
+  const time = clockText(plan, write);
   if (plan.kind === 'weekly') {
     return t('jobs.runsWeekly', { weekday: weekdayText(plan.weekday, locale), time });
   }

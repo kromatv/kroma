@@ -16,6 +16,10 @@ export const Permission = z.enum([
 ]);
 export type Permission = z.infer<typeof Permission>;
 
+/** How an account reads a time of day: `10:38 PM` or `22:38`. */
+export const TimeFormat = z.enum(['12h', '24h']);
+export type TimeFormat = z.infer<typeof TimeFormat>;
+
 /** A full account (`GET /auth/me`, login/exchange results). `permissions` is
  * validated as `string[]`, not the closed {@link Permission} enum: this runs in
  * the auth-critical login/exchange path, so a server that adds a capability must
@@ -23,7 +27,8 @@ export type Permission = z.infer<typeof Permission>;
  * account may see, `null` meaning every library. `kids` is `true` while the
  * session wears the KROMA Kids experience, and absent from a server that
  * predates it. `flags` says which features the account has, for `useFlag` to
- * read, and is absent the same way: what cannot be read of it signs nobody out. */
+ * read, and is absent the same way: what cannot be read of it signs nobody out.
+ * `timeFormat` is `null` while the account leaves it to each device. */
 export const User = z.object({
   id: UserId,
   email: z.string(),
@@ -32,6 +37,7 @@ export const User = z.object({
   language: z.string().nullish(),
   audioLanguage: z.string().nullish(),
   subtitleLanguage: z.string().nullish(),
+  timeFormat: TimeFormat.nullish().catch(null),
   permissions: z.array(z.string()),
   libraries: z.array(z.string()).nullish(),
   createdAt: z.string(),
@@ -289,8 +295,8 @@ export const InviteCheck = z.object({
 export type InviteCheck = z.infer<typeof InviteCheck>;
 
 /** A patch of the signed-in account's own profile. Omitted keys are left
- * unchanged; a `null` clears the field (only the language prefs and the avatar
- * are clearable server-side, username and email must be non-empty). `avatar` is
+ * unchanged; a `null` clears the field (only the language prefs, the
+ * time format and the avatar are clearable server-side, username and email must be non-empty). `avatar` is
  * the id of one of the server's own, in place of whatever picture there was. */
 export const AccountPatch = User.pick({
   username: true,
@@ -298,6 +304,7 @@ export const AccountPatch = User.pick({
   language: true,
   audioLanguage: true,
   subtitleLanguage: true,
+  timeFormat: true,
 })
   .extend({ avatar: z.string().nullable() })
   .exactPartial();

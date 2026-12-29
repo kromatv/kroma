@@ -73,10 +73,11 @@ const s = styles({ chart: { pe: NEWEST_LABEL_HANG, '@md': { pe: 0 } } });
 export function MetricsChart({ footer, ...plot }: Readonly<MetricsChartProps>) {
   const t = useT();
   const locale = useLocale();
+  const { time } = useFormat();
   return (
     <Box style={s.chart}>
       <Chart.Root
-        data={metricsSamples(plot, { locale, t })}
+        data={metricsSamples(plot, { locale, t, time })}
         x="at"
         height={METRICS_HEIGHT}
         min={0}

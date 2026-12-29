@@ -55,5 +55,12 @@ export type { ReactionShown, ReactionsWatched } from './together/room-said.hook'
 export { useRoomMessage, useRoomReactions } from './together/room-said.hook';
 export type { RoomOpening, RoomReadiness } from './together/room-session.hook';
 export { useRoomSession } from './together/room-session.hook';
+export type {
+  TimeFormatChoice,
+  TimeFormatHost,
+  TimeFormatPatch,
+  TimeFormatPref,
+} from './time-format-pref';
+export { TIME_FORMAT_CHOICES, TIME_FORMAT_LABEL, timeFormatPref } from './time-format-pref';
 export { type TrailerPlayerProps, useTrailerStream } from './trailer-stream.hook';
 export { whenAnswered } from './when-answered';

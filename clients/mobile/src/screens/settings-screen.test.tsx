@@ -1,3 +1,4 @@
+import type { TimeFormatPref } from '@kromatv/core/react';
 import { KitProvider } from '@kromatv/ui/kit';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -5,6 +6,7 @@ import { Alert, type AlertButton } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const app = vi.hoisted(() => ({ user: { id: 'u1', kids: false } }));
+const time = vi.hoisted((): { pref: TimeFormatPref | null } => ({ pref: null }));
 const storage = vi.hoisted(() => ({
   bytes: 2048,
   left: { entries: new Array<unknown>(), bytes: 0, drop: vi.fn(() => Promise.resolve()) },
@@ -18,6 +20,7 @@ vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string) => key,
   useI18n: () => ({ locale: 'en' }),
 }));
+vi.mock('#mobile/lib/time-format-pref.hook', () => ({ useTimeFormatPref: () => time.pref }));
 vi.mock('#mobile/lib/session', () => ({
   useSession: () => ({ serverUrl: 'https://kroma.local', user: app.user }),
   useClient: () => ({ query: { media: { health: () => ({}) } } }),
@@ -55,6 +58,7 @@ const page = () => (
 
 afterEach(() => {
   app.user = { id: 'u1', kids: false };
+  time.pref = null;
   storage.left = { entries: [], bytes: 0, drop: vi.fn(() => Promise.resolve()) };
 });
 
@@ -72,6 +76,23 @@ describe('the settings screen', () => {
 
     expect(screen.queryByText('notifications.settings')).toBeNull();
     expect(screen.getByText('account.uiLanguage')).toBeTruthy();
+  });
+
+  it('offers no clock on a server too old to keep it', () => {
+    render(page());
+
+    expect(screen.queryByRole('combobox', { name: /timeFormat.title/ })).toBeNull();
+  });
+
+  it('offers the clocks times are written on', () => {
+    const choose = vi.fn(() => Promise.resolve());
+    time.pref = { value: 'auto', choose };
+
+    render(page());
+    fireEvent.click(screen.getByRole('combobox', { name: /timeFormat.title/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'timeFormat.twentyFourHour' }));
+
+    expect(choose).toHaveBeenCalledExactlyOnceWith('24h');
   });
 
   it('names the version of the server apart from the version of the app', () => {

@@ -1,6 +1,6 @@
 import type { UpdateStatus } from '@kromatv/client/admin';
 import type { MessageKey } from '@kromatv/i18n';
-import { useT } from '@kromatv/ui';
+import { useFormat, useT } from '@kromatv/ui';
 import {
   Badge,
   Box,
@@ -78,11 +78,12 @@ function HeroHeading({ data }: Readonly<{ data: UpdateStatus }>) {
 
 function CheckedAt({ data }: Readonly<{ data: UpdateStatus }>) {
   const t = useT();
+  const checkedAt = useFormat().stamp(data.checkedAt);
   return (
     <Box pt={16}>
       <Text variant="meta" color="textDim">
-        {data.checkedAt
-          ? t('admin.updatesLastChecked', { date: new Date(data.checkedAt).toLocaleString() })
+        {checkedAt
+          ? t('admin.updatesLastChecked', { date: checkedAt })
           : t('admin.updatesNotCheckedHint')}
       </Text>
       {data.error ? (

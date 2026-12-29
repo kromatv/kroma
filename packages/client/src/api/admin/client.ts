@@ -4,6 +4,7 @@ import { InviteCreated, ResetCreated, User, type UserId, VerificationCreated } f
 import { ServerInfo } from '../media';
 import type { PlaybackSessionId } from '../playback';
 import { backupApi } from './backup';
+import { type HomeArrangement, HomeRows } from './home-rows';
 import { LogsView } from './logs';
 import { type MetricRange, MetricsSnapshot, StorageInfo, Transcodes } from './metrics';
 import { adminNotificationsApi } from './notifications';
@@ -13,6 +14,7 @@ import { Activity, HistoryStats, MostWatched, PlaybackSession, PlaysPage, TopUse
 import { UpdateStatus, type UpdateTarget } from './updates';
 import { AdminOverview, type AdminUserPatch, AdminUsers, type NewKidsProfile } from './users';
 
+const HOME_ROWS_PATH = '/admin/home/rows';
 const Sessions = z.object({ sessions: z.array(PlaybackSession) });
 const CreatedUser = z.object({ user: User });
 const Freed = z.object({ freedBytes: z.number() });
@@ -99,6 +101,12 @@ export default function adminApi(ctx: RequestContext) {
       ctx.post('/admin/users/:id/email-verification', VerificationCreated, { params: { id } }),
 
     settings: (view: string) => ctx.get('/admin/settings', SettingsView, { query: { view } }),
+
+    homeRows: () => ctx.get(HOME_ROWS_PATH, HomeRows),
+
+    /** Replaces the whole arrangement, for every account on every app. */
+    arrangeHome: (arrangement: HomeArrangement) =>
+      ctx.put(HOME_ROWS_PATH, HomeRows, { body: arrangement }),
 
     /** Resolves with the keys actually written. */
     updateSettings: (patch: Record<string, unknown>) =>

@@ -1,6 +1,7 @@
 import { useDevicePreferences } from './device-preferences';
 
 import { LANG_NO_PREF, LANG_OFF, LOCALES, langKey, langOptions, localeLabel } from '@kromatv/core';
+import { TIME_FORMAT_CHOICES, TIME_FORMAT_LABEL } from '@kromatv/core/react';
 import type { Locale, MessageKey, Translate } from '@kromatv/i18n';
 import { useLocale, useSetLocale } from '@kromatv/ui';
 import { useEffect, useState } from 'react';
@@ -12,6 +13,7 @@ import {
   KEYBOARD_LAYOUT_LABEL_KEY,
 } from '#tv/shared/settings/keyboard-layout-pref';
 import { prefValue, useLangPrefs } from '#tv/shared/settings/lang-pref.hook';
+import { useTimeFormatPref } from '#tv/shared/settings/time-format-pref.hook';
 import { choiceItem, type SettingsItem, toggleItem } from './items';
 import {
   ARTWORK_SCALE,
@@ -34,6 +36,16 @@ export const localeSetting: SettingsItem = choiceItem({
     return offered ? localeLabel(t, offered) : t('common.language');
   },
   useValue: () => [useLocale(), useSetLocale()] as const,
+});
+
+export const timeFormatSetting: SettingsItem = choiceItem({
+  id: 'timeFormat',
+  level: 'account',
+  label: 'timeFormat.title',
+  icon: 'clock',
+  options: () => TIME_FORMAT_CHOICES,
+  valueLabel: (choice) => TIME_FORMAT_LABEL[choice],
+  useValue: useTimeFormatPref,
 });
 
 export const audioLanguageSetting: SettingsItem = choiceItem({

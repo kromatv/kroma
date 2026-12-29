@@ -1,11 +1,22 @@
 import { createTranslator } from '@kromatv/core';
+import { formatTime } from '@kromatv/ui/intl';
 import { describe, expect, it } from 'vitest';
 import { cronInWords, parseCron } from '#admin/features/jobs/jobs-cron';
 
 type Language = Parameters<typeof cronInWords>[1];
 
-const english: Language = { locale: 'en', t: createTranslator('en') };
-const french: Language = { locale: 'fr', t: createTranslator('fr') };
+const english: Language = {
+  locale: 'en',
+  t: createTranslator('en'),
+  time: (at) => formatTime({ locale: 'en', timeFormat: null }, at),
+};
+const french: Language = {
+  locale: 'fr',
+  t: createTranslator('fr'),
+  time: (at) => formatTime({ locale: 'fr', timeFormat: null }, at),
+};
+
+const onTwentyFour: Language['time'] = (at) => formatTime({ locale: 'en', timeFormat: '24h' }, at);
 
 describe('reading a cron expression', () => {
   it.each([
@@ -57,10 +68,16 @@ describe('a schedule in words', () => {
 
   it.each([
     ['*/1 * * * *', 'Every minute'],
-    ['30 4 * * *', 'Every day at 04:30 AM'],
-    ['0 3 * * 1', 'Every Monday at 03:00 AM'],
+    ['30 4 * * *', 'Every day at 4:30 AM'],
+    ['0 3 * * 1', 'Every Monday at 3:00 AM'],
   ])('says %s in English', (expr, words) => {
     expect(cronInWords(expr, english)).toBe(words);
+  });
+
+  it('says the time on the clock the reader chose', () => {
+    expect(cronInWords('30 16 * * *', { ...english, time: onTwentyFour })).toBe(
+      'Every day at 16:30',
+    );
   });
 
   it('says nothing of an expression it cannot read', () => {

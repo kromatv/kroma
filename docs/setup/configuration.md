@@ -131,6 +131,7 @@ default until you change it.
 | Setting | Where | What it does |
 | --- | --- | --- |
 | **Features** | **Server** > **Features** | Who has each feature: everyone, the administrators, the people you choose, or nobody. A feature that is off leaves every app at once, and an open Watch Together room closes within 15 seconds while the film keeps playing. A feature under **Beta** is not finished, and is off until you turn it on. |
+| **Home page** | **Server** > **Home page** | Which rows the home page shows, and in what order, for every account on every device. By default KROMA orders the rows for each person, from what people finish watching. Moving a row sets one order for everyone, until you turn **Automatic order** on again. The main picture and **Continue watching** always come first. |
 | **Resume threshold** | **Server** > **General** | How much of a title to play before it can be resumed. The default is 5%, as in Jellyfin. At 0%, only the first 15 seconds are ignored. |
 | **Played threshold** | **Server** > **General** | How much of a title to play before it counts as watched. The default is 90%, as in Plex and Jellyfin. When KROMA found where the credits start, reaching them always counts. |
 | **Fallback metadata language (TMDB)** | **Server** > **General** | The language KROMA matches titles in, and the one its tasks and modules use. A person who is signed in reads their own language where TMDB has it, unless the [library has a language of its own](media-folders.md#show-a-library-in-one-language). |
