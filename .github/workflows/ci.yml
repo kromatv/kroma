@@ -47,10 +47,8 @@ jobs:
       desktop: ${{ steps.lanes.outputs.desktop }}
       rust: ${{ steps.lanes.outputs.rust }}
       rust_shards: ${{ steps.lanes.outputs.rust_shards }}
-      components: ${{ steps.lanes.outputs.components }}
-      components_only: ${{ steps.lanes.outputs.components_only }}
-      audit: ${{ steps.lanes.outputs.audit }}
-      audit_only: ${{ steps.lanes.outputs.audit_only }}
+      modules: ${{ steps.lanes.outputs.modules }}
+      module_legs: ${{ steps.lanes.outputs.module_legs }}
       sdk: ${{ steps.lanes.outputs.sdk }}
       spec: ${{ steps.lanes.outputs.spec }}
       sonar: ${{ steps.sonar.outputs.run }}
@@ -668,8 +666,7 @@ jobs:
       - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with:
           workspaces: server
-          cache-directories: ${{ matrix.shard.part != 'clippy' && format('{0}/target/kmod', github.workspace) || '' }}
-          shared-key: rust-${{ matrix.shard.part == 'clippy' && 'server-clippy' || matrix.shard.part && 'server' || matrix.shard.name }}
+          shared-key: rust-${{ matrix.shard.part == 'clippy' && 'server-clippy' || 'server' }}
           save-if: ${{ github.ref == 'refs/heads/main' && matrix.shard.part != 'host' }}
       - run: bun install --frozen-lockfile --filter '@kromatv/ci-tools'
       # Non-blocking: the codebase uses a custom import grouping, not rustfmt's.
@@ -679,15 +676,13 @@ jobs:
         continue-on-error: true
       - run: bun run ci tools ffmpeg
         if: matrix.shard.part != 'clippy'
-      - run: bun run ci rust clippy --only "${{ join(matrix.shard.workspaces, ',') }}"
-        if: matrix.shard.part == 'clippy' || !matrix.shard.part
+      - run: bun run ci rust clippy
+        if: matrix.shard.part == 'clippy'
       # kroma-wasm-host's tests build their guest component for this target.
       - run: rustup target add wasm32-wasip2
-        if: matrix.shard.part == 'core' || matrix.shard.part == 'host'
+        if: matrix.shard.part != 'clippy'
       # The credentials reach this step alone, not the install before it.
-      - run: >-
-          bun run ci rust test --only "${{ join(matrix.shard.workspaces, ',') }}"
-          ${{ matrix.shard.part && format('--part {0}', matrix.shard.part) || '' }}
+      - run: bun run ci rust test --part "${{ matrix.shard.part }}"
         if: matrix.shard.part != 'clippy'
         env:
           RUSTC_WRAPPER: ${{ needs.lanes.outputs.sccache == 'true' && 'sccache' || '' }}
@@ -706,87 +701,52 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # The module tests a change can reach, run again as wasm32-wasip2: each test
-  # binary is a component on the server's own host, with the folders, imports
-  # and single thread a running module gets. The runner builds once, on the
-  # dependencies this job's own cache entry keeps (wasmtime and Cranelift,
-  # optimised, were two and a half minutes of every run).
-  rust-components:
-    name: Rust (modules as components)
+  # The modules live in kromatv/modules, on an SDK they pin. Their own checks
+  # run here on the SDK this change stages, so what breaks them is seen before
+  # it is published. A title that says it breaks something passes, and so does
+  # a change that found them failing on main's SDK (docs/ci.md). The checkout
+  # goes beside this repository: inside it, `kroma` would take this one for
+  # the repository of the modules. It runs code of another repository, so no
+  # credential of this one reaches the job.
+  modules:
+    name: Modules on this SDK (${{ matrix.leg }})
     needs: lanes
-    if: needs.lanes.outputs.components == 'true'
+    if: needs.lanes.outputs.modules == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        leg: ${{ fromJSON(needs.lanes.outputs.module_legs) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - run: git clone --depth 1 https://github.com/kromatv/modules ../modules
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version
           no-cache: true
-      - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
-      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
-        if: needs.lanes.outputs.sccache == 'true'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: bun install --frozen-lockfile
+      - run: bun run ci sdk stage --version 0.0.0-ci.${{ github.run_number }}
+      # Every module builds into one directory that belongs to no cargo
+      # workspace, so it is kept whole.
       - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        if: matrix.leg != 'pages'
         with:
-          workspaces: server -> ../target/wasm-test-runner
-          cache-directories: ${{ github.workspace }}/target/kmod
-          shared-key: rust-components
+          workspaces: ../modules/modules/lib
+          cache-directories: ${{ github.workspace }}/../modules/target/kmod
+          cache-all-crates: true
+          shared-key: modules-${{ matrix.leg }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: bun install --frozen-lockfile --filter '@kromatv/ci-tools'
-      - run: rustup target add wasm32-wasip2
-      - run: bun run ci rust wasm-test --only "${{ needs.lanes.outputs.components_only }}"
-        env:
-          RUSTC_WRAPPER: ${{ needs.lanes.outputs.sccache == 'true' && 'sccache' || '' }}
-          SCCACHE_BUCKET: ${{ secrets.SCCACHE_R2_BUCKET }}
-          SCCACHE_ENDPOINT: ${{ secrets.SCCACHE_R2_ENDPOINT }}
-          SCCACHE_REGION: auto
-          AWS_ACCESS_KEY_ID: ${{ secrets.SCCACHE_R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.SCCACHE_R2_SECRET_ACCESS_KEY }}
-      - run: sccache --show-stats
-        if: needs.lanes.outputs.sccache == 'true'
-
-  # Every module a change can reach, started alone behind a network that
-  # records each connection and lets none out. An attempt outside the
-  # permissions its manifest declares fails the job, and the log names it.
-  # Its cache entry keeps the audit host's dependencies, which took four and a
-  # half minutes to build before the first module could start.
-  module-audit:
-    name: Module audit
-    needs: lanes
-    if: needs.lanes.outputs.audit == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version-file: .bun-version
-          no-cache: true
-      - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
-      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
-        if: needs.lanes.outputs.sccache == 'true'
-      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
-        with:
-          workspaces: server
-          cache-directories: ${{ github.workspace }}/target/kmod
-          shared-key: rust-audit
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: bun install --frozen-lockfile --filter '@kromatv/ci-tools' --filter '@kromatv/cli'
-      - run: rustup target add wasm32-wasip2
-      - run: bun run ci rust audit --only "${{ needs.lanes.outputs.audit_only }}"
-        env:
-          RUSTC_WRAPPER: ${{ needs.lanes.outputs.sccache == 'true' && 'sccache' || '' }}
-          SCCACHE_BUCKET: ${{ secrets.SCCACHE_R2_BUCKET }}
-          SCCACHE_ENDPOINT: ${{ secrets.SCCACHE_R2_ENDPOINT }}
-          SCCACHE_REGION: auto
-          AWS_ACCESS_KEY_ID: ${{ secrets.SCCACHE_R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.SCCACHE_R2_SECRET_ACCESS_KEY }}
-      - run: sccache --show-stats
-        if: needs.lanes.outputs.sccache == 'true'
+      - run: bun run ci sdk modules ${{ matrix.leg }} --dir ../modules
 
   # The check main requires, in place of one per job. A skipped required
   # check reports as a pass, so when `lanes` failed every job behind it was
@@ -795,7 +755,7 @@ jobs:
   # changes.
   required:
     name: Required
-    needs: [lanes, checks, test-report, build, tv-native, tv-apple, mobile-ios, sdk, desktop, rust-shard, rust-components, module-audit]
+    needs: [lanes, checks, test-report, build, tv-native, tv-apple, mobile-ios, sdk, desktop, rust-shard, modules]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -815,7 +775,7 @@ jobs:
             {"checks": "code", "test-report": "code", "build": "fleet",
             "tv-native": "android", "tv-apple": "tvos", "mobile-ios": "ios",
             "sdk": "sdk", "desktop": "desktop", "rust-shard": "rust",
-            "rust-components": "components", "module-audit": "audit"}
+            "modules": "modules"}
       - run: bun run spec:check
         if: ${{ !cancelled() && needs.lanes.outputs.spec == 'true' }}
 

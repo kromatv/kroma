@@ -2,7 +2,7 @@ import type { MediaItem, ProgressEntry } from '@kromatv/client/media';
 import { mediaItem, metadata } from '@kromatv/client/test';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { MenuTitle } from '#mobile/components/title-menu/quick-actions.hook';
+import type { MenuTitle } from '#mobile/components/title-menu/menu-title';
 import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
 
 const held = vi.hoisted((): { titles: MenuTitle[] } => ({ titles: [] }));

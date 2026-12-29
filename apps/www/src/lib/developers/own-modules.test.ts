@@ -21,6 +21,8 @@ describe('ownModules', () => {
     const shown = ownModules(modules);
 
     expect(shown.map(({ mod }) => mod.name)).toEqual(['Lights', 'Trailers']);
-    expect(shown[0]?.source).toMatch(/\/modules\/tv\.kroma\.lights$/);
+    expect(shown[0]?.source).toBe(
+      'https://github.com/kromatv/modules/tree/main/modules/tv.kroma.lights',
+    );
   });
 });

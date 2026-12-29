@@ -18,11 +18,6 @@
     "./packages/lint-rules/debt/clients/web/oxlintrc.json",
     "./packages/lint-rules/debt/clients/webos/oxlintrc.json",
     "./packages/lint-rules/debt/docs/spec/oxlintrc.json",
-    "./packages/lint-rules/debt/modules/tv.kroma.acquisition/oxlintrc.json",
-    "./packages/lint-rules/debt/modules/tv.kroma.indexer/oxlintrc.json",
-    "./packages/lint-rules/debt/modules/tv.kroma.remote/oxlintrc.json",
-    "./packages/lint-rules/debt/modules/tv.kroma.roku/oxlintrc.json",
-    "./packages/lint-rules/debt/modules/tv.kroma.torrents/oxlintrc.json",
     "./packages/lint-rules/debt/packages/admin/oxlintrc.json",
     "./packages/lint-rules/debt/packages/bundler/oxlintrc.json",
     "./packages/lint-rules/debt/packages/ci-tools/oxlintrc.json",
@@ -280,12 +275,10 @@
     "**/*.gen.ts",
     "**/routeTree.gen.ts",
     "packages/core/src/locales/messages.d.ts",
-    "modules/*/ui/src/messages.d.ts",
     "apps/www/src/paraglide",
     "**/*.template.html",
     "clients/synology",
     "/server",
-    "modules/*/server",
     "packages/cli/templates",
     "packages/kromies/src/vendor",
     "packages/cli/examples",
@@ -313,8 +306,7 @@
       "files": [
         "packages/admin/src/**/*.tsx",
         "packages/app/src/**/*.tsx",
-        "packages/module-sdk/src/**/*.tsx",
-        "modules/*/ui/src/**/*.tsx"
+        "packages/module-sdk/src/**/*.tsx"
       ],
       "excludeFiles": ["**/*.test.*", "**/*.fixture.*", "**/*.fixtures.*"],
       "rules": {
@@ -338,9 +330,7 @@
         "clients/*/src/**/*.ts",
         "clients/*/src/**/*.tsx",
         "apps/kit/src/**/*.ts",
-        "apps/kit/src/**/*.tsx",
-        "modules/*/ui/src/**/*.ts",
-        "modules/*/ui/src/**/*.tsx"
+        "apps/kit/src/**/*.tsx"
       ],
       "excludeFiles": ["**/*.test.*", "**/*.d.ts"],
       "rules": {
@@ -355,9 +345,7 @@
         "clients/*/src/**/*.ts",
         "clients/*/src/**/*.tsx",
         "apps/*/src/**/*.ts",
-        "apps/*/src/**/*.tsx",
-        "modules/*/ui/src/**/*.ts",
-        "modules/*/ui/src/**/*.tsx"
+        "apps/*/src/**/*.tsx"
       ],
       "excludeFiles": ["**/*.test.*", "**/*.fixture.*", "**/*.fixtures.*"],
       "rules": {

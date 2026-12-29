@@ -6,8 +6,7 @@ import { partContext } from '#ui/lib/parts/part-context';
 import type { AnchorSide } from '#ui/lib/popup/place-beside';
 import { useRequiredContext } from '#ui/lib/parts/required-context.hook';
 import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
-import type { ChoiceSpec } from './menu-choice';
-import type { MenuLevel } from './menu-tree';
+import type { WrittenMenu } from './menu-tree';
 
 const menuControl = defineControl('menu', {
   state: { open: false },
@@ -37,17 +36,14 @@ type MenuState = Pick<ControlOf<typeof menuControl>, 'open' | 'setOpen' | 'trigg
 
 const [MenuContext, useMenu] = partContext<MenuState>('Menu.Root');
 
-/** The menu as it was written, for a region whose menu the system draws. */
-interface MenuTree {
-  level: MenuLevel;
-  choices: readonly ChoiceSpec[];
+interface MenuTree extends WrittenMenu {
   presentation: SurfacePresentation;
 }
 
 const [MenuTreeContext, useMenuTree] = partContext<MenuTree>('Menu.Root');
 
 interface MenuRowState {
-  presentation: 'panel' | 'dialog' | 'sheet';
+  presentation: 'panel' | 'dialog' | 'sheet' | 'tile';
   nativeID?: string;
   active: boolean;
   entry?: boolean;

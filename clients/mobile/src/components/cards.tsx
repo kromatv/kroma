@@ -16,7 +16,7 @@ import {
 } from '#mobile/lib/poster-label';
 import { radius, type } from '#mobile/lib/theme';
 import { FadeImage } from './fade-image.component';
-import type { MenuTitle } from './title-menu/quick-actions.hook';
+import type { MenuTitle } from './title-menu/menu-title';
 import { TitleMenu } from './title-menu/title-menu.component';
 
 const GAP = 12;

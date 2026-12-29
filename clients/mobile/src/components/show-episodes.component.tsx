@@ -37,7 +37,7 @@ const spokenEpisode = ({ episode, watched }: EpisodeRowProps, t: Translate): str
 export function EpisodeRow(props: Readonly<EpisodeRowProps>) {
   return (
     <Box>
-      <TitleMenu title={{ kind: 'episode', item: props.episode }} radius={radius.md}>
+      <TitleMenu title={{ kind: 'episode', item: props.episode }} lift="card">
         {(hold) => <EpisodeTile {...props} hold={hold} />}
       </TitleMenu>
       <RowEnd>

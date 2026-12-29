@@ -5,7 +5,6 @@ const DOCKERFILE = `FROM node AS web
 COPY . .
 FROM rust AS builder
 COPY server/crates ./server/crates
-COPY modules ./modules
 COPY packages/core/src/locales ./packages/core/src/locales
 COPY packages/core/assets/ ./packages/core/assets
 WORKDIR /src/server
@@ -34,7 +33,7 @@ describe('what a crate embeds', () => {
     const found = embeds({
       'server/crates/kroma-engine/build.rs':
         'const LOCALES: &str = "../../../packages/core/src/locales"; let x = "../other";',
-      'modules/tv.kroma.scene/server/src/lib.rs': 'include_str!("../module.json")',
+      'server/crates/kroma-media/src/lib.rs': 'include_str!("../profiles.json")',
     });
 
     expect(found.map((e) => e.path)).toEqual(['packages/core/src/locales']);
@@ -58,7 +57,6 @@ describe('the warm-up stage', () => {
   it('lists the builder stage’s copies before the stub main, and not another stage’s', () => {
     expect(warmUpCopies(DOCKERFILE)).toEqual([
       'server/crates',
-      'modules',
       'packages/core/src/locales',
       'packages/core/assets',
     ]);
