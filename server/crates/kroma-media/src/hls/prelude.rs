@@ -2,7 +2,8 @@
 //! the segments. Those end at keyframes, often ten seconds apart, and are of no
 //! use before their end; these end anywhere, so they are there sooner.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use tokio::sync::OnceCell;
 
@@ -27,7 +28,7 @@ pub(super) struct Prelude {
     pub(super) written: Carried,
     /// Its playlist, or `None` for a film shorter than it.
     pub(super) listed: OnceCell<Option<String>>,
-    last: OnceCell<HashMap<u32, u64>>,
+    last: Mutex<BTreeMap<u64, Vec<(u32, u64)>>>,
 }
 
 impl Prelude {
@@ -35,7 +36,7 @@ impl Prelude {
         Self {
             written: Carried::on(session.prelude()),
             listed: OnceCell::new(),
-            last: OnceCell::new(),
+            last: Mutex::default(),
         }
     }
 
@@ -54,12 +55,14 @@ impl Prelude {
 
     pub(super) async fn piece(&self, idx: u64) -> Option<Vec<u8>> {
         let bytes = self.written.shelf.read(&seg_name(idx)).await?;
-        Some(self.written.served(bytes, Some(idx), None).await)
+        let piece = self.written.served(bytes, Some(idx), None).await;
+        self.last().insert(idx, last_decoded(&piece));
+        Some(piece)
     }
 
     /// What `segment` holds past the last piece.
     pub(super) async fn rest_of(&self, segment: Vec<u8>) -> Vec<u8> {
-        let last = self.last.get_or_init(|| self.last_decoded()).await;
+        let last = self.last_decoded().await;
         excerpt(&segment, |moment| {
             last.get(&moment.track).is_none_or(|last| moment.at > *last)
         })
@@ -67,11 +70,17 @@ impl Prelude {
     }
 
     async fn last_decoded(&self) -> HashMap<u32, u64> {
-        let mut last = HashMap::new();
         for idx in 0..PIECES as u64 {
-            last.extend(last_decoded(&self.piece(idx).await.unwrap_or_default()));
+            let is_known = self.last().contains_key(&idx);
+            if !is_known && self.piece(idx).await.is_none() {
+                self.last().insert(idx, Vec::new());
+            }
         }
-        last
+        self.last().values().flatten().copied().collect()
+    }
+
+    fn last(&self) -> MutexGuard<'_, BTreeMap<u64, Vec<(u32, u64)>>> {
+        self.last.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 

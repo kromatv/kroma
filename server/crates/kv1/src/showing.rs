@@ -6,9 +6,10 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use kv1_sound::Converter;
 
 use crate::film::Film;
+use crate::opening::Opening;
 use crate::piece::{Piece, Share};
 use crate::source::Span;
-use crate::wanted::{Made, Sound};
+use crate::wanted::Made;
 
 const PIECE_SECONDS: i64 = 2;
 
@@ -154,25 +155,17 @@ impl Showing {
     }
 
     /// The first `count` pieces of `seconds` each or a little more, which end
-    /// at any picture, and how long each lasts. One that ends where a longer piece
-    /// does may last less, and there are fewer of them where the film is shorter.
-    pub fn opening(&self, seconds: f64, count: usize) -> io::Result<Vec<(f64, Vec<u8>)>> {
-        let scale = f64::from(self.film.picture().scale);
-        let ticks = |sound: &Sound| scale / f64::from(sound.track().rate);
-        let ticks: Vec<f64> = self.film.sounds().iter().map(ticks).collect();
-        let cut = (seconds * scale).round() as i64;
-        let mut opening = Vec::new();
+    /// at any picture. One that ends where a longer piece does may last less, and
+    /// there are fewer of them where the film is shorter.
+    pub fn opening(&self, seconds: f64, count: usize) -> io::Result<Opening> {
+        let mut opening = Opening::new(&self.film, seconds);
         let mut index = 0;
-        while let Some(piece) = self.read(index)? {
+        while opening.len() < count {
+            let Some(piece) = self.read(index)? else {
+                break;
+            };
+            opening.go_on(piece, count);
             index += 1;
-            for share in piece.shares(cut, &ticks) {
-                if opening.len() == count {
-                    return Ok(opening);
-                }
-                let sequence = opening.len() as u32 + 1;
-                let lasting = piece.lasting(&share) as f64 / scale;
-                opening.push((lasting, piece.written(&self.film, (sequence, &share))));
-            }
         }
         Ok(opening)
     }

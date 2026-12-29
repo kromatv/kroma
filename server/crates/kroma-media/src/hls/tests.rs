@@ -251,11 +251,12 @@ async fn played(engine: &HlsEngine, anchor: u64, playlist: &str) -> Vec<u8> {
     film
 }
 
-async fn plays_the_same_in_parts(dir: &Path, input: &Path, anchor: u64) {
+async fn plays_the_same_in_parts(dir: &Path, asked: Asked<'_>) {
     let engine = engine(dir);
-    let first = engine.beginning(asked(input, anchor)).await.expect("a beginning");
+    let anchor = asked.anchor;
+    let first = engine.beginning(Asked { ..asked }).await.expect("a beginning");
     let whole = finished_playlist_at(&engine, anchor).await;
-    let (parts, start) = engine.parts(asked(input, anchor)).await.expect("a playlist");
+    let (parts, start) = engine.parts(asked).await.expect("a playlist");
 
     let in_parts = played(&engine, anchor, &parts).await;
 
@@ -287,7 +288,7 @@ async fn a_player_decodes_the_same_film_out_of_the_parts_as_out_of_the_whole() {
     let dir = kroma_testing::temp_dir("hls-parts");
     let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
 
-    plays_the_same_in_parts(dir.path(), &input, 0).await;
+    plays_the_same_in_parts(dir.path(), asked(&input, 0)).await;
 }
 
 #[tokio::test]
@@ -295,7 +296,33 @@ async fn a_film_taken_up_midway_is_the_same_in_parts() {
     let dir = kroma_testing::temp_dir("hls-parts-midway");
     let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
 
-    plays_the_same_in_parts(dir.path(), &input, 7).await;
+    plays_the_same_in_parts(dir.path(), asked(&input, 7)).await;
+}
+
+#[tokio::test]
+async fn a_film_read_here_is_the_same_in_parts() {
+    let dir = kroma_testing::temp_dir("hls-parts-here");
+    let input = keyed_every_ten_seconds(dir.path());
+
+    for anchor in [0, 7] {
+        let asked = Asked { engine: VideoEngine::Kv1, ..asked(&input, anchor) };
+        plays_the_same_in_parts(dir.path(), asked).await;
+    }
+}
+
+#[tokio::test]
+async fn a_segment_of_a_film_read_here_is_made_once_for_all_its_parts() {
+    let dir = kroma_testing::temp_dir("hls-parts-once");
+    let input = keyed_every_ten_seconds(dir.path());
+    let engine = engine(dir.path());
+    let asked = Asked { engine: VideoEngine::Kv1, ..asked(&input, 0) };
+    let (parts, _) = engine.parts(asked).await.expect("a playlist");
+    let before = engine.live().await[0].segments;
+
+    played(&engine, 0, &parts).await;
+
+    assert!(parts.matches("seg_00000.").count() > 2, "{parts}");
+    assert_eq!(engine.live().await[0].segments, before + 2);
 }
 
 #[tokio::test]
@@ -595,14 +622,23 @@ fn keyed_every_two_seconds(dir: &Path, name: &str, clock_starts_at: f64) -> Path
     reordering(dir, (name, "2"), clock_starts_at)
 }
 
+fn keyed_every_ten_seconds(dir: &Path) -> PathBuf {
+    encoded(dir, "clip.mkv", (&["-g", "250", "-keyint_min", "250"], 0.0))
+}
+
 fn reordering(dir: &Path, (name, frames): (&str, &str), clock_starts_at: f64) -> PathBuf {
+    let pictures = ["-g", "50", "-keyint_min", "50", "-bf", frames];
+    encoded(dir, name, (&pictures, clock_starts_at))
+}
+
+fn encoded(dir: &Path, name: &str, (pictures, clock_starts_at): (&[&str], f64)) -> PathBuf {
     let at = dir.join(name);
     let status = std::process::Command::new("ffmpeg")
         .args(["-v", "error", "-nostdin", "-y"])
         .args(input::generated("testsrc=size=64x48:rate=25:duration=20"))
         .args(input::generated("sine=frequency=440:duration=20"))
-        .args(["-c:v", "libx264", "-g", "50", "-bf", frames])
-        .args(["-keyint_min", "50", "-sc_threshold", "0"])
+        .args(["-c:v", "libx264", "-sc_threshold", "0"])
+        .args(pictures)
         .args(["-c:a", "aac", "-shortest"])
         .arg("-output_ts_offset")
         .arg(clock_starts_at.to_string())

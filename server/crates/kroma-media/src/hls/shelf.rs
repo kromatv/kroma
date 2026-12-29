@@ -7,7 +7,7 @@ use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 use std::thread::available_parallelism;
 use std::time::Instant;
 
-use kv1::Showing;
+use kv1::{Opening, Showing};
 use tokio::io::AsyncReadExt;
 use tokio::sync::Semaphore;
 use tokio::task::spawn_blocking;
@@ -17,6 +17,7 @@ use super::naming::{INIT, seg_index, seg_name};
 use super::prelude;
 use super::produced::PLAYLIST;
 use super::progress::{self, Progress};
+pub(super) use in_parts::{InParts, Whole};
 
 #[derive(Clone)]
 pub(super) enum Shelf {
@@ -28,24 +29,14 @@ pub(super) enum Shelf {
 pub(super) struct Film {
     showing: Arc<Showing>,
     cut: Cut,
-    in_parts: Mutex<Option<InParts>>,
+    in_parts: InParts,
     made: Made,
-}
-
-/// The segment a player asks for in parts, one after the other. Any other is
-/// asked for once, and ten seconds of 4K are too much to keep for each player.
-struct InParts {
-    idx: u64,
-    bytes: Option<Arc<Vec<u8>>>,
 }
 
 enum Cut {
     AtKeyframes,
-    Prelude(Mutex<Option<Arc<Vec<Piece>>>>),
+    Prelude(Mutex<Option<Arc<Opening>>>),
 }
-
-/// How long a piece lasts, and its bytes.
-type Piece = (f64, Vec<u8>);
 
 /// What was made of a film so far, and how long it took.
 #[derive(Default)]
@@ -65,7 +56,7 @@ impl Shelf {
         Self::Film(Arc::new(Film {
             showing: showing.clone(),
             cut,
-            in_parts: Mutex::default(),
+            in_parts: InParts::default(),
             made: Made::default(),
         }))
     }
@@ -166,27 +157,23 @@ impl Shelf {
         }
     }
 
-    /// Says that a part of the segment at `idx` is about to be read, the last one or
-    /// one that others come after.
-    pub(super) fn taken_apart(&self, idx: u64, is_last: bool) {
-        let Self::Film(film) = self else {
-            return;
-        };
-        let mut in_parts = locked(&film.in_parts);
-        match in_parts.as_ref() {
-            Some(held) if held.idx == idx => {}
-            _ if is_last => *in_parts = None,
-            _ => *in_parts = Some(InParts { idx, bytes: None }),
+    /// What is kept from one part to the next. What ffmpeg wrote is read again from
+    /// its folder.
+    pub(super) fn in_parts(&self) -> Option<&InParts> {
+        match self {
+            Self::Folder(_) => None,
+            Self::Film(film) => Some(&film.in_parts),
         }
     }
 
     /// Lets go of what is only kept to be given twice.
     pub(super) fn forget(&self) {
-        if let Self::Film(film) = self {
-            *locked(&film.in_parts) = None;
-            if let Cut::Prelude(pieces) = &film.cut {
-                *locked(pieces) = None;
-            }
+        let Self::Film(film) = self else {
+            return;
+        };
+        film.in_parts.let_go();
+        if let Cut::Prelude(opening) = &film.cut {
+            *locked(opening) = None;
         }
     }
 }
@@ -202,9 +189,7 @@ impl Film {
     }
 
     async fn piece(self: Arc<Self>, idx: u64) -> Option<Vec<u8>> {
-        let pieces = self.opening().await?;
-        let (_, bytes) = pieces.get(usize::try_from(idx).ok()?)?;
-        Some(bytes.clone())
+        self.opening().await?.piece(usize::try_from(idx).ok()?)
     }
 
     async fn playlist(self: Arc<Self>) -> Option<String> {
@@ -212,42 +197,29 @@ impl Film {
         if let Cut::AtKeyframes = self.cut {
             return Some(Showing::playlist(INIT, self.showing.lasting(), named));
         }
-        let pieces = self.opening().await?;
-        let lasting = pieces.iter().map(|(seconds, _)| *seconds);
-        Some(Showing::playlist(INIT, lasting, named))
+        Some(Showing::playlist(INIT, self.opening().await?.lasting(), named))
     }
 
     async fn segment(self: Arc<Self>, idx: u64) -> Option<Vec<u8>> {
-        if let Some(bytes) = self.held(idx) {
-            return Some(bytes.to_vec());
-        }
         let index = usize::try_from(idx).ok()?;
         let film = self.clone();
         let made = self.told(making(move || film.made.timed(|| film.showing.piece(index))).await?)??;
         self.made.count(made.len(), self.showing.lasting().nth(index).unwrap_or(0.0));
-        if let Some(held) = locked(&self.in_parts).as_mut().filter(|held| held.idx == idx) {
-            held.bytes = Some(Arc::new(made.clone()));
-        }
         Some(made)
     }
 
-    fn held(&self, idx: u64) -> Option<Arc<Vec<u8>>> {
-        let in_parts = locked(&self.in_parts);
-        in_parts.as_ref().filter(|held| held.idx == idx)?.bytes.clone()
-    }
-
-    async fn opening(self: Arc<Self>) -> Option<Arc<Vec<Piece>>> {
+    async fn opening(self: Arc<Self>) -> Option<Arc<Opening>> {
         let Cut::Prelude(kept) = &self.cut else {
             return None;
         };
-        if let Some(pieces) = locked(kept).as_ref() {
-            return Some(pieces.clone());
+        if let Some(opening) = locked(kept).as_ref() {
+            return Some(opening.clone());
         }
         let film = self.clone();
         let made = making(move || film.showing.opening(prelude::PIECE_SECONDS, prelude::PIECES));
-        let pieces = Arc::new(self.told(made.await?)?);
-        *locked(kept) = Some(pieces.clone());
-        Some(pieces)
+        let opening = Arc::new(self.told(made.await?)?);
+        *locked(kept) = Some(opening.clone());
+        Some(opening)
     }
 
     fn told<T>(&self, made: std::io::Result<T>) -> Option<T> {
@@ -294,6 +266,7 @@ fn locked<T>(kept: &Mutex<T>) -> MutexGuard<'_, T> {
     kept.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+mod in_parts;
 #[cfg(test)]
 pub(super) mod testing;
 #[cfg(test)]
