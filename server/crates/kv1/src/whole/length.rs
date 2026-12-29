@@ -15,14 +15,11 @@ impl Whole {
     /// How long the file is by what the film says of its tracks. What it turns out
     /// to be short of that is filled up at its end.
     pub(super) fn expected(&self) -> Option<u64> {
-        let picture = self.film.picture();
-        let pictures = self.film.weight(picture)?;
-        let sounds: Vec<Weight> = self
-            .film
-            .sounds()
-            .iter()
-            .map(|sound| self.heard(sound))
-            .collect::<Option<_>>()?;
+        let pictures = self.film.weight(self.film.picture());
+        let sounds = self.film.sounds().iter().map(|sound| self.heard(sound));
+        let weights: Option<Vec<Weight>> = std::iter::once(pictures).chain(sounds).collect();
+        let weights = weights?;
+        let (pictures, sounds) = weights.split_first()?;
         let heads = self.spans.len() * self.head_len()
             + 16 * pictures.samples as usize
             + 4 * sounds

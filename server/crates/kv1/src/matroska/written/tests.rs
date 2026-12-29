@@ -104,24 +104,41 @@ impl Film {
     }
 
     fn written(&self) -> Vec<u8> {
-        let tracks = [
-            track(PICTURE, 1, &[]),
-            track(LINES, 0x11, &self.packed),
-            track(OTHERS, 0x11, &[]),
-        ];
-        let before = element(0x1654_AE6B, &[&tracks.concat()]);
-        let clusters = blocks().into_iter().zip([0, 2000]);
-        let clusters = clusters.map(|(blocks, time)| cluster(time, &blocks));
-        let clusters: Vec<Vec<u8>> = clusters.collect();
-        let first = before.len() + self.index([0; 2]).len();
-        let index = self.index([first, first + clusters[0].len()]);
-        let inside = [before, index, clusters.concat()].concat();
-        [element(0x1A45_DFA3, &[]), element(0x1853_8067, &[&inside])].concat()
+        laid_out(&self.packed, &timed([0, 2000]), &|clusters| {
+            self.index(clusters)
+        })
     }
 
     fn opened(&self) -> Written {
         open(&self.written()).expect("a Matroska file")
     }
+}
+
+fn timed(times: [u64; 2]) -> [Vec<u8>; 2] {
+    let [first, second] = blocks();
+    [cluster(times[0], &first), cluster(times[1], &second)]
+}
+
+// A film of two clusters, whose index is written once it is known where they are.
+fn laid_out(
+    packed: &[u8],
+    clusters: &[Vec<u8>; 2],
+    index: &dyn Fn([usize; 2]) -> Vec<u8>,
+) -> Vec<u8> {
+    let tracks = [
+        track(PICTURE, 1, &[]),
+        track(LINES, 0x11, packed),
+        track(OTHERS, 0x11, &[]),
+    ];
+    let before = element(0x1654_AE6B, &[&tracks.concat()]);
+    let first = before.len() + index([0; 2]).len();
+    let index = index([first, first + clusters[0].len()]);
+    let inside = [before, index, clusters.concat()].concat();
+    [element(0x1A45_DFA3, &[]), element(0x1853_8067, &[&inside])].concat()
+}
+
+fn index(points: &[Vec<u8>]) -> Vec<u8> {
+    element(0x1C53_BB6B, &[&points.concat()])
 }
 
 fn open(bytes: &[u8]) -> Option<Written> {
@@ -325,4 +342,101 @@ fn a_block_of_another_track_or_of_several_frames_is_none() {
 #[test]
 fn a_file_of_another_kind_has_none() {
     assert!(open(b"\0\0\0\x18ftypisom").is_none());
+}
+
+#[test]
+fn a_subtitle_that_is_not_where_the_index_says_is_left_out() {
+    let film = laid_out(&[], &timed([0, 20_000]), &|[first, second]| {
+        index(&[
+            point((150, LINES), first, None),
+            point((100, LINES), first, Some(3)),
+            point((21_000, LINES), second, None),
+        ])
+    });
+    let film = open(&film).expect("a Matroska file");
+
+    let lines = read(&film, &[0], ALL);
+
+    assert_eq!(film.times(0), [100, 150, 21_000]);
+    assert_eq!(lines, []);
+}
+
+#[test]
+fn a_place_the_index_gives_no_time_is_passed_over() {
+    let film = laid_out(&[], &timed([0, 2000]), &|[first, _]| {
+        let place = [value(0xF7, LINES.into()), value(0xF1, first as u64)];
+        let timeless = element(0xBB, &[&element(0xB7, &[&place.concat()])]);
+        index(&[timeless, point((100, LINES), first, None)])
+    });
+    let film = open(&film).expect("a Matroska file");
+
+    assert_eq!(film.times(0), [100]);
+    assert_eq!(read(&film, &[0], ALL).len(), 1);
+}
+
+#[test]
+fn a_subtitle_that_cannot_be_unpacked_is_left_out() {
+    let zlibbed = encoding(&[element(0x5034, &[])]);
+    let film = Film {
+        packed: element(0x6D80, &[&zlibbed]),
+        ..LISTED
+    };
+
+    let read = read(&film.opened(), &[0, 1], ALL);
+
+    assert_eq!(
+        read.iter().map(|line| line.track).collect::<Vec<_>>(),
+        [1, 1]
+    );
+}
+
+#[test]
+fn a_long_subtitle_is_read_to_its_end() {
+    let long = vec![b'a'; 40 << 10];
+    let clusters = [
+        cluster(0, &[group((LINES, 100), 900, &long)]),
+        cluster(2000, &[]),
+    ];
+    let film = laid_out(&[], &clusters, &|[first, _]| {
+        index(&[point((100, LINES), first, Some(17))])
+    });
+    let film = open(&film).expect("a Matroska file");
+
+    let lines = read(&film, &[0], ALL);
+
+    assert!(lines == told(&[(0, 100, Some(1000), &long)]));
+}
+
+#[test]
+fn a_film_that_is_gone_through_is_left_once_the_span_is_past() {
+    let film = laid_out(&[], &timed([0, 20_000]), &|_| index(&[]));
+    let film = open(&film).expect("a Matroska file");
+
+    let lines = read(&film, &[0, 1], 0..300);
+
+    assert_eq!(
+        lines,
+        told(&[(0, 100, Some(1000), b"one"), (1, 200, None, b"un")])
+    );
+}
+
+#[test]
+fn a_film_is_gone_through_up_to_what_does_not_say_where_it_ends() {
+    const ENDLESS: [u8; 9] = [0xEC, 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF];
+    let film = [&Film::default().written()[..], &ENDLESS, &[0; 80]].concat();
+    let film = open(&film).expect("a Matroska file");
+
+    assert_eq!(read(&film, &[0, 1], ALL).len(), 4);
+}
+
+#[test]
+fn a_subtitle_longer_than_any_is_not_read() {
+    let film = LISTED.opened();
+
+    let refused = film.reads.exactly(0, usize::MAX);
+
+    assert_eq!(
+        refused.expect_err("too long").to_string(),
+        "a subtitle too large to be one"
+    );
 }

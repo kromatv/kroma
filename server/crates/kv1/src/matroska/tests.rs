@@ -270,3 +270,79 @@ fn a_picture_that_is_not_where_the_index_says_has_no_start() {
 
     assert_eq!(start.expect("read it"), b"");
 }
+
+#[test]
+fn a_film_whose_sound_begins_after_a_large_picture_is_read_up_to_it() {
+    let mut film = film();
+    let large = vec![7; 3 << 20];
+    let begun = [
+        block((PICTURE, 0), true, &large),
+        block((SOUND, 5), true, b"s0"),
+    ];
+    film.clusters[0] = cluster(0, &begun);
+    let film = film.opened(&[]);
+    let [picture, sound] = film.tracks() else {
+        panic!("two tracks")
+    };
+    let chosen = Chosen {
+        picture,
+        sounds: vec![sound],
+    };
+
+    let opening = film.opening(&chosen, &mut Vec::new()).expect("read it");
+
+    assert_eq!(opening.begins, 0);
+    assert!(opening.samples.iter().any(|sample| sample.of == 1));
+}
+
+#[test]
+fn a_picture_far_into_its_cluster_is_read_up_to() {
+    let mut film = film();
+    let before = [
+        block((SOUND, -20), true, &vec![7; 400 << 10]),
+        block((PICTURE, 0), true, b"p2"),
+    ];
+    film.clusters[1] = cluster(2000, &before);
+    let film = film.opened(&[]);
+    let chosen = Chosen {
+        picture: &film.tracks()[0],
+        sounds: Vec::new(),
+    };
+
+    let start = film.start_of(&chosen, film.keys()[1], &mut Vec::new());
+
+    assert_eq!(start.expect("read it"), b"p2");
+}
+
+#[test]
+fn a_piece_longer_than_any_is_not_read() {
+    let film = film().opened(&[]);
+    let all = 0..usize::try_from(LARGEST_READ).expect("a length") + 1;
+
+    let refused = film.go_on(&mut Vec::new(), (0, all));
+
+    assert_eq!(
+        refused.expect_err("too long").to_string(),
+        "a piece too large to be one"
+    );
+}
+
+#[test]
+fn a_span_is_read_over_what_was_read_before() {
+    let film = film().opened(&[]);
+    let chosen = Chosen {
+        picture: &film.tracks()[0],
+        sounds: Vec::new(),
+    };
+    let span = Span {
+        from: Some(film.keys()[2]),
+        until: None,
+    };
+    let mut buf = vec![9; 1 << 20];
+
+    let samples = film.read(&chosen, span, &mut buf).expect("read it");
+
+    let held: Vec<&[u8]> = samples.iter().map(|sample| &buf[sample.range()]).collect();
+    assert_eq!(held, [b"p3"]);
+    assert_eq!(buf.len(), 1 << 20);
+}
