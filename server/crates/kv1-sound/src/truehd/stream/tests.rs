@@ -61,3 +61,26 @@ fn a_first_layer_that_needs_another_is_refused() {
         None
     );
 }
+
+// Six channels, those from `first` on in the second of two layers.
+fn six(first: usize) -> [Fields; 2] {
+    let restart = Restart {
+        coded: first..=5,
+        mixed: 5,
+        places: std::array::from_fn(|place| place.min(5)),
+        ..stereo()
+    };
+    [mix(vec![]), [begun(&restart), vec![(0, 32)]].concat()]
+}
+
+#[test]
+fn a_stream_whose_first_layer_is_no_mix_is_read_with_the_second() {
+    let stream = Stream::of(&unit(true, &six(2))).expect("a stream");
+
+    assert_eq!(stream.mix(), None);
+}
+
+#[test]
+fn a_stream_with_a_channel_in_neither_layer_is_refused() {
+    assert_eq!(Stream::of(&unit(true, &six(3))), None);
+}

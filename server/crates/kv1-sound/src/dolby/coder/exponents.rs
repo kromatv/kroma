@@ -49,10 +49,8 @@ pub(super) fn share(voice: &mut Voice) {
 
 // Has each `apart` lines after the first alike, and none too far from the next.
 fn level(exponents: &mut [u8], apart: usize) {
-    let Some((first, rest)) = exponents.split_first_mut() else {
-        return;
-    };
-    let mut before = (*first).min(MOST_FIRST);
+    let (first, rest) = exponents.split_at_mut(1);
+    let mut before = first[0].min(MOST_FIRST);
     for alike in rest.chunks_mut(apart) {
         let loudest = alike.iter().copied().min().unwrap_or(MOST);
         before = loudest.min(before + STEEPEST);
@@ -62,7 +60,7 @@ fn level(exponents: &mut [u8], apart: usize) {
         before = alike[0].min(before + STEEPEST);
         alike.fill(before);
     }
-    *first = (*first).min(MOST_FIRST).min(before + STEEPEST);
+    first[0] = first[0].min(MOST_FIRST).min(before + STEEPEST);
 }
 
 /// How many bits it takes to tell the exponents of a channel once.

@@ -22,11 +22,9 @@ impl Spectrum {
 
     pub(super) fn read(&mut self, voice: &mut Voice) {
         let heard = voice.heard.as_chunks::<LINES>().0;
-        for (halves, lines) in heard.windows(2).zip(&mut voice.lines) {
-            if let [before, now] = halves {
-                let folded = self.fold(before, now);
-                self.cosine.turn(&folded, lines);
-            }
+        for ([before, now], lines) in heard.array_windows().zip(&mut voice.lines) {
+            let folded = self.fold(before, now);
+            self.cosine.turn(&folded, lines);
         }
     }
 

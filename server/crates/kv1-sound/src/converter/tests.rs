@@ -85,15 +85,20 @@ fn sound_that_is_held_down_is_made_into_other_frames() {
         knee: 2.0,
         gain: 1.0,
     };
-    let held = Making {
-        levels: Some(levels),
-        ..STEREO.into()
-    };
 
-    let [plain, held] = [STEREO.into(), held].map(|making| {
-        let converter = Converter::new(&stream, making, (0, 0));
-        converted(converter, &blocks)
-    });
+    for form in [Form::Stereo, Form::Cinema] {
+        let plain = Making::from(form);
+        let held = Making {
+            levels: Some(levels),
+            ..plain
+        };
 
-    assert_ne!(held.bytes, plain.bytes);
+        let [plain, held] = [plain, held].map(|making| {
+            let converter = Converter::new(&stream, making, (0, 0));
+            converted(converter, &blocks)
+        });
+
+        assert_eq!(held.sizes.len(), plain.sizes.len());
+        assert!(held.bytes != plain.bytes, "{form:?}");
+    }
 }

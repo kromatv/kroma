@@ -105,3 +105,6 @@ fn times(one: u16, other: u16) -> u16 {
         doubled ^ (((other >> bit) & 1) * one)
     })
 }
+
+#[cfg(test)]
+mod tests;
