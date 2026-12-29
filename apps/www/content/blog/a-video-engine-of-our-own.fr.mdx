@@ -128,8 +128,10 @@ l'encodeur d'origine savait déjà du film, et donnent des fichiers 40 % plus
 petits pour un tiers de travail en moins. Ce sont des essais, sur quelques
 minutes de film.
 
-Il ne lit pas tous les fichiers. Sur ce NAS, environ un film sur quatre-vingt-dix
-n'a pas d'index, et passe par ffmpeg.
+Certains films n'ont pas d'index, environ un sur quatre-vingt-dix sur ce NAS. KV1
+leur en fait un, mais il doit d'abord parcourir le film. La première fois, c'est
+donc encore ffmpeg qui le lit. Et les plus vieux formats, comme un fichier AVI ou le
+MPEG-2 d'un DVD, restent à ffmpeg.
 
 Et le son à six canaux n'a tourné que sur des TV simulées. Personne ne l'a encore
 entendu dans un salon, sur un vrai home cinéma. Si vous en avez un, dites-nous ce

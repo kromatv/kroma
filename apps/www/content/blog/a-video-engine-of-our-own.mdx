@@ -125,8 +125,10 @@ next thing we want to work on. Our first trials reuse what the original encoder
 already knew about the film, and they give files 40 % smaller for a third less
 work. They are trials, on a few minutes of film.
 
-It does not read every file. About one film in ninety on that NAS has no index,
-and goes to ffmpeg.
+Some films have no index, about one in ninety on that NAS. KV1 makes one for them,
+but it has to go through the film first, so ffmpeg still plays such a film the first
+time. And the oldest formats, like an AVI file or the MPEG-2 of a DVD, stay with
+ffmpeg.
 
 And its six-channel sound has only played on simulated TVs so far. Nobody has heard
 it in a living room with a real home cinema. If you have one, tell us how it sounds.
