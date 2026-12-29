@@ -13,6 +13,7 @@ export function LocaleProvider({
     <UiLocaleProvider
       client={client}
       accountLanguage={user?.language}
+      accountTimeFormat={user?.timeFormat}
       onAccountChange={user ? (next: Locale) => updateUser({ language: next }) : undefined}
       // A set's screen reader picks its voice from the page's `lang`.
       syncDocumentLanguage

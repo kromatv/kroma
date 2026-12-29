@@ -99,11 +99,8 @@ impl Showing {
 
     /// The piece at `index`, read and made now, or `None` past the last.
     pub fn piece(&self, index: usize) -> io::Result<Option<Vec<u8>>> {
-        let Some(piece) = self.read(index)? else {
-            return Ok(None);
-        };
-        let all = piece.all();
-        Ok(Some(piece.written(&self.film, (index as u32 + 1, &all))))
+        let piece = self.read(index)?;
+        Ok(piece.map(|piece| piece.finished(&self.film, index as u32 + 1)))
     }
 
     /// The piece at `index` without its sound.

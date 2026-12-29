@@ -1,6 +1,6 @@
 import type { BuildInfo } from 'virtual:build-info';
 import { SettingsSection } from '@kromatv/app';
-import { useLocale, useT } from '@kromatv/ui';
+import { useFormat, useT } from '@kromatv/ui';
 import { ListRow, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { appFacts, type Fact, serverFacts } from '#web/features/about/build-facts';
@@ -45,10 +45,10 @@ export function ServerCard() {
 /** The build of this web client. */
 export function AppCard({ info }: Readonly<{ info: BuildInfo }>) {
   const t = useT();
-  const locale = useLocale();
+  const format = useFormat();
   return (
     <SettingsSection title={t('about.app')}>
-      <Facts facts={appFacts(info, t, locale)} />
+      <Facts facts={appFacts(info, t, format)} />
     </SettingsSection>
   );
 }

@@ -16,27 +16,26 @@ const STOCK_WAIT: Duration = Duration::from_secs(8);
 const LOOK_AGAIN: Duration = Duration::from_millis(20);
 
 impl Session {
+    pub(super) async fn segment(&self, idx: u64, answer: Option<&Answer>) -> Option<Vec<u8>> {
+        self.segments(idx..=idx, answer).await?.pop()
+    }
+
     // A pruned segment is never reproduced (the remux only moves forward), so it
     // is refused now instead of burning FILE_WAIT on a poll that cannot succeed.
-    pub(super) async fn joined(
+    pub(super) async fn segments(
         &self,
         span: RangeInclusive<u64>,
         answer: Option<&Answer>,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<Vec<Vec<u8>>> {
         if !self.window.note(*span.start()) {
             return None;
         }
-        let mut joined = Vec::new();
+        let mut segments = Vec::new();
         for idx in span {
             let bytes = self.produced(&seg_name(idx), Some(idx)).await?;
-            let mut served = self.carried.served(bytes, Some(idx), answer).await;
-            if joined.is_empty() {
-                joined = served;
-            } else {
-                joined.append(&mut served);
-            }
+            segments.push(self.carried.served(bytes, Some(idx), answer).await);
         }
-        Some(joined)
+        Some(segments)
     }
 
     pub(super) async fn produced(&self, name: &str, idx: Option<u64>) -> Option<Vec<u8>> {

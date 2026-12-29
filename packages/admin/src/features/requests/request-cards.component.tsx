@@ -1,5 +1,5 @@
 import type { MediaRequest } from '@kromatv/client/requests';
-import { useT } from '@kromatv/ui';
+import { useFormat, useT } from '@kromatv/ui';
 import {
   Avatar,
   Box,
@@ -75,7 +75,7 @@ export function IdentityCard(props: Readonly<IdentityProps>) {
 /** Who asked, and when. */
 export function RequesterCard({ req }: Readonly<{ req: MediaRequest }>) {
   const t = useT();
-  const at = new Date(req.createdAt);
+  const format = useFormat();
   return (
     <Surface elevated radius="xl" pad="lg">
       <Text variant="overline" color="textDim" mb={12}>
@@ -88,7 +88,7 @@ export function RequesterCard({ req }: Readonly<{ req: MediaRequest }>) {
             {req.requestedByName ?? t('requests.unknownUser')}
           </Text>
           <Text variant="meta" color="textDim">
-            {`${at.toLocaleDateString()} ${at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+            {format.stamp(req.createdAt)}
           </Text>
         </Box>
       </Row>

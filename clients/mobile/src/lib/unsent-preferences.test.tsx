@@ -7,7 +7,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from './deferred.fixture';
-import { sendLanguages, UNSENT_LANGUAGES, unsentLanguages } from './unsent-languages';
+import { sendPreferences, UNSENT_PREFERENCES, unsentPreferences } from './unsent-preferences';
 
 interface Phone {
   client: KromaClient | null;
@@ -37,7 +37,7 @@ vi.mock('./offline/offline', async () => {
   };
 });
 
-const { useUnsentLanguages } = await import('./unsent-languages.hook');
+const { useUnsentPreferences } = await import('./unsent-preferences.hook');
 
 const update = vi.fn();
 const client = fakeClient({ accounts: { update } });
@@ -49,7 +49,7 @@ function resending(queryClient: QueryClient) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useUnsentLanguages(), { wrapper });
+  return renderHook(() => useUnsentPreferences(), { wrapper });
 }
 
 beforeEach(() => {
@@ -58,34 +58,36 @@ beforeEach(() => {
   Object.assign(phone, { client, user: signedInUser({ audioLanguage: 'en' }), ready: true });
 });
 
-describe('sending the account a playback language', () => {
+describe('sending the account a preference', () => {
   it('keeps nothing once the server took it', async () => {
     const queryClient = new QueryClient();
 
-    await sendLanguages(client, queryClient, { audioLanguage: 'fr' });
+    await sendPreferences(client, queryClient, { audioLanguage: 'fr' });
 
     expect(update).toHaveBeenCalledWith({ audioLanguage: 'fr' });
-    expect(unsentLanguages(queryClient)).toBeNull();
+    expect(unsentPreferences(queryClient)).toBeNull();
   });
 
   it('keeps it, and the ones before it, while the server is out of reach', async () => {
     const queryClient = new QueryClient();
     update.mockRejectedValue(AWAY);
 
-    await sendLanguages(client, queryClient, { audioLanguage: 'fr' });
-    await sendLanguages(client, queryClient, { subtitleLanguage: null });
+    await sendPreferences(client, queryClient, { audioLanguage: 'fr' });
+    await sendPreferences(client, queryClient, { subtitleLanguage: null });
+    await sendPreferences(client, queryClient, { timeFormat: '24h' });
 
-    expect(update).toHaveBeenLastCalledWith({ audioLanguage: 'fr', subtitleLanguage: null });
-    expect(unsentLanguages(queryClient)).toEqual({ audioLanguage: 'fr', subtitleLanguage: null });
+    const kept = { audioLanguage: 'fr', subtitleLanguage: null, timeFormat: '24h' };
+    expect(update).toHaveBeenLastCalledWith(kept);
+    expect(unsentPreferences(queryClient)).toEqual(kept);
   });
 
   it('drops one the server refuses', async () => {
     const queryClient = new QueryClient();
     update.mockRejectedValue(refused());
 
-    await sendLanguages(client, queryClient, { audioLanguage: 'fr' });
+    await sendPreferences(client, queryClient, { audioLanguage: 'fr' });
 
-    expect(unsentLanguages(queryClient)).toBeNull();
+    expect(unsentPreferences(queryClient)).toBeNull();
   });
 
   it('keeps one picked while another was on its way', async () => {
@@ -93,18 +95,18 @@ describe('sending the account a playback language', () => {
     const first = deferred<User>();
     update.mockReturnValueOnce(first.promise).mockRejectedValue(AWAY);
 
-    const sending = sendLanguages(client, queryClient, { audioLanguage: 'fr' });
-    await sendLanguages(client, queryClient, { audioLanguage: 'ja' });
+    const sending = sendPreferences(client, queryClient, { audioLanguage: 'fr' });
+    await sendPreferences(client, queryClient, { audioLanguage: 'ja' });
     first.resolve(signedInUser());
     await sending;
 
-    expect(unsentLanguages(queryClient)).toEqual({ audioLanguage: 'ja' });
+    expect(unsentPreferences(queryClient)).toEqual({ audioLanguage: 'ja' });
   });
 });
 
 function unsent() {
   const queryClient = new QueryClient();
-  queryClient.setQueryData(UNSENT_LANGUAGES, { audioLanguage: 'fr' });
+  queryClient.setQueryData(UNSENT_PREFERENCES, { audioLanguage: 'fr' });
   return queryClient;
 }
 
@@ -116,7 +118,7 @@ describe('a language picked with the server out of reach', () => {
 
     expect(phone.user?.audioLanguage).toBe('fr');
     expect(update).toHaveBeenCalledWith({ audioLanguage: 'fr' });
-    await waitFor(() => expect(unsentLanguages(queryClient)).toBeNull());
+    await waitFor(() => expect(unsentPreferences(queryClient)).toBeNull());
   });
 
   it('is sent once the server answers again', () => {

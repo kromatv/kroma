@@ -328,7 +328,7 @@ fn a_piece_longer_than_any_is_not_read() {
 }
 
 #[test]
-fn a_span_is_read_over_what_was_read_before() {
+fn a_span_is_read_after_what_was_read_before() {
     let film = film().opened(&[]);
     let chosen = Chosen {
         picture: &film.tracks()[0],
@@ -338,11 +338,11 @@ fn a_span_is_read_over_what_was_read_before() {
         from: Some(film.keys()[2]),
         until: None,
     };
-    let mut buf = vec![9; 1 << 20];
+    let mut buf = vec![9; 100];
 
     let samples = film.read(&chosen, span, &mut buf).expect("read it");
 
     let held: Vec<&[u8]> = samples.iter().map(|sample| &buf[sample.range()]).collect();
     assert_eq!(held, [b"p3"]);
-    assert_eq!(buf.len(), 1 << 20);
+    assert_eq!(buf[..100], [9; 100]);
 }

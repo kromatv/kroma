@@ -1,5 +1,6 @@
-import { intlLocale } from '@kromatv/i18n';
+import type { TimeFormat } from '@kromatv/client/accounts';
 import { clamp01 } from '#ui/components/atoms/progress';
+import { formatTime } from '#ui/lib/language/intl';
 
 const FRENCH = /^fr(?:[-_]|$)/i;
 
@@ -11,22 +12,22 @@ function frenchClock(at: Date): string {
  * Wall-clock time the current playback will finish, given the remaining
  * milliseconds (§1, "fin à 22h38"), written the way the reader's language
  * writes a time: `22h38` in French, `10:38 PM` in English, `22:38` in German.
- * French too when no locale is given, or for one the runtime does not know.
- * Empty string when the runtime is unknown.
+ * French too when no locale is given. `timeFormat` is the clock the reader
+ * chose, over their language's own. Empty string when the runtime is unknown.
  */
-export function endsAtClock(remainingMs: number | null | undefined, locale?: string): string {
+export function endsAtClock(
+  remainingMs: number | null | undefined,
+  locale = 'fr',
+  timeFormat: TimeFormat | null = null,
+): string {
   if (!remainingMs || remainingMs <= 0) {
     return '';
   }
-  const at = new Date(Date.now() + remainingMs);
-  if (!locale || FRENCH.test(locale)) {
-    return frenchClock(at);
+  const at = Date.now() + remainingMs;
+  if (FRENCH.test(locale) && timeFormat !== '12h') {
+    return frenchClock(new Date(at));
   }
-  try {
-    return at.toLocaleTimeString(intlLocale(locale), { hour: 'numeric', minute: '2-digit' });
-  } catch {
-    return frenchClock(at);
-  }
+  return formatTime({ locale, timeFormat }, at) ?? '';
 }
 
 /** The kit's one clamp (the progress atom's), re-exported for the chrome. */

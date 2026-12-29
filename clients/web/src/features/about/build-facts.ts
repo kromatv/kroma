@@ -1,7 +1,8 @@
 import type { BuildInfo } from 'virtual:build-info';
 import type { Health } from '@kromatv/client/media';
-import { commitLabel, formatBuildDate, repoLabel } from '@kromatv/core';
+import { commitLabel, repoLabel } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
+import type { Format } from '@kromatv/ui';
 
 /** One line of a build card: what it is, and its value set in `mono` when it
  * is an identifier to copy rather than a word to read. */
@@ -37,13 +38,13 @@ export function serverFacts(health: Health, t: Translate): Fact[] {
 }
 
 /** The build of this web client, from `virtual:build-info`. */
-export function appFacts(info: BuildInfo, t: Translate, locale: string): Fact[] {
+export function appFacts(info: BuildInfo, t: Translate, format: Pick<Format, 'stamp'>): Fact[] {
   return known([
     { label: t('about.version'), value: `v${info.version}` },
     { label: t('about.build'), value: buildNumber(info.build, t) },
     { label: t('about.commit'), value: commitLabel(info), mono: true },
     { label: t('about.branch'), value: info.branch, mono: true },
-    { label: t('about.buildDate'), value: formatBuildDate(info.buildDate, locale) },
+    { label: t('about.buildDate'), value: format.stamp(info.buildDate) },
     { label: t('about.repository'), value: repoLabel(info.repository) },
   ]);
 }

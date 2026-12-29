@@ -3,7 +3,8 @@ import { Box } from '#ui/components/atoms/box';
 import { style, styles } from '#ui/core';
 import { gradient } from '#ui/lib/style/css';
 import { formatTimecode } from '#ui/lib/language/intl';
-import { useLocale, useT } from '#ui/services/i18n';
+import { useT } from '#ui/services/i18n';
+import { useTimeReader } from '#ui/services/time-format';
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
 import type { PlayerNav } from '../../hooks/use-player-nav.hook';
 import { currentChapter } from '../../lib/chapters';
@@ -62,9 +63,9 @@ function Transport(props: Readonly<TransportProps>) {
 function TransportSeek(props: Readonly<TransportProps>) {
   const { controller: c, chapters, onChapters, nav } = props;
   const t = useT();
-  const locale = useLocale();
+  const { locale, timeFormat } = useTimeReader();
   const shown = c.seekPreview ?? c.cur;
-  const endsAt = endsAtClock(c.dur ? (c.dur - c.cur) * 1000 : 0, locale);
+  const endsAt = endsAtClock(c.dur ? (c.dur - c.cur) * 1000 : 0, locale, timeFormat);
   return (
     <SeekBar
       cur={c.cur}

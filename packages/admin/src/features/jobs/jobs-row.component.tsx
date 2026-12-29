@@ -1,19 +1,19 @@
 import type { JobInfo } from '@kromatv/client/jobs';
-import { useLocale, useT } from '@kromatv/ui';
+import { useT } from '@kromatv/ui';
 import { ListRow } from '@kromatv/ui/kit';
-import { rel } from '#admin/features/jobs/jobs-format';
 import { JobProgress } from '#admin/features/jobs/jobs-progress.component';
 import {
   type JobProgressCount,
   progressOf,
   useJobWords,
+  useRelative,
   useScheduleWords,
 } from '#admin/features/jobs/jobs-state';
 import { JobStatus } from '#admin/features/jobs/jobs-status.component';
 
 function usePlan(job: JobInfo): string {
   const t = useT();
-  const locale = useLocale();
+  const rel = useRelative();
   const words = useScheduleWords(job);
   if (!job.schedule) {
     return words;
@@ -21,7 +21,7 @@ function usePlan(job: JobInfo): string {
   if (!job.enabled) {
     return `${words} · ${t('jobs.paused')}`;
   }
-  return job.nextRunAt ? `${words} · ${rel(job.nextRunAt, locale)}` : words;
+  return job.nextRunAt ? `${words} · ${rel(job.nextRunAt)}` : words;
 }
 
 interface JobRowProps {

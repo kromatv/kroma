@@ -4,6 +4,7 @@ import type { Format } from '@kromatv/ui';
 const SECOND_MS = 1000;
 const MINUTE_MS = 60 * SECOND_MS;
 const NOTHING = '-';
+const TO_THE_SECOND = { hour: '2-digit', minute: '2-digit', second: '2-digit' } as const;
 
 /** A connection's duration at the scale it was lived: milliseconds under a
  * second, tenths of a second under a minute, then minutes and seconds. */
@@ -18,6 +19,11 @@ export function flowDuration(ms: number, fmt: Pick<Format, 'decimal'>): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return seconds > 0 ? `${minutes} min ${seconds} s` : `${minutes} min`;
+}
+
+/** The time of day a connection was made, to the second. */
+export function flowTime({ at }: Pick<Flow, 'at'>, fmt: Pick<Format, 'time'>): string {
+  return fmt.time(at, TO_THE_SECOND) ?? NOTHING;
 }
 
 /** Received then sent, or a dash when the connection carried nothing. */
