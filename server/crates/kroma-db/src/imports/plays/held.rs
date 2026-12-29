@@ -38,7 +38,7 @@ pub(crate) fn release(conn: &Connection) -> Result<usize> {
              SELECT h.id, {WHO_AND_WHAT}, h.played_at, h.played_at, \
                     COALESCE(h.duration_ms, 0), h.server_id \
              FROM import_held_plays h \
-             JOIN files f ON f.abs_path = h.abs_path \
+             CROSS JOIN files f ON f.abs_path = h.abs_path \
              JOIN items i ON i.id = f.item_id \
              JOIN users u ON u.id = h.user_id \
              LEFT JOIN shows s ON s.id = i.show_id \

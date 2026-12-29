@@ -10,7 +10,6 @@ use crate::media::{PRESENT_TITLES, SHOWS_COUNTED_SELECT};
 fn rows_read(sql: &str) -> Vec<String> {
     let pool = seeded();
     let conn = pool.get().unwrap();
-    conn.execute_batch("ANALYZE").unwrap();
     let mut stmt = conn.prepare(&format!("EXPLAIN QUERY PLAN {sql}")).unwrap();
     let unbound = std::iter::repeat_n(Null, stmt.parameter_count());
     let steps: Vec<String> = stmt
