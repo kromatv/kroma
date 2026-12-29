@@ -11,7 +11,10 @@ use std::io::Read;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::ffmpeg_gate::{self, Footprint};
+use crate::ffmpeg_gate::Footprint;
+use turn::Turn;
+
+mod turn;
 
 /// A cheap "should I stop?" poll threaded through a pass so cancelling the work
 /// behind it interrupts ffmpeg at the next tick. `Sync`, so a scoped pool can
@@ -91,11 +94,23 @@ pub fn run_capturing_cancellable(
 /// Runs `cmd` on `terms`, saying how long the pass itself took, the wait for its
 /// slot left out, or why it broke off.
 #[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::run")]
-pub fn run_timed(mut cmd: Command, terms: &Terms) -> Result<Duration, Broken> {
-    // One slot from the process-wide ffmpeg budget (see `crate::ffmpeg_gate`),
-    // held until this pass exits.
-    let permit = ffmpeg_gate::acquire_cancellable(terms.need, terms.stop);
-    let _permit = permit.ok_or(Broken::Cancelled)?;
+pub fn run_timed(cmd: Command, terms: &Terms) -> Result<Duration, Broken> {
+    run(cmd, terms, Turn::kept(terms))
+}
+
+/// [`run_timed`] for a pass that stands still, its slot given back, whenever
+/// `rest` says so. The time it stood still is not counted.
+#[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::run")]
+pub fn run_between_rests(
+    cmd: Command,
+    terms: &Terms,
+    rest: &dyn Fn() -> bool,
+) -> Result<Duration, Broken> {
+    run(cmd, terms, Turn::given_up(terms, rest))
+}
+
+fn run(mut cmd: Command, terms: &Terms, mut turn: Turn) -> Result<Duration, Broken> {
+    turn.take()?;
     cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
@@ -109,10 +124,10 @@ pub fn run_timed(mut cmd: Command, terms: &Terms) -> Result<Duration, Broken> {
         .take()
         .map(|pipe| std::thread::spawn(move || read_whole(pipe)));
     let start = Instant::now();
-    let status = ended(&mut child, terms);
+    let status = ended(&mut child, terms, &mut turn);
     let stderr = drain.and_then(|h| h.join().ok()).unwrap_or_default();
     verdict(status?, &stderr)?;
-    Ok(start.elapsed())
+    Ok(start.elapsed().saturating_sub(turn.rested()))
 }
 
 fn read_whole(mut pipe: impl Read) -> String {
@@ -121,7 +136,7 @@ fn read_whole(mut pipe: impl Read) -> String {
     read
 }
 
-fn ended(child: &mut Child, terms: &Terms) -> Result<ExitStatus, Broken> {
+fn ended(child: &mut Child, terms: &Terms, turn: &mut Turn) -> Result<ExitStatus, Broken> {
     let start = Instant::now();
     // Poll with exponential backoff: a sub-second tile seek is noticed in a few
     // ms (a fixed 200 ms sleep would waste up to that per tile, and there are
@@ -136,6 +151,7 @@ fn ended(child: &mut Child, terms: &Terms) -> Result<ExitStatus, Broken> {
             let _ = child.wait();
             return Err(broken);
         }
+        turn.rest(child);
         std::thread::sleep(backoff);
         backoff = longer(backoff);
     }

@@ -44,6 +44,12 @@ describe('withSmallPicture', () => {
     expect(small.video).toEqual({ ...video, codec: 'av1', width: null, height: null });
   });
 
+  it('describes a picture in the codec the server says it chose', () => {
+    const video = { codec: 'av1', width: 1920, height: 1080, hdr: false, bitDepth: 8 };
+
+    expect(withSmallPicture(film({ video }), 'hevc').video?.codec).toBe('hevc');
+  });
+
   it('leaves a title nobody probed as it is', () => {
     expect(withSmallPicture(film({})).video).toBeNull();
   });

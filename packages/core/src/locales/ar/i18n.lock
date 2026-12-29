@@ -2008,6 +2008,8 @@
     "field.username": "99a634e6 925f60cb mt",
     "flags.kv1": "b0e74e14 d75dff9a mt",
     "flags.kv1Hint": "380cf31a 997ffcf8 mt",
+    "flags.lightDownloads": "55bad21f cfddd3c6 mt",
+    "flags.lightDownloadsHint": "fc716cbe 2427ff27 mt",
     "flags.newLayouts": "7694ac98 1829a651 mt",
     "flags.newLayoutsHint": "1699c7a8 49fab1df mt",
     "flags.previewClips": "639bbc85 dc6f36f6",

@@ -97,7 +97,8 @@ async function poll(
     return settled(answer);
   }
   if (answer.follow) {
-    return { status: 'stream', audio: answer.audio };
+    const { audio, picture, weighs } = answer;
+    return { status: 'stream', audio, picture, weighs };
   }
   hooks.onPreparing?.(answer.progress);
   await parked.wait(POLL_MS);

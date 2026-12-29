@@ -7,9 +7,9 @@ use std::time::Duration;
 
 use tracing::warn;
 
-use super::recipe::Recipe;
+use super::recipe::{Recipe, Video};
 use super::store::{Order, Store};
-use super::{lock, shelf};
+use super::{light, lock, shelf};
 use crate::ffmpeg_gate;
 use crate::ffmpeg_run::run_capturing_cancellable;
 use crate::hls::progress;
@@ -21,8 +21,12 @@ pub(super) fn start(store: Arc<Store>, Order { key, recipe }: Order) {
     let (left, named) = (store.clone(), key.clone());
     let spawned = spawn(move || {
         shelf::remove(&shelf::leaving(&store.root, &key));
-        let outcome = make(&store, &key, &recipe);
-        store.finish(&key, outcome);
+        let interest = store.interest_in(&key);
+        let is_gone = || interest.as_ref().is_some_and(|interest| interest.is_gone());
+        match make(&store, (&key, &recipe), &is_gone) {
+            Err(_) if is_gone() => store.drop_job(&key),
+            outcome => store.finish(&key, outcome),
+        }
     });
     let _ = spawned.map_err(|error| left.finish(&named, Err(error.to_string())));
 }
@@ -41,24 +45,28 @@ fn spawn(work: impl FnOnce() + Send + 'static) -> io::Result<JoinHandle<()>> {
     std::thread::Builder::new().name("offline-prepare".to_owned()).spawn(work)
 }
 
-fn make(store: &Store, key: &str, recipe: &Recipe) -> Result<(), String> {
-    let _turn = lock(&store.turn);
+fn make(
+    store: &Store,
+    (key, recipe): (&str, &Recipe),
+    is_gone: &dyn Fn() -> bool,
+) -> Result<(), String> {
+    let _turn = lock(store.turn_for(&recipe.video));
     let work = shelf::work(&store.root, key);
     std::fs::create_dir_all(&work).map_err(|e| e.to_string())?;
-    let made = attempt(store, key, recipe)
+    let made = attempt(store, (key, recipe), is_gone)
         .or_else(|error| match recipe.in_software() {
-            Some(software) => {
+            Some(software) if !is_gone() => {
                 warn!(key, %error, "the encoder device could not make a download; the CPU makes it");
-                attempt(store, key, &software)
+                attempt(store, (key, &software), is_gone)
             }
-            None => Err(error),
+            _ => Err(error),
         })
         .or_else(|error| match recipe.without_subtitles() {
-            Some(plain) => {
+            Some(plain) if !is_gone() => {
                 warn!(key, %error, "a download could not carry its subtitles; it is made without them");
-                attempt(store, key, &plain)
+                attempt(store, (key, &plain), is_gone)
             }
-            None => Err(error),
+            _ => Err(error),
         });
     let kept = made.and_then(|(out, pass)| {
         shelf::keep(&out, &shelf::finished(&store.root, key), pass).map_err(|e| e.to_string())
@@ -67,7 +75,11 @@ fn make(store: &Store, key: &str, recipe: &Recipe) -> Result<(), String> {
     kept
 }
 
-fn attempt(store: &Store, key: &str, recipe: &Recipe) -> Result<(PathBuf, u64), String> {
+fn attempt(
+    store: &Store,
+    (key, recipe): (&str, &Recipe),
+    is_gone: &dyn Fn() -> bool,
+) -> Result<(PathBuf, u64), String> {
     let pass = store.begin_pass(key);
     let out = shelf::written(&store.root, key, pass);
     let work = shelf::work(&store.root, key);
@@ -81,5 +93,13 @@ fn attempt(store: &Store, key: &str, recipe: &Recipe) -> Result<(PathBuf, u64), 
     ffmpeg_gate::behind_playback(&mut cmd);
     let _read = page_cache::release_while_reading(&recipe.input);
     let _written = page_cache::release_while_writing(&out);
-    run_capturing_cancellable(cmd, LONGEST, recipe.footprint, &|| false).map(|()| (out, pass))
+    if let Video::Light(light) = &recipe.video {
+        let took =
+            light::run(cmd, recipe.footprint, is_gone).map_err(|broken| broken.to_string())?;
+        let film = Duration::from_millis(recipe.duration_ms.unwrap_or_default());
+        light::note(&store.root, light, (film, took));
+    } else {
+        run_capturing_cancellable(cmd, LONGEST, recipe.footprint, &|| false)?;
+    }
+    Ok((out, pass))
 }

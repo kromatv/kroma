@@ -1,5 +1,5 @@
 use super::super::super::software::Effort;
-use super::super::device::{Decode, Device, Scale};
+use super::super::device::{Decode, Device, Scale, UPLOAD};
 use super::super::render_node;
 
 pub struct Qsv;
@@ -11,6 +11,10 @@ impl Device for Qsv {
 
     fn encoder(&self) -> &'static str {
         "h264_qsv"
+    }
+
+    fn hevc_encoder(&self) -> Option<&'static str> {
+        Some("hevc_qsv")
     }
 
     fn rate_control(&self, _effort: Effort) -> &'static [&'static str] {
@@ -26,6 +30,10 @@ impl Device for Qsv {
             filter: "scale_qsv",
             format: "nv12",
         }
+    }
+
+    fn upload(&self) -> Option<&'static str> {
+        Some(UPLOAD)
     }
 
     fn reachable(&self) -> Result<(), String> {
@@ -44,6 +52,6 @@ impl Device for Qsv {
     }
 
     fn probe_output_args(&self) -> &'static [&'static str] {
-        &["-vf", "format=nv12,hwupload"]
+        &["-vf", UPLOAD]
     }
 }
