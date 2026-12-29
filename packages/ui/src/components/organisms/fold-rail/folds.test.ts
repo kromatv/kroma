@@ -49,6 +49,11 @@ describe('the folds of a row', () => {
     expect(placesAt(ROW, 0, 1)).toMatchObject({ cut: 160, picture: -80, folded: 0 });
   });
 
+  it('draws the folded face as wide as what is seen of an item', () => {
+    expect(placesAt(ROW, 0, 0.5).cover * ROW.slice).toBe(120);
+    expect(placesAt(ROW, 0, 1).cover).toBe(1);
+  });
+
   it('turns only where the item beside it opens or the row ends', () => {
     expect(cornersOf(ROW, 0)).toEqual([-1, 0, -1, 0, 1, 3, 4]);
     expect(cornersOf(LONG, 5)).toEqual([-1, 0, 4, 5, 6, 10, 11]);

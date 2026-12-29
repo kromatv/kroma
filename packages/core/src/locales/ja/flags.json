@@ -7,6 +7,8 @@
   "flags.newLayoutsHint": "ホームの最初にスライドショーが表示され、セクションごとに見せ方が変わります。",
   "flags.newTitlePages": "新しい映画・シリーズのページ",
   "flags.newTitlePagesHint": "映画とシリーズのページが、あらすじから見終わる日まで、新しい見せ方になります。",
+  "flags.newTv": "新しいテレビ画面",
+  "flags.newTvHint": "作品の上でOKボタンを長押しすると、画面いっぱいに開きます。画面の切り替えにも動きが付きます。",
   "flags.previewClips": "プレビュー動画",
   "flags.previewClipsHint": "作品の上で止まると、数秒の映像が流れます。動画は、KROMAを誰も使っていない間にサーバーが作ります。",
   "flags.watchTogether": "同時視聴",

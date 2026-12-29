@@ -40,6 +40,7 @@ export function ArtTile(props: Readonly<ArtTileProps>) {
       label={tile.watched ? `${label}, ${t('content.watched')}` : label}
       onPress={tile.onPress}
       onLongPress={tile.onLongPress}
+      onFocus={tile.onFocus}
       focusScale={1.03}
       style={s.tile}
     >

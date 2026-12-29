@@ -21,6 +21,8 @@ interface NavigatorNodeProps {
    *  highest declared so far, so a tile that remounts at the head of a sliding
    *  window keeps its place only if it says where that is. */
   index?: number;
+  /** Where a move into the parent lands, from wherever it comes: the list beside its own index. */
+  preferred?: boolean;
   /** Takes the focus back where it last was inside this node when an
    *  `<Activity>` shows it again. */
   resumes?: boolean;

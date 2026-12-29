@@ -68,18 +68,22 @@ function OpenWords({ entry }: Readonly<{ entry: SectionTitle }>) {
   const story = synopsisLead(entryMetadata(entry)?.overview, STORY);
 
   return (
-    <FoldRail.Words style={s.words}>
-      <ArtScrim variant="deep" />
-      <TitleName entry={entry} variant="bannerTv" {...LOGO} />
-      <Box style={s.under}>
-        <EntryLine entry={entry} />
-        {story ? (
-          <Text variant="captionTv" color="white/85" lines={2} onArt>
-            {story}
-          </Text>
-        ) : null}
-      </Box>
-    </FoldRail.Words>
+    <>
+      <FoldRail.Shade>
+        <ArtScrim variant="deep" />
+      </FoldRail.Shade>
+      <FoldRail.Words style={s.words}>
+        <TitleName entry={entry} variant="bannerTv" {...LOGO} />
+        <Box style={s.under}>
+          <EntryLine entry={entry} />
+          {story ? (
+            <Text variant="captionTv" color="white/85" lines={2} onArt>
+              {story}
+            </Text>
+          ) : null}
+        </Box>
+      </FoldRail.Words>
+    </>
   );
 }
 
@@ -92,7 +96,10 @@ function ShelfTitle({ entry, tile, near, onFocus }: Readonly<ShelfTitleProps>) {
       label={[tile.title, entryMetaLine(t, entry)].filter(Boolean).join(', ')}
       onPress={tile.onPress}
       onLongPress={tile.onLongPress}
-      onFocus={onFocus}
+      onFocus={() => {
+        onFocus();
+        tile.onFocus();
+      }}
       focusScale={1}
       style={s.fill}
     >

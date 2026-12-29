@@ -13,10 +13,9 @@ import { TvGenreGrid } from '#tv/features/catalog/tv-genre-grid.component';
 import { TvGenres } from '#tv/features/catalog/tv-genres.component';
 import { TvGrid } from '#tv/features/catalog/tv-grid.component';
 import { TvHome } from '#tv/features/catalog/tv-home.component';
-import { TvMovieDetail } from '#tv/features/catalog/tv-movie-detail.component';
+import { TvMovie, TvShow } from '#tv/features/catalog/title/title-screens.component';
 import { TvPerson } from '#tv/features/catalog/tv-person.component';
 import { TvSearch } from '#tv/features/catalog/tv-search.component';
-import { TvShowDetail } from '#tv/features/catalog/tv-show-detail.component';
 import { TvReading } from '#tv/features/reading/tv-reading.component';
 import { TvReleases } from '#tv/features/releases/tv-releases.component';
 import { TvReport } from '#tv/features/reports/tv-report.component';
@@ -37,8 +36,8 @@ export const SCREENS: Omit<TvScreens, 'player' | 'trailer'> = {
   genre: TvGenreGrid,
   search: TvSearch,
   person: TvPerson,
-  movie: TvMovieDetail,
-  show: TvShowDetail,
+  movie: TvMovie,
+  show: TvShow,
   discover: TvDiscoverDetail,
   report: TvReport,
   releases: TvReleases,

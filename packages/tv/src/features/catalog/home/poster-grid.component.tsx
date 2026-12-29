@@ -1,4 +1,4 @@
-import { Grid, PosterCard, VirtualGrid } from '@kromatv/ui/kit';
+import { Grid, PosterCard, VirtualGrid, type VirtualGridProps } from '@kromatv/ui/kit';
 import { CONTENT_W, SCREEN_PAD, STAGE_W } from '#tv/shared/stage';
 
 export interface GridCard {
@@ -53,7 +53,7 @@ function GridTile({ card, width, autoFocus, caption = 'fallback' }: Readonly<Gri
   );
 }
 
-interface PosterGridProps<T> {
+interface PosterGridProps<T> extends Pick<VirtualGridProps<T>, 'ref' | 'onScrolledChange'> {
   entries: readonly T[];
   /** Makes an entry's tile. Asked for the tiles near the screen only, so a
    *  whole library costs no more than a page of it. */
@@ -61,9 +61,10 @@ interface PosterGridProps<T> {
 }
 
 /** A windowed grid of posters that fills the screen under it, for a library of any length. */
-export function PosterGrid<T>({ entries, cardOf }: Readonly<PosterGridProps<T>>) {
+export function PosterGrid<T>({ entries, cardOf, ...page }: Readonly<PosterGridProps<T>>) {
   return (
     <VirtualGrid
+      {...page}
       data={entries}
       min={TILE_MIN}
       ratio={POSTER_RATIO}

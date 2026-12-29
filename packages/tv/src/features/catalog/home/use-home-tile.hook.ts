@@ -1,8 +1,11 @@
 import type { KromaClient } from '@kromatv/client';
-import { type HomeEntry, posterColors } from '@kromatv/core';
+import { entryBackdrop, type HomeEntry, posterColors } from '@kromatv/core';
+import { useFlag } from '@kromatv/core/react';
+import { usePrefetchAtRest } from '@kromatv/ui/kit';
 import { useWatched } from '#tv/shared/providers/watched.component';
 import { expectFilm } from '#tv/features/catalog/full-item';
 import { type TvNav, useClient, useNav } from '#tv/shared/navigation/router';
+import { STAGE_W } from '#tv/shared/stage';
 import type { HeldTitle } from '#tv/features/catalog/title-menu.hook';
 
 export interface HomeTile {
@@ -14,6 +17,8 @@ export interface HomeTile {
   onLongPress: () => void;
   onFocus: () => void;
 }
+
+const REST_MS = 250;
 
 const heldFrom = (entry: HomeEntry): HeldTitle =>
   entry.type === 'show' ? { kind: 'show', item: entry.show } : { kind: 'movie', item: entry.item };
@@ -30,10 +35,13 @@ const progressOf = (entry: HomeEntry): number | null =>
   entry.type === 'show' && entry.show.progress != null ? entry.show.progress / 100 : null;
 
 /** What a home tile says and does for its entry, whichever card draws it: OK
- * opens the title's page and a held OK hands the title to `onHold`. */
+ * opens the title's page and a held OK hands the title to `onHold`. The picture
+ * of that page is fetched once the focus rests on the tile. */
 export function useHomeTile(onHold: (title: HeldTitle) => void): (entry: HomeEntry) => HomeTile {
   const nav = useNav();
   const client = useClient();
+  const grows = useFlag('newTv');
+  const fetchAhead = usePrefetchAtRest(REST_MS);
   const { has: isWatched } = useWatched();
   return (entry) => {
     const held = heldFrom(entry);
@@ -48,7 +56,10 @@ export function useHomeTile(onHold: (title: HeldTitle) => void): (entry: HomeEnt
           ? nav.go('show', { show: entry.show })
           : nav.go('movie', { item: entry.item }),
       onLongPress: () => onHold(held),
-      onFocus: () => expectTitle(nav, client, entry),
+      onFocus: () => {
+        fetchAhead(grows ? entryBackdrop(client, entry, STAGE_W) : null);
+        expectTitle(nav, client, entry);
+      },
     };
   };
 }
