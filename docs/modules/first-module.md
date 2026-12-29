@@ -196,4 +196,4 @@ The `.kmod` file is the whole module. It installs from **Admin** >
   down when a film starts, `week` tells everyone each Friday what is new, `next`
   finds the date of the next episode, `diary` keeps a diary for each person, and
   `bedtime` is a page with no Rust.
-- [All the module guides](../../modules/README.md).
+- [All the module guides](README.md).

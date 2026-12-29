@@ -118,6 +118,11 @@ describe('the alpha steps', () => {
     }
   });
 
+  it('emits the steps only the official modules write', () => {
+    expect(tokensCss()).toContain('--kroma-accent-16:');
+    expect(tokensCss()).toContain('--kroma-accent-24:');
+  });
+
   it('leaves white and black alone, since neither moves with the ground', () => {
     expect(tokensCss()).not.toMatch(/--kroma-(white|black)-/);
   });

@@ -6,7 +6,7 @@ const COMMAND: &str = "Command::new(";
 const CURL: [&str; 2] = ["curl", "curl.exe"];
 const RUNS_CURL: &str = "runs curl outside kroma-http; send the request through kroma_http::Fetch, which asks the egress gate";
 
-const SCANNED_ROOTS: [&str; 2] = ["server", "modules"];
+const SCANNED: [&str; 1] = ["server"];
 const EXEMPT: [&str; 1] = ["server/crates/kroma-http/"];
 
 fn curl_runs(source: &str) -> Vec<Finding> {
@@ -42,14 +42,14 @@ fn repo_root() -> PathBuf {
 
 #[test]
 fn curl_runs_from_kroma_http_alone() {
-    let found = findings(&repo_root(), &SCANNED_ROOTS, &EXEMPT, curl_runs);
+    let found = findings(&repo_root(), &SCANNED, &EXEMPT, curl_runs);
 
     assert!(found.is_empty(), "\n{}\n", found.join("\n"));
 }
 
 #[test]
 fn the_scan_reads_the_curl_kroma_http_itself_runs() {
-    let found = findings(&repo_root(), &SCANNED_ROOTS, &[], curl_runs);
+    let found = findings(&repo_root(), &SCANNED, &[], curl_runs);
 
     assert!(
         found

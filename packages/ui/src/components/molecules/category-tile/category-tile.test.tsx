@@ -3,10 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { CategoryTile } from './category-tile.component';
 
 describe('<CategoryTile>', () => {
-  it('names itself by its label, whatever else it draws', () => {
+  it('names itself by its label and what it says under it', () => {
     render(<CategoryTile label="Horreur" meta="144 titres" />);
-    expect(screen.getByLabelText('Horreur')).toBeTruthy();
-    expect(screen.getByText('144 titres')).toBeTruthy();
+    expect(screen.getByLabelText('Horreur, 144 titres')).toBeTruthy();
   });
 
   it('draws a glyph beside the label when it is given one', () => {

@@ -23,6 +23,17 @@ export const episodeRowStyles = styles({
     '@md': { w: 200 },
   },
   pending: { ...ROW, bg: 'white/1.5' },
+  room: { w: 44, shrink: 0, '@md': { w: 108 } },
+  buttons: {
+    absolute: true,
+    end: 14,
+    top: 0,
+    bottom: 0,
+    row: true,
+    align: 'center',
+    gap: 20,
+    pointerEvents: 'box-none',
+  },
   dimmed: { opacity: 0.6 },
   play: {
     center: true,

@@ -30,6 +30,7 @@ function failToLoadPart(): Event {
 beforeEach(() => {
   listen = vi.spyOn(globalThis, 'addEventListener');
   vi.stubGlobal('caches', memoryCaches());
+  vi.stubGlobal('fetch', async () => new Response('newest'));
   vi.stubGlobal('location', { reload });
 });
 
@@ -119,6 +120,18 @@ describe('startNewest', () => {
     await startNewest();
 
     expect(await caches.paths('kroma-shell')).toEqual([]);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads on the kept build when the server cannot be reached', async () => {
+    const caches = memoryCaches();
+    vi.stubGlobal('caches', caches);
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
+    await (await caches.open('kroma-shell')).put('/', new Response('old'));
+
+    await startNewest();
+
+    expect(await caches.paths('kroma-shell')).toEqual(['/']);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 

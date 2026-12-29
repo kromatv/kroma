@@ -93,7 +93,7 @@ the repository for a distinctive fragment of its label.
 
 `GET /api/admin/performance/memory` says what holds the server's memory: the
 process as the kernel counts it (resident, swapped, its resident peak, its
-threads; Linux only), what the allocator has committed from the system, what
+threads; Linux only), what the allocator holds from the system, what
 SQLite holds, and each running module's WebAssembly memory, the largest first.
 
 ```bash

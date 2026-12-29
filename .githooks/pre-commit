@@ -14,5 +14,5 @@ bun packages/i18n-tools/src/cli.ts sync >/dev/null || {
 
 # Locks only: a catalog the author left unstaged stays unstaged.
 git ls-files -z --modified --others --exclude-standard -- \
-	'packages/core/src/locales/*/i18n.lock' 'modules/*/locales/*.lock' |
+	'packages/core/src/locales/*/i18n.lock' |
 	xargs -0 git add --

@@ -19,12 +19,14 @@ export interface HeldLine {
 /** The lines between two rules of the menu, under their heading. */
 export interface HeldGroup {
   label: string | undefined;
+  /** Side by side, each its glyph over its name. */
+  row: boolean;
   lines: readonly HeldLine[];
 }
 
-/** What the system lifts a region on: a `card` of the list it stands in, or
- *  nothing, for one that is `bare`. */
-export type HeldLift = 'card' | 'bare';
+/** What the system lifts a region on: a `card` of the list it stands in, the
+ *  ground of its `page`, or nothing, for one that is `bare`. */
+export type HeldLift = 'card' | 'page' | 'bare';
 
 export interface HeldAreaProps {
   lift: HeldLift;

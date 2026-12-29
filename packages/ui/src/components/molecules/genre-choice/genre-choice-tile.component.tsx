@@ -80,11 +80,13 @@ interface FaceProps extends PressedTile {
 
 function Face({ picture, ground, ...face }: Readonly<FaceProps>) {
   const { size, count, picked, onPress, label, icon } = face;
+  const t = useTDefault();
+  const titles = t('person.titleCount', { count });
   const plain = picture === undefined;
   const s = tile({ size, plain });
   return (
     <Focusable
-      label={label}
+      label={`${label}, ${titles}`}
       pressed={picked}
       autoFocus={picked}
       onPress={onPress}
@@ -97,7 +99,7 @@ function Face({ picture, ground, ...face }: Readonly<FaceProps>) {
           <Text style={s.name} lines={2} maxFontSizeMultiplier={growth.standard}>
             {label}
           </Text>
-          <Titles size={size} count={count} icon={icon} plain={plain} />
+          <Titles size={size} titles={titles} icon={icon} plain={plain} />
         </Box>
         {picked ? <Mark size={size} /> : null}
       </Box>
@@ -105,12 +107,12 @@ function Face({ picture, ground, ...face }: Readonly<FaceProps>) {
   );
 }
 
-interface TitlesProps extends Pick<FaceProps, 'size' | 'count' | 'icon'> {
+interface TitlesProps extends Pick<FaceProps, 'size' | 'icon'> {
+  titles: string;
   plain: boolean;
 }
 
-function Titles({ size, count, icon, plain }: Readonly<TitlesProps>) {
-  const t = useTDefault();
+function Titles({ size, titles, icon, plain }: Readonly<TitlesProps>) {
   const s = tile({ size, plain });
   return (
     <Box style={s.line}>
@@ -118,7 +120,7 @@ function Titles({ size, count, icon, plain }: Readonly<TitlesProps>) {
         <Icon name={icon} size={GLYPH[size]} color={plain ? 'textMuted' : 'white/86'} />
       ) : null}
       <Text style={s.count} lines={1} maxFontSizeMultiplier={growth.standard}>
-        {t('person.titleCount', { count })}
+        {titles}
       </Text>
     </Box>
   );

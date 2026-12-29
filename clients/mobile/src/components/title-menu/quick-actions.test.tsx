@@ -4,7 +4,8 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
-import type { MenuTitle, QuickAction, QuickActions } from './quick-actions.hook';
+import type { MenuTitle } from './menu-title';
+import type { QuickAction, QuickActions } from './quick-actions.hook';
 
 interface Marks {
   list: { inList: boolean; toggle: Mock };
@@ -121,7 +122,7 @@ describe('the quick actions of a held film or show', () => {
     const { result } = actionsFor(DUNE);
 
     const list = result.current.marks.find((action) => action.id === 'list');
-    expect(list).toMatchObject({ label: 'content.removeFromList', symbol: 'bookmark.slash' });
+    expect(list).toMatchObject({ label: 'content.removeFromList', icon: 'bookmark-off' });
   });
 
   it('offers to mark a watched title unwatched', () => {
@@ -130,7 +131,7 @@ describe('the quick actions of a held film or show', () => {
     const { result } = actionsFor(DUNE);
 
     const watched = result.current.marks.find((action) => action.id === 'watched');
-    expect(watched).toMatchObject({ label: 'content.markUnwatched', on: true });
+    expect(watched).toMatchObject({ label: 'content.markUnwatched', icon: 'eye-off' });
   });
 
   it('fills the reaction the viewer gave, and takes it back when chosen again', () => {
@@ -140,7 +141,8 @@ describe('the quick actions of a held film or show', () => {
 
     love?.run();
 
-    expect(love).toMatchObject({ on: true, symbol: 'heart.fill', icon: 'heart-filled' });
+    expect(result.current.reaction).toBe('love');
+    expect(love).toMatchObject({ icon: 'heart-filled' });
     expect(marks.rating.choose).toHaveBeenCalledWith(null);
   });
 
