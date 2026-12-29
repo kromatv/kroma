@@ -76,7 +76,7 @@ function DiscoverPage({ detail }: DetailProps) {
     >
       <DiscoverBody detail={detail} />
       {isShow ? <DiscoverEpisodes tmdbId={detail.tmdbId} seasons={detail.seasons} /> : null}
-      <CastSection cast={detail.cast} />
+      <CastSection cast={detail.cast} crew={detail.crew} />
     </TitlePage>
   );
 }

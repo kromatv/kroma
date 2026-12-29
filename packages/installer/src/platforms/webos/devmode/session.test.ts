@@ -1,8 +1,14 @@
 import { createServer, type Server } from 'node:net';
 import type { AddressInfo } from 'node:net';
-import { utils } from 'ssh2';
+import { type KexAlgorithm, utils } from 'ssh2';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { devModeKeys, type FakeTv, PASSPHRASE, startFakeTv } from './fake-tv.fixture';
+import {
+  devModeKeys,
+  type FakeTv,
+  type FakeTvOptions,
+  PASSPHRASE,
+  startFakeTv,
+} from './fake-tv.fixture';
 import { openSession } from './session';
 
 let privateKey: string;
@@ -29,8 +35,8 @@ afterEach(async () => {
   other = null;
 });
 
-async function opened() {
-  tv = await startFakeTv();
+async function opened(options?: FakeTvOptions) {
+  tv = await startFakeTv(options);
   return openSession({ host: tv.host, port: tv.sshPort, privateKey });
 }
 
@@ -71,6 +77,20 @@ describe('openSession', () => {
       "'whoami' exited with 127: sh: whoami: not found",
     );
     session.end();
+  });
+
+  it.each<{ offered: KexAlgorithm[]; agreed: KexAlgorithm }>([
+    { offered: ['diffie-hellman-group1-sha1'], agreed: 'diffie-hellman-group1-sha1' },
+    {
+      offered: ['diffie-hellman-group1-sha1', 'diffie-hellman-group14-sha1'],
+      agreed: 'diffie-hellman-group14-sha1',
+    },
+  ])('agrees on $agreed with a set that offers $offered', async ({ offered, agreed }) => {
+    const session = await opened({ keyExchanges: offered });
+
+    session.end();
+
+    expect(tv?.agreedExchanges).toEqual([agreed]);
   });
 
   it('tells the user to turn Dev Mode on when nothing listens on its port', async () => {

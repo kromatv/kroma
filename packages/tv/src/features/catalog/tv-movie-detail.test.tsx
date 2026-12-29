@@ -150,7 +150,7 @@ describe('a film page', () => {
     expect(screen.getByText('8.1★')).toBeTruthy();
     expect(screen.getByText('2021 · 2h35')).toBeTruthy();
     expect(screen.getByText(/if you start now/)).toBeTruthy();
-    expect(screen.queryByText('Cast')).toBeNull();
+    expect(screen.queryByText('Cast and crew')).toBeNull();
   });
 
   it('plays the file behind the card', async () => {

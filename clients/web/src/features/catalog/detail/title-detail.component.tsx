@@ -55,7 +55,7 @@ function CastOrSeasons({
   onPlay,
 }: Pick<Props, 'season'> & Readonly<{ request: TitleRequestState; onPlay: (id: ItemId) => void }>) {
   if (request.view.kind === 'movie') {
-    return <CastRail cast={request.view.cast} />;
+    return <CastRail cast={request.view.cast} crew={request.view.crew} />;
   }
   return <SeasonSection key={season} openOn={season} request={request} onPlay={onPlay} />;
 }

@@ -1,5 +1,5 @@
-import type { CastMember } from '@kromatv/client/media';
 import {
+  type BilledPerson,
   genreLabels,
   genreSegment,
   genreSlugs,
@@ -37,8 +37,8 @@ export function GenreChips({ meta }: Readonly<{ meta: TitleGenres | null | undef
   );
 }
 
-/** Circular cast photos; tapping a member opens their credits page. */
-export function CastRail({ cast }: Readonly<{ cast: CastMember[] }>) {
+/** Circular photos of the people a title names; tapping one opens their page. */
+export function CastRail({ people }: Readonly<{ people: readonly BilledPerson[] }>) {
   const client = useClient();
   const router = useRouter();
   const gutters = useGutters();
@@ -48,15 +48,15 @@ export function CastRail({ cast }: Readonly<{ cast: CastMember[] }>) {
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={[s.castRail, gutters.style]}
     >
-      {cast.slice(0, 15).map((member) => (
+      {people.map(({ name, role, profileUrl }) => (
         <PersonCard
-          key={member.name}
+          key={name}
           size="sm"
-          name={member.name}
-          role={member.character}
-          photo={sizedImageUrl(client.media.artwork.resolve(member.profileUrl), 320)}
-          gradient={tintGradient(posterColors(member.name))}
-          onPress={() => router.push(`/person/${encodeURIComponent(member.name)}`)}
+          name={name}
+          role={role}
+          photo={sizedImageUrl(client.media.artwork.resolve(profileUrl), 320)}
+          gradient={tintGradient(posterColors(name))}
+          onPress={() => router.push(`/person/${encodeURIComponent(name)}`)}
         />
       ))}
     </ScrollView>

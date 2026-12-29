@@ -69,10 +69,10 @@ function settingsOf(project: XcodeProject, listId: unknown): Record<string, unkn
   const lists: Record<string, unknown> = project.pbxXCConfigurationList();
   const configurations: Record<string, unknown> = project.pbxXCBuildConfigurationSection();
   const list = ConfigurationList.parse(lists[String(listId)]);
-  return list.buildConfigurations.flatMap(({ value }) => {
-    const entry = configurations[value];
-    return hasSettings(entry) ? [entry.buildSettings] : [];
-  });
+  return list.buildConfigurations
+    .map(({ value }) => configurations[value])
+    .filter(hasSettings)
+    .map((entry) => entry.buildSettings);
 }
 
 function addTarget(project: XcodeProject, extension: AppExtension, appBundleId: string): void {

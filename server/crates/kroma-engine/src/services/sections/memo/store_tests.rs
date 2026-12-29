@@ -29,7 +29,7 @@ pub(super) fn stamp(at_ms: i64) -> Stamp {
     }
 }
 
-fn recalled(shelf: &Shelf<u32>, stamp: &Stamp) -> (&'static str, Option<u32>) {
+pub(super) fn recalled(shelf: &Shelf<u32>, stamp: &Stamp) -> (&'static str, Option<u32>) {
     match shelf.recall(&Key::new("ann", "en"), stamp) {
         Recalled::Fresh(value) => ("fresh", Some(value)),
         Recalled::Stale(held) if held.watched_past.is_some() => ("watched past", Some(held.value)),
@@ -38,7 +38,7 @@ fn recalled(shelf: &Shelf<u32>, stamp: &Stamp) -> (&'static str, Option<u32>) {
     }
 }
 
-fn kept_at_zero() -> Shelf<u32> {
+pub(super) fn kept_at_zero() -> Shelf<u32> {
     let shelf = Shelf::default();
     shelf.keep(Key::new("ann", "en"), stamp(0), 7);
     shelf

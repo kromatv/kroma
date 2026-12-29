@@ -39,7 +39,7 @@ const SEASONS: Table = Table {
 };
 /// What a scan takes from a `.nfo` file, as a number. It goes up by one with
 /// each tag read that was not before, and every file is then read again.
-const READER: i64 = 1;
+const READER: i64 = 2;
 const LEADS: &str = "SELECT subject_id, tmdb_id, imdb_id, tvdb_id FROM text_beside \
                      WHERE subject_kind = ?1 \
                        AND (tmdb_id > 0 OR (tmdb_id IS NULL \

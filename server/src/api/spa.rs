@@ -55,12 +55,16 @@ fn is_hashed_asset(path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use axum::http::StatusCode;
-    use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
+    use axum::http::header::{
+        ACCESS_CONTROL_ALLOW_ORIGIN, ACCESS_CONTROL_EXPOSE_HEADERS, CACHE_CONTROL, CONTENT_TYPE, VARY,
+    };
 
     use super::*;
     use crate::api::test_support::test_app_with_web;
 
     const NAVIGATION: &[(&str, &str)] = &[("accept", "text/html,application/xhtml+xml,*/*;q=0.8")];
+
+    const HOUSE: (&str, &str) = ("origin", "http://192.168.1.20:5174");
 
     #[tokio::test]
     async fn a_client_side_route_falls_back_to_the_spa_shell_without_shadowing_the_api() {
@@ -102,6 +106,39 @@ mod tests {
             let (status, _, _) = t.signed_out().get_with(path, &[("accept", "*/*")]).await;
 
             assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_file_of_the_web_client_is_answered_the_same_to_the_page_and_to_its_worker() {
+        let t = test_app_with_web(&[
+            ("_shell.html", "<!doctype html><title>KROMA</title>"),
+            ("sw.js", "self.skipWaiting()"),
+            ("assets/index-DXQwrN_7.js", "console.log(1)"),
+        ]);
+        let page = [NAVIGATION[0], HOUSE];
+
+        for path in ["/", "/sw.js", "/assets/index-DXQwrN_7.js"] {
+            let (_, from_the_page, _) = raw(&t.app, "GET", path, None, None, &page).await;
+            let (status, from_the_worker, _) =
+                raw(&t.app, "GET", path, None, None, NAVIGATION).await;
+
+            assert_eq!(status, StatusCode::OK, "{path}");
+            assert_eq!(from_the_page, from_the_worker, "{path}");
+            assert_eq!(from_the_page[VARY], "accept-encoding", "{path}");
+            assert!(from_the_page.get(ACCESS_CONTROL_EXPOSE_HEADERS).is_none(), "{path}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_client_from_another_origin_reads_that_a_route_does_not_exist() {
+        let t = test_app_with_web(&[("_shell.html", "<!doctype html><title>KROMA</title>")]);
+
+        for path in ["/api/not-in-this-version", "/modules/tv.example.gone/remoteEntry.js"] {
+            let (status, headers, _) = raw(&t.app, "GET", path, None, None, &[HOUSE]).await;
+
+            assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+            assert_eq!(headers[ACCESS_CONTROL_ALLOW_ORIGIN], HOUSE.1, "{path}");
         }
     }
 

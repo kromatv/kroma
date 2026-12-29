@@ -15,8 +15,8 @@ export function useGlobalCommands(viewer: Viewer | null): LinguaCommand[] {
   const theme = useThemeMode();
   const account = accountCommands(viewer, {
     contributions: () => router.navigate({ to: '/contributions' }),
-    profile: () => {
-      window.open(profileUrl(viewer?.login ?? ''), '_blank', 'noopener,noreferrer');
+    profile: (login) => {
+      window.open(profileUrl(login), '_blank', 'noopener,noreferrer');
     },
     signOut,
     signIn: () => window.location.assign(signInUrl(here)),

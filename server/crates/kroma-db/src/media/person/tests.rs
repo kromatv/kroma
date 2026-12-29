@@ -4,7 +4,7 @@ use crate::media::test_support::pool;
 use crate::metadata_core::{ITEM, SHOW};
 use crate::testing::TempPool;
 use crate::title_edits::{self, Title};
-use kroma_domain::title_edit::{Actor, TitleEdit};
+use kroma_domain::title_edit::{Actor, CrewCredit, TitleEdit};
 use rusqlite::params;
 
 type Credited<'a> = (&'a str, Option<u64>);
@@ -41,6 +41,17 @@ fn played(names: &[&str]) -> TitleEdit {
     };
     TitleEdit {
         cast: Some(names.iter().map(actor).collect()),
+        ..Default::default()
+    }
+}
+
+fn made(names: &[&str]) -> TitleEdit {
+    let writer = |name: &&str| CrewCredit {
+        name: name.to_string(),
+        job: "Writer".into(),
+    };
+    TitleEdit {
+        crew: Some(names.iter().map(writer).collect()),
         ..Default::default()
     }
 }
@@ -180,6 +191,47 @@ fn a_director_written_under_the_provider_s_name_keeps_the_provider_s_id() {
 
     assert_eq!(found.tmdb_id, Some(77));
     assert_eq!(found.show_ids, ["s1"]);
+}
+
+#[test]
+fn a_crew_written_for_a_title_stands_in_for_the_provider_s_but_for_its_directors() {
+    let pool = seeded_pool();
+    let writers = r#"json('{"name":"Jon Spaihts","tmdbId":55,"job":"Screenplay"}'), '$.crew[#]',
+        json('{"name":"Eric Roth","tmdbId":66,"job":"Screenplay"}')"#;
+    pool.sql(&format!(
+        "UPDATE items SET metadata = json_insert(metadata, '$.crew[#]', {writers}) WHERE id = 'm1'"
+    ));
+    let films = |lookup: &str| {
+        let found = resolve_person(&pool, lookup).unwrap();
+        found.map(|person| person.movie_ids)
+    };
+    let before = films("eric-roth");
+
+    wrote(&pool, (ITEM, "m1"), made(&["jon spaihts", "Jane Doe"]));
+
+    assert_eq!(before, Some(vec!["m1".to_string()]));
+    assert_eq!(films("eric-roth"), None);
+    assert_eq!(films("55"), Some(vec!["m1".to_string()]));
+    assert_eq!(films("jane-doe"), Some(vec!["m1".to_string()]));
+    assert_eq!(
+        films("denis-villeneuve"),
+        Some(vec!["m1".to_string(), "m2".to_string()])
+    );
+}
+
+#[test]
+fn a_crew_written_answers_under_the_id_tmdb_found() {
+    let pool = seeded_pool();
+    wrote(&pool, (SHOW, "s1"), made(&["Jane Doe"]));
+    let found = crate::people_found::Found {
+        tmdb_id: Some(42),
+        ..Default::default()
+    };
+    crate::people_found::keep(&pool, "Jane Doe", &found).unwrap();
+
+    let person = resolve_person(&pool, "42").unwrap().unwrap();
+
+    assert_eq!(person.show_ids, ["s1"]);
 }
 
 #[test]
