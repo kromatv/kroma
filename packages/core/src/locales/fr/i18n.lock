@@ -1946,6 +1946,8 @@
     "error.tmdbUnavailable": "4c9bd949 2476ebcb",
     "error.unauthorizedBody": "7cc11594 077e7eea",
     "error.unauthorizedTitle": "7c432df5 810ccf7b",
+    "error.unreachableBody": "91edbe8e 67ff463e",
+    "error.unreachableTitle": "5ad020e3 f63d48ec",
     "error.userNotFound": "e1023111 6ccb3105",
     "field.apiKey": "f25f02ab 99f79c19",
     "field.categories": "5436d357 1a5c20a3",

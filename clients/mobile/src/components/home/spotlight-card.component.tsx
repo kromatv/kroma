@@ -110,7 +110,7 @@ export function SpotlightCard({ row }: Readonly<{ row: RowEntry }>) {
 
   return (
     <Box ms={frame.start}>
-      <TitleMenu title={heldPage(row.entry)} radius={radius.lg}>
+      <TitleMenu title={heldPage(row.entry)} lift="bare">
         {(hold) => (
           <Pressable
             {...hold}
