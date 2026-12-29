@@ -163,6 +163,7 @@ export function fakeClient(parts: PartialClient = {}): KromaClient {
     hasAuth: false,
     sessionToken: undefined,
     authHeaders: () => ({}),
+    fetch: (...args) => globalThis.fetch(...args),
   };
   return Object.assign(namespaces as unknown as Domains, controls);
 }

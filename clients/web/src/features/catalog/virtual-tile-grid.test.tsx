@@ -1,5 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { sizedBy } from '@kromatv/ui/testing';
+import { act, render, screen } from '@testing-library/react';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GridInsert } from '#web/features/catalog/use-grid-breaks.hook';
 import { gridGeometry, VirtualTileGrid } from '#web/features/catalog/virtual-tile-grid.component';
 
 function page(breaks?: string): HTMLElement {
@@ -41,36 +43,73 @@ describe('gridGeometry', () => {
   });
 });
 
-const rowTop = (id: string) => screen.getByText(id).parentElement?.style.top;
+const topOf = (text: string) => screen.queryByText(text)?.parentElement?.style.top;
 
-class QuietResizeObserver {
-  observe = vi.fn();
-  disconnect = vi.fn();
+const TITLES = Array.from({ length: 80 }, (_, n) => `t${n}`);
+
+function showGrid(inserts: GridInsert[]) {
+  vi.stubGlobal('innerHeight', 600);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1046);
+  const { container } = render(
+    <VirtualTileGrid
+      data={TITLES}
+      keyOf={(id) => id}
+      renderItem={(id) => <span>{id}</span>}
+      inserts={() => inserts}
+    />,
+  );
+  const grid = container.querySelector<HTMLElement>('[data-tile-pitch]');
+  return () => grid?.dataset.tileBreaks;
 }
 
+const nextFrame = () => {
+  act(() => {
+    vi.advanceTimersToNextFrame();
+  });
+};
+
 describe('VirtualTileGrid', () => {
+  beforeAll(() => sizedBy(() => ({ height: 500 })));
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
   it('lays an insert across it and pushes the rows under it down', () => {
-    vi.stubGlobal('ResizeObserver', QuietResizeObserver);
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1046);
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(500);
-    const titles = Array.from({ length: 40 }, (_, n) => `t${n}`);
+    const breaks = showGrid([{ key: 'band', row: 1, node: <p>band</p> }]);
+    nextFrame();
 
-    const { container } = render(
-      <VirtualTileGrid
-        data={titles}
-        keyOf={(id) => id}
-        renderItem={(id) => <span>{id}</span>}
-        inserts={() => [{ key: 'band', row: 2, node: <p>band</p> }]}
-      />,
-    );
+    expect(breaks()).toBe('1:500');
+    expect(['t0', 'band', 't5'].map(topOf)).toEqual(['0px', '315px', '815px']);
+  });
 
-    expect(container.querySelector<HTMLElement>('[data-tile-pitch]')?.dataset.tileBreaks).toBe(
-      '2:500',
-    );
-    expect([
-      rowTop('t5'),
-      screen.getByText('band').parentElement?.style.top,
-      rowTop('t10'),
-    ]).toEqual(['315px', '630px', '1130px']);
+  it('draws the rows in view first, then one more of those around them a frame', () => {
+    showGrid([]);
+
+    const rows = ['t5', 't10', 't15', 't20', 't25'];
+    const drawn = [0, 1, 2, 3, 4].map((frame) => {
+      if (frame > 0) {
+        nextFrame();
+      }
+      return rows.filter((id) => topOf(id));
+    });
+
+    expect(drawn).toEqual([
+      ['t5'],
+      ['t5', 't10'],
+      ['t5', 't10', 't15'],
+      ['t5', 't10', 't15', 't20'],
+      ['t5', 't10', 't15', 't20'],
+    ]);
+  });
+
+  it('draws no insert the reader is far from, and keeps its place', () => {
+    const breaks = showGrid([{ key: 'far', row: 12, node: <p>far</p> }]);
+    nextFrame();
+    nextFrame();
+    nextFrame();
+
+    expect(screen.queryByText('far')).toBeNull();
+    expect(breaks()).toBe('12:315');
   });
 });

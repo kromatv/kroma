@@ -8,8 +8,18 @@ use crate::services::flags;
 use crate::state::SharedState;
 
 pub fn given_to(state: &SharedState, user: &User) -> VideoEngine {
-    match flags::is_on(state, Flag::Kv1, user) {
-        true => VideoEngine::Kv1,
-        false => VideoEngine::Ffmpeg,
+    if flags::is_on(state, Flag::Kv1, user) {
+        VideoEngine::Kv1
+    } else {
+        VideoEngine::Ffmpeg
+    }
+}
+
+/// What prepares a film for everyone at once: KV1 once anybody has it.
+pub fn offered(state: &SharedState) -> VideoEngine {
+    if flags::is_offered(state, Flag::Kv1) {
+        VideoEngine::Kv1
+    } else {
+        VideoEngine::Ffmpeg
     }
 }

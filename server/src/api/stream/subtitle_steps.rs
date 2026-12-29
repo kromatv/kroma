@@ -6,6 +6,8 @@
 
 use std::fmt::{self, Display, Formatter};
 
+use kroma_media::subtitles::instant;
+
 const LEFT_OUT: [&str; 2] = ["#EXT-X-MAP:", "#EXT-X-INDEPENDENT-SEGMENTS"];
 
 /// A stretch of a title in milliseconds, its cues told from `origin` on. Written
@@ -76,16 +78,6 @@ impl<'a> Cue<'a> {
         let to = clock(self.to.saturating_sub(origin));
         format!("{}{from} --> {to}{}", self.name, self.rest)
     }
-}
-
-fn instant(clock: &str) -> Option<u64> {
-    let (clock, thousandths) = clock.split_once('.')?;
-    let seconds = clock.split(':').try_fold(0, |sum: u64, part| {
-        sum.checked_mul(60)?.checked_add(part.parse().ok()?)
-    })?;
-    seconds
-        .checked_mul(1000)?
-        .checked_add(thousandths.parse().ok()?)
 }
 
 fn clock(instant: u64) -> String {
