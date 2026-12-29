@@ -38,7 +38,6 @@
         "apps/www/src/components/download/families/mobile.component.tsx",
         "apps/www/src/components/download/families/nas.component.tsx",
         "apps/www/src/components/download/families/tv.component.tsx",
-        "apps/www/src/components/download/platform-download.component.tsx",
         "apps/www/src/components/download/server-address-form.component.tsx",
         "apps/www/src/components/lang-switcher.component.tsx",
         "apps/www/src/components/site-footer.component.tsx",

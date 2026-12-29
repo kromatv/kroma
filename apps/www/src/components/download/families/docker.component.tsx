@@ -8,7 +8,7 @@ import { m } from '#site/paraglide/messages';
 
 /** A copyable terminal command for the chosen release channel. */
 export function DockerPanel() {
-  const channel = useDownloadChannel();
+  const { channel } = useDownloadChannel();
   const release = useDownloadRelease();
   const tag = channel === 'canary' ? 'latest' : release?.version;
   return (

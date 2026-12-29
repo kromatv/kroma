@@ -3,7 +3,7 @@ import { localizePath, useLang } from '#site/lib/i18n';
 import { m } from '#site/paraglide/messages';
 
 export function ArchiveLink() {
-  const channel = useDownloadChannel();
+  const { channel } = useDownloadChannel();
   const lang = useLang();
   return (
     <a
