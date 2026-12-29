@@ -5,6 +5,9 @@ import { type ItemState, type NodeProps, useNodeRegistration } from './node-regi
 
 interface NodeHandle {
   focus: () => void;
+  /** Lets go of where the focus last was under this node, so a move into it lands on its first
+   *  control. */
+  forget: () => void;
 }
 
 interface SpatialNodeProps extends NodeProps {
@@ -35,7 +38,14 @@ function useSpatialNode({ ref, autoFocus = false, ...node }: RegisteredProps): S
   const opensHere = useDefaultFocus() || autoFocus;
   const claimsFocus = opensHere && node.focusable === true;
 
-  useImperativeHandle(ref, () => ({ focus: () => host.requestFocus(id) }), [host, id]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => host.requestFocus(id),
+      forget: () => host.navigator.forget(id),
+    }),
+    [host, id],
+  );
 
   useEffect(() => {
     if (claimsFocus) {

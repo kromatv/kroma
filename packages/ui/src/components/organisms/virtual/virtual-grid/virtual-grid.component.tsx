@@ -50,5 +50,6 @@ function VirtualGrid<T>({
 }
 
 export type { GridRows } from './grid-rows';
+export type { GridHandle } from './virtual-grid-props';
 export type { VirtualGridProps };
 export { VirtualGrid };
