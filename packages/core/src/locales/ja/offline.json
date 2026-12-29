@@ -26,6 +26,7 @@
   "offline.noticeEmptyHint": "サーバーに接続できません。オフラインで視聴できるダウンロードはまだありません。",
   "offline.noticeHint": "サーバーに接続できません。ダウンロードした作品は視聴できます。",
   "offline.noticeTitle": "オフラインモード",
+  "offline.noticeWifiHint": "サーバーに接続できません。サーバーが起動している場合は、このWi-Fiでアドレスがブロックされている可能性があります。モバイルデータ通信か別のネットワークでお試しください。",
   "offline.ofSize": "{done} / {total}",
   "offline.onDevice": "このデバイス",
   "offline.onlyMyAudio": "優先する音声の言語のみ",

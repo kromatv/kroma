@@ -3,7 +3,7 @@ use crate::art_beside::{BANNER, POSTER, STILL};
 use crate::localize::overlay_section_items;
 use crate::localize::test_support::*;
 use crate::title_edits::Title;
-use crate::translations::TransData;
+use crate::translations::{self, TransData};
 
 use kroma_domain::{CastMember, Kind, ListedEpisode, Season, SectionItem};
 

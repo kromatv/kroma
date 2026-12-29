@@ -47,7 +47,22 @@ The package version is **stamped at build time** from the product version
 (`server/Cargo.toml`, or CI's `KROMA_VERSION`); see
 [`clients/tv-build/stamp-version.ts`](../tv-build/stamp-version.ts). LG requires
 the version to increase on every submission, so never hand-edit it in
-`appinfo.json`; bump the product version and rebuild.
+`appinfo.json`; bump the product version and rebuild. It takes no version below
+1.0.0. While the app is a draft, **Modify** on the file's line replaces the file
+under the same version.
+
+**The package for the store has another id**, `tv.kroma.app` instead of
+`tv.kroma.webos`. LG received a 1.1.35 under the first one that was never
+published, and refuses 1.0.0 after it (their answer of 29 December 2026), so
+KROMA is registered there as a new app. A complete Build & Release run keeps
+that package as its `lg-store-ipk` artifact, and a GitHub release does not carry
+it. By hand:
+
+```bash
+bun run build:webos
+bun run --filter '@kromatv/webos' stamp:store
+ares-package clients/webos/dist --no-minify   # → tv.kroma.app_<version>_all.ipk
+```
 
 Upload limits: IPK up to 2 GB. With no standing LGE contract, set **Chipset =
 `web` → `All`** so the app is offered on every webOS platform.

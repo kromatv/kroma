@@ -5,8 +5,8 @@ use std::collections::HashMap;
 use super::layer::Ask;
 use super::overlay_season_cast;
 use crate::art_beside::{season_id, wear, Art, SEASON};
-use crate::translations::{TransData, FALLBACK};
-use crate::{metadata_core, title_edits, translations, Pool};
+use crate::translations::{resolve_in, Subjects, TransData};
+use crate::{metadata_core, title_edits, Connection, Pool};
 use anyhow::Result;
 
 use kroma_domain::title_edit::{season_name, TitleEdit};
@@ -19,11 +19,7 @@ pub fn overlay_shows(pool: &Pool, shows: &mut [Show], locale: &str) -> Result<()
     }
     let conn = pool.get()?;
     let ids: Vec<&str> = shows.iter().map(|s| s.id.as_str()).collect();
-    let layer = Ask {
-        conn: &conn,
-        locale,
-    }
-    .layer(metadata_core::SHOW, &ids)?;
+    let layer = Ask::new(&conn, locale)?.layer(metadata_core::SHOW, &ids)?;
     for show in shows.iter_mut() {
         layer.on_show(show);
     }
@@ -35,10 +31,7 @@ pub fn overlay_shows(pool: &Pool, shows: &mut [Show], locale: &str) -> Result<()
 /// keyed `"{show_id}:{season}"`).
 pub fn overlay_show_detail(pool: &Pool, detail: &mut ShowDetail, locale: &str) -> Result<()> {
     let conn = pool.get()?;
-    let ask = Ask {
-        conn: &conn,
-        locale,
-    };
+    let ask = Ask::new(&conn, locale)?;
     ask.layer(metadata_core::SHOW, &[detail.show.id.as_str()])?
         .on_show(&mut detail.show);
     let ep_ids: Vec<&str> = detail
@@ -48,17 +41,18 @@ pub fn overlay_show_detail(pool: &Pool, detail: &mut ShowDetail, locale: &str) -
         .map(|e| e.id.as_str())
         .collect();
     let episodes = ask.episodes(&ep_ids)?;
+    let languages = ask.languages_of_show(&detail.show.id)?;
     for season in &mut detail.seasons {
         for ep in &mut season.episodes {
             episodes.on_episode(ep);
         }
-        overlay_season_cast(&conn, &detail.show.id, season, locale)?;
-        overlay_listed(&conn, &detail.show.id, season, locale)?;
+        overlay_season_cast(&conn, &detail.show.id, season, &languages)?;
+        overlay_listed(&conn, &detail.show.id, season, &languages)?;
     }
-    season_faces(&ask, detail)
+    season_faces(&conn, detail, &languages)
 }
 
-fn season_faces(ask: &Ask, detail: &mut ShowDetail) -> Result<()> {
+fn season_faces(conn: &Connection, detail: &mut ShowDetail, languages: &[&str]) -> Result<()> {
     let ids: Vec<String> = detail
         .seasons
         .iter()
@@ -66,8 +60,8 @@ fn season_faces(ask: &Ask, detail: &mut ShowDetail) -> Result<()> {
         .collect();
     let keys: Vec<&str> = ids.iter().map(String::as_str).collect();
     let show = detail.show.id.as_str();
-    detail.banner_url = Art::load(ask.conn, metadata_core::SHOW, &[show])?.banner(show);
-    let faces = SeasonFaces::load(ask, &keys)?;
+    detail.banner_url = Art::load(conn, metadata_core::SHOW, &[show])?.banner(show);
+    let faces = SeasonFaces::load(conn, &keys, languages)?;
     for (season, id) in detail.seasons.iter_mut().zip(&ids) {
         faces.onto(id, season);
         if season.banner_url.is_none() {
@@ -79,44 +73,53 @@ fn season_faces(ask: &Ask, detail: &mut ShowDetail) -> Result<()> {
 
 struct SeasonFaces {
     art: Art,
-    fetched: HashMap<String, TransData>,
-    english: HashMap<String, TransData>,
+    fetched: Vec<HashMap<String, TransData>>,
     written: HashMap<String, TitleEdit>,
 }
 
 impl SeasonFaces {
-    fn load(ask: &Ask, keys: &[&str]) -> Result<Self> {
+    fn load(conn: &Connection, keys: &[&str], languages: &[&str]) -> Result<Self> {
+        let seasons = Subjects {
+            kind: SEASON,
+            ids: keys,
+        };
+        let from_each = (0..=languages.len()).map(|first| &languages[first..]);
+        let fetched = from_each.map(|languages| resolve_in(conn, seasons, languages));
         Ok(Self {
-            art: Art::load(ask.conn, SEASON, keys)?,
-            fetched: translations::resolve_many(ask.conn, SEASON, keys, ask.locale)?,
-            english: translations::resolve_many(ask.conn, SEASON, keys, FALLBACK)?,
-            written: title_edits::shown(ask.conn, SEASON, keys)?,
+            art: Art::load(conn, SEASON, keys)?,
+            fetched: fetched.collect::<Result<_>>()?,
+            written: title_edits::shown(conn, SEASON, keys)?,
         })
     }
 
     fn onto(&self, id: &str, season: &mut Season) {
-        let fetched = self.fetched.get(id);
+        let fetched = self.fetched.first().and_then(|read| read.get(id));
         let written = self.written.get(id);
         let poster = fetched.and_then(|t| t.poster_url.clone());
         season.poster_url = self.art.poster(id).or(poster);
         season.banner_url = self.art.banner(id);
         season.name = written
             .and_then(|edit| edit.title.clone())
-            .or_else(|| season_name(fetched.and_then(|t| t.title.clone())))
-            .or_else(|| season_name(self.english.get(id).and_then(|t| t.title.clone())));
+            .or_else(|| self.first_name(id));
         season.overview = written
             .and_then(|edit| edit.overview.clone())
             .or_else(|| fetched.and_then(|t| t.overview.clone()));
+    }
+
+    fn first_name(&self, id: &str) -> Option<String> {
+        self.fetched
+            .iter()
+            .find_map(|read| season_name(read.get(id).and_then(|t| t.title.clone())))
     }
 }
 
 // A listed episode is keyed `"{show_id}:{season}:{episode}"`: it has no row of
 // its own to hang a translation on.
 fn overlay_listed(
-    conn: &rusqlite::Connection,
+    conn: &Connection,
     show_id: &str,
     season: &mut Season,
-    locale: &str,
+    languages: &[&str],
 ) -> Result<()> {
     if season.missing.is_empty() {
         return Ok(());
@@ -127,7 +130,11 @@ fn overlay_listed(
         .map(|e| format!("{show_id}:{}:{}", season.number, e.episode))
         .collect();
     let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
-    let tr = translations::resolve_many(conn, "episode_guide", &refs, locale)?;
+    let guide = Subjects {
+        kind: "episode_guide",
+        ids: &refs,
+    };
+    let tr = resolve_in(conn, guide, languages)?;
     for (ep, id) in season.missing.iter_mut().zip(&ids) {
         if let Some(t) = tr.get(id) {
             wear(&mut ep.title, &t.title);
