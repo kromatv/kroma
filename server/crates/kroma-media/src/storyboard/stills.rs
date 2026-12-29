@@ -4,10 +4,10 @@ use std::path::Path;
 use std::process::{ChildStdin, Command};
 use std::time::Duration;
 
-use kv1::{Film, Stills};
+use kv1::Stills;
 
 use crate::ffmpeg_run::{Terms, run_fed};
-use crate::input;
+use crate::{indexes, input};
 
 use super::tile::{TILE_PATTERN, drawn, name_of};
 use super::{Grabber, Plan};
@@ -16,11 +16,13 @@ const TIMEOUT: Duration = Duration::from_secs(600);
 
 impl Grabber<'_> {
     /// Every tile of `plan`, as [`Self::grab`] writes them, from the pictures KV1
-    /// finds in the index of the film. ffmpeg opens none of it: it is given those
-    /// pictures alone, all of them in one pass, or each in its own where they lean on
-    /// others. A film KV1 does not read, or one that misses a tile, is an error.
+    /// finds in the index of the film, made first where its file has none. ffmpeg
+    /// opens none of it: it is given those pictures alone, all of them in one pass, or
+    /// each in its own where they lean on others. A film KV1 does not read, or one that
+    /// misses a tile, is an error.
     pub fn grab_found(&self, plan: &Plan, scratch: &Path) -> Result<(), String> {
-        let film = Film::open(self.input.as_ref(), &[]).map_err(|e| e.to_string())?;
+        let film = indexes::open_made(self.input.as_ref(), &[], &|| !(self.cancel)());
+        let film = film.map_err(|e| e.to_string())?;
         let stills = film.stills((0..plan.count).map(|tile| f64::from(plan.at(tile))));
         let together = stills.are_a_film().map_err(|e| e.to_string())?;
         let (passes, each) = if together { (1, plan.count) } else { (plan.count, 1) };

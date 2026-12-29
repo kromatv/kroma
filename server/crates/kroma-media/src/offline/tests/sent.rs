@@ -228,6 +228,24 @@ async fn a_film_that_holds_more_than_it_says_breaks_once_and_is_told_anew() {
 }
 
 #[tokio::test]
+async fn a_film_with_no_index_is_gone_through_and_sent() {
+    let dir = kroma_testing::temp_dir("offline-sent-unindexed");
+    let source = kroma_testing::unindexed(&film(dir.path(), "film.mkv", &DOLBY));
+    let prepared = Prepared::open(dir.path().join("offline"));
+    let wanted = keeping(&source, Sound::Copied);
+
+    let told = settled(&prepared, &wanted).await;
+    let (_, _, body) = sent(&prepared, &wanted, &[]).await;
+
+    let body = body.unwrap();
+    let given = dir.path().join("given.mp4");
+    std::fs::write(&given, &body).unwrap();
+    assert_eq!(bytes_of(&told), body.len() as u64);
+    assert_eq!(sizes(&given, "v:0").len(), sizes(&source, "v:0").len());
+    assert_eq!(files_in(&dir.path().join("offline")).len(), 1);
+}
+
+#[tokio::test]
 async fn a_film_that_cannot_be_read_to_its_end_is_left_to_ffmpeg() {
     let dir = kroma_testing::temp_dir("offline-sent-cut");
     let source = film(dir.path(), "film.mp4", &DOLBY);

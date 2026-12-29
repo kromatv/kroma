@@ -15,7 +15,7 @@ mod tls;
 
 pub use blu_ray::blu_ray;
 pub use cargo::cargo;
-pub use media::{clip, film};
+pub use media::{clip, film, unindexed};
 pub use process::{alone, comes_to_pause, is_alive, is_paused};
 pub use sources::{findings, rust_sources, Finding};
 pub use tempfile::TempDir;

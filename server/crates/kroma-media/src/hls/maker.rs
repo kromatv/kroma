@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use kv1::{Film, Showing, Unread, Wanted};
+use kv1::{Showing, Unread, Wanted};
 use tokio::process::Child;
 use tokio::task::spawn_blocking;
 use tracing::{debug, warn};
@@ -16,6 +16,7 @@ use super::room::Places;
 use super::shelf::Shelf;
 use super::start::{Entry, Start, entry_before};
 use super::{StreamMode, VideoMode};
+use crate::indexes;
 
 pub(super) enum Maker {
     Here(Arc<Showing>),
@@ -56,7 +57,7 @@ impl Maker {
         let wanted = wanted(remux.mode, remux.speech)?;
         let (input, audio) = (remux.input.to_path_buf(), remux.audio as usize);
         let opened = spawn_blocking(move || {
-            let film = Film::open(&input, &[(audio, wanted)])?;
+            let film = indexes::open(&input, &[(audio, wanted)])?;
             Ok::<_, Unread>(film.from(anchor)?)
         });
         match opened.await.ok()? {

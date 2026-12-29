@@ -1,9 +1,12 @@
 use std::fs::File;
 use std::io;
+use std::path::Path;
 
+use crate::film::Unread;
+use crate::index::Index;
 use crate::matroska::Matroska;
 use crate::mp4::Mp4;
-use crate::track::{Key, Sample, Track};
+use crate::track::{Key, Kind, Sample, Track};
 
 /// The tracks of a film a player is given.
 pub(crate) struct Chosen<'a> {
@@ -48,6 +51,38 @@ impl Source {
             return Ok(Some(Self::Matroska(film)));
         }
         Ok(Mp4::open(file)?.map(Self::Mp4))
+    }
+
+    /// The film at `path`, with how many bytes its file has.
+    pub(crate) fn at(path: &Path) -> Result<(Self, u64), Unread> {
+        let file = File::open(path)?;
+        let source = Self::open(&file)?.ok_or(Unread::Unknown("this kind of file"))?;
+        Ok((source, file.metadata()?.len()))
+    }
+
+    /// The first of its pictures.
+    pub(crate) fn picture(&self) -> Result<&Track, Unread> {
+        let mut tracks = self.tracks().iter();
+        let picture = tracks.find(|track| track.kind == Kind::Picture);
+        picture.ok_or(Unread::Unknown("a file without a picture"))
+    }
+
+    /// Has the film go by `index`, which an MP4 file always has of its own.
+    pub(crate) fn go_by(&mut self, index: &Index) {
+        if let Self::Matroska(film) = self {
+            film.go_by(index);
+        }
+    }
+
+    /// The index going through the film tells, or `None` once `goes_on` says no.
+    pub(crate) fn survey(
+        &self,
+        goes_on: &mut dyn FnMut() -> bool,
+    ) -> Result<Option<Index>, Unread> {
+        match self {
+            Self::Matroska(film) => Ok(film.survey(self.picture()?, goes_on)?),
+            Self::Mp4(_) => Err(Unread::Unknown("an MP4 file with no index of all of it")),
+        }
     }
 
     pub(crate) fn tracks(&self) -> &[Track] {

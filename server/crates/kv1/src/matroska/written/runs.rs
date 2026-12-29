@@ -1,44 +1,15 @@
-use std::fs::File;
 use std::io;
 use std::ops::ControlFlow;
-use std::os::unix::fs::FileExt;
 
 use super::super::ebml::element;
+use super::super::reads::{NEAR, Reads};
 use super::block_of;
 use super::places::Place;
 
-// A disk turns past what lies between two nearer than this sooner than it moves
-// to the second.
-const NEAR: u64 = 256 << 10;
 const LONGEST: u64 = 4 << 20;
 const FIRST_READ: u64 = 16 << 10;
 const ID: u64 = 4;
-const LARGEST: usize = 32 << 20;
 const WIDEST: usize = 8;
-
-pub(super) struct Reads {
-    pub(super) file: File,
-    pub(super) len: u64,
-}
-
-impl Reads {
-    /// `len` bytes from `at`, or fewer where the file ends.
-    pub(super) fn some(&self, at: u64, len: u64) -> io::Result<Vec<u8>> {
-        let len = len.min(self.len.saturating_sub(at));
-        let mut bytes = vec![0; usize::try_from(len).unwrap_or(0)];
-        self.file.read_exact_at(&mut bytes, at)?;
-        Ok(bytes)
-    }
-
-    pub(super) fn exactly(&self, at: u64, len: usize) -> io::Result<Vec<u8>> {
-        if len > LARGEST {
-            return Err(io::Error::other("a subtitle too large to be one"));
-        }
-        let mut bytes = vec![0; len];
-        self.file.read_exact_at(&mut bytes, at)?;
-        Ok(bytes)
-    }
-}
 
 type Each<'a> = dyn FnMut(usize, &Place, Option<&[u8]>) -> io::Result<ControlFlow<()>> + 'a;
 

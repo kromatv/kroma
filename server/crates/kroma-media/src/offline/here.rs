@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use kv1::{Film, Whole};
+use kv1::{Unread, Whole};
 use tracing::{debug, info, warn};
 
 use super::lock;
@@ -19,7 +19,7 @@ use super::recipe::{Recipe, Video};
 use super::store::RETRY_AFTER;
 use crate::VideoEngine;
 use crate::ffmpeg_gate::{self, Footprint};
-use crate::page_cache;
+use crate::{indexes, page_cache};
 use crate::subtitles::Reading;
 use notes::Notes;
 use texts::{texts, unread};
@@ -67,8 +67,9 @@ impl Here {
         if let Some(whole) = self.held(key) {
             return of(whole);
         }
-        let film = match Film::open(&recipe.input, &recipe.audio.wanted()) {
+        let film = match indexes::open(&recipe.input, &recipe.audio.wanted()) {
             Ok(film) => film,
+            Err(Unread::Unindexed) => return Standing::Unknown,
             Err(unread) => {
                 debug!(input = %recipe.input.display(), %unread, "a download is left to ffmpeg");
                 return Standing::Left;
@@ -85,6 +86,7 @@ impl Here {
     /// goes through the film where it does not tell how much it holds.
     pub(super) fn learn(&self, key: &str, recipe: &Recipe) -> Result<(), String> {
         let _turn = lock(&self.turn);
+        let _ = indexes::open_made(&recipe.input, &[], &|| true);
         let input = recipe.input.to_string_lossy();
         let missing = unread(&recipe.subtitles);
         Reading { engine: recipe.engine, cancel: &|| false }.write(&input, &missing)?;

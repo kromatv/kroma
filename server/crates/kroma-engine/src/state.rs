@@ -257,6 +257,7 @@ fn mint_identities(settings: &Settings, db: &Pool) -> (String, String) {
 
 fn start_media(config: &Config, settings: &Settings) -> hls::HlsEngine {
     kroma_media::ffmpeg_gate::set_capacity(crate::services::settings::media_workers(settings));
+    kroma_media::indexes::keep_in(config.data_dir.join("indexes"));
     crate::services::settings::apply_encoder_choice(settings);
     hls::HlsEngine::new(
         config.data_dir.join("hls"),

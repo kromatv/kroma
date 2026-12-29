@@ -6,6 +6,7 @@ mod captions;
 mod cut;
 mod film;
 mod fragment;
+mod index;
 mod matroska;
 mod mp4;
 mod piece;
@@ -19,6 +20,7 @@ mod whole;
 
 pub use captions::{Caption, Captions};
 pub use film::{Film, Unread};
+pub use index::Index;
 pub use kv1_sound as sound;
 pub use kv1_sound::{Form, Levels, Making};
 pub use kv1_subtitles as subtitles;

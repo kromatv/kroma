@@ -1,17 +1,19 @@
+mod first;
+
 use std::fmt::{self, Display, Formatter};
-use std::fs::File;
 use std::io;
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::bytes::rescaled;
 use crate::fragment::{Given, init, named};
+use crate::index::Index;
 use crate::showing::Showing;
-use crate::source::{Chosen, Opening, Source, Span};
+use crate::source::{Chosen, Source, Span};
 use crate::standing::{stands_alone, starts_anew};
 use crate::stills::Stills;
 use crate::track::{Codec, Key, Kind, PICTURE, Sample, Track, Weight};
 use crate::wanted::{Made, Sound, Wanted};
+use first::{First, since, wait};
 
 const LOOK_BACK: usize = 16;
 
@@ -22,6 +24,9 @@ pub enum Unread {
     Io(io::Error),
     /// The file holds something this knows nothing of.
     Unknown(&'static str),
+    /// The file does not say where the film can be begun all along it. An [`Index`]
+    /// does.
+    Unindexed,
 }
 
 impl From<io::Error> for Unread {
@@ -35,6 +40,9 @@ impl Display for Unread {
         match self {
             Self::Io(error) => write!(f, "the film could not be read: {error}"),
             Self::Unknown(what) => write!(f, "{what} is not repackaged here"),
+            Self::Unindexed => {
+                f.write_str("a film with no index of all of it is not repackaged here")
+            }
         }
     }
 }
@@ -59,8 +67,25 @@ impl Film {
     /// Opens the film at `path` with the tracks of sound `asked` for, each by its
     /// number among those alone. A film without any sound has none of them.
     pub fn open(path: &Path, asked: &[(usize, Wanted)]) -> Result<Arc<Self>, Unread> {
-        let file = File::open(path)?;
-        let source = Source::open(&file)?.ok_or(Unread::Unknown("this kind of file"))?;
+        Self::of(Source::at(path)?, asked)
+    }
+
+    /// Opens it as [`Self::open`] does, by `index` in place of what its file says.
+    pub fn open_by(
+        index: &Index,
+        path: &Path,
+        asked: &[(usize, Wanted)],
+    ) -> Result<Arc<Self>, Unread> {
+        let (mut source, size) = Source::at(path)?;
+        source.go_by(index);
+        let film = Self::of((source, size), asked);
+        if let Err(Unread::Unindexed) = film {
+            return Err(Unread::Unknown("a film that can be begun too seldom"));
+        }
+        film
+    }
+
+    fn of((source, size): (Source, u64), asked: &[(usize, Wanted)]) -> Result<Arc<Self>, Unread> {
         let picture = picture(&source)?;
         let mut buf = Vec::new();
         let chosen = Chosen {
@@ -75,7 +100,7 @@ impl Film {
             restates: held.is_some_and(|(_, held)| stands_alone(&picture, held)),
             wait: wait(&first.samples),
             begins: first.begins,
-            size: file.metadata()?.len(),
+            size,
             source,
             picture,
             sounds,
@@ -226,11 +251,10 @@ fn of(source: &Source, kind: Kind) -> impl Iterator<Item = &Track> {
 }
 
 fn picture(source: &Source) -> Result<Track, Unread> {
-    let picture = of(source, Kind::Picture).next();
-    let picture = picture.ok_or(Unread::Unknown("a file without a picture"))?;
+    let picture = source.picture()?;
     named(picture).ok_or(Unread::Unknown("what the picture is coded as"))?;
     if !is_indexed(source, picture) {
-        return Err(Unread::Unknown("a film with no index of all of it"));
+        return Err(Unread::Unindexed);
     }
     Ok(picture.clone())
 }
@@ -258,76 +282,6 @@ fn heard<'a>(source: &'a Source, asked: &[(usize, Wanted)]) -> Result<Vec<&'a Tr
         .map(|(number, _)| of(source, Kind::Sound).nth(*number));
     let heard: Option<Vec<&Track>> = heard.collect();
     heard.ok_or(Unread::Unknown("a track of sound the film does not have"))
-}
-
-/// The first samples of a film, on a clock that begins with it.
-struct First<'a> {
-    begins: i64,
-    samples: Vec<Sample>,
-    held: &'a [u8],
-}
-
-impl<'a> First<'a> {
-    fn of(
-        Opening {
-            mut samples,
-            begins,
-        }: Opening,
-        held: &'a [u8],
-        chosen: &Chosen<'_>,
-    ) -> Self {
-        let begins = begins.max(0);
-        for sample in &mut samples {
-            sample.time -= since(begins, sample.of, chosen);
-        }
-        Self {
-            begins,
-            samples,
-            held,
-        }
-    }
-
-    fn of_track(&self, of: usize) -> impl Iterator<Item = (i64, &'a [u8])> {
-        let all = self.samples.iter().filter(move |sample| sample.of == of);
-        all.filter_map(|sample| Some((sample.time, self.held.get(sample.range())?)))
-    }
-
-    fn sounds(&self, chosen: &Chosen<'_>, asked: &[(usize, Wanted)]) -> Result<Vec<Sound>, Unread> {
-        let each = chosen.sounds.iter().zip(asked).zip(PICTURE + 1..);
-        let sound = |((track, (_, wanted)), of): ((&&Track, &(usize, Wanted)), usize)| {
-            let first: Vec<_> = self.of_track(of).collect();
-            if first.is_empty() {
-                return Err(Unread::Unknown("sound that begins late in the film"));
-            }
-            Sound::of((*track).clone(), *wanted, &first)
-        };
-        each.map(sound).collect()
-    }
-}
-
-// `begins`, which is on the clock of the picture, on the one of the track at `of`.
-fn since(begins: i64, of: usize, chosen: &Chosen<'_>) -> i64 {
-    let track = chosen.tracks().find(|(at, _)| *at == of);
-    track.map_or(begins, |(_, track)| {
-        rescaled(begins, (chosen.picture.scale, track.scale))
-    })
-}
-
-// The most a picture is decoded ahead of its turn, by the first ones. The last
-// few read may be shown after some that were not.
-fn wait(opening: &[Sample]) -> i64 {
-    const UNSURE: usize = 16;
-    let pictures = opening.iter().filter(|sample| sample.of == PICTURE);
-    let decoded: Vec<i64> = pictures.map(|sample| sample.time).collect();
-    let mut shown = decoded.clone();
-    shown.sort_unstable();
-    let sure = decoded.len().saturating_sub(UNSURE).max(1);
-    let ahead = shown.iter().zip(&decoded).take(sure);
-    ahead
-        .map(|(shown, decoded)| shown - decoded)
-        .max()
-        .unwrap_or(0)
-        .max(0)
 }
 
 #[cfg(test)]

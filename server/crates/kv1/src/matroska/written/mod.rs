@@ -5,7 +5,6 @@ mod entry;
 mod places;
 mod runs;
 mod shape;
-mod walk;
 
 use std::fs::File;
 use std::io;
@@ -13,14 +12,14 @@ use std::ops::{ControlFlow, Range};
 
 use super::blocks::{BLOCK_GROUP, Block, Blocks, SIMPLE_BLOCK};
 use super::ebml::element;
+use super::reads::Reads;
+use super::walk::Walk;
 use super::{Matroska, head};
 use crate::captions::Caption;
 use crate::track::Key;
 use entry::Entry;
 use places::Place;
-use runs::Reads;
 use shape::Shape;
-use walk::Walk;
 
 const NANOSECONDS: i64 = 1_000_000;
 // Subtitles sit a little before or after the picture they are shown on.
