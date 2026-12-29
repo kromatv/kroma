@@ -5,9 +5,9 @@ import type { FlagValues } from './values';
 
 const HELD = { watchTogether: true };
 
-function heard(event: ServerEvent, held: FlagValues | undefined = HELD): number {
+function heard(event: ServerEvent, held: () => FlagValues | undefined = () => HELD): number {
   const refresh = vi.fn();
-  flagsListener({ held: () => held, refresh })(event);
+  flagsListener({ held, refresh })(event);
   return refresh.mock.calls.length;
 }
 
@@ -26,9 +26,9 @@ describe('the features an app holds', () => {
     const off = heard(hello({ watchTogether: false }));
     const added = heard(hello({ watchTogether: true, previewClips: false }));
     const gone = heard(hello({}));
-    const never = heard(hello({ watchTogether: true }), undefined);
+    const first = heard(hello({ watchTogether: true }), () => undefined);
 
-    expect([off, added, gone, never]).toEqual([1, 1, 1, 0]);
+    expect([off, added, gone, first]).toEqual([1, 1, 1, 1]);
   });
 
   it('are left as they are when the server opens on the same', () => {
