@@ -1974,6 +1974,8 @@
     "field.username": "99a634e6 f0d95bd6 mt",
     "flags.kv1": "b0e74e14 04b082e8 mt",
     "flags.kv1Hint": "380cf31a 552b4963 mt",
+    "flags.lightDownloads": "55bad21f 83d54e10 mt",
+    "flags.lightDownloadsHint": "fc716cbe 2bbb4e2e mt",
     "flags.newLayouts": "7694ac98 d1b4fb2d mt",
     "flags.newLayoutsHint": "1699c7a8 74945eaf mt",
     "flags.previewClips": "639bbc85 7a9629dc",

@@ -1,12 +1,14 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use kroma_primitives::language::three_letter_code;
 
 use super::audio::Audio;
+use super::light;
 use crate::VideoEngine;
 use crate::ffmpeg_gate::Footprint;
-use crate::hls::Pipeline;
+use crate::hls::{Light, Pipeline};
 use crate::input;
 
 const TRAILER: [&str; 7] = [
@@ -31,6 +33,8 @@ pub enum Video {
     Reencode(Pipeline),
     /// Taken from the small picture made at this path ([`super::small`]).
     Small(PathBuf),
+    /// Made light on the video chip, while it is downloaded.
+    Light(Light),
 }
 
 /// A text subtitle the download carries as a track of its own, so the phone's
@@ -82,8 +86,12 @@ impl Recipe {
     /// Every argument up to the output, which the caller appends.
     pub fn args(&self) -> Vec<OsString> {
         let mut args = words(&["-v", "error", "-nostdin"]);
-        if let Video::Reencode(pipeline) = &self.video {
-            args.extend(words(&pipeline.accel.input_args(pipeline.effort)));
+        match &self.video {
+            Video::Reencode(pipeline) => {
+                args.extend(words(&pipeline.accel.input_args(pipeline.effort)));
+            }
+            Video::Light(light) => args.extend(light.input_args().into_iter().map(OsString::from)),
+            Video::Copy { .. } | Video::Small(_) => {}
         }
         args.extend(input::file(&self.input));
         args.extend(
@@ -116,23 +124,36 @@ impl Recipe {
     }
 
     /// The same download with the re-encode taken off the device, or None where
-    /// nothing runs on one.
+    /// nothing runs on one. A light picture keeps its encoder, for it to stay what
+    /// the client was told, and only its source is decoded by the CPU.
     pub fn in_software(&self) -> Option<Self> {
-        let Video::Reencode(pipeline) = &self.video else {
-            return None;
+        let video = match &self.video {
+            Video::Reencode(pipeline) => Video::Reencode(pipeline.in_software()?),
+            Video::Light(light) => Video::Light(light.read_by_the_cpu()?),
+            Video::Copy { .. } | Video::Small(_) => return None,
         };
         Some(Self {
-            video: Video::Reencode(pipeline.in_software()?),
+            video,
             ..self.clone()
         })
     }
 
+    /// About what the download weighs, where that is decided beforehand.
+    pub fn weight(&self) -> Option<u64> {
+        let Video::Light(light) = &self.video else {
+            return None;
+        };
+        let film = Duration::from_millis(self.duration_ms?);
+        Some(light::weight(light, film, self.audio.count()))
+    }
+
     pub(super) fn token(&self) -> String {
-        let video = match self.video {
+        let video = match &self.video {
             Video::Copy { hevc: false } => "copy",
             Video::Copy { hevc: true } => "copy-hvc1",
             Video::Reencode(_) => "h264",
             Video::Small(_) => "small",
+            Video::Light(light) => light.token(),
         };
         let audio = self.audio.args().join(" ");
         if self.subtitles.is_empty() {
@@ -175,7 +196,7 @@ impl Recipe {
     fn picture_stream(&self) -> String {
         let input = match self.video {
             Video::Small(_) => 1 + self.subtitle_files().count(),
-            Video::Copy { .. } | Video::Reencode(_) => 0,
+            Video::Copy { .. } | Video::Reencode(_) | Video::Light(_) => 0,
         };
         format!("{input}:v:0")
     }
@@ -191,6 +212,7 @@ impl Recipe {
                     .map(|w| (*w).to_owned())
                     .collect()
             }
+            Video::Light(light) => light.output_args(),
             Video::Reencode(pipeline) => {
                 let filter = pipeline.accel.video_filter(None, pipeline.effort);
                 let filter = filter.into_iter().flat_map(|f| ["-vf".to_owned(), f]);

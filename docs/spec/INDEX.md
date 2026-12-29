@@ -1166,3 +1166,5 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-90** (SHIPPED) - On an iPhone or iPad, a download is one file: the film with its
 - **SURF-91** (SHIPPED) - Whatever opens shows how to leave it: a page has a way back or
 - **SURF-92** (SHIPPED) - A sheet that rises from the bottom of a phone has no close button.
+- **SURF-93** (SHIPPED) - For the accounts the owner gives light downloads to, a server with a
+- **SURF-94** (SHIPPED) - A light download stands still while anybody watches and goes on after,

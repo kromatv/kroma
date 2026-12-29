@@ -173,9 +173,9 @@ describe('the media endpoints', () => {
     },
     {
       name: 'download.small',
-      call: (c) => c.media.download.small(spaced, { audio: [1] }),
+      call: (c) => c.media.download.small(spaced, { audio: [1], video: ['hevc'] }),
       method: 'GET',
-      path: '/items/i%201/download/small?audio=1',
+      path: '/items/i%201/download/small?video=hevc&audio=1',
     },
     {
       name: 'download.giveUpSmall',

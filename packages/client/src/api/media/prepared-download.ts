@@ -6,7 +6,8 @@ import type { ItemId } from './ids';
  * picture codecs (`video`), and the audio tracks by `index` (`audio`, every
  * track when absent). An empty codec list means "decode none", which is not the
  * same as no list. `size: 'small'` asks for the smaller download, an AV1 picture
- * with its audio in AAC, whatever `copy` and `video` say. */
+ * with its audio in AAC, whatever `copy` and `video` say, or a picture made light
+ * at once in a codec `video` names, for an account with `lightDownloads` on. */
 export interface DownloadChoice {
   copy?: string[];
   video?: string[];
@@ -22,7 +23,11 @@ export const downloadQuery = ({ copy, video, audio, size }: DownloadChoice): Que
   size,
 });
 
-const kept = { audio: z.array(z.number().int().nonnegative()).optional() };
+const kept = {
+  audio: z.array(z.number().int().nonnegative()).optional(),
+  picture: z.string().optional(),
+  weighs: z.number().int().nonnegative().optional(),
+};
 
 /** Where the file a phone's download is made into stands on the server: being
  * made, with `progress` from 0 to 1 once known, and `follow` once `downloadUrl`
@@ -32,7 +37,9 @@ const kept = { audio: z.array(z.number().int().nonnegative()).optional() };
  * some; a server that keeps every track, or predates the choice, omits it. A
  * server that predates following omits `follow`. A smaller download is `waiting`
  * while the server has yet to make its picture, which it does only while nobody
- * watches, and `refused` where it cannot make it. */
+ * watches, and `refused` where it cannot make it. For one made light at once,
+ * `picture` is the codec the server chose and `weighs` about how many bytes it
+ * will be. */
 export const PreparedDownload = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('preparing'),
@@ -53,11 +60,13 @@ export type PreparedDownload = z.infer<typeof PreparedDownload>;
 
 /** Whether the server can make a smaller download of a title worth the wait,
  * about how many `bytes` it would weigh, and about how many `minutes` of work it
- * needs while nobody watches, once the server has measured itself. */
+ * needs while nobody watches, once the server has measured itself. `now` when it
+ * is made as soon as it is asked for, and sent while it is made. */
 export const SmallDownload = z.object({
   offered: z.boolean(),
   bytes: z.number().int().nonnegative().optional(),
   minutes: z.number().int().nonnegative().optional(),
+  now: z.boolean().optional(),
 });
 export type SmallDownload = z.infer<typeof SmallDownload>;
 
@@ -78,10 +87,10 @@ export function preparedDownloadApi(ctx: RequestContext) {
         params: { id },
         query: downloadQuery(choice),
       }),
-    small: (id: ItemId, { audio }: Pick<DownloadChoice, 'audio'>) =>
+    small: (id: ItemId, { audio, video }: Pick<DownloadChoice, 'audio' | 'video'>) =>
       ctx.get('/items/:id/download/small', SmallDownload, {
         params: { id },
-        query: downloadQuery({ audio }),
+        query: downloadQuery({ audio, video }),
       }),
     giveUpSmall: (id: ItemId) => ctx.delete('/items/:id/download/small', { params: { id } }),
   };

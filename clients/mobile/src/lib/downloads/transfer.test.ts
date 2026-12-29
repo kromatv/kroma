@@ -268,6 +268,24 @@ describe('runTransfer', () => {
     expect(entry.item.video?.codec).toBe('av1');
   });
 
+  it('takes the picture and the weight the server tells of a download it makes light', async () => {
+    const answer = { status: 'preparing', progress: 0, follow: true } as const;
+    const { client } = clientAnswering(
+      { ...answer, picture: 'hevc', weighs: 1_400_000 },
+      1_500_000,
+    );
+    const video = { codec: 'av1', width: 1920, height: 1080, hdr: false, bitDepth: 10 };
+
+    const entry = await runTransfer(
+      client,
+      { item: { ...item, video }, audio: null, size: 'small' },
+      hooks,
+    );
+
+    expect(entry.item.video).toMatchObject({ codec: 'hevc', width: null, height: null });
+    expect(downloader.created[0]?.metadata.estimatedTotal).toBe(1_400_000);
+  });
+
   it('lists every track when the server kept them all whatever was asked', async () => {
     const { client } = clientAnswering({ status: 'stream' }, 1_500_000);
 

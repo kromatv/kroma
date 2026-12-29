@@ -41,6 +41,26 @@ describe('smallerOffer', () => {
     expect(asked).not.toHaveBeenCalled();
   });
 
+  it('is one made at once, on a phone that decodes no AV1 and says what it plays', async () => {
+    caps.codecs = ['h264', 'hevc'];
+    const offer = { offered: true, bytes: 7, now: true };
+    const { client, asked } = clientSaying(async () => offer);
+
+    const said = await smallerOffer(client, { item: film, audio: [1] }, ['h264', 'hevc']);
+
+    expect(said).toEqual(offer);
+    expect(asked).toHaveBeenCalledWith(film.id, { audio: [1], video: ['h264', 'hevc'] });
+  });
+
+  it('is nothing when the server would make one in AV1 for a phone that does not decode it', async () => {
+    caps.codecs = ['h264'];
+    const { client } = clientSaying(async () => ({ offered: true, bytes: 7 }));
+
+    const said = await smallerOffer(client, { item: film, audio: null }, ['h264']);
+
+    expect(said).toBeNull();
+  });
+
   it.each([
     ['cannot make one', async () => ({ offered: false })],
     ['predates them', async () => Promise.reject(new Error('404'))],

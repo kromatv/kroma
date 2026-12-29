@@ -39,6 +39,23 @@ pub struct PreparedAnswer {
     pub standing: PreparedDownload,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub audio: Option<Vec<u32>>,
+    /// What the picture is in, for a light download, which decides it here.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub picture: Option<&'static str>,
+    /// About how many bytes a light download weighs, told before it is made.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weighs: Option<u64>,
+}
+
+impl PreparedAnswer {
+    fn before_it_is_made(standing: PreparedDownload, audio: Option<Vec<u32>>) -> Self {
+        Self {
+            standing,
+            audio,
+            picture: None,
+            weighs: None,
+        }
+    }
 }
 
 impl From<Readiness> for PreparedDownload {
@@ -64,6 +81,10 @@ impl From<Readiness> for PreparedDownload {
 /// nobody watches, and the answer is `waiting` until its picture is made, or
 /// `refused` where this server cannot make it. Whoever asked is notified when it
 /// is ready, and [`give_up_small`](super::give_up_small) takes the ask back.
+/// For a viewer with light downloads on, a server whose video chip can do it
+/// makes the title light at once instead, in a codec `?video=` names, standing
+/// still while anyone watches: the answer then goes the way of any other
+/// download, `refused` in place of `stream`.
 pub async fn prepare_download(
     (State(state), AuthViewer(viewer)): (State<SharedState>, AuthViewer),
     Path(id): Path<String>,
@@ -76,13 +97,20 @@ pub async fn prepare_download(
         if matches!(standing, PreparedDownload::Waiting { .. }) {
             small::join_the_wait(&state, viewer, source.item.id).await?;
         }
-        return Ok(Json(PreparedAnswer { standing, audio }));
+        return Ok(Json(PreparedAnswer::before_it_is_made(standing, audio)));
     }
     let budget = transcode_cache_limit_bytes(&state.settings);
-    let readiness = state.downloads.prepared.prepare(recipe, budget).await;
+    let picture = small::light_picture(&recipe);
+    let weighs = recipe.weight();
+    let standing = match state.downloads.prepared.prepare(recipe, budget).await {
+        Readiness::StreamOnly if picture.is_some() => PreparedDownload::Refused,
+        readiness => readiness.into(),
+    };
     Ok(Json(PreparedAnswer {
-        standing: readiness.into(),
+        standing,
         audio,
+        picture,
+        weighs,
     }))
 }
 
@@ -133,14 +161,18 @@ mod tests {
     }
 
     #[test]
-    fn an_answer_names_the_audio_it_keeps_only_when_it_drops_some() {
+    fn an_answer_says_what_the_file_holds_only_where_the_server_decided_it() {
         let narrowed = PreparedAnswer {
             standing: PreparedDownload::Stream,
             audio: Some(vec![1]),
+            picture: Some("hevc"),
+            weighs: Some(1_500),
         };
         let whole = PreparedAnswer {
             standing: PreparedDownload::Ready { bytes: 42 },
             audio: None,
+            picture: None,
+            weighs: None,
         };
 
         let answers = [narrowed, whole].map(|answer| serde_json::to_value(answer).unwrap());
@@ -148,7 +180,7 @@ mod tests {
         assert_eq!(
             answers,
             [
-                serde_json::json!({ "status": "stream", "audio": [1] }),
+                serde_json::json!({ "status": "stream", "audio": [1], "picture": "hevc", "weighs": 1500 }),
                 serde_json::json!({ "status": "ready", "bytes": 42 }),
             ]
         );

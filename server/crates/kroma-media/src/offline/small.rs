@@ -30,8 +30,8 @@ use rung::{Rung, LADDER};
 
 const SLOWEST: u32 = 4;
 const STUCK: Duration = Duration::from_secs(1800);
-const SHORTEST: Duration = Duration::from_secs(120);
-const SOUND_BYTES_PER_SECOND: u64 = 24_000;
+pub(super) const SHORTEST: Duration = Duration::from_secs(120);
+pub(super) const SOUND_BYTES_PER_SECOND: u64 = 24_000;
 const WORTH_MAKING_PERCENT: u64 = 70;
 const RUNG: &str = "rung";
 
@@ -45,7 +45,7 @@ pub struct Source {
 
 impl Source {
     /// The most a second of a small copy may weigh and still be worth making.
-    fn room(&self) -> Option<u64> {
+    pub(super) fn room(&self) -> Option<u64> {
         let whole = std::fs::metadata(&self.input).ok()?.len();
         let worth_making = whole.saturating_mul(WORTH_MAKING_PERCENT) / 100;
         Some(worth_making / self.duration.as_secs().max(1))

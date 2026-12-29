@@ -12,6 +12,10 @@ impl Device for VideoToolbox {
         "h264_videotoolbox"
     }
 
+    fn hevc_encoder(&self) -> Option<&'static str> {
+        Some("hevc_videotoolbox")
+    }
+
     // VideoToolbox has no CRF: quality is a bitrate, and `-realtime` keeps the
     // encoder from buffering a whole GOP ahead of the player.
     fn rate_control(&self, _effort: Effort) -> &'static [&'static str] {

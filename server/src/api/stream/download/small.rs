@@ -5,13 +5,14 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use axum::Json;
 use kroma_engine::services::offline::small::{ask, source_of};
+use kroma_media::hls::{declares, Light};
 use kroma_media::offline::small::{Offer, Standing};
 use kroma_media::offline::{Recipe, Video};
 use serde::Serialize;
 
 use super::audio_args::kept_tracks;
 use super::prepare::PreparedDownload;
-use super::recipe::downloadable;
+use super::recipe::{downloadable, Downloadable};
 use super::DownloadQuery;
 use crate::api::error::json_error;
 use crate::api::util::{blocking, query};
@@ -32,6 +33,9 @@ pub struct SmallOffer {
     /// absent until it has measured itself on a title.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub minutes: Option<u64>,
+    /// Whether it is made as soon as it is asked for, and sent while it is made.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub now: bool,
 }
 
 impl From<Offer> for SmallOffer {
@@ -40,35 +44,55 @@ impl From<Offer> for SmallOffer {
             offered: true,
             bytes: Some(offer.bytes),
             minutes: offer.takes.map(|takes| takes.as_secs().div_ceil(60)),
+            now: false,
         }
     }
 }
 
-/// `GET /api/items/:id/download/small` (the download's own `?audio=`) → whether
-/// this server can make a smaller download of the title, and about how much it
-/// would weigh and how long it would take.
+/// `GET /api/items/:id/download/small` (the download's own `?audio=` and
+/// `?video=`) → whether this server can make a smaller download of the title,
+/// about how much it would weigh and how long it would take, and whether it is
+/// made at once.
 pub async fn small_offer(
     (State(state), AuthViewer(viewer)): (State<SharedState>, AuthViewer),
     Path(id): Path<String>,
     Query(q): Query<DownloadQuery>,
 ) -> Result<Json<SmallOffer>, Response> {
-    let item = downloadable(&state, &viewer, id).await?.item;
-    let tracks = kept_tracks(&item.audio_tracks, q.audio.as_deref()).len().max(1);
+    let source = downloadable(&state, &viewer, id).await?;
+    let light = light_of(&source, &q).await?;
+    let item = source.item;
+    let tracks = kept_tracks(&item.audio_tracks, q.audio.as_deref())
+        .len()
+        .max(1) as u64;
     let small = state.downloads.prepared.small();
     let offer = blocking(move || {
-        Ok(source_of(&item).and_then(|source| small.offer(&source, tracks as u64)))
+        Ok(source_of(&item).and_then(|source| match light {
+            Some(light) => small.offer_light(&source, &light, tracks),
+            None => small.offer(&source, tracks),
+        }))
     })
     .await?;
-    Ok(Json(offer.map(SmallOffer::from).unwrap_or_default()))
+    let offer = offer.map(|offer| SmallOffer {
+        now: light.is_some(),
+        ..offer.into()
+    });
+    Ok(Json(offer.unwrap_or_default()))
 }
 
 /// `DELETE /api/items/:id/download/small` → the viewer no longer waits for the
-/// title's smaller download. The server stops making it once nobody does.
+/// title's smaller download. The server stops making it once nobody does, and a
+/// light one once nobody takes it.
 pub async fn give_up_small(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
     Path(id): Path<String>,
 ) -> Result<StatusCode, Response> {
+    if let Ok(source) = downloadable(&state, &viewer, id.clone()).await {
+        state
+            .downloads
+            .prepared
+            .give_up_light(&PathBuf::from(source.input));
+    }
     let user_id = viewer.user.id;
     query(&state.db, move |pool| {
         small_downloads::give_up(&pool, &id, &user_id)
@@ -77,19 +101,46 @@ pub async fn give_up_small(
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub(super) async fn picture_of(state: &SharedState, input: &str) -> Result<Video, Response> {
+async fn light_of(source: &Downloadable, q: &DownloadQuery) -> Result<Option<Light>, Response> {
+    let video = source_of(&source.item).and_then(|source| source.video);
+    let size = video.and_then(|video| Some((video.width?, video.height?)));
+    let Some(size) = size.filter(|_| source.is_light) else {
+        return Ok(None);
+    };
+    let decodes = q.video.clone().unwrap_or_default();
+    blocking(move || Ok(Light::choose(size, |codec| declares(&decodes, codec)))).await
+}
+
+pub(super) async fn picture_of(
+    state: &SharedState,
+    source: &Downloadable,
+    q: &DownloadQuery,
+) -> Result<Video, Response> {
+    if let Some(light) = light_of(source, q).await? {
+        return Ok(Video::Light(light));
+    }
     let small = state.downloads.prepared.small();
-    let input = PathBuf::from(input);
+    let input = PathBuf::from(&source.input);
     let picture = blocking(move || Ok(small.picture(&input))).await?;
     picture.map(Video::Small).ok_or_else(not_made)
 }
 
 pub(super) async fn require_made(recipe: &Recipe) -> Result<(), Response> {
-    let Video::Small(picture) = &recipe.video else {
-        return Ok(());
+    let picture = match &recipe.video {
+        Video::Small(picture) => picture,
+        Video::Light(_) => return Err(not_begun()),
+        Video::Copy { .. } | Video::Reencode(_) => return Ok(()),
     };
     let made = tokio::fs::try_exists(picture).await.unwrap_or(false);
     made.then_some(()).ok_or_else(not_made)
+}
+
+/// The codec of the picture `recipe` makes light, None for any other download.
+pub(super) fn light_picture(recipe: &Recipe) -> Option<&'static str> {
+    match &recipe.video {
+        Video::Light(light) => Some(light.codec().name()),
+        Video::Copy { .. } | Video::Reencode(_) | Video::Small(_) => None,
+    }
 }
 
 /// Where the smaller download `recipe` stands before its picture is made. `None`
@@ -125,6 +176,12 @@ pub(super) async fn join_the_wait(
     let state = state.clone();
     blocking(move || ask(&state, &item_id, &viewer.user.id)).await?;
     Ok(())
+}
+
+fn not_begun() -> Response {
+    let detail =
+        "the light download waits for its turn or for someone who watches, ask again later";
+    json_error(StatusCode::SERVICE_UNAVAILABLE, detail)
 }
 
 fn not_made() -> Response {

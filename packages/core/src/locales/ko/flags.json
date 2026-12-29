@@ -1,6 +1,8 @@
 {
   "flags.kv1": "KV1 비디오 엔진",
   "flags.kv1Hint": "영화가 더 빨리 시작되고 서버 부담이 줄어듭니다. 읽지 못하는 파일은 기존 방식으로 재생됩니다.",
+  "flags.lightDownloads": "가벼운 다운로드",
+  "flags.lightDownloadsHint": "밤까지 기다리지 않아도 훨씬 작은 용량의 영화를 휴대폰에 받을 수 있습니다. 서버의 영상 칩이 다운로드하는 동안 영화를 만들고, 누군가 시청 중이면 잠시 멈춥니다.",
   "flags.newLayouts": "새로운 홈",
   "flags.newLayoutsHint": "홈이 슬라이드쇼로 시작되고, 섹션마다 고유한 모양을 갖습니다.",
   "flags.previewClips": "미리보기 영상",
