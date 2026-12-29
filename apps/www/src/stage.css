@@ -5,6 +5,7 @@
   --color-dim: var(--kroma-text-dim);
   --color-surface-1: var(--kroma-surface-1);
   --color-surface-2: var(--kroma-surface-2);
+  --color-surface-3: var(--kroma-surface-3);
   --color-border: var(--kroma-border);
   --color-border-strong: var(--kroma-border-strong);
   --color-accent: var(--kroma-accent);

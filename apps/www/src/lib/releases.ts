@@ -28,7 +28,7 @@ export interface SiteRelease {
   downloads: SiteDownload[];
 }
 
-// A module's tag is `<id>@<version>`, and the rolling ones are `canary` and `desktop-latest`.
+// A module's tag is `<id>@<version>`, and the rolling ones are in `ROLLING_TAG`.
 const PRODUCT_TAG = /^v(\d+\.\d+\.\d+)$/;
 
 /**
