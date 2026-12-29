@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { i18n } from '@kromatv/core';
 import { SHARED_MODULES } from '@kromatv/module-sdk';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
@@ -30,6 +31,8 @@ const SCOPES: Record<string, [() => Promise<object>, () => Promise<object>]> = {
   '@kromatv/i18n': [() => import('./scope/i18n'), () => import('@kromatv/i18n')],
   '@kromatv/i18n/react': [() => import('./scope/i18n-react'), () => import('@kromatv/i18n/react')],
 };
+
+const noop = () => undefined;
 
 const keys = (ns: object) =>
   Object.keys(ns)
@@ -99,6 +102,25 @@ describe('what an entry is handed before the full set', () => {
 
     expect(shared).toEqual({});
   });
+});
+
+it('hands an entry its packages once the words on their way have landed', async () => {
+  const reads = [{ '@kromatv/module-sdk': ['defineModule'] }];
+  const steps: string[] = [];
+  let land: (words: Record<string, string>) => void = noop;
+  const words = new Promise<Record<string, string>>((resolve) => {
+    land = resolve;
+  });
+  i18n.warm('en');
+  i18n.register('notes', { en: () => words });
+
+  const handed = DEFAULT_LOADERS.provideEntryShared(reads).then(() => steps.push('handed'));
+  await provideEntryShared(reads);
+  steps.push('landed');
+  land({});
+  await handed;
+
+  expect(steps).toEqual(['landed', 'handed']);
 });
 
 it('imports an entry from the address it is served at', async () => {
