@@ -127,3 +127,44 @@ fn bytes_that_are_no_frame_are_told_so() {
     assert_eq!(Frame::read(&[0; 64]), None);
     assert_eq!(Frame::read(&[0x0B, 0x77]), None);
 }
+
+#[test]
+fn a_frame_made_of_a_plain_one_says_so_after_its_services() {
+    // How often it is sampled and how many blocks it has, then what is told only of
+    // the frames of as many.
+    let half_as_often = ([(3, 2), (1, 2)], vec![(63, 6)], (1, 1, 6));
+    let of_one_block = ([(1, 2), (0, 2)], vec![(0, 1), (1, 1), (63, 6)], (1, 0, 1));
+
+    for (rate, origin, expected) in [half_as_often, of_one_block] {
+        let head = [(0x0B77, 16), (2, 2), (0, 3), (383, 11), rate[0], rate[1]];
+        let stereo = [(2, 3), (0, 1), (16, 5), (0, 6)];
+        let services = [(1, 1), (1, 1), (5, 3), (0, 6), (0, 1)];
+        let packed = [(1, 1), (1, 6), (0, 7), (1, 1), (12, 8)];
+
+        let frame = read(&frame(
+            &[&head[..], &stereo, &services, &origin, &packed].concat(),
+            768,
+        ));
+
+        assert_eq!((frame.rate, frame.halved, frame.blocks), expected);
+        assert_eq!((frame.service, frame.objects), (5, Some(12)));
+        assert!(!frame.is_dependent && !frame.is_convertible);
+    }
+}
+
+#[test]
+fn a_plain_frame_of_the_later_version_says_more_finely_how_it_is_mixed() {
+    const FINER: Mix = Mix {
+        center: 1,
+        around: 4,
+    };
+    let mix = |version| {
+        let head = [(0x0B77, 16), (0, 18), (30, 6), (version, 5), (0, 3)];
+        let stereo = [(2, 3), (3, 2), (0, 1), (0, 10)];
+        let more = [(1, 1), (0, 8), (1, 3), (4, 3), (0, 1)];
+        read(&frame(&[&head[..], &stereo, &more].concat(), 1792)).mix
+    };
+
+    assert_eq!(mix(6), FINER);
+    assert_eq!(mix(8), Mix::USUAL);
+}

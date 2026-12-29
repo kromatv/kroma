@@ -2,20 +2,23 @@ use axum::response::Response;
 use kroma_media::ffmpeg_gate::Footprint;
 use kroma_media::hls::Pipeline;
 use kroma_media::offline::{Recipe, Subtitle, Video};
-use kroma_media::subtitles::is_text_codec;
+use kroma_media::VideoEngine;
 
-use super::audio_args::{download_audio_args, kept_tracks};
+use super::audio_args::{download_audio, kept_tracks};
 use super::small;
 use super::{DownloadQuery, Size};
 use crate::api::stream::external_subtitles::every_beside;
 use crate::api::stream::media_file::mounted_file;
 use crate::api::visibility::{item_in_scope, Viewer};
+use crate::infra::subtitles::text_tracks;
 use crate::model::MediaItem;
+use crate::services::video_engine;
 use crate::state::SharedState;
 
 pub(super) struct Downloadable {
     pub item: MediaItem,
     pub input: String,
+    pub engine: VideoEngine,
 }
 
 pub(super) async fn downloadable(
@@ -25,12 +28,13 @@ pub(super) async fn downloadable(
 ) -> Result<Downloadable, Response> {
     let item = item_in_scope(state, viewer, id).await?;
     let input = mounted_file(&item).await?.to_string();
-    Ok(Downloadable { item, input })
+    let engine = video_engine::given_to(state, &viewer.user);
+    Ok(Downloadable { item, input, engine })
 }
 
 pub(super) async fn recipe_of(
     state: &SharedState,
-    Downloadable { item, input }: &Downloadable,
+    Downloadable { item, input, engine }: &Downloadable,
     q: &DownloadQuery,
 ) -> Result<Recipe, Response> {
     let subtitles = subtitles_of(state, item, input).await;
@@ -45,7 +49,7 @@ pub(super) async fn recipe_of(
     Ok(Recipe {
         input: input.into(),
         video,
-        audio: download_audio_args(
+        audio: download_audio(
             &kept_tracks(&item.audio_tracks, q.audio.as_deref()),
             item.audio.as_ref().map(|a| a.codec.as_str()),
             copy,
@@ -53,22 +57,30 @@ pub(super) async fn recipe_of(
         subtitles,
         duration_ms: item.duration_ms,
         footprint,
+        engine: *engine,
     })
 }
 
 async fn subtitles_of(state: &SharedState, item: &MediaItem, input: &str) -> Vec<Subtitle> {
-    let mut subtitles = own_text_streams(item);
+    let mut subtitles = every_own(state, (item, input)).await;
     subtitles.extend(every_beside(state, input).await);
     subtitles
 }
 
-fn own_text_streams(item: &MediaItem) -> Vec<Subtitle> {
-    item.subtitles
-        .iter()
-        .enumerate()
-        .filter(|(_, track)| is_text_codec(&track.codec))
-        .map(|(index, _)| Subtitle::Stream(index))
-        .collect()
+async fn every_own(state: &SharedState, (item, input): (&MediaItem, &str)) -> Vec<Subtitle> {
+    let (tracks, input) = (item.subtitles.clone(), input.to_owned());
+    let data_dir = state.config.data_dir.clone();
+    let own = tokio::task::spawn_blocking(move || {
+        text_tracks(&data_dir, &input, &tracks)
+            .into_iter()
+            .map(|(index, webvtt)| Subtitle::Stream {
+                language: tracks.get(index).and_then(|track| track.language.clone()),
+                index,
+                webvtt,
+            })
+            .collect()
+    });
+    own.await.unwrap_or_default()
 }
 
 #[tracing::instrument(level = "trace", skip_all)]

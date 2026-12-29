@@ -6,6 +6,7 @@ use axum::extract::{Path, State};
 use axum::http::{header, StatusCode};
 use axum::response::Response;
 use kroma_media::input;
+use kroma_media::subtitles::Reading;
 use tokio::sync::Semaphore;
 
 use crate::api::error::json_error;
@@ -14,6 +15,7 @@ use crate::api::util::Answer;
 use crate::api::visibility::item_in_scope;
 use crate::infra::subtitles;
 use crate::model::MediaItem;
+use crate::services::video_engine;
 use crate::state::SharedState;
 
 use super::external_subtitles::nth_beside;
@@ -92,7 +94,7 @@ async fn embedded(state: &SharedState, asked: &Asked<'_>) -> Result<Option<Vec<u
     }
     // Cache miss: demux once and warm every text track. The per-file lock joins an
     // extraction already in flight instead of demuxing in parallel.
-    warm_every_track(asked.item, asked.abs, &data_dir).await;
+    warm_every_track(state, asked).await;
     if let Ok(bytes) = tokio::fs::read(&cache).await {
         return Ok(Some(bytes));
     }
@@ -117,15 +119,16 @@ async fn extracted_alone(asked: &Asked<'_>, cache: &std::path::Path) -> Option<V
     Some(bytes)
 }
 
-async fn warm_every_track(item: &MediaItem, abs: &str, data_dir: &std::path::Path) {
+async fn warm_every_track(state: &SharedState, asked: &Asked<'_>) {
     let Ok(permit) = EXTRACTIONS.acquire().await else { return };
     let departure = Departure::default();
     let gone = departure.flag();
-    let subs = item.subtitles.clone();
-    let (abs, data_dir) = (abs.to_string(), data_dir.to_path_buf());
+    let (abs, subs) = (asked.abs.to_string(), asked.item.subtitles.clone());
+    let (data_dir, engine) = (state.config.data_dir.clone(), video_engine::offered(state));
     let _ = tokio::task::spawn_blocking(move || {
         let _permit = permit;
-        subtitles::extract_pending_locked(&data_dir, &abs, &subs, &|| gone.load(Ordering::Relaxed))
+        let reading = Reading { engine, cancel: &|| gone.load(Ordering::Relaxed) };
+        subtitles::extract_pending_locked((&data_dir, &abs), &subs, &reading)
     })
     .await;
 }

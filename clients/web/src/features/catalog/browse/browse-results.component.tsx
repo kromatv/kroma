@@ -1,6 +1,5 @@
 import { AlphabetRail } from '@kromatv/app';
 import type { BandPage } from '@kromatv/client/media';
-import type { Sortable, Spoken } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, EmptyState } from '@kromatv/ui/kit';
@@ -8,14 +7,11 @@ import { type ReactElement, useRef } from 'react';
 import { BrowseControls } from '#web/features/catalog/browse/browse-controls.component';
 import { BROWSE_COPY } from '#web/features/catalog/browse/browse-copy';
 import type { BrowseSearch, MoveSearch } from '#web/features/catalog/browse/browse-search';
+import type { Browsable, BrowseView } from '#web/features/catalog/browse/browse-views';
 import { useBrowseBands } from '#web/features/catalog/browse/use-browse-bands.hook';
-import type { BrowseView } from '#web/features/catalog/browse/use-browse-view.hook';
 import { useLetterJump } from '#web/features/catalog/browse/use-letter-jump.hook';
 import { useVisibleLetters } from '#web/features/catalog/browse/use-visible-letters.hook';
-import type { GridInsert } from '#web/features/catalog/use-grid-inserts.hook';
-
-/** A title a browse page lists. */
-export type Browsable = Sortable & Spoken & { id: string; backdrop: string | null };
+import type { GridInsert } from '#web/features/catalog/use-grid-breaks.hook';
 
 export interface BrowseResultsProps<T extends Browsable> {
   /** Whose sections the grid lays across it. */

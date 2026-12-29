@@ -1,7 +1,7 @@
 import { forgetForNewest } from '#web/shared/lib/device/app-shell';
-
-const RELOADED = 'kroma.reloaded-for-build';
-const ONCE_MS = 60_000;
+import { type Builds, startNewestWhenAway } from '#web/shared/lib/device/newest-when-away';
+import { keepRouterFromReloading, noteBuild } from '#web/shared/lib/device/start-again';
+import { stampName } from '#web/shared/lib/device/version-stamp';
 
 /** The worker behind this page: the app's document kept for the next visits,
  *  and Web Push. Registered once, whoever asks first. */
@@ -23,24 +23,13 @@ export async function startNewest(): Promise<void> {
   location.reload();
 }
 
-function isJustReloaded(): boolean {
-  return Date.now() - Number(sessionStorage.getItem(RELOADED)) < ONCE_MS;
-}
-
-function reloadForBuild(event: Event): void {
-  if (isJustReloaded()) {
-    return;
-  }
-  event.preventDefault();
-  sessionStorage.setItem(RELOADED, String(Date.now()));
-  void startNewest();
-}
-
-/** Has this page start from this browser on its next visit, and start again now
- *  when a part of it is gone from the server because a newer build took its
- *  place. */
-export function keepAppHere(): void {
-  globalThis.addEventListener('vite:preloadError', reloadForBuild);
+/** Has this page start from this browser on its next visit, and move to a newer
+ *  build of the server without an error: at once for a part that is gone, else
+ *  while nobody looks at the tab. */
+export function keepAppHere(builds: Builds): void {
+  noteBuild(stampName(builds.runs));
+  globalThis.addEventListener('vite:preloadError', keepRouterFromReloading);
+  startNewestWhenAway(builds);
   if ('serviceWorker' in navigator && globalThis.isSecureContext) {
     void pageLoaded()
       .then(registerWorker)

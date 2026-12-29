@@ -3,9 +3,11 @@
 //! and cannot become text, so an item with only image subs is never enumerated.
 
 use anyhow::{anyhow, Result};
+use kroma_media::subtitles::Reading;
 
 use crate::infra::subtitles;
 use crate::services::jobs::{JobContext, JobKey, Trigger};
+use crate::services::video_engine;
 use crate::state::SharedState;
 
 use super::common::stage;
@@ -51,7 +53,11 @@ fn process(ctx: &JobContext, item_id: &str) -> Result<()> {
     // pre-warm; the cancel closure kills an in-flight ffmpeg pass at the next
     // poll tick instead of running out the full timeout.
     let data_dir = &ctx.state.config.data_dir;
-    subtitles::extract_pending_locked(data_dir, abs, &item.subtitles, &|| ctx.cancelled())
+    let reading = Reading {
+        engine: video_engine::offered(&ctx.state),
+        cancel: &|| ctx.cancelled(),
+    };
+    subtitles::extract_pending_locked((data_dir, abs), &item.subtitles, &reading)
         .map_err(|e| anyhow!(e))
 }
 

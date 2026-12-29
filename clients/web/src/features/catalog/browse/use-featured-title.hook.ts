@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
-import { type Featurable, featuredTitles } from '#web/features/catalog/browse/featured-titles';
 
 const SLIDE_MS = 8000;
 
-/** The title whose artwork stands behind the page now: the best rated of
- * `titles` first, then the next one every few seconds, and the best again as
- * soon as `titles` changes. */
-export function useFeaturedTitle<T extends Featurable>(titles: readonly T[]): T | undefined {
-  const pool = featuredTitles(titles);
+/** The one of `pool` whose artwork stands behind the page now: its first title,
+ * then the next one every few seconds, and the first again as soon as `pool`
+ * changes. */
+export function useFeaturedTitle<T>(pool: readonly T[]): T | undefined {
   const [shown, setShown] = useState({ pool, at: 0 });
   if (shown.pool !== pool) {
     setShown({ pool, at: 0 });

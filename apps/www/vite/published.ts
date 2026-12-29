@@ -52,7 +52,7 @@ async function releaseAt(api: string, tag: string): Promise<unknown[]> {
 
 /**
  * The product's releases, newest first and at most `count` of them, then the
- * two rolling ones, as GitHub describes them. Each is asked for by its tag:
+ * rolling ones, as GitHub describes them. Each is asked for by its tag:
  * every module version is a release too, and in the list they push the
  * product's past any number of pages.
  */

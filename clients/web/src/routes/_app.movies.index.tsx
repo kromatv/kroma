@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { BrowsePending } from '#web/features/catalog/browse/browse-pending.component';
 import { BrowseScreen } from '#web/features/catalog/browse/browse-screen.component';
 import { validateBrowseSearch } from '#web/features/catalog/browse/browse-search';
+import { filmsIn } from '#web/features/catalog/browse/browse-views';
 import { loadBrowse } from '#web/features/catalog/browse/use-browse-bands.hook';
 import { MovieGrid } from '#web/features/catalog/catalog-grid.component';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
@@ -22,6 +23,7 @@ function MoviesPage() {
     <BrowseScreen
       page="movies"
       items={movies}
+      viewOf={filmsIn}
       search={Route.useSearch()}
       onSearch={(next, opts) =>
         navigate({ search: (held) => ({ ...held, ...next }), resetScroll: opts?.resetScroll })

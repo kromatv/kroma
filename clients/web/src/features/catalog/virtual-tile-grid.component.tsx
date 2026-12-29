@@ -1,3 +1,4 @@
+import { useDrawnInSteps } from '@kromatv/app';
 import { classes, styles } from '@kromatv/ui/kit';
 import {
   Fragment,
@@ -10,17 +11,19 @@ import {
   useRef,
   useState,
 } from 'react';
+import { GridInserts } from '#web/features/catalog/grid-inserts.component';
 import { measureOnScroll } from '#web/features/catalog/measure-on-scroll';
 import {
+  type GridBreaks,
   type GridInsert,
-  type LaidInserts,
-  useGridInserts,
-} from '#web/features/catalog/use-grid-inserts.hook';
+  useGridBreaks,
+} from '#web/features/catalog/use-grid-breaks.hook';
 import {
   type GridBreak,
   type GridGeometry,
   type GridShape,
   gridShape,
+  reachOf,
   type RowWindow,
   rowTop,
   rowWindow,
@@ -32,7 +35,12 @@ const OVERSCAN = 3;
 
 const SCROLL_AND_RESIZE = ['scroll', 'resize'] as const;
 
-const NOTHING: RowWindow = { first: 0, count: 0 };
+interface Shown extends RowWindow {
+  /** The last row whose insert is worth drawing. */
+  reach: number;
+}
+
+const NOTHING: Shown = { first: 0, count: 0, reach: -1 };
 
 const NO_INSERTS: readonly GridInsert[] = [];
 
@@ -62,12 +70,17 @@ function useRoom(box: RefObject<HTMLDivElement | null>): number {
   return room;
 }
 
-function useRowWindow(
+const isSame = (a: Shown, b: Shown) =>
+  a.first === b.first && a.count === b.count && a.reach === b.reach;
+
+// What is in view is drawn first, then what surrounds it, a row a frame.
+function useShown(
   box: RefObject<HTMLDivElement | null>,
   shape: GridShape,
   breaks: readonly GridBreak[],
-): RowWindow {
-  const [shown, setShown] = useState<RowWindow>(NOTHING);
+): Shown {
+  const [shown, setShown] = useState(NOTHING);
+  const overscan = useDrawnInSteps(OVERSCAN, 0);
   const { rows, pitch } = shape;
   useLayoutEffect(
     () =>
@@ -76,40 +89,39 @@ function useRowWindow(
         if (!el) {
           return;
         }
-        const next = rowWindow({
-          rows,
-          pitch,
-          top: el.getBoundingClientRect().top,
-          viewport: window.innerHeight,
-          overscan: OVERSCAN,
-          breaks,
-        });
-        setShown((current) =>
-          current.first === next.first && current.count === next.count ? current : next,
-        );
+        const { top } = el.getBoundingClientRect();
+        const view = { rows, pitch, top, viewport: window.innerHeight, overscan, breaks };
+        const next = { ...rowWindow(view), reach: reachOf(view) };
+        setShown((current) => (isSame(current, next) ? current : next));
       }, SCROLL_AND_RESIZE),
-    [box, rows, pitch, breaks],
+    [box, rows, pitch, breaks, overscan],
   );
   return shown;
 }
 
-interface GridLayout extends LaidInserts {
+interface GridLayout extends GridBreaks {
   shape: GridShape;
+  inserts: readonly GridInsert[];
+  shown: Shown;
   rows: number[];
 }
 
+type Laid = Pick<VirtualTileGridProps<unknown>, 'data' | 'inserts' | 'under'>;
+
 function useGridLayout(
   box: RefObject<HTMLDivElement | null>,
-  count: number,
-  inserts: ((columns: number) => readonly GridInsert[]) | undefined,
+  { data, inserts: insertsFor, under }: Readonly<Laid>,
 ): GridLayout {
-  const plain = gridShape(useRoom(box), count);
-  const placed = useMemo(() => inserts?.(plain.columns) ?? NO_INSERTS, [inserts, plain.columns]);
-  const { breaks, laid } = useGridInserts(placed, plain.pitch);
+  const plain = gridShape(useRoom(box), data.length, under);
+  const inserts = useMemo(
+    () => insertsFor?.(plain.columns) ?? NO_INSERTS,
+    [insertsFor, plain.columns],
+  );
+  const { breaks, onHeight } = useGridBreaks(inserts, plain.pitch);
   const shape = withBreaks(plain, breaks);
-  const shown = useRowWindow(box, shape, breaks);
+  const shown = useShown(box, shape, breaks);
   const rows = Array.from({ length: shown.count }, (_, at) => shown.first + at);
-  return { shape, breaks, laid, rows };
+  return { shape, breaks, onHeight, inserts, shown, rows };
 }
 
 const spell = (breaks: readonly GridBreak[]): string =>
@@ -151,6 +163,8 @@ export interface VirtualTileGridProps<T> {
   renderItem: (item: T, width: number) => ReactNode;
   /** What to lay across the grid between whole rows, for the columns it has. */
   inserts?: (columns: number) => readonly GridInsert[];
+  /** The px each tile keeps under its poster for a caption. */
+  under?: number;
 }
 
 /** The catalogue's poster grid at library scale: it reserves the height of
@@ -159,7 +173,8 @@ export interface VirtualTileGridProps<T> {
 export function VirtualTileGrid<T>(props: Readonly<VirtualTileGridProps<T>>) {
   const { data, keyOf, renderItem } = props;
   const box = useRef<HTMLDivElement>(null);
-  const { shape, breaks, laid, rows } = useGridLayout(box, data.length, props.inserts);
+  const layout = useGridLayout(box, props);
+  const { shape, breaks, rows } = layout;
 
   return (
     <div
@@ -184,7 +199,7 @@ export function VirtualTileGrid<T>(props: Readonly<VirtualTileGridProps<T>>) {
           renderItem={renderItem}
         />
       ))}
-      {laid}
+      <GridInserts {...layout} />
     </div>
   );
 }

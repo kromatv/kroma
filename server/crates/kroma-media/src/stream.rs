@@ -2,6 +2,7 @@
 //! it just serves bytes, honouring the `Range` header so clients can seek.
 
 use std::io::{Cursor, SeekFrom};
+use std::ops::Range;
 use std::path::Path;
 use std::pin::Pin;
 use std::task::{Context, Poll};
@@ -84,6 +85,35 @@ pub async fn stream_tagged_file<M: ByteMeter>(
     stream_as((path, Some(tag)), req_headers, meter).await
 }
 
+/// [`stream_file`] for something made out of `film` that is in no file: `bytes`
+/// long and known by `tag`, any range of which `body` makes.
+pub(crate) async fn stream_made(
+    (film, tag, bytes): (&Path, &str, u64),
+    req_headers: &HeaderMap,
+    body: impl FnOnce(Range<u64>) -> Body,
+) -> Response {
+    let Ok(metadata) = tokio::fs::metadata(film).await else {
+        return json_error(StatusCode::NOT_FOUND, "media file not found on disk");
+    };
+    let validators = Validators::of(&metadata, Some(tag));
+    let asked = honoured(req_headers, validators.as_ref());
+    let resp = match parse_range(&asked, bytes) {
+        RangeOutcome::Full => full_response(body(0..bytes), bytes, "video/mp4"),
+        RangeOutcome::Partial { start, end } => {
+            partial_response(body(start..end + 1), (start, end, bytes), "video/mp4")
+        }
+        RangeOutcome::Unsatisfiable => unsatisfiable(bytes),
+    };
+    stamped(resp, validators)
+}
+
+fn stamped(mut resp: Response, validators: Option<Validators>) -> Response {
+    if let Some(validators) = validators.filter(|_| resp.status().is_success()) {
+        validators.stamp(resp.headers_mut());
+    }
+    resp
+}
+
 /// Names what `headers` go with `tag`, and says it can be asked for in ranges.
 pub fn stamp_resumable(headers: &mut HeaderMap, tag: &str) {
     let Some(tag) = validators::etag(tag) else { return };
@@ -139,11 +169,8 @@ where
     M: ByteMeter,
 {
     let asked = honoured(req_headers, validators.as_ref());
-    let mut resp = stream_reader(reader, len, content_type, &asked, meter).await;
-    if let Some(validators) = validators.filter(|_| resp.status().is_success()) {
-        validators.stamp(resp.headers_mut());
-    }
-    resp
+    let resp = stream_reader(reader, len, content_type, &asked, meter).await;
+    stamped(resp, validators)
 }
 
 /// [`stream_file`] over any seekable reader of `len` bytes.
@@ -159,7 +186,7 @@ where
     M: ByteMeter,
 {
     match parse_range(req_headers, len) {
-        RangeOutcome::Full => full_response(reader, len, content_type, meter),
+        RangeOutcome::Full => full_response(metered_body(reader, meter), len, content_type),
         RangeOutcome::Partial { start, end } => {
             if reader.seek(SeekFrom::Start(start)).await.is_err() {
                 return json_error(
@@ -167,30 +194,28 @@ where
                     "could not seek media file",
                 );
             }
-            partial_response(reader, start, end, len, content_type, meter)
+            let body = metered_body(reader.take(end - start + 1), meter);
+            partial_response(body, (start, end, len), content_type)
         }
-        RangeOutcome::Unsatisfiable => {
-            let mut resp = json_error(
-                StatusCode::RANGE_NOT_SATISFIABLE,
-                "requested range not satisfiable",
-            );
-            resp.headers_mut().insert(
-                header::CONTENT_RANGE,
-                HeaderValue::from_str(&format!("bytes */{}", len))
-                    .unwrap_or(HeaderValue::from_static("bytes */0")),
-            );
-            resp
-        }
+        RangeOutcome::Unsatisfiable => unsatisfiable(len),
     }
 }
 
-fn full_response<R: AsyncRead + Unpin + Send + 'static, M: ByteMeter>(
-    reader: R,
-    total_size: u64,
-    content_type: &str,
-    meter: M,
-) -> Response {
-    let mut resp = Response::new(metered_body(reader, meter));
+fn unsatisfiable(len: u64) -> Response {
+    let mut resp = json_error(
+        StatusCode::RANGE_NOT_SATISFIABLE,
+        "requested range not satisfiable",
+    );
+    resp.headers_mut().insert(
+        header::CONTENT_RANGE,
+        HeaderValue::from_str(&format!("bytes */{}", len))
+            .unwrap_or(HeaderValue::from_static("bytes */0")),
+    );
+    resp
+}
+
+fn full_response(body: Body, total_size: u64, content_type: &str) -> Response {
+    let mut resp = Response::new(body);
     let headers = resp.headers_mut();
     set_common_headers(headers, content_type);
     headers.insert(header::CONTENT_LENGTH, HeaderValue::from(total_size));
@@ -198,16 +223,13 @@ fn full_response<R: AsyncRead + Unpin + Send + 'static, M: ByteMeter>(
 }
 
 // `[start, end]` inclusive, per RFC 7233.
-fn partial_response<R: AsyncRead + Unpin + Send + 'static, M: ByteMeter>(
-    reader: R,
-    start: u64,
-    end: u64,
-    total_size: u64,
+fn partial_response(
+    body: Body,
+    (start, end, total_size): (u64, u64, u64),
     content_type: &str,
-    meter: M,
 ) -> Response {
     let length = end - start + 1;
-    let mut resp = Response::new(metered_body(reader.take(length), meter));
+    let mut resp = Response::new(body);
     *resp.status_mut() = StatusCode::PARTIAL_CONTENT;
     let headers = resp.headers_mut();
     set_common_headers(headers, content_type);

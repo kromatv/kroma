@@ -28,6 +28,7 @@ pub fn spawn(state: &state::SharedState) {
     state.metrics.spawn_sampler();
     state.network.clone().spawn_flusher();
     state.progress.clone().spawn_writer();
+    services::web_builds::spawn(&state.config);
     state.jobs.clone().spawn_scheduler(state.clone());
     state.jobs.clone().resume_interrupted(state.clone());
     spawn_upgrade_tasks(state.clone());

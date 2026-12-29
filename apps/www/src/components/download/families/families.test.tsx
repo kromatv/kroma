@@ -59,6 +59,7 @@ describe('the downloads of a device', () => {
     ['LG', [...files('webos'), '/docs/lg-tv']],
     ['Android TV', [join.playGroup, '/beta/android']],
     ['Apple TV', [join.testflight, join.testflightCanary]],
+    ['Steam Deck', [...files('steamdeck'), '/docs/steam-deck']],
   ])('are its own on a television: %s', (device, expected) => {
     choose(<TvFamily />, device);
 
