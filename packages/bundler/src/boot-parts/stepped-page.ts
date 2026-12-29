@@ -18,21 +18,21 @@ const stepThrough = (parts: readonly string[]) =>
 
 /** The files a page can ask for, which the script it opens with finds in
  *  `PAGE_FILES`: a page that has one preloads no script by itself. */
-export interface OpeningFiles {
+export interface OpeningFiles<Page extends string = string> {
   /** What the client starts from, in the order it runs. */
   boot: readonly string[];
   /** What the page as it was built preloads beside that. */
   later: readonly string[];
   /** The style sheet the page is drawn with. */
   sheet: string;
-  /** What the page opened ahead loads. */
-  ahead: PageFiles;
+  /** What each page opened ahead loads. */
+  ahead: Record<Page, PageFiles>;
 }
 
 interface Opening {
   /** The script to run before anything is drawn. */
   script: string;
-  ahead: PageFiles;
+  ahead: OpeningFiles['ahead'];
 }
 
 export interface PageStart {

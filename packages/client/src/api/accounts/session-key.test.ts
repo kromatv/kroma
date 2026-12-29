@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it } from 'vitest';
 import { clearSession, saveSession, UserId } from '.';
-import { holdsSession, isSessionOf } from './session-key';
+import { accessTokenHere, holdsSession, isSessionOf } from './session-key';
 
 const user = {
   id: UserId.parse('ada'),
@@ -26,4 +26,11 @@ it('says whose account is open on this device', () => {
   saveSession({ accessToken: 'access-1', user });
 
   expect([before, isSessionOf('ada'), isSessionOf('ad')]).toEqual([false, true, false]);
+});
+
+it('finds the access token of the account open on this device', () => {
+  const before = accessTokenHere();
+  saveSession({ accessToken: 'access-1', user });
+
+  expect([before, accessTokenHere()]).toEqual([undefined, 'access-1']);
 });
