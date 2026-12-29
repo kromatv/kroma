@@ -6,6 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen } from '@testing-library/react';
 import { Dimensions } from 'react-native';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppPlatform, TitleMenuProps } from '#app/shared/platform/app-platform';
+import { recordingLifts } from '#app/shared/platform/app-platform.fixture';
 import { drawInShell } from '../home/home-shell.fixture';
 import { AlikeTitles } from './alike-titles.component';
 import { CastFaces } from './cast-faces.component';
@@ -37,14 +39,14 @@ const byMann = (id: string, title: string, director = mann.name) => {
   };
 };
 
-function drawHand(results: unknown[]) {
+function drawHand(results: unknown[], shell: Partial<AppPlatform> = {}) {
   const fetch = async () => Response.json({ name: mann.name, results });
   const client = createQueryClient({ baseUrl: 'https://nas.test', fetch });
   drawInShell(
     <QueryClientProvider client={new QueryClient()}>
       <SameHand director={mann} except="heat" />
     </QueryClientProvider>,
-    { client },
+    { client, ...shell },
   );
 }
 
@@ -143,6 +145,15 @@ describe('the other films of a director', () => {
       expect(linked()).toEqual(['/person/638', '/movie/ali']);
     },
   );
+
+  it('are held with the words beside their poster', async () => {
+    const lifts: TitleMenuProps['lift'][] = [];
+
+    drawHand([byMann('ali', 'Ali')], recordingLifts(lifts));
+
+    expect(await screen.findByText('Ali')).toBeTruthy();
+    expect(new Set(lifts)).toEqual(new Set(['page']));
+  });
 
   it('are three lines at most on a phone', async () => {
     drawHand(['a', 'b', 'c', 'd'].map((id) => byMann(id, id.toUpperCase())));

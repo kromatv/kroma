@@ -89,7 +89,7 @@ function Line({ row }: Readonly<{ row: RowEntry }>) {
   const { entry } = row;
 
   return (
-    <TitleTile row={row}>
+    <TitleTile row={row} lift="page">
       {(hovered) => (
         <Box style={s.line}>
           <TileArt row={row} art="poster" width={48} hovered={hovered} style={s.poster} />
