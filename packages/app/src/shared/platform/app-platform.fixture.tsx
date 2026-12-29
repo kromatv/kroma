@@ -6,6 +6,7 @@ import type {
   MyListProps,
   PageGuttersProps,
   PageInFrontProps,
+  PersonTarget,
   PlayPressProps,
   PlayTarget,
   TitleMenuProps,
@@ -19,6 +20,11 @@ function AnchorLink({ type, id, ...host }: TitleTarget & ViewProps) {
 
 function PlayerLink({ id, ...host }: PlayTarget & ViewProps) {
   const anchor = { href: `/watch/${id}` };
+  return <View {...host} {...anchor} />;
+}
+
+function PersonAnchor({ name, tmdbId, ...host }: PersonTarget & ViewProps) {
+  const anchor = { href: `/person/${tmdbId ?? name}` };
   return <View {...host} {...anchor} />;
 }
 
@@ -58,6 +64,8 @@ export function testPlatform(over: Partial<AppPlatform> = {}): AppPlatform {
     client: null,
     TitleLink: AnchorLink,
     openTitle: () => undefined,
+    PersonLink: PersonAnchor,
+    openPerson: () => undefined,
     PageGutters: PaddedPage,
     pagePadding: NO_PADDING,
     PlayLink: PlayerLink,

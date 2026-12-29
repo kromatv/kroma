@@ -1,0 +1,13 @@
+{
+  "content.allPeople": "{count}人をすべて表示",
+  "content.alsoDirectedBy": "同じ監督の作品",
+  "content.fieldLanguages": "言語",
+  "content.fieldPicture": "映像",
+  "content.fieldSound": "音声",
+  "content.namesAndMore": "{names}、ほか{count}言語",
+  "content.seasonEpisode": "シーズン{season} 第{episode}話",
+  "content.seasonNotHere": "このサーバーにはまだありません",
+  "content.seasonNotOut": "未公開",
+  "content.soundStereo": "ステレオ",
+  "content.soundSurround": "{channels}chサラウンド"
+}

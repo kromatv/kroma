@@ -10,6 +10,8 @@ export interface HeroKeys {
   index: number;
   primary: RefObject<FocusHandle | null>;
   onKey: OnKey;
+  /** Shows the entry at a place, for a pointer that turned the hero. */
+  turnTo: (index: number) => void;
   holds: (button: HeroButton) => { onFocus: () => void; onBlur: () => void };
 }
 
@@ -32,7 +34,7 @@ export function useHeroKeys(slides: readonly HeroSlide[]): HeroKeys {
   const { back, ahead } = useLineKeys();
   const [focused, setFocused] = useState<HeroButton | null>(null);
   const held = focused !== null;
-  const { index, page, touch } = useHeroPager({ count: slides.length, held });
+  const { index, page, turnTo, touch } = useHeroPager({ count: slides.length, held });
   const primary = useFocusOnFirst({ index, held });
 
   const last: HeroButton = slides[index]?.entry.type === 'movie' ? 'secondary' : 'primary';
@@ -55,5 +57,5 @@ export function useHeroKeys(slides: readonly HeroSlide[]): HeroKeys {
     onBlur: () => setFocused((at) => (at === button ? null : at)),
   });
 
-  return { index, primary, onKey, holds };
+  return { index, primary, onKey, turnTo, holds };
 }

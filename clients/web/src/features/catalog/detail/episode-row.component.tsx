@@ -1,6 +1,7 @@
 import { RequestStatusChip } from '@kromatv/admin';
 import type { MediaItem } from '@kromatv/client/media';
 import { titleRuntime } from '@kromatv/core';
+import type { Translate } from '@kromatv/i18n';
 import { useLocale, useT } from '@kromatv/ui';
 import { Box, CheckboxFace, Focusable } from '@kromatv/ui/kit';
 import {
@@ -12,7 +13,7 @@ import { EpisodeButtons } from '#web/features/catalog/detail/seasons/episode-but
 import { episodeName } from '#web/features/catalog/detail/seasons/episode-name';
 import { EpisodeStill } from '#web/features/catalog/detail/seasons/episode-still.component';
 import { EpisodeText } from '#web/features/catalog/detail/seasons/episode-text.component';
-import { gapFacts } from '#web/features/catalog/detail/seasons/gap-facts';
+import { gapFacts, type Reader } from '#web/features/catalog/detail/seasons/gap-facts';
 import { GapStill } from '#web/features/catalog/detail/seasons/gap-still.component';
 import type { SeasonGap } from '#web/shared/lib/catalog/title-seasons';
 
@@ -24,25 +25,28 @@ type HeldRow = Readonly<{
   onToggleWatched: () => void;
 }>;
 
+const numbered = (t: Translate, episode: number | null) =>
+  episode === null ? '' : t('content.episodeN', { n: episode });
+
 /** An episode on disk. The whole row plays it. The buttons at its end lie over the row and not in
  * it: a screen reader finds nothing inside a button. */
 export function EpisodeRow({ episode, watched, progress, onPlay, onToggleWatched }: HeldRow) {
   const t = useT();
-  const name = `${episode.episode}. ${episodeName(episode)}`;
-  const facts = titleRuntime(t, episode);
+  const name = episodeName(episode);
+  const facts = [numbered(t, episode.episode), titleRuntime(t, episode)].filter(Boolean);
   return (
     <Box>
       <Focusable
         sv={episodeRow}
         vars={{ watched }}
-        label={[name, facts, watched ? t('content.watched') : ''].filter(Boolean).join(', ')}
+        label={[name, ...facts, ...(watched ? [t('content.watched')] : [])].join(', ')}
         onPress={onPlay}
       >
         <EpisodeStill episode={episode} watched={watched} progress={progress} />
         <EpisodeText
           name={name}
           tone={watched ? 'white/55' : 'text'}
-          facts={facts}
+          facts={facts.join(' · ')}
           overview={episode.metadata?.overview}
         />
         <Box style={episodeRowStyles.room} />
@@ -56,21 +60,26 @@ export function EpisodeRow({ episode, watched, progress, onPlay, onToggleWatched
 
 type Gap = Readonly<{ episode: number; listed: SeasonGap | null }>;
 
-function useGapName({ episode, listed }: Gap): string {
-  const t = useT();
-  return listed?.title ? `${episode}. ${listed.title}` : t('content.episodeN', { n: episode });
-}
+const gapName = (t: Translate, { episode, listed }: Gap): string =>
+  listed?.title ?? t('content.episodeN', { n: episode });
+
+/** Which episode it is, for one that goes by a title of its own. */
+const gapPlace = (t: Translate, { episode, listed }: Gap): string[] =>
+  listed?.title ? [t('content.episodeN', { n: episode })] : [];
+
+const gapLines = (reader: Reader, gap: Gap): string =>
+  [...gapPlace(reader.t, gap), gapFacts(reader, gap.listed)].filter(Boolean).join(' · ');
 
 function GapWords({ episode, listed, picked }: Gap & Readonly<{ picked: boolean }>) {
   const t = useT();
   const locale = useLocale();
   return (
     <>
-      <GapStill episode={episode} still={listed?.stillUrl ?? null} />
+      <GapStill still={listed?.stillUrl ?? null} />
       <EpisodeText
-        name={useGapName({ episode, listed })}
+        name={gapName(t, { episode, listed })}
         tone={picked ? 'text' : 'white/70'}
-        facts={gapFacts({ t, locale }, listed)}
+        facts={gapLines({ t, locale }, { episode, listed })}
         overview={listed?.overview}
       />
     </>
@@ -88,7 +97,7 @@ export function MissingEpisodeRow({
   onToggle,
   ...gap
 }: Gap & Readonly<{ pending: boolean; selected: boolean; onToggle: () => void }>) {
-  const name = useGapName(gap);
+  const t = useT();
   if (pending) {
     return (
       <Box style={episodeRowStyles.pending}>
@@ -103,7 +112,7 @@ export function MissingEpisodeRow({
       checked={selected}
       sv={missingRow}
       vars={{ selected }}
-      label={name}
+      label={[gapName(t, gap), ...gapPlace(t, gap)].join(', ')}
       onPress={onToggle}
     >
       <GapWords {...gap} picked={selected} />

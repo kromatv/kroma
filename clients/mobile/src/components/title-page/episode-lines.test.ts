@@ -24,15 +24,11 @@ describe('the line over the title of an episode', () => {
 });
 
 describe('an episode on the page of its series', () => {
-  it('goes by its number and its own title', () => {
-    expect(episodeName(dundies({ episodeTitle: 'Pilot' }))).toBe('1. Pilot');
+  it('goes by its own title', () => {
+    expect(episodeName(dundies({ episodeTitle: 'Pilot' }))).toBe('Pilot');
   });
 
   it("goes by its file's title when it has none of its own", () => {
-    expect(episodeName(dundies())).toBe('1. The Dundies');
-  });
-
-  it('goes by its title alone when it has no number', () => {
-    expect(episodeName(dundies({ episode: null }))).toBe('The Dundies');
+    expect(episodeName(dundies())).toBe('The Dundies');
   });
 });

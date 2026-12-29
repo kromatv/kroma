@@ -5,7 +5,7 @@ import { veilBitmap } from './veil-bitmap';
 
 const PNG = 'data:image/png;base64,AA';
 
-const wholePx = (value: number) => Math.round(value) + 0;
+const halfPx = (value: number) => Math.round(value * 2) / 2;
 
 function canvasDrawing(url: () => string) {
   const drawn: { line: number[]; stops: [number, string][] }[] = [];
@@ -13,7 +13,7 @@ function canvasDrawing(url: () => string) {
   const pen = Object.assign(Object.create(null), {
     createLinearGradient: (...line: number[]) => {
       const stops: [number, string][] = [];
-      drawn.push({ line: line.map(wholePx), stops });
+      drawn.push({ line: line.map(halfPx), stops });
       return { addColorStop: (at: number, color: string) => stops.push([at, color]) };
     },
     fillRect: filled,
@@ -24,13 +24,13 @@ function canvasDrawing(url: () => string) {
 }
 
 describe('veilBitmap', () => {
-  it('draws the ramp along its direction, its stops spread out where it does not place them', () => {
+  it('draws the ramp along its direction, inside a margin, its stops spread out where it does not place them', () => {
     const { drawn, filled } = canvasDrawing(() => PNG);
 
     expect(veilBitmap('linear-gradient(to right, red, green 20%, blue)')).toBe(PNG);
     expect(drawn).toEqual([
       {
-        line: [0, 27, 96, 27],
+        line: [1.5, 27, 94.5, 27],
         stops: [
           [0, 'red'],
           [0.2, 'green'],
@@ -48,8 +48,8 @@ describe('veilBitmap', () => {
 
     expect(drawn.map(({ stops }) => stops[0]?.[1])).toEqual(['black', 'red']);
     expect(drawn.map(({ line }) => line)).toEqual([
-      [48, 54, 48, 0],
-      [48, 0, 48, 54],
+      [48, 52.5, 48, 1.5],
+      [48, 1.5, 48, 52.5],
     ]);
   });
 

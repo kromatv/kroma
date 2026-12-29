@@ -1,5 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { CardSection, SectionItem, SectionLayoutRequest } from '@kromatv/client/media';
+import { homeLayouts } from '@kromatv/core';
+import { useFlagValues } from '@kromatv/core/react';
 import { useRequiredContext } from '@kromatv/ui/kit';
 import {
   createContext,
@@ -7,6 +9,7 @@ import {
   startTransition,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -51,6 +54,7 @@ interface Shown {
 
 interface Request extends Shown {
   client: KromaClient;
+  layouts: readonly SectionLayoutRequest[];
   current: () => boolean;
 }
 
@@ -58,7 +62,7 @@ const isHero = ({ layout }: CardSection) => layout === 'hero';
 
 const DONE = { isAnswered: true, isPartial: false } as const;
 
-async function ask({ client, current, show, showTop }: Request): Promise<void> {
+async function ask({ client, layouts, current, show, showTop }: Request): Promise<void> {
   let showWhole = show;
   const first = (top: CardSection) => {
     if (current() && isHero(top)) {
@@ -67,7 +71,7 @@ async function ask({ client, current, show, showTop }: Request): Promise<void> {
     }
   };
   try {
-    const home = await client.media.homeCards({ layouts: DRAWN_LAYOUTS, first });
+    const home = await client.media.homeCards({ layouts, first });
     if (current() && home.some(isHero)) {
       showWhole({ sections: home, ...DONE });
     } else if (current()) {
@@ -83,6 +87,8 @@ async function ask({ client, current, show, showTop }: Request): Promise<void> {
 function useHomeRequest({ show, showTop }: Shown): ReturnType<typeof useRevisit> {
   const { user, ready } = useAuth();
   const { client } = useConnection();
+  const flags = useFlagValues();
+  const layouts = useMemo(() => homeLayouts(DRAWN_LAYOUTS, flags), [flags]);
   const asked = useRef(0);
 
   const askAgain = useCallback(() => {
@@ -91,8 +97,8 @@ function useHomeRequest({ show, showTop }: Shown): ReturnType<typeof useRevisit>
       return;
     }
     const mine = asked.current;
-    void ask({ client, current: () => mine === asked.current, show, showTop });
-  }, [ready, user, client, show, showTop]);
+    void ask({ client, layouts, current: () => mine === asked.current, show, showTop });
+  }, [ready, user, client, layouts, show, showTop]);
 
   return useRevisit(askAgain);
 }

@@ -1,7 +1,6 @@
-import type { SectionArrival } from '@kromatv/client/media';
-import { type ArrivalDay, arrivalDays, arrivalNote, entryTitle } from '@kromatv/core';
+import { arrivalDay, arrivalNote, entryTitle } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
-import { ArtScrim, Box, styles, Text } from '@kromatv/ui/kit';
+import { styles, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import type { RowEntry } from '../row-entry';
 import { TileArt, TitleTile } from '../title-tile.component';
@@ -10,92 +9,56 @@ import type { ShapeProps } from './shape-props';
 import { ShapeRail } from './shape-rail.component';
 
 const GAP = 12;
-const SIDE = { narrow: 148, wide: 200 } as const;
-const TWO_DIGITS = 99;
+const SIDE = { narrow: 156, wide: 208 } as const;
 
-const s = styles({
-  day: { row: true, align: 'center', gap: 10, h: 24, mb: 8 },
-  rule: { grow: 1, h: 1, bg: 'border', me: -GAP },
-  still: { w: '100%', aspect: 1, radius: 'mobile' },
-  number: { absolute: true, start: 12, end: 8, bottom: 4 },
-});
+const s = styles({ still: { w: '100%', aspect: 1, radius: 'mobile' } });
 
-const numberRole = ({ episode }: SectionArrival) => (episode > TWO_DIGITS ? 'h1' : 'hero');
-
-interface Arrived extends ArrivalDay {
+interface Arrived {
   row: RowEntry;
+  /** Which episode it is, or how many came at once. */
+  news: string;
+  day: string;
 }
 
 function useArrived(entries: readonly RowEntry[]): Arrived[] {
   const t = useT();
   const locale = useLocale();
   const [now] = useState(() => new Date());
-  const days = arrivalDays(
-    entries.map(({ arrival }) => arrival),
-    { t, locale, now },
-  );
-  return entries.flatMap((row, at) => (days[at] ? [{ row, ...days[at] }] : []));
+  return entries.map((row) => ({
+    row,
+    news: arrivalNote(t, row),
+    day: row.arrival ? arrivalDay(row.arrival.at, { t, locale, now }) : '',
+  }));
 }
 
-function Day({ day, opens }: Readonly<ArrivalDay>) {
-  return (
-    <Box style={s.day} aria-hidden>
-      <Text variant="label" lines={1} opacity={opens ? 1 : 0} maxW={opens ? '100%' : 0}>
-        {day}
-      </Text>
-      <Box style={s.rule} />
-    </Box>
-  );
-}
-
-interface StillProps {
-  row: RowEntry;
-  width: number;
-  hovered: boolean;
-}
-
-function Still({ row, width, hovered }: Readonly<StillProps>) {
-  const { arrival } = row;
+function EpisodeTile({ row, news, day, side }: Readonly<Arrived & { side: number }>) {
+  const title = entryTitle(row.entry);
 
   return (
-    <TileArt row={row} art="backdrop" width={width} hovered={hovered} style={s.still}>
-      <ArtScrim variant="deep" />
-      {arrival ? (
-        <Text variant={numberRole(arrival)} color="white" lines={1} style={s.number} onArt>
-          {`E${arrival.episode}`}
-        </Text>
-      ) : null}
-    </TileArt>
-  );
-}
-
-function EpisodeTile({ arrived, side }: Readonly<{ arrived: Arrived; side: number }>) {
-  const { row, day } = arrived;
-  const t = useT();
-  const news = arrivalNote(t, row);
-  const spoken = [entryTitle(row.entry), row.note, day].filter(Boolean).join(', ');
-
-  return (
-    <Box w="100%">
-      <Day {...arrived} />
-      <TitleTile row={row} label={spoken} lift="page">
-        {(hovered) => (
-          <>
-            <Still row={row} width={side * 2} hovered={hovered} />
-            <Text variant="label" lines={1} mt={8}>
-              {entryTitle(row.entry)}
+    <TitleTile row={row} label={[title, news, day].filter(Boolean).join(', ')} lift="page">
+      {(hovered) => (
+        <>
+          <TileArt row={row} art="backdrop" width={side * 2} hovered={hovered} style={s.still} />
+          <Text variant="label" lines={2} mt={10}>
+            {title}
+          </Text>
+          {news ? (
+            <Text variant="meta" lines={2} mt={2}>
+              {news}
             </Text>
-            <Text variant="meta" color="textMuted" lines={1}>
-              {news || '\u00a0'}
+          ) : null}
+          {day ? (
+            <Text variant="meta" color="textMuted" lines={1} mt={2}>
+              {day}
             </Text>
-          </>
-        )}
-      </TitleTile>
-    </Box>
+          ) : null}
+        </>
+      )}
+    </TitleTile>
   );
 }
 
-/** Shows that gained episodes, day by day, the latest episode's number across each picture. */
+/** Shows that gained episodes: under each picture, which episode came and when. */
 export function EpisodesShape({ renderHeading, entries }: Readonly<ShapeProps>) {
   const arrived = useArrived(entries);
 
@@ -111,7 +74,7 @@ export function EpisodesShape({ renderHeading, entries }: Readonly<ShapeProps>) 
               tileWidth={side}
               gap={GAP}
               edges={across}
-              renderItem={(one) => <EpisodeTile arrived={one} side={side} />}
+              renderItem={(one) => <EpisodeTile {...one} side={side} />}
             />
           </>
         );

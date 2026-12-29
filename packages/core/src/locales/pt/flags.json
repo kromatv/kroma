@@ -5,6 +5,8 @@
   "flags.lightDownloadsHint": "Um celular recebe um filme bem menor sem esperar pela noite: o chip de vídeo do servidor o prepara durante o download e faz uma pausa enquanto alguém assiste.",
   "flags.newLayouts": "Novo início",
   "flags.newLayoutsHint": "O início abre com uma apresentação de slides, e cada seção tem um formato próprio.",
+  "flags.newTitlePages": "Novas páginas de filmes e séries",
+  "flags.newTitlePagesHint": "Filmes e séries são contados em novos formatos, da história até a noite em que você vai terminar.",
   "flags.previewClips": "Clipes dos títulos",
   "flags.previewClipsHint": "Ao parar em um título, alguns segundos dele tocam. O servidor cria esses clipes quando ninguém está usando o KROMA.",
   "flags.watchTogether": "Assistir junto",

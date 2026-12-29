@@ -2,7 +2,8 @@ import { datedDayLabel, formatRuntime, relativeAirDate, sentenceCase } from '@kr
 import type { Translate } from '@kromatv/i18n';
 import type { SeasonGap } from '#web/shared/lib/catalog/title-seasons';
 
-type Reader = Readonly<{ t: Translate; locale: string }>;
+/** Who the words are for. */
+export type Reader = Readonly<{ t: Translate; locale: string }>;
 
 function airing({ t, locale }: Reader, airDate: string | null | undefined): string[] {
   if (!airDate) {

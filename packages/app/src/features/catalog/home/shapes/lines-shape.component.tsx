@@ -15,22 +15,29 @@ const LINE_RAMP = `linear-gradient(180deg, ${shade(0.8)} 0%, ${shade(0.46)} 46%,
 
 const s = styles({
   art: { w: '100%', h: 380, radius: 'row', '@lg': { h: 360 } },
-  line: { absolute: true, top: 20, start: 20, end: 20, '@lg': { top: 28, start: 28, maxW: 440 } },
-  foot: { absolute: true, start: 20, end: 84, bottom: 18, gap: 2, '@lg': { start: 28 } },
+  words: {
+    absolute: true,
+    top: 20,
+    start: 20,
+    end: 20,
+    gap: 6,
+    '@lg': { top: 28, start: 28, maxW: 440 },
+  },
+  foot: { absolute: true, start: 20, end: 84, bottom: 24, '@lg': { start: 28 } },
   play: { absolute: true, end: 18, bottom: 18 },
 });
 
 const marks = (entry: HomeEntry) =>
   [entryScore(entry), entryYear(entry)].filter(Boolean).join(' · ');
 
-function LineFoot({ entry }: Readonly<{ entry: HomeEntry }>) {
+function Words({ entry }: Readonly<{ entry: HomeEntry }>) {
   return (
-    <Box style={s.foot}>
-      <Text variant="label" color="white" lines={1} onArt>
+    <Box style={s.words}>
+      <Text variant="h1" color="white" lines={3} onArt>
         {entryTitle(entry)}
       </Text>
-      <Text variant="meta" color="white/85" lines={1} onArt>
-        {marks(entry)}
+      <Text variant="body" color="white" lines={4} onArt>
+        {entryLine(entry)}
       </Text>
     </Box>
   );
@@ -38,20 +45,19 @@ function LineFoot({ entry }: Readonly<{ entry: HomeEntry }>) {
 
 function LineCard({ row, width }: Readonly<{ row: RowEntry; width: number }>) {
   const { entry } = row;
-  const line = entryLine(entry);
 
   return (
     <Box w="100%">
-      <TitleTile row={row} label={`${entryTitle(entry)}. ${line}`}>
+      <TitleTile row={row} label={`${entryTitle(entry)}. ${entryLine(entry)}`}>
         {(hovered) => (
           <TileArt row={row} art="backdrop" width={width} hovered={hovered} style={s.art}>
             <Veil ramp={LINE_RAMP} />
-            <Box style={s.line}>
-              <Text variant="h1" color="white" lines={7} onArt>
-                {line}
+            <Words entry={entry} />
+            <Box style={s.foot}>
+              <Text variant="label" color="white" lines={1} onArt>
+                {marks(entry)}
               </Text>
             </Box>
-            <LineFoot entry={entry} />
           </TileArt>
         )}
       </TitleTile>
@@ -62,7 +68,7 @@ function LineCard({ row, width }: Readonly<{ row: RowEntry; width: number }>) {
   );
 }
 
-/** The best rated titles, each telling itself: its own line in large type over its picture. */
+/** The best rated titles, each telling itself: its name in large type and its own line under it. */
 export function LinesShape({ renderHeading, entries }: Readonly<ShapeProps>) {
   return (
     <SectionRoom>
