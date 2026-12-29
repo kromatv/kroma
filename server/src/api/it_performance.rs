@@ -2,10 +2,11 @@ use std::time::Duration;
 
 use axum::http::StatusCode;
 use kroma_perf::{Measured, profiler};
+use kroma_testing::alone;
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
 
-use crate::api::test_support::{alone, test_app};
+use crate::api::test_support::test_app;
 use crate::boot::profiling::PROFILING_KEY;
 use crate::model::Permission;
 
