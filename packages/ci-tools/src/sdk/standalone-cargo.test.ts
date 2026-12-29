@@ -91,6 +91,14 @@ describe('standaloneCargoToml', () => {
     expect(out).not.toContain('[dev-dependencies]');
   });
 
+  it('drops a benchmark, whose code does not ship, and keeps what follows it', () => {
+    const measured = '[package]\nname = "a"\n\n[[bench]]\nname = "speed"\n\n[dependencies]\n';
+
+    expect(standaloneCargoToml(measured, WORKSPACE)).toBe(
+      '[package]\nname = "a"\n\n[dependencies]\n',
+    );
+  });
+
   it('keeps the features and the comments as they stand', () => {
     expect(out).toContain('storage = ["dep:kroma-sqlite", "kroma-module-host/storage"]');
     expect(out).toContain('# The scratch folders of a test.\nserde = {');

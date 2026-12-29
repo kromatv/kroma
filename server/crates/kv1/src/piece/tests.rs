@@ -80,3 +80,10 @@ fn a_piece_of_no_pictures_lasts_no_time() {
 
     assert_eq!(piece.lasting(&piece.all()), 0);
 }
+
+#[test]
+fn a_piece_of_one_picture_lasts_a_moment() {
+    let piece = piece(&[40], 0, None);
+
+    assert_eq!(piece.lasting(&piece.all()), 1);
+}

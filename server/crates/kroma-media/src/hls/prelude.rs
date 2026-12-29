@@ -3,7 +3,6 @@
 //! use before their end; these end anywhere, so they are there sooner.
 
 use std::collections::HashMap;
-use std::path::Path;
 
 use tokio::sync::OnceCell;
 
@@ -12,10 +11,11 @@ use super::cut::segments_of;
 use super::excerpt::{excerpt, last_decoded};
 use super::naming::{INIT, seg_index, seg_name};
 use super::part::Part;
+use super::shelf::Shelf;
 
 pub(super) const DIR: &str = "prelude";
 pub(super) const PIECE_SECONDS: f64 = 0.5;
-const PIECES: usize = 8;
+pub(super) const PIECES: usize = 8;
 // The last piece is whole once a picture past it is read, which may be decoded a
 // little before it is shown.
 const MARGIN: f64 = 0.6;
@@ -31,9 +31,9 @@ pub(super) struct Prelude {
 }
 
 impl Prelude {
-    pub(super) fn beside(session: &Path) -> Self {
+    pub(super) fn beside(session: &Shelf) -> Self {
         Self {
-            written: Carried::in_dir(session.join(DIR)),
+            written: Carried::on(session.prelude()),
             listed: OnceCell::new(),
             last: OnceCell::new(),
         }
@@ -48,13 +48,12 @@ impl Prelude {
     }
 
     pub(super) async fn init(&self) -> Option<Vec<u8>> {
-        let bytes = tokio::fs::read(self.written.dir.join(INIT)).await.ok()?;
+        let bytes = self.written.shelf.read(INIT).await?;
         Some(self.written.served(bytes, None, None).await)
     }
 
     pub(super) async fn piece(&self, idx: u64) -> Option<Vec<u8>> {
-        let at = self.written.dir.join(seg_name(idx));
-        let bytes = tokio::fs::read(at).await.ok()?;
+        let bytes = self.written.shelf.read(&seg_name(idx)).await?;
         Some(self.written.served(bytes, Some(idx), None).await)
     }
 

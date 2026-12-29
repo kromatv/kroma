@@ -7,6 +7,7 @@ use kroma_testing::{alone, film, is_alive, is_paused, temp_dir};
 
 use super::super::{Asked, AudioMode, HlsEngine, StreamMode, VideoMode};
 use super::*;
+use crate::VideoEngine;
 
 const HLS: &str = "./hls";
 
@@ -24,6 +25,7 @@ async fn remux(engine: &HlsEngine, film: &Path, item_id: &str) -> u32 {
         mode: StreamMode::new(VideoMode::Copy, AudioMode::Copy),
         anchor: 0,
         source: None,
+        engine: VideoEngine::Ffmpeg,
     };
     engine.master(asked).await.expect("a playlist");
     let live = engine.live().await;

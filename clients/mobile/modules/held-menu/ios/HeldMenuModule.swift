@@ -16,6 +16,10 @@ public class HeldMenuModule: Module {
         view.corner = corner
       }
 
+      Prop("rim") { (view: HeldMenuView, rim: Double) in
+        view.rim = rim
+      }
+
       Prop("dark") { (view: HeldMenuView, dark: Bool) in
         view.look = dark ? .dark : .light
       }

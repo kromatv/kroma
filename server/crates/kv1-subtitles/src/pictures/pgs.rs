@@ -115,9 +115,10 @@ impl Pgs {
             .entry(u16::from_be_bytes([*high, *low]))
             .or_default();
         if part & FIRST_PART == 0 {
-            if object.coded.len() < LARGEST_OBJECT {
-                object.coded.extend_from_slice(coded);
-            }
+            let room = LARGEST_OBJECT.saturating_sub(object.coded.len());
+            object
+                .coded
+                .extend_from_slice(coded.get(..room).unwrap_or(coded));
             return;
         }
         if let [_, _, _, w, wide, h, high, coded @ ..] = coded {

@@ -43,6 +43,7 @@ interface PartProps {
 const percentOf = (share: number) => `${Math.round(share * 100)}%`;
 
 function Lead({ status, share, variant }: Readonly<PartProps>) {
+  const t = useT();
   const scope = useStyleScope();
   const reduced = useReducedMotion();
   const meta = requestStatusMeta(status);
@@ -51,6 +52,7 @@ function Lead({ status, share, variant }: Readonly<PartProps>) {
   if (share !== null) {
     return (
       <ProgressRing
+        label={t(meta.labelKey)}
         value={share}
         size={shape.ring}
         thickness={shape.thickness}

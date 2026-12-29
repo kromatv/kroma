@@ -9,6 +9,7 @@ use kroma_engine::point::Point;
 use kroma_engine::services::direct::FROM_OUTSIDE_KEY;
 use kroma_engine::services::jobs::{JobContext, JobKey};
 use kroma_media::hls::{Asked, AudioMode, StreamMode, VideoMode};
+use kroma_media::VideoEngine;
 use kroma_testing::TempDir;
 use serde_json::json;
 use tokio::sync::{oneshot, Notify};
@@ -146,6 +147,7 @@ async fn opened_film(t: &TestApp) -> TempDir {
         mode: StreamMode::new(VideoMode::Copy, AudioMode::Copy),
         anchor: 0,
         source: None,
+        engine: VideoEngine::Ffmpeg,
     };
     t.state.hls.master(asked).await.unwrap();
     folder

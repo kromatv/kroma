@@ -1,14 +1,17 @@
 import type { TileHold } from '@kromatv/app';
 import type { MediaItem, ProgressEntry } from '@kromatv/client/media';
 import { sizedImageUrl, titleRuntime } from '@kromatv/core';
+import type { Translate } from '@kromatv/i18n';
 import { Box, radius as cornerRadius, Icon, styles, Text } from '@kromatv/ui/kit';
 import { Pressable } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
 import { radius, type } from '#mobile/lib/theme';
+import { useDownloadAction } from './download-action.hook';
 import { DownloadButton } from './download-button.component';
 import { FadeImage } from './fade-image.component';
+import { RowEnd } from './row-end.component';
 import { TitleMenu } from './title-menu/title-menu.component';
 import { episodeName } from './title-page/episode-lines';
 import { WatchedBar } from './title-page/watched-bar.component';
@@ -19,13 +22,28 @@ interface EpisodeRowProps {
   watched: boolean;
 }
 
+const spokenEpisode = ({ episode, watched }: EpisodeRowProps, t: Translate): string =>
+  [
+    episodeName(episode),
+    titleRuntime(t, episode),
+    watched ? t('content.watched') : '',
+    episode.metadata?.overview,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
 /** An episode on its series page: played on a press, its own actions on a
- *  long one. */
+ *  long one, with its download over its end. */
 export function EpisodeRow(props: Readonly<EpisodeRowProps>) {
   return (
-    <TitleMenu title={{ kind: 'episode', item: props.episode }} lift="card">
-      {(hold) => <EpisodeTile {...props} hold={hold} />}
-    </TitleMenu>
+    <Box>
+      <TitleMenu title={{ kind: 'episode', item: props.episode }} lift="card">
+        {(hold) => <EpisodeTile {...props} hold={hold} />}
+      </TitleMenu>
+      <RowEnd>
+        <DownloadButton item={props.episode} />
+      </RowEnd>
+    </Box>
   );
 }
 
@@ -71,22 +89,21 @@ function EpisodeText({ episode, watched }: Readonly<{ episode: MediaItem; watche
   );
 }
 
-function EpisodeTile({
-  episode,
-  progress,
-  watched,
-  hold,
-}: Readonly<EpisodeRowProps & { hold?: TileHold }>) {
+function EpisodeTile({ hold, ...row }: Readonly<EpisodeRowProps & { hold?: TileHold }>) {
+  const { episode, progress, watched } = row;
+  const t = useT();
   const { play } = usePlay();
+  const { offered } = useDownloadAction(episode);
   return (
     <Pressable
       {...hold}
+      accessibilityRole="button"
+      accessibilityLabel={spokenEpisode(row, t)}
       onPress={() => void play(episode.id)}
-      style={({ pressed }) => [s.episode, pressed && s.episodePressed]}
+      style={({ pressed }) => [s.episode, pressed && s.episodePressed, offered && s.episodeRoom]}
     >
       <EpisodeThumb episode={episode} progress={progress} />
       <EpisodeText episode={episode} watched={watched} />
-      <DownloadButton item={episode} />
     </Pressable>
   );
 }
@@ -94,6 +111,7 @@ function EpisodeTile({
 const s = styles({
   episode: { row: true, align: 'center', gap: 12, p: 8, mx: -8, radius: radius.md },
   episodePressed: { bg: 'surface1' },
+  episodeRoom: { pe: 54 },
   epThumb: { w: 128, h: 72 },
   epPlayBadge: { fill: true, center: true },
   epPlayCircle: { center: true, w: 34, h: 34, bg: 'bg/55', radius: cornerRadius.tile },

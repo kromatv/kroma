@@ -1,5 +1,5 @@
 import { usePageWidth } from '@kromatv/app';
-import { originalLanguageName, originCountryName } from '@kromatv/core';
+import { groupsOf, originalLanguageName, originCountryName } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
 import { Box, DataField, styles, useBreakpoint } from '@kromatv/ui/kit';
 import type { DimensionValue } from 'react-native';
@@ -62,11 +62,6 @@ function useFieldGrid(count: number) {
   return { columns, size, gap };
 }
 
-const rowsOf = <T,>(items: readonly T[], size: number): T[][] =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, at) =>
-    items.slice(at * size, (at + 1) * size),
-  );
-
 function FieldCell({
   field,
   size,
@@ -104,7 +99,7 @@ export function HeroFields({
   }
   return (
     <Box gap={16} py={18} style={s.rule}>
-      {rowsOf(fields, grid.columns).map((line) => (
+      {groupsOf(fields, grid.columns).map((line) => (
         <Box key={line.map((field) => field.label).join('|')} row>
           {line.map((field) => (
             <FieldCell key={field.label} field={field} size={grid.size} gap={grid.gap} />

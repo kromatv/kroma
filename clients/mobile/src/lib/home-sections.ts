@@ -1,9 +1,9 @@
-import { type RowEntry, sectionRows, type TitleTarget } from '@kromatv/app';
+import { type RowEntry, sectionRows, type ShapedSection, type TitleTarget } from '@kromatv/app';
 import type { CardSection, SectionLayout, SectionLayoutRequest } from '@kromatv/client/media';
-import { entryId, type HomeEntry } from '@kromatv/core';
+import { entryId, entryTitle, type HomeEntry } from '@kromatv/core';
 import type { TitleFilter } from './home-filter';
 
-/** Every layout this app draws, as it names them to the server. */
+/** Every layout this app draws for anybody, as it names them to the server. */
 export const HOME_LAYOUTS: readonly SectionLayoutRequest[] = [
   'hero',
   'spotlight',
@@ -14,10 +14,8 @@ export const HOME_LAYOUTS: readonly SectionLayoutRequest[] = [
 const MY_LIST_SECTION = 'my-list';
 
 /** One section of the home, narrowed to what the filter leaves of it. */
-export interface HomeRow {
+export interface HomeRow extends ShapedSection {
   id: string;
-  title: string;
-  reason: string | null;
   layout: SectionLayout;
   entries: RowEntry[];
 }
@@ -46,6 +44,7 @@ function narrowed(section: CardSection, filter: TitleFilter): HomeRow {
     title: section.title,
     reason: section.reason ?? null,
     layout: section.layout,
+    lead: section.lead ?? null,
     entries,
   };
 }
@@ -75,6 +74,10 @@ export function featuredFallback(
 ): HomeEntry | null {
   return pick && passes(pick, filter) ? pick : null;
 }
+
+/** That one title as a row of its own, with nothing said about it. */
+export const featuredRow = (entry: HomeEntry | null): Pick<HomeRow, 'title' | 'entries'> | null =>
+  entry && { title: entryTitle(entry), entries: [{ entry, rank: 1, note: null }] };
 
 /** Whether the saved titles are this app's to assemble: only for a server that
  *  sends no section of them, a filter emptying that section notwithstanding. */

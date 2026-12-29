@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use crate::db::Pool;
+use crate::model::LibraryLanguages;
 
 use super::store::Settings;
 
@@ -101,7 +102,7 @@ pub fn public_url(settings: &Settings) -> String {
 /// A named, runtime-editable library spanning one or more scan folders. Persisted
 /// in the settings store under the `libraries` key, seeded from `KROMA_MEDIA_DIRS`
 /// on first run.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct LibraryDef {
     pub id: String,
     pub name: String,
@@ -110,6 +111,8 @@ pub struct LibraryDef {
     pub folders: Vec<String>,
     #[serde(rename = "autoScan", default = "default_true")]
     pub auto_scan: bool,
+    #[serde(flatten)]
+    pub languages: LibraryLanguages,
 }
 
 fn default_true() -> bool {
@@ -185,6 +188,7 @@ impl TypedRoot {
                 .map(|d| d.to_string_lossy().to_string())
                 .collect(),
             auto_scan: true,
+            languages: LibraryLanguages::default(),
         })
     }
 }
@@ -202,6 +206,7 @@ fn folder_library(dir: &std::path::Path) -> LibraryDef {
         kind: String::new(),
         folders: vec![path],
         auto_scan: true,
+        languages: LibraryLanguages::default(),
     }
 }
 
@@ -229,6 +234,7 @@ fn demo_defs(config: &crate::config::Config) -> Vec<LibraryDef> {
             kind: "movies".to_string(),
             folders: vec![movies.to_string_lossy().to_string()],
             auto_scan: true,
+            languages: LibraryLanguages::default(),
         });
     }
     if shows.is_dir() {
@@ -238,6 +244,7 @@ fn demo_defs(config: &crate::config::Config) -> Vec<LibraryDef> {
             kind: "shows".to_string(),
             folders: vec![shows.to_string_lossy().to_string()],
             auto_scan: true,
+            languages: LibraryLanguages::default(),
         });
     }
     defs
@@ -550,6 +557,7 @@ mod tests {
             kind: "movies".to_string(),
             folders: vec!["/a".to_string(), "/b".to_string()],
             auto_scan: false,
+            languages: LibraryLanguages::default(),
         }];
         super::super::set_library_defs(&s, &pool, &defs);
         let got = library_defs(&s, &cfg).unwrap();
@@ -558,6 +566,18 @@ mod tests {
         assert!(!got[0].auto_scan);
         let folders = all_folders(&s, &cfg);
         assert_eq!(folders, vec![PathBuf::from("/a"), PathBuf::from("/b")]);
+    }
+
+    #[test]
+    fn a_library_with_no_language_is_kept_as_it_was_before_it_could_have_one() {
+        let kept = json!({
+            "id": "x", "name": "N", "kind": "shows", "folders": ["/f"], "autoScan": true
+        });
+
+        let read: LibraryDef = serde_json::from_value(kept.clone()).unwrap();
+
+        assert_eq!(read.languages, LibraryLanguages::default());
+        assert_eq!(serde_json::to_value(read).unwrap(), kept);
     }
 
     #[test]

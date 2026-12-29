@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import {
   FIRST_DESIGN,
   iconSvg,
@@ -11,10 +11,11 @@ import {
 import { drawIcon } from '../icon/draw-icon';
 import { iconPath, readIconFile, writeIconFile } from '../icon/icon-file';
 import { asksForSomething, type IconRequest } from '../icon/icon-request';
-import { openStudio } from '../icon/open-studio';
+import { looseIcon, moduleIcon } from '../icon/icon-subject';
+import { openStudio, type Studio } from '../icon/open-studio';
 import { studioFiles } from '../icon/studio-files';
 import { openBrowser } from '../open-browser';
-import { openProject, type Project, workingDir } from '../project';
+import { isModuleSet, openProject, type Project, workingDir } from '../project';
 import { style } from '../style';
 import { untilSignal } from '../until-signal';
 
@@ -55,27 +56,50 @@ async function draw({ dir, manifest }: Project, request: IconRequest, cwd: strin
   console.log(`${style.green('drawn')} ${relative(cwd, iconPath(dir))}`);
 }
 
-async function edit(project: Project, show: (url: string) => void): Promise<void> {
-  const studio = openStudio(project, null);
+function studioOn(project: Project): Studio {
+  const studio = openStudio(moduleIcon(project), null);
   console.log(`${style.bold(project.manifest.id)} icon studio at ${style.cyan(studio.url)}`);
   console.log(`  ${style.dim('each change is saved to')} ${iconPath(project.dir)}`);
-  show(studio.url);
+  return studio;
+}
+
+function studioAlone(): Studio {
+  const studio = openStudio(looseIcon(), null);
+  console.log(`icon studio at ${style.cyan(studio.url)}`);
+  console.log(
+    `  ${style.dim('no module here: download the icon from the page before you stop this')}`,
+  );
+  return studio;
+}
+
+async function edit(studio: Studio, { open }: IconOptions): Promise<void> {
+  if (open) {
+    openBrowser(studio.url);
+  }
   await untilSignal();
   await studio.close();
 }
 
+const isNoModule = (dir: string) => !existsSync(join(dir, 'module.json')) && !isModuleSet(dir);
+
 /** `kroma icon`: opens the studio on the module's `icon.svg`, or, asked for
- *  something in particular, changes the icon and exits. */
+ *  something in particular, changes the icon and exits. In a folder with no
+ *  module, the studio opens on an icon to download. */
 export async function iconCommand(options: IconOptions): Promise<number> {
   if (options.search !== undefined) {
     return listIcons(options.search);
   }
   const cwd = workingDir(options);
+  const drawn = asksForSomething(options.request);
+  if (!drawn && !options.dir && isNoModule(cwd)) {
+    await edit(studioAlone(), options);
+    return 0;
+  }
   const project = openProject(options.dir ? resolve(cwd, options.dir) : cwd);
-  if (asksForSomething(options.request)) {
+  if (drawn) {
     await draw(project, options.request, cwd);
     return 0;
   }
-  await edit(project, options.open ? openBrowser : () => undefined);
+  await edit(studioOn(project), options);
   return 0;
 }

@@ -24,6 +24,7 @@ vi.mock('react-native', () => ({
     },
   },
 }));
+vi.mock('#mobile/lib/home-layouts.hook', () => ({ useHomeLayouts: () => ['hero', 'stage'] }));
 vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => ({ entries: phone.entries }) }));
 vi.mock('./offline', () => ({
   useServerReachable: () => phone.reachable,
@@ -54,7 +55,9 @@ describe('useWarmReads', () => {
     renderHook(() => useWarmReads(client), { wrapper });
 
     await waitFor(() => expect(warmReads).toHaveBeenCalledTimes(1));
-    expect(warmReads).toHaveBeenCalledWith(expect.objectContaining({ downloadedShows: ['s4'] }));
+    expect(warmReads).toHaveBeenCalledWith(
+      expect.objectContaining({ downloadedShows: ['s4'], layouts: ['hero', 'stage'] }),
+    );
   });
 
   it('warms the grids posters once the reads are in', async () => {

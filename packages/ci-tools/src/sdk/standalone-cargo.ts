@@ -107,18 +107,20 @@ function rewritten(line: string, table: string, ws: Ws): string {
   return table.endsWith('dependencies') ? dependencyLine(line, ws) : line;
 }
 
+const NOT_SHIPPED: ReadonlySet<string> = new Set(['dev-dependencies', 'bench', 'test']);
+
 /**
  * A member crate's `Cargo.toml` rewritten to stand alone: `*.workspace = true`
  * package fields inlined, `{ workspace = true }` dependencies replaced by the
- * concrete spec, and the `[dev-dependencies]` table gone (the vendored crates
- * ship to be linked, not tested). A dependency on a crate that does not ship is
- * refused.
+ * concrete spec, and the `[dev-dependencies]`, `[[bench]]` and `[[test]]` tables
+ * gone (the vendored crates ship to be linked, not tested). A dependency on a
+ * crate that does not ship is refused.
  */
 export function standaloneCargoToml(text: string, ws: Ws): string {
   let table = '';
   const kept = text.split('\n').flatMap((line) => {
-    table = /^\[([^\]]+)\]\s*$/.exec(line)?.[1] ?? table;
-    return table === 'dev-dependencies' ? [] : [rewritten(line, table, ws)];
+    table = /^\[{1,2}([^[\]]+)\]{1,2}\s*$/.exec(line)?.[1] ?? table;
+    return NOT_SHIPPED.has(table) ? [] : [rewritten(line, table, ws)];
   });
   return `${kept.join('\n').trimEnd()}\n`;
 }

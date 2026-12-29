@@ -99,13 +99,13 @@ function Swatch({ value, on, onPick }: Readonly<SwatchProps>) {
   );
 }
 
-export function Meter({ value }: Readonly<{ value: number }>) {
+export function Meter({ label, value }: Readonly<{ label: string; value: number }>) {
   const text = usePanelText();
 
   return (
     <Box row align="center" gap={14}>
       <Box flex>
-        <Progress value={value / 100} trackColor="white/14" rounded />
+        <Progress label={label} value={value / 100} trackColor="white/14" rounded />
       </Box>
       <Text style={[text.section, s.percent]}>{`${value}%`}</Text>
     </Box>

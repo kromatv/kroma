@@ -90,7 +90,9 @@ liste des serveurs de l'application, et le coller à cet endroit.
 
 Hors de chez vous, l'application n'atteint le serveur que si celui-ci est
 accessible depuis Internet. Consultez
-[HTTPS, reverse proxy et accès distant](network.md).
+[HTTPS, reverse proxy et accès distant](network.md). Si KROMA fonctionne avec les
+données mobiles mais pas sur un Wi-Fi, ce réseau
+[bloque l'adresse](troubleshooting.md#kroma-fonctionne-avec-les-données-mobiles-mais-pas-sur-un-wi-fi).
 
 ## Envoyer un film ou une série à quelqu'un
 

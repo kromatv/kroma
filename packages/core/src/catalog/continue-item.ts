@@ -1,5 +1,6 @@
 import type { ContinueItem, MediaItem } from '@kromatv/client/media';
-import { episodeTag } from '../format/format';
+import type { Translate } from '@kromatv/i18n';
+import { episodeTag, formatRuntime } from '../format/format';
 
 /** What a title to resume is shown under: the show's or the film's name, and the episode's tag. */
 export interface ContinueLabel {
@@ -19,6 +20,17 @@ export function continueLabel(item: MediaItem): ContinueLabel {
     title: item.showTitle ?? item.metadata?.title ?? item.title,
     detail: episodeTag(item) || null,
   };
+}
+
+/** What is left to watch of a title, in ms. */
+export const leftToWatch = ({ item, positionMs, durationMs }: ContinueItem): number =>
+  Math.max(0, (durationMs ?? item.durationMs ?? 0) - positionMs);
+
+/** What a title to resume says under its name: its episode, and the time left once it is started. */
+export function resumeLine(t: Translate, entry: ContinueItem): string {
+  const time = formatRuntime(t, leftToWatch(entry));
+  const left = time && watchedFraction(entry) > 0 ? t('content.timeLeft', { time }) : time;
+  return [continueLabel(entry.item).detail, left].filter(Boolean).join(' · ');
 }
 
 const STARTED_MS = 120_000;
