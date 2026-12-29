@@ -1,8 +1,8 @@
 import { declared, windowWidth } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HeldTitle } from '#app/shared/platform/app-platform';
-import { recordingMenus } from '#app/shared/platform/app-platform.fixture';
+import type { HeldTitle, TitleMenuProps } from '#app/shared/platform/app-platform';
+import { recordingLifts, recordingMenus } from '#app/shared/platform/app-platform.fixture';
 import { drawInShell } from './home-shell.fixture';
 import { RankedRail } from './ranked-rail.component';
 import { movieEntry, rowsOf, showEntry } from './row-entry.fixture';
@@ -71,5 +71,15 @@ describe('a ranked rail', () => {
     drawInShell(<RankedRail entries={rowsOf(movieEntry('itm_1', 'Dune'))} />, recordingMenus(held));
 
     expect(held).toContainEqual({ kind: 'movie', id: 'itm_1', name: 'Dune' });
+  });
+
+  it('lifts a held poster with the ground of the page under its number', () => {
+    const lifts: TitleMenuProps['lift'][] = [];
+    drawInShell(
+      <RankedRail entries={rowsOf(movieEntry('itm_1', 'Dune'))} />,
+      recordingLifts(lifts),
+    );
+
+    expect(new Set(lifts)).toEqual(new Set(['page']));
   });
 });

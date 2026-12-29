@@ -7,6 +7,7 @@ import type { HeldGroup as Section } from '../../modules/held-menu';
 interface AreaProps {
   fill?: string;
   corner: number;
+  rim: number;
   dark: boolean;
   onHold: () => void;
   onOpenChange: (event: { nativeEvent: { open: boolean } }) => void;
@@ -23,8 +24,22 @@ const native = vi.hoisted(() => {
   return {
     listed,
     ground: 'dark',
-    HeldMenuView: ({ fill, corner, dark, onHold, onOpenChange, children }: Readonly<AreaProps>) => (
-      <section aria-label="lifted" data-fill={fill} data-corner={corner} data-dark={dark}>
+    HeldMenuView: ({
+      fill,
+      corner,
+      rim,
+      dark,
+      onHold,
+      onOpenChange,
+      children,
+    }: Readonly<AreaProps>) => (
+      <section
+        aria-label="lifted"
+        data-fill={fill}
+        data-corner={corner}
+        data-rim={rim}
+        data-dark={dark}
+      >
         {children}
         <button type="button" onClick={onHold}>
           hold
@@ -89,15 +104,15 @@ it('lifts a row on the ground of its list, and says when it is held and put away
   press('hold');
   press('close');
 
-  const { fill, corner } = screen.getByRole('region', { name: 'lifted' }).dataset;
-  expect([fill, corner]).toEqual(['#141417', '14']);
+  const { fill, corner, rim } = screen.getByRole('region', { name: 'lifted' }).dataset;
+  expect([fill, corner, rim]).toEqual(['#141417', '14', '0']);
   expect(onHold).toHaveBeenCalledOnce();
   expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
 });
 
 it.each([
-  ['as it stands, with nothing under it', 'bare', [undefined, '0']],
-  ['on the ground of the page, cut to the corner of a poster', 'page', ['#0A0A0C', '10']],
+  ['as it stands, with nothing under it', 'bare', [undefined, '0', '0']],
+  ['on the ground of the page, with a rim of it around a poster', 'page', ['#0A0A0C', '18', '8']],
 ] as const)('lifts a tile %s', (_how, lift, plate) => {
   render(
     <systemMenu.Area lift={lift} onHold={vi.fn()} onOpenChange={vi.fn()}>
@@ -105,8 +120,8 @@ it.each([
     </systemMenu.Area>,
   );
 
-  const { fill, corner } = screen.getByRole('region', { name: 'lifted' }).dataset;
-  expect([fill, corner]).toEqual(plate);
+  const { fill, corner, rim } = screen.getByRole('region', { name: 'lifted' }).dataset;
+  expect([fill, corner, rim]).toEqual(plate);
 });
 
 it.each([
