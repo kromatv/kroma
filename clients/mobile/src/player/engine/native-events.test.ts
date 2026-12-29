@@ -48,6 +48,50 @@ describe('opening a title', () => {
     expect(result.current.waiting).toBe(false);
   });
 
+  it('asks for its place while the file opens', async () => {
+    const log = nativeLog(player());
+    const { result } = open(300);
+
+    await waitFor(() => expect(log.at(-1)).toBe('currentTime=300'));
+
+    expect(result.current.ready).toBe(false);
+    expect(player().play).not.toHaveBeenCalled();
+  });
+
+  it('asks for its place once more when the player dropped it', async () => {
+    const log = nativeLog(player());
+    open(300);
+    await waitFor(() => expect(log.at(-1)).toBe('currentTime=300'));
+    player().currentTime = 0;
+    log.length = 0;
+
+    await reachReady();
+
+    expect(log).toEqual(['currentTime=300', 'play']);
+  });
+
+  it('leaves a player alone that has gone half a second in', async () => {
+    const log = nativeLog(player());
+    open(300);
+    await waitFor(() => expect(log.at(-1)).toBe('currentTime=300'));
+    player().currentTime = 0.5;
+    log.length = 0;
+
+    await reachReady();
+
+    expect(log).toEqual(['play']);
+  });
+
+  it('asks for nothing when it starts from the beginning', async () => {
+    const log = nativeLog(player());
+    open();
+    await opened();
+
+    await reachReady();
+
+    expect(log.slice(-2)).toEqual(['open stream://itm_1', 'play']);
+  });
+
   it('plays once, however often the player says it is ready', async () => {
     const log = nativeLog(player());
     open(300);
