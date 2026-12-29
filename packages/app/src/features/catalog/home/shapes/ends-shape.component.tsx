@@ -18,7 +18,7 @@ const s = styles({
 });
 
 const endsRamp = themeRamp((shade) => [
-  `linear-gradient(90deg, ${shade('surface2')} 0%, ${shade('surface2/90')} 38%, ${shade('surface2/30')} 100%)`,
+  `linear-gradient(90deg, ${shade('surface2')} 0%, ${shade('surface2/90')} 44%, ${shade('surface2/55')} 100%)`,
 ]);
 
 function EndsTile({ row, width }: Readonly<{ row: RowEntry; width: number }>) {
@@ -35,7 +35,7 @@ function EndsTile({ row, width }: Readonly<{ row: RowEntry; width: number }>) {
         <TileArt row={row} art="backdrop" width={width} hovered={hovered} style={s.tile}>
           <Veil ramp={ramp} />
           <Box style={s.words}>
-            <Text variant="title" lines={2}>
+            <Text variant="title" lines={3}>
               {title}
             </Text>
             <Text variant="label" lines={1}>
