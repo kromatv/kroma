@@ -144,10 +144,8 @@ fn encoders() -> String {
     let listed = Command::new("ffmpeg")
         .args(["-hide_banner", "-encoders"])
         .output();
-    listed.map_or_else(
-        |_| String::new(),
-        |listed| String::from_utf8_lossy(&listed.stdout).into_owned(),
-    )
+    let listed = listed.map(|listed| listed.stdout).unwrap_or_default();
+    String::from_utf8_lossy(&listed).into_owned()
 }
 
 fn words(list: &[&str]) -> Vec<OsString> {
