@@ -111,8 +111,8 @@ uuid = "1.19"
 webauthn-rs = "0.5.5"
 webauthn-rs-proto = "0.5.5"
 # musl allocator (Linux only; see the binary's #[global_allocator]).
-mimalloc = { version = "0.1", default-features = false }
-libmimalloc-sys = { version = "0.1.49", default-features = false, features = ["extended"] }
+tikv-jemallocator = { version = "0.8", default-features = false, features = ["stats"] }
+tikv-jemalloc-sys = { version = "0.8", default-features = false, features = ["stats"] }
 # In-workspace crates, referenced by path so a member bumping its own version
 # doesn't force a churn here.
 # What a `module.json` declares, below the engine and what runs the modules.
@@ -309,12 +309,13 @@ kroma-module-supervisor = { workspace = true, features = ["testing"] }
 flate2 = "1"
 brotli = "9"
 
-# musl's malloc serializes under our thread mix (tokio + rayon + candle + tantivy);
-# mimalloc removes that contention. Linux-only; macOS dev keeps the system
-# allocator. See the #[global_allocator] in main.rs.
+# musl's malloc serializes under our thread mix (tokio + rayon + tantivy);
+# jemalloc removes that contention and keeps a third of what mimalloc kept.
+# Linux-only; macOS dev keeps the system allocator. See the
+# #[global_allocator] in main.rs.
 [target.'cfg(target_os = "linux")'.dependencies]
-mimalloc = { workspace = true }
-libmimalloc-sys = { workspace = true }
+tikv-jemallocator = { workspace = true }
+tikv-jemalloc-sys = { workspace = true }
 
 # Keep the dependency graph lean and 1.81-friendly.
 [profile.release]

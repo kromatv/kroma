@@ -1,5 +1,5 @@
 import { type IconName, ListRow } from '@kromatv/ui/kit';
-import { type ReactNode, type RefObject, useRef } from 'react';
+import { type RefObject, useRef } from 'react';
 import { RoundAction } from '#mobile/components/secondary-actions.component';
 import { SheetBody, type SheetHandle, SheetModal, SheetTitle } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
@@ -28,18 +28,13 @@ interface ActionSheetProps {
   ref: RefObject<SheetHandle | null>;
   title: string;
   entries: readonly MoreEntry[];
-  top?: ReactNode;
-  onDismiss?: () => void;
 }
 
-/** A sheet of a title's actions: its name, what `top` draws, then one row per
- *  entry in order. A row closes the sheet, then acts. */
-export function ActionSheet({ ref, title, entries, top, onDismiss }: Readonly<ActionSheetProps>) {
+function ActionSheet({ ref, title, entries }: Readonly<ActionSheetProps>) {
   return (
-    <SheetModal ref={ref} title={title} onDismiss={onDismiss}>
+    <SheetModal ref={ref} title={title}>
       <SheetBody>
         <SheetTitle>{title}</SheetTitle>
-        {top}
         <ListRow.Group>
           {entries.map((entry) => (
             <EntryRow
