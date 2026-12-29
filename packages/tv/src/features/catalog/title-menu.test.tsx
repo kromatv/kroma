@@ -176,8 +176,8 @@ describe('the title menu', () => {
 
     fireEvent.click(await screen.findByText('Resume S1E2'));
 
+    expect(await screen.findByText('screen:player')).toBeTruthy();
     expect(upNext).toHaveBeenCalledWith('s1');
-    expect(screen.getByText('screen:player')).toBeTruthy();
   });
 
   it('starts a series pressed before the server said where it stands', async () => {
@@ -189,7 +189,7 @@ describe('the title menu', () => {
     fireEvent.click(screen.getByText('Play'));
     await act(async () => answers.at(-1)?.({ item: NEXT, resume: false }));
 
-    expect(screen.getByText('screen:player')).toBeTruthy();
+    expect(await screen.findByText('screen:player')).toBeTruthy();
   });
 
   it.each([
@@ -241,13 +241,13 @@ describe('the title menu', () => {
     expect(screen.getByText('screen:movie')).toBeTruthy();
   });
 
-  it('resumes a Continue watching tile from its first row', () => {
+  it('resumes a Continue watching tile from its first row', async () => {
     mount({ kind: 'resume', item: DUNE, progress: 0.3 });
     hold();
 
     fireEvent.click(screen.getByText('Resume'));
 
-    expect(screen.getByText('screen:player')).toBeTruthy();
+    expect(await screen.findByText('screen:player')).toBeTruthy();
   });
 
   it('toggles the list for the title it was opened on', () => {
