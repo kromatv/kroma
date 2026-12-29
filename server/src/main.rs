@@ -72,7 +72,7 @@ async fn serve(
     let addr = config.socket_addr();
     #[cfg(not(feature = "hotpatch"))]
     let listener = boot::serve::listen(addr).await?;
-    let parts = boot::state::Parts::open(config)?;
+    let parts = boot::state::Parts::open(config, &read)?;
 
     // The startup walk stats every file in every library, which on a network
     // mount is seconds to minutes and all of it latency. A server that already

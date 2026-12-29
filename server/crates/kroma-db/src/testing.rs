@@ -22,6 +22,14 @@ pub fn empty_at(path: &Path) -> Pool {
     crate::init(path).expect("init test db")
 }
 
+/// The empty core database KROMA 0.1.40 left at `path`, and its schema version.
+pub fn left_by_an_earlier_release(path: &Path) -> u32 {
+    let left = rusqlite::Connection::open(path).expect("create test db");
+    left.execute_batch(include_str!("schema/fixtures/v0.1.40.sql"))
+        .expect("an earlier schema");
+    kroma_sqlite::user_version(&left).expect("read its version")
+}
+
 /// A fresh, migrated, empty core database no other test shares. `tag` only
 /// shapes the directory name, to make a stray one identifiable.
 pub fn temp_pool(tag: &str) -> TempPool {

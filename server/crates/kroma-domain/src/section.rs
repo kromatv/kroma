@@ -233,6 +233,7 @@ mod tests {
         because.keep(|_| true);
         hidden.keep(|entry| entry.id() != "m1");
 
+        assert_eq!(because.lead.as_ref().and_then(Lead::title), Some("m1"));
         let lead = serde_json::to_value(CardSection::from(because)).unwrap()["lead"].clone();
         assert_eq!((&lead["type"], &lead["entry"]["type"]), (&json!("title"), &json!("movie")));
         assert_eq!(lead["entry"]["item"].get("files"), None);
@@ -253,6 +254,7 @@ mod tests {
 
         person.keep(|_| false);
 
+        assert_eq!(person.lead.as_ref().and_then(Lead::title), None);
         let lead = serde_json::to_value(CardSection::from(person)).unwrap()["lead"].clone();
         assert_eq!(
             lead,

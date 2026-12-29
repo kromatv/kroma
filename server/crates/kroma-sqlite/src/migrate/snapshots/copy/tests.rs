@@ -1,40 +1,57 @@
-use std::fs::File;
-use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
 
-use super::{copy_database, copy_with, reads_back};
+use super::{copy_database, Draft};
 use crate::migrate::user_version;
-use crate::Statements;
+use crate::{journal_of, Statements};
 
 const NOTES: &str = "CREATE TABLE notes (id TEXT PRIMARY KEY);
                      INSERT INTO notes VALUES ('kept');
                      PRAGMA user_version = 4;";
 
-const WRONG_ROW: &str = "CREATE TABLE sizes (bytes INTEGER CHECK (bytes > 0));
-                         PRAGMA ignore_check_constraints = ON;
-                         INSERT INTO sizes VALUES (-1);
-                         PRAGMA ignore_check_constraints = OFF;";
+struct Copied {
+    dir: kroma_testing::TempDir,
+    source: PathBuf,
+    copy: PathBuf,
+    conn: Connection,
+}
 
-fn database(path: &Path) -> Connection {
-    let conn = Connection::open(path).unwrap();
+fn to_copy(name: &str) -> Copied {
+    let dir = kroma_testing::temp_dir(name);
+    let source = dir.path().join("notes.db");
+    let conn = Connection::open(&source).unwrap();
     conn.execute_batch(crate::PRAGMAS).unwrap();
     conn.execute_batch(NOTES).unwrap();
-    conn
+    let copy = dir.path().join("notes.db.pre-v4");
+    Copied {
+        dir,
+        source,
+        copy,
+        conn,
+    }
 }
 
-fn same_bytes(mut from: &File, mut to: &File) -> io::Result<()> {
-    io::copy(&mut from, &mut to).map(drop)
-}
+impl Copied {
+    fn draft(&self) -> anyhow::Result<Draft> {
+        Draft::of(&self.conn, &self.source, &self.copy)
+    }
 
-fn half_the_bytes(from: &File, to: &File) -> io::Result<()> {
-    same_bytes(from, to)?;
-    to.set_len(from.metadata()?.len() / 2)
-}
+    fn write(&self, id: &str) {
+        self.conn
+            .execute("INSERT INTO notes VALUES (?1)", [id])
+            .unwrap();
+    }
 
-fn never_shared(_from: &File, _to: &File) -> io::Result<()> {
-    panic!("nothing is shared while the log still holds rows")
+    fn files(&self) -> Vec<String> {
+        let mut names: Vec<String> = std::fs::read_dir(self.dir.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .filter(|name| !name.ends_with("-wal") && !name.ends_with("-shm"))
+            .collect();
+        names.sort();
+        names
+    }
 }
 
 fn rows_of(path: &Path) -> i64 {
@@ -42,121 +59,123 @@ fn rows_of(path: &Path) -> i64 {
     conn.value("SELECT COUNT(*) FROM notes", []).unwrap()
 }
 
-fn files_in(dir: &Path) -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(dir)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-        .collect();
-    names.sort();
-    names
+#[test]
+fn a_copy_holds_the_rows_and_the_version_and_leaves_no_draft() {
+    let it = to_copy("copy-whole");
+    std::fs::write(
+        it.dir.path().join("notes.db.copying"),
+        "left by a power cut",
+    )
+    .unwrap();
+
+    copy_database(&it.conn, &it.source, &it.copy).unwrap();
+
+    let kept = Connection::open(&it.copy).unwrap();
+    assert_eq!((rows_of(&it.copy), user_version(&kept).unwrap()), (1, 4));
+    assert_eq!(it.files(), ["notes.db", "notes.db.pre-v4"]);
 }
 
 #[test]
-fn a_copy_holds_the_rows_and_the_version_and_leaves_no_draft() {
-    let dir = kroma_testing::temp_dir("copy-whole");
-    let (source, copy) = (
-        dir.path().join("notes.db"),
-        dir.path().join("notes.db.pre-v4"),
-    );
-    let conn = database(&source);
-    std::fs::write(dir.path().join("notes.db.copying"), "left by a power cut").unwrap();
+fn a_copy_holds_what_was_still_in_the_log_and_keeps_none_of_its_own() {
+    let it = to_copy("copy-log");
+    it.conn
+        .execute_batch("PRAGMA wal_checkpoint(TRUNCATE)")
+        .unwrap();
+    it.write("in the log");
 
-    copy_database(&conn, &source, &copy).unwrap();
-    drop(conn);
+    copy_database(&it.conn, &it.source, &it.copy).unwrap();
+    it.write("after the copy");
 
-    let kept = Connection::open(&copy).unwrap();
-    let rows: i64 = kept.value("SELECT COUNT(*) FROM notes", []).unwrap();
-    assert_eq!((rows, user_version(&kept).unwrap()), (1, 4));
-    assert_eq!(files_in(dir.path()), ["notes.db", "notes.db.pre-v4"]);
+    assert!(!journal_of(&it.copy, "-wal").exists());
+    assert_eq!((rows_of(&it.copy), rows_of(&it.source)), (2, 3));
+}
+
+#[test]
+fn a_database_someone_still_reads_is_copied_whole() {
+    let it = to_copy("copy-read");
+    let reader = Connection::open(&it.source).unwrap();
+    reader.execute_batch("BEGIN; SELECT * FROM notes;").unwrap();
+    it.write("in the log");
+
+    copy_database(&it.conn, &it.source, &it.copy).unwrap();
+
+    assert_eq!(rows_of(&it.copy), 2);
+}
+
+#[test]
+fn a_database_without_a_log_is_copied_from_its_file_alone() {
+    let it = to_copy("copy-no-log");
+    it.conn
+        .query_row("PRAGMA journal_mode = DELETE", [], |_| Ok(()))
+        .unwrap();
+
+    copy_database(&it.conn, &it.source, &it.copy).unwrap();
+
+    assert_eq!(rows_of(&it.copy), 1);
+}
+
+#[test]
+fn a_draft_kept_after_the_database_changed_holds_it_as_it_was() {
+    let it = to_copy("copy-later");
+
+    let draft = it.draft().unwrap();
+    let named_early = it.copy.exists();
+    it.write("after the copy");
+    it.conn.pragma_update(None, "user_version", 5).unwrap();
+    draft.keep().unwrap();
+
+    let kept = Connection::open(&it.copy).unwrap();
+    assert!(!named_early);
+    assert_eq!((rows_of(&it.copy), user_version(&kept).unwrap()), (1, 4));
 }
 
 #[test]
 fn a_copy_that_fails_leaves_the_one_before_it_and_no_draft() {
-    let dir = kroma_testing::temp_dir("copy-fails");
-    let (source, copy) = (
-        dir.path().join("notes.db"),
-        dir.path().join("notes.db.pre-v4"),
-    );
-    std::fs::write(&copy, "the copy before").unwrap();
-    let conn = database(&source);
-    conn.execute_batch("BEGIN").unwrap();
+    let it = to_copy("copy-fails");
+    std::fs::write(&it.copy, "the copy before").unwrap();
+    it.conn.execute_batch("BEGIN").unwrap();
 
-    let err = copy_database(&conn, &source, &copy).unwrap_err();
-    drop(conn);
+    let err = copy_database(&it.conn, &it.source, &it.copy).unwrap_err();
 
     assert!(
         format!("{err:#}").contains("could not be copied"),
         "{err:#}"
     );
-    assert_eq!(std::fs::read_to_string(&copy).unwrap(), "the copy before");
-    assert_eq!(files_in(dir.path()), ["notes.db", "notes.db.pre-v4"]);
-}
-
-#[test]
-fn a_row_the_database_already_held_wrong_does_not_stop_the_copy() {
-    let dir = kroma_testing::temp_dir("copy-quirk");
-    let (source, copy) = (
-        dir.path().join("notes.db"),
-        dir.path().join("notes.db.pre-v4"),
+    assert_eq!(
+        std::fs::read_to_string(&it.copy).unwrap(),
+        "the copy before"
     );
-    let conn = database(&source);
-    conn.execute_batch(WRONG_ROW).unwrap();
-
-    copy_database(&conn, &source, &copy).unwrap();
-
-    assert!(copy.is_file());
+    assert_eq!(it.files(), ["notes.db", "notes.db.pre-v4"]);
 }
 
 #[test]
-fn a_copy_with_a_wrong_row_its_database_does_not_have_is_refused() {
-    let dir = kroma_testing::temp_dir("copy-wrong");
-    let conn = database(&dir.path().join("notes.db"));
-    let draft = dir.path().join("notes.db.copying");
-    database(&draft).execute_batch(WRONG_ROW).unwrap();
+fn a_draft_that_is_not_the_database_any_more_is_not_kept() {
+    let it = to_copy("copy-other");
+    let draft = it.draft().unwrap();
+    let written = Connection::open(it.dir.path().join("notes.db.copying")).unwrap();
+    written.pragma_update(None, "user_version", 9).unwrap();
+    drop(written);
 
-    let err = reads_back(&conn, &draft).unwrap_err();
+    let err = draft.keep().unwrap_err();
 
-    assert!(err.to_string().contains("does not read back whole"), "{err:#}");
+    assert!(
+        format!("{err:#}").contains("is not the database"),
+        "{err:#}"
+    );
+    assert_eq!(it.files(), ["notes.db"]);
 }
 
 #[test]
-fn a_shared_copy_holds_what_was_still_in_the_log_and_keeps_none_of_its_own() {
-    let dir = kroma_testing::temp_dir("copy-shared");
-    let (source, copy) = (dir.path().join("notes.db"), dir.path().join("notes.db.pre-v4"));
-    let conn = database(&source);
-    conn.execute("INSERT INTO notes VALUES ('in the log')", []).unwrap();
+fn a_log_that_cannot_be_read_leaves_no_copy() {
+    let it = to_copy("copy-log-refused");
+    let log = journal_of(&it.source, "-wal");
+    it.conn
+        .query_row("PRAGMA journal_mode = DELETE", [], |_| Ok(()))
+        .unwrap();
+    std::fs::create_dir(&log).unwrap();
 
-    copy_with(same_bytes, &conn, (&source, &copy)).unwrap();
-    conn.execute("INSERT INTO notes VALUES ('after the copy')", []).unwrap();
-    drop(conn);
-    let kept = rows_of(&copy);
+    let refused = it.draft().map(drop);
 
-    assert_eq!((kept, rows_of(&source)), (2, 3));
-    assert_eq!(files_in(dir.path()), ["notes.db", "notes.db.pre-v4"]);
-}
-
-#[test]
-fn a_file_shared_in_part_is_written_out_instead() {
-    let dir = kroma_testing::temp_dir("copy-in-part");
-    let (source, copy) = (dir.path().join("notes.db"), dir.path().join("notes.db.pre-v4"));
-    let conn = database(&source);
-
-    copy_with(half_the_bytes, &conn, (&source, &copy)).unwrap();
-
-    assert_eq!(rows_of(&copy), 1);
-}
-
-#[test]
-fn a_database_someone_still_reads_is_written_out_instead() {
-    let dir = kroma_testing::temp_dir("copy-read");
-    let (source, copy) = (dir.path().join("notes.db"), dir.path().join("notes.db.pre-v4"));
-    let conn = database(&source);
-    conn.busy_timeout(std::time::Duration::ZERO).unwrap();
-    let reader = Connection::open(&source).unwrap();
-    reader.execute_batch("BEGIN; SELECT * FROM notes;").unwrap();
-    conn.execute("INSERT INTO notes VALUES ('in the log')", []).unwrap();
-
-    copy_with(never_shared, &conn, (&source, &copy)).unwrap();
-
-    assert_eq!(rows_of(&copy), 2);
+    assert!(refused.is_err());
+    assert!(!it.dir.path().join("notes.db.copying").exists());
 }

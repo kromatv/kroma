@@ -128,17 +128,24 @@ squashed past it. The error says to open it with an earlier release first.
 ## The copy kept before an upgrade
 
 Before upgrading an existing file, the engine copies it beside itself as
-`kroma.db.pre-vN` and keeps the last two. The copy is made as
+`kroma.db.pre-vN` and keeps the last two. The copy is written as
 `kroma.db.copying`, flushed to the disk and only then given its name, so a
 `.pre-vN` file is always a whole database.
 
-How it is made depends on the file system:
+The file and its log (`kroma.db-wal`) are read and written byte by byte, while
+the write lock is held. They are in memory by then, so a database of 100 MB takes
+a fraction of a second. The copy is never made by sharing the blocks of the file
+(a reflink): on btrfs, a database that has been written to for months is in
+thousands of pieces, and sharing them costs a read and a write of the disk for
+each one. On a NAS with hard disks that took 13 seconds.
 
-- Btrfs, XFS and the others that can share blocks: the copy points at the blocks
-  of the database, which takes milliseconds whatever its size. It takes room on
-  the disk only as the database changes.
-- Elsewhere (ext4): it is written out with `VACUUM INTO` and read back with
-  `PRAGMA quick_check`, a few seconds for a large library.
+When the copy reaches the disk depends on what the upgrade does:
+
+- Older builds still read the result: the server upgrades, answers, and flushes
+  and names the copy behind the open port (the job `database.copy` in Admin,
+  Performance). A power cut in between leaves the upgraded database, whole, and
+  no copy.
+- They do not, or it is a module's database: the copy is flushed and named first.
 
 When no copy can be made (a full disk), it depends on what the upgrade does:
 

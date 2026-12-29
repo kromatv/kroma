@@ -19,13 +19,17 @@ pub(super) fn note<C>(conn: &Connection, schema: &Schema<'_, C>) -> Result<()> {
     Ok(())
 }
 
+pub(super) fn needs_a_copy<C>(schema: &Schema<'_, C>, found: u32) -> bool {
+    schema.readable_from.is_none_or(|oldest| oldest > found)
+}
+
 pub(super) fn go_on_without_a_copy<C>(
     schema: &Schema<'_, C>,
     found: u32,
     error: Error,
 ) -> Result<()> {
     let name = schema.name;
-    if schema.readable_from.is_none_or(|oldest| oldest > found) {
+    if needs_a_copy(schema, found) {
         return Err(error.context(format!(
             "{name} was left at version {found}: this upgrade cannot be undone without a copy of it, \
              and none could be kept; free some space beside it and start KROMA again",

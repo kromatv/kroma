@@ -1,5 +1,6 @@
 //! The provider's trending lists the discover pages walk through: each one read
 //! deep in a single pass, so its pages share one ranking, and held for an hour.
+//! So is the first page of films and shows together, which the discover rails show.
 
 mod read;
 #[cfg(test)]
@@ -29,15 +30,22 @@ impl Source {
         Reader::new(&self.key, &self.language)
     }
 
-    fn read(&self, now_ms: i64) -> anyhow::Result<Held> {
-        let page = |number| self.reader().trending(self.scope, number);
-        read::list(&page, now_ms)
+    fn list(&self, now_ms: i64) -> anyhow::Result<Held<Hits>> {
+        read::list(&|number| self.reader().trending(self.scope, number), now_ms)
+    }
+
+    fn first_page(&self, now_ms: i64) -> anyhow::Result<Held<DiscoverPage>> {
+        read::first_page(self.reader().trending(self.scope, 1), now_ms)
     }
 }
 
+type Hits = Vec<DiscoverHit>;
+type Kept<T> = Mutex<Vec<(DiscoverScope, String, Arc<List<T>>)>>;
+
 #[derive(Default)]
 pub struct TrendingLists {
-    lists: Mutex<Vec<(DiscoverScope, String, Arc<List>)>>,
+    lists: Kept<Hits>,
+    first_pages: Kept<DiscoverPage>,
 }
 
 impl TrendingLists {
@@ -47,8 +55,15 @@ impl TrendingLists {
     /// answered as it is and read again in the background.
     #[tracing::instrument(level = "trace", skip_all, name = "TrendingLists::page")]
     pub fn page(&self, source: &Source, page: u32) -> anyhow::Result<DiscoverPage> {
-        let hits = self.list(source).hits(source)?;
+        let hits = kept(&self.lists, source).get(source, Source::list)?;
         Ok(slice(&hits, page))
+    }
+
+    /// The provider's own first page of `source`, held like a list.
+    #[tracing::instrument(level = "trace", skip_all, name = "TrendingLists::first_page")]
+    pub fn first_page(&self, source: &Source) -> anyhow::Result<DiscoverPage> {
+        let page = kept(&self.first_pages, source).get(source, Source::first_page)?;
+        Ok(DiscoverPage::clone(&page))
     }
 
     /// Read the films and the shows lists in `language` in the background, each
@@ -69,70 +84,84 @@ impl TrendingLists {
     }
 
     fn warm_list(&self, source: Source) -> Option<JoinHandle<()>> {
-        let list = self.list(&source);
+        let list = kept(&self.lists, &source);
         let cold = list.held.try_lock().is_ok_and(|held| held.is_none());
         cold.then(|| {
             std::thread::spawn(move || {
-                let _ = list.hits(&source);
+                let _ = list.get(&source, Source::list);
             })
         })
     }
-
-    fn list(&self, source: &Source) -> Arc<List> {
-        let mut lists = lock(&self.lists);
-        let known = lists
-            .iter()
-            .find(|(scope, language, _)| *scope == source.scope && *language == source.language);
-        if let Some((.., list)) = known {
-            return Arc::clone(list);
-        }
-        let list = Arc::<List>::default();
-        lists.push((source.scope, source.language.clone(), Arc::clone(&list)));
-        list
-    }
 }
 
-#[derive(Default)]
-struct List {
-    held: Mutex<Option<Held>>,
+fn kept<T>(lists: &Kept<T>, source: &Source) -> Arc<List<T>> {
+    let mut lists = lock(lists);
+    let known = lists
+        .iter()
+        .find(|(scope, language, _)| *scope == source.scope && *language == source.language);
+    if let Some((.., list)) = known {
+        return Arc::clone(list);
+    }
+    let list = Arc::<List<T>>::default();
+    lists.push((source.scope, source.language.clone(), Arc::clone(&list)));
+    list
+}
+
+struct List<T> {
+    held: Mutex<Option<Held<T>>>,
     reading: AtomicBool,
 }
 
-#[derive(Clone)]
-struct Held {
-    hits: Arc<Vec<DiscoverHit>>,
+impl<T> Default for List<T> {
+    fn default() -> Self {
+        Self {
+            held: Mutex::default(),
+            reading: AtomicBool::default(),
+        }
+    }
+}
+
+struct Held<T> {
+    read: Arc<T>,
     until_ms: i64,
 }
 
-impl List {
-    fn hits(self: &Arc<Self>, source: &Source) -> anyhow::Result<Arc<Vec<DiscoverHit>>> {
+type Read<T> = fn(&Source, i64) -> anyhow::Result<Held<T>>;
+
+impl<T: Send + Sync + 'static> List<T> {
+    fn get(self: &Arc<Self>, source: &Source, read: Read<T>) -> anyhow::Result<Arc<T>> {
         let mut held = lock(&self.held);
-        let Some(Held { hits, until_ms }) = held.clone() else {
-            let read = source.read(now_ms())?;
-            let hits = Arc::clone(&read.hits);
-            *held = Some(read);
-            return Ok(hits);
+        let Some(Held {
+            read: value,
+            until_ms,
+        }) = &*held
+        else {
+            let first = read(source, now_ms())?;
+            let value = Arc::clone(&first.read);
+            *held = Some(first);
+            return Ok(value);
         };
+        let (value, stale) = (Arc::clone(value), now_ms() >= *until_ms);
         drop(held);
-        if now_ms() >= until_ms {
-            self.read_again(source.clone());
+        if stale {
+            self.read_again(source.clone(), read);
         }
-        Ok(hits)
+        Ok(value)
     }
 
-    fn read_again(self: &Arc<Self>, source: Source) -> Option<JoinHandle<()>> {
+    fn read_again(self: &Arc<Self>, source: Source, read: Read<T>) -> Option<JoinHandle<()>> {
         if self.reading.swap(true, Ordering::AcqRel) {
             return None;
         }
         let list = Arc::clone(self);
         Some(std::thread::spawn(move || {
             let now = now_ms();
-            list.settle(source.read(now), now);
+            list.settle(read(&source, now), now);
             list.reading.store(false, Ordering::Release);
         }))
     }
 
-    fn settle(&self, read: anyhow::Result<Held>, now_ms: i64) {
+    fn settle(&self, read: anyhow::Result<Held<T>>, now_ms: i64) {
         let mut held = lock(&self.held);
         match read {
             Ok(read) => *held = Some(read),

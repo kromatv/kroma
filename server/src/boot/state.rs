@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use kroma_config::Config;
-use kroma_db::Pool;
+use kroma_db::{Draft, Pool};
 use kroma_engine::infra::logbuf::LOG_BUFFER;
 use kroma_engine::infra::probe::Ffprobe;
 use kroma_engine::point::Point;
@@ -13,6 +13,7 @@ use kroma_engine::state::{AppState, SharedState};
 use kroma_module_supervisor::{Supervisor, SupervisorConfig};
 use rand::RngExt;
 
+use super::warm::FirstPass;
 use super::wiring::wiring;
 use super::{profiling, startup};
 
@@ -28,11 +29,13 @@ pub struct Parts {
 
 impl Parts {
     /// Say what this server is, then open its database and read its settings.
-    /// Profiling goes in first, so it sees the first statement.
-    pub fn open(config: Config) -> anyhow::Result<Self> {
+    /// Profiling goes in first, so it sees the first statement. The copy of the
+    /// database from before an upgrade waits for `first` to be over.
+    pub fn open(config: Config, first: &FirstPass) -> anyhow::Result<Self> {
         startup::announce(&config);
         profiling::install();
-        let db = startup::open_db(&config)?;
+        let (db, copy) = startup::open_db(&config)?;
+        copy.map(|copy| tokio::spawn(keep_after(first.clone(), copy)));
         let settings = Settings::load(&db);
         Ok(Self {
             config,
@@ -40,6 +43,14 @@ impl Parts {
             db,
             settings,
         })
+    }
+}
+
+async fn keep_after(first: FirstPass, copy: Draft) {
+    first.over().await;
+    let keep = move || kroma_perf::job("database.copy", || copy.keep());
+    if let Ok(Err(error)) = tokio::task::spawn_blocking(keep).await {
+        tracing::warn!("the database from before the upgrade is not kept: {error:#}");
     }
 }
 
@@ -94,6 +105,8 @@ pub(super) fn supervisor_config(config: &Config, host_token: String) -> Supervis
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use kroma_testing::TempDir;
 
     use super::*;
@@ -114,6 +127,49 @@ mod tests {
             settings,
         });
         (dir, state, supervisor)
+    }
+
+    #[tokio::test]
+    async fn a_server_that_upgraded_its_database_keeps_the_one_before() {
+        let dir = kroma_testing::temp_dir("boot-upgraded");
+        let config = Config {
+            data_dir: dir.path().to_path_buf(),
+            ..Config::default()
+        };
+        let path = config.db_path();
+        let version = kroma_db::testing::left_by_an_earlier_release(&path);
+        let kept = path.with_added_extension(format!("pre-v{version}"));
+
+        let parts = Parts::open(config, &FirstPass::read()).unwrap();
+        let named = async {
+            while !kept.is_file() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(20), named)
+            .await
+            .unwrap();
+
+        assert_eq!(
+            kroma_db::version_held(&parts.db).unwrap(),
+            kroma_db::schema_version()
+        );
+    }
+
+    #[tokio::test]
+    async fn a_copy_that_cannot_be_kept_is_said_in_the_log_and_stops_nothing() {
+        let dir = kroma_testing::temp_dir("boot-upgraded-refused");
+        let path = dir.path().join("kroma.db");
+        kroma_db::testing::left_by_an_earlier_release(&path);
+        let (pool, copy) = kroma_db::init_at_once(&path).unwrap();
+        std::fs::remove_file(dir.path().join("kroma.db.copying")).unwrap();
+
+        keep_after(FirstPass::read(), copy.unwrap()).await;
+
+        assert_eq!(
+            kroma_db::version_held(&pool).unwrap(),
+            kroma_db::schema_version()
+        );
     }
 
     #[test]

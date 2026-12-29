@@ -62,9 +62,10 @@ fn say_whether_tmdb_answers(language: &str) {
     }
 }
 
-/// Open the database and bring its schema up to date.
-pub fn open_db(config: &Config) -> anyhow::Result<db::Pool> {
-    db::init(&config.db_path()).context("failed to initialise database")
+/// Open the database and bring its schema up to date. The copy kept from before an
+/// upgrade may still have to reach the disk.
+pub fn open_db(config: &Config) -> anyhow::Result<(db::Pool, Option<db::Draft>)> {
+    db::init_at_once(&config.db_path()).context("failed to initialise database")
 }
 
 /// The command `go-back`: leave the database as this build can open it, after a
@@ -92,7 +93,7 @@ mod tests {
         let dir = kroma_testing::temp_dir("boot-open-db");
         let config = config_in(dir.path());
 
-        let pool = open_db(&config).unwrap();
+        let (pool, _) = open_db(&config).unwrap();
 
         assert!(config.db_path().starts_with(dir.path()));
         assert!(config.db_path().is_file());
@@ -103,11 +104,11 @@ mod tests {
     fn the_next_boot_opens_what_the_last_one_wrote() {
         let dir = kroma_testing::temp_dir("boot-open-db-again");
         let config = config_in(dir.path());
-        let first = open_db(&config).unwrap();
+        let (first, _) = open_db(&config).unwrap();
         db::create_user(&first, "ana@test.dev", "ana", "x", &[]).unwrap();
         drop(first);
 
-        let pool = open_db(&config).unwrap();
+        let (pool, _) = open_db(&config).unwrap();
 
         assert_eq!(db::user_count(&pool).unwrap(), 1);
     }
@@ -116,13 +117,13 @@ mod tests {
     fn going_back_leaves_a_database_this_build_reads() {
         let dir = kroma_testing::temp_dir("boot-go-back");
         let config = config_in(dir.path());
-        let pool = open_db(&config).unwrap();
+        let (pool, _) = open_db(&config).unwrap();
         db::create_user(&pool, "ana@test.dev", "ana", "x", &[]).unwrap();
         drop(pool);
 
         go_back(&config).unwrap();
 
-        assert_eq!(db::user_count(&open_db(&config).unwrap()).unwrap(), 1);
+        assert_eq!(db::user_count(&open_db(&config).unwrap().0).unwrap(), 1);
     }
 
     #[test]

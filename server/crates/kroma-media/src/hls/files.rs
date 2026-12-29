@@ -1,6 +1,8 @@
 //! What the files a playlist names are answered with. Most are not what ffmpeg
 //! wrote under that name, but some of it, or several of them in one.
 
+use std::sync::Arc;
+
 use super::covered::Answer;
 use super::cut::segments_of;
 use super::listing::{Detail, listed, listed_after};
@@ -9,6 +11,7 @@ use super::part::Part;
 use super::prelude::{piece_of, rest_named};
 use super::produced::PLAYLIST;
 use super::session::{Session, Sessions};
+use super::shelf::Whole;
 
 impl Sessions {
     pub async fn file(&self, key: &str, name: &str) -> Option<(Vec<u8>, &'static str)> {
@@ -65,22 +68,48 @@ impl Session {
         let Some(part) = rest.or_else(|| Part::of_name(name)) else {
             return self.whole(name).await;
         };
-        self.shelf.taken_apart(part.segment, part.is_last());
-        let mut segment = self.segment(part.segment, answer).await?;
-        if rest.is_some() {
-            segment = self.past_the_prelude(part, segment).await?;
+        let whole = Whole {
+            segment: part.segment,
+            is_rest: rest.is_some(),
+            answer: answer.cloned(),
+        };
+        let bytes = self.taken_apart(&whole).await?;
+        if part.is_last() {
+            self.done_with(&whole);
         }
-        Some(part.out_of(&segment))
+        Some(part.out_of(&bytes))
     }
 
     // Nobody is given the prelude any more once the last of what follows it is.
-    async fn past_the_prelude(&self, part: Part, segment: Vec<u8>) -> Option<Vec<u8>> {
-        let prelude = self.prelude.as_ref()?;
-        let rest = prelude.rest_of(segment).await;
-        if part.is_last() {
+    fn done_with(&self, whole: &Whole) {
+        if let Some(in_parts) = self.shelf.in_parts() {
+            in_parts.let_go();
+        }
+        if let Some(prelude) = self.prelude.as_ref().filter(|_| whole.is_rest) {
             prelude.written.shelf.forget();
         }
-        Some(rest)
+    }
+
+    async fn taken_apart(&self, whole: &Whole) -> Option<Arc<Vec<u8>>> {
+        let Some(in_parts) = self.shelf.in_parts() else {
+            return self.prepared(whole).await;
+        };
+        if let Some(kept) = in_parts.kept(whole) {
+            self.window.note(whole.segment);
+            return Some(kept);
+        }
+        let bytes = self.prepared(whole).await?;
+        in_parts.keep(whole.clone(), &bytes);
+        Some(bytes)
+    }
+
+    async fn prepared(&self, whole: &Whole) -> Option<Arc<Vec<u8>>> {
+        let segment = self.segment(whole.segment, whole.answer.as_ref()).await?;
+        let bytes = match whole.is_rest {
+            true => self.prelude.as_ref()?.rest_of(segment).await,
+            false => segment,
+        };
+        Some(Arc::new(bytes))
     }
 
     async fn whole(&self, name: &str) -> Option<Vec<u8>> {

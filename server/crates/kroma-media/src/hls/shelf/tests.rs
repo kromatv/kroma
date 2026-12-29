@@ -63,33 +63,11 @@ async fn the_head_of_a_segment_is_as_long_as_it_was_asked_for() {
     assert_eq!(head, whole[..64]);
 }
 
-#[tokio::test]
-async fn a_segment_given_in_parts_is_made_once() {
-    let (shelf, _dir) = film_read_here();
+#[test]
+fn what_ffmpeg_wrote_is_not_kept_from_one_part_to_the_next() {
+    let shelf = Shelf::Folder(PathBuf::from("a/folder"));
 
-    shelf.taken_apart(1, false);
-    let first = shelf.read(&seg_name(1)).await.expect("a segment");
-    shelf.taken_apart(1, true);
-    let last = shelf.read(&seg_name(1)).await;
-
-    assert_eq!(last.as_deref(), Some(&first[..]));
-    assert_eq!(shelf.given(), (1, first.len() as u64));
-}
-
-#[tokio::test]
-async fn a_segment_given_whole_is_not_kept() {
-    let (shelf, _dir) = film_read_here();
-
-    shelf.taken_apart(0, false);
-    shelf.read(&seg_name(0)).await.expect("a segment");
-    shelf.taken_apart(1, true);
-    shelf.read(&seg_name(1)).await.expect("a segment");
-
-    let Shelf::Film(film) = &shelf else {
-        panic!("a film is read here");
-    };
-    assert!(film.held(0).is_none());
-    assert!(film.held(1).is_none());
+    assert!(shelf.in_parts().is_none());
 }
 
 #[tokio::test]
@@ -143,18 +121,16 @@ async fn a_film_read_here_is_whole_and_a_folder_ffmpeg_writes_in_never_is() {
     assert!(!Shelf::Folder(dir.path().to_path_buf()).is_whole().await);
 }
 
-#[tokio::test]
-async fn a_segment_given_in_parts_is_let_go_with_the_rest() {
+#[test]
+fn what_is_given_in_parts_is_let_go_with_the_rest() {
     let (shelf, _dir) = film_read_here();
-    shelf.taken_apart(0, false);
-    shelf.read(&seg_name(0)).await.expect("a segment");
+    let whole = Whole { segment: 0, is_rest: false, answer: None };
+    let in_parts = shelf.in_parts().expect("a film read here");
+    in_parts.keep(whole.clone(), &Arc::default());
 
     shelf.forget();
 
-    let Shelf::Film(film) = &shelf else {
-        panic!("a film is read here");
-    };
-    assert!(film.held(0).is_none());
+    assert_eq!(in_parts.kept(&whole), None);
 }
 
 #[tokio::test]

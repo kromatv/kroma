@@ -165,9 +165,9 @@ fn the_opening_of_a_film_is_the_film_in_smaller_pieces() {
 
     let opening = showing.opening(0.5, 8).expect("read");
 
-    let lasting: f64 = opening.iter().map(|(seconds, _)| seconds).sum();
+    let lasting: f64 = opening.lasting().sum();
     let at = made.dir.path().join("opening.mp4");
-    let bytes = opening.into_iter().map(|(_, bytes)| bytes);
+    let bytes = (0..opening.len()).map(|index| opening.piece(index).expect("a piece"));
     std::fs::write(
         &at,
         std::iter::once(showing.init())
@@ -188,8 +188,13 @@ fn a_film_has_no_more_smaller_pieces_than_it_lasts() {
 
     let opening = showing.opening(1.0, 99).expect("read");
 
-    let lasting: f64 = opening.iter().map(|(seconds, _)| seconds).sum();
-    assert!(opening.len() < 99, "{}", opening.len());
+    let lasting: f64 = opening.lasting().sum();
+    assert!(
+        !opening.is_empty() && opening.len() < 99,
+        "{}",
+        opening.len()
+    );
+    assert!(opening.piece(opening.len()).is_none());
     assert!((lasting - 12.0).abs() < 0.1, "{lasting}");
 }
 

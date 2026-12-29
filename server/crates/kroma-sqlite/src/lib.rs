@@ -37,7 +37,9 @@ pub use migrate::{
     migrate, user_version, Change, Legacy, Migrated, Migrations, Run, Schema, SqlStep, Step,
 };
 #[cfg(not(target_family = "wasm"))]
-pub use migrate::snapshots::copy::copy_database;
+pub use migrate::snapshots::copy::{copy_database, Draft};
+#[cfg(not(target_family = "wasm"))]
+pub use migrate::migrate_at_once;
 pub use open::{apply_migrations, migrate_store, migrate_store_sql, open, open_with, store_version};
 #[cfg(not(target_family = "wasm"))]
 pub use own_file::{journal_of, module_databases_dir, open_owned, refuse_unowned, JOURNALS};
