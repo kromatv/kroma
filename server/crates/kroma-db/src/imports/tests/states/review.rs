@@ -1,10 +1,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::*;
-
-const RELEASE: &str = "SELECT h.abs_path, h.user_id, f.item_id, \
-            h.watched_at, h.position_ms, h.duration_ms, h.resumed_at, h.listed \
-     FROM import_held_states h JOIN files f ON f.abs_path = h.abs_path";
+use crate::imports::states::REACHED;
 
 fn now_secs() -> i64 {
     let since = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
@@ -79,7 +76,7 @@ fn the_release_reads_no_whole_table_when_nothing_is_held() {
     let (pool, _) = a_film_with_a_library_and_an_account();
     let conn = pool.get().unwrap();
     let mut stmt = conn
-        .prepare(&format!("EXPLAIN QUERY PLAN {RELEASE}"))
+        .prepare(&format!("EXPLAIN QUERY PLAN {REACHED}"))
         .unwrap();
     let plan: Vec<String> = stmt
         .query_map([], |r| r.get(3))
