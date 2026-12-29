@@ -436,6 +436,39 @@ fn what_keeps_the_host_from_listening_is_shown_while_looking() {
     assert_eq!(status.detail.as_deref(), Some("Address in use"));
 }
 
+#[test]
+fn a_router_that_forwards_no_port_is_named_as_the_trouble_while_looking() {
+    let gateway = FakeUpstream::local().get("/gatedesc.xml", |_| "<root/>");
+    let direct = direct(&StubHost::new(), Street::announcing(&gateway), quick());
+
+    direct.step(Wish::Open(4443));
+
+    let status = direct.status();
+    assert_eq!(status.state, DirectState::Searching);
+    assert_eq!(
+        status.detail.as_deref(),
+        Some("the router offers no port mapping")
+    );
+}
+
+#[test]
+fn a_machine_that_left_the_network_asks_the_router_it_remembers_for_nothing() {
+    let host = StubHost::new();
+    let gateway = gateway_answering("203.0.113.7");
+    direct(&host, Street::announcing(&gateway), quick()).step(Wish::Open(4443));
+
+    let moved = Direct::new(host.data_dir(), Arc::new(HostLan), quick());
+    moved.step(Wish::Open(4443));
+
+    let status = moved.status();
+    assert_eq!(status.state, DirectState::Unreachable);
+    assert_eq!(
+        status.detail.as_deref(),
+        Some("this machine has no address on the local network")
+    );
+    assert_eq!(forwarded(&gateway), ["443 to 4443"]);
+}
+
 fn set(settings: &[(&str, serde_json::Value)]) -> StubHost {
     settings.iter().fold(StubHost::new(), |host, (key, value)| {
         host.with_setting(key, value.clone())
