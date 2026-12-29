@@ -72,6 +72,28 @@ async fn a_trending_list_opens_on_its_first_page() {
 }
 
 #[tokio::test]
+async fn films_and_shows_together_are_asked_once_for_their_first_page_and_each_time_past_it() {
+    let t = test_app_with_tmdb();
+    let film = json!({ "id": 603, "media_type": "movie", "title": "The Matrix" });
+    let page = json!({ "page": 1, "total_pages": 3, "results": [film] });
+    let tmdb = FakeTmdb::start_shared(move |_| (200, page.clone()));
+
+    for path in ["", "", "?page=2", "?page=2"] {
+        let (status, body) = t
+            .owner()
+            .get(&format!("/api/discover/trending{path}"))
+            .await;
+        assert_eq!((status, titles(&body)), (StatusCode::OK, 1));
+    }
+
+    let asked = tmdb.requests();
+    let together = asked
+        .iter()
+        .filter(|target| target.starts_with("/trending/all/week"));
+    assert_eq!(together.count(), 3);
+}
+
+#[tokio::test]
 async fn a_search_for_nothing_is_one_empty_page_the_provider_is_not_asked_for() {
     let t = test_app_with_tmdb();
     let tmdb = FakeTmdb::start_shared(|_| (200, seventy_films()));

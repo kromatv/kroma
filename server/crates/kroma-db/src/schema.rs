@@ -33,12 +33,25 @@ pub(crate) const CORE: Schema<'static> = Schema {
 };
 
 pub fn init(path: &Path) -> Result<Pool> {
+    opened(path, |conn| kroma_sqlite::migrate(conn, &CORE, Some(path))).map(|(pool, _)| pool)
+}
+
+/// [`init`] for a server somebody waits for. When it upgraded the database, the
+/// copy from before may still have to be [kept](crate::Draft::keep).
+#[cfg(not(target_family = "wasm"))]
+pub fn init_at_once(path: &Path) -> Result<(Pool, Option<crate::Draft>)> {
+    opened(path, |conn| {
+        kroma_sqlite::migrate_at_once(conn, &CORE, path)
+    })
+}
+
+fn opened<T>(path: &Path, migrate: impl FnOnce(&mut Connection) -> Result<T>) -> Result<(Pool, T)> {
     let pool = open_with(path, 8)?;
     let mut conn = pool.get()?;
-    kroma_sqlite::migrate(&mut conn, &CORE, Some(path))?;
+    let migrated = migrate(&mut conn)?;
     crate::planner::assume_a_library(&conn)?;
     drop(conn);
-    Ok(pool)
+    Ok((pool, migrated))
 }
 
 /// The version this build brings the core database to.

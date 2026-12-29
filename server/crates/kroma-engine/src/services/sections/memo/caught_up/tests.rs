@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use super::Stale;
 use crate::db;
-use crate::model::{Section, SectionItem};
+use crate::model::{Lead, Section, SectionItem};
 use crate::services::sections::memo::store_tests::stamp;
 use crate::services::sections::Served;
 use crate::state::SharedState;
@@ -133,6 +133,49 @@ fn a_page_nothing_was_watched_past_is_served_as_it_was_built() {
     let served = lagging.caught_up(&state.db, &ann).unwrap();
 
     assert!(Arc::ptr_eq(&page, &served));
+}
+
+#[test]
+fn a_page_that_what_was_watched_changes_nothing_in_is_served_as_it_was_built() {
+    let state = test_state();
+    seed_movie(&state, "m0");
+    seed_movie(&state, "m1");
+    seed_show_episode(&state, "s0", "s0e1");
+    let ann = viewer(&state);
+    let page = page(vec![
+        row(&state, "for-you", &["m1", "s0"]),
+        row(&state, "recent", &["m0", "m1"]),
+    ]);
+
+    db::upsert_progress(&state.db, &ann, "m0", 60_000, Some(600_000)).unwrap();
+    let served = stale(Arc::clone(&page)).caught_up(&state.db, &ann).unwrap();
+
+    assert!(Arc::ptr_eq(&page, &served));
+}
+
+#[test]
+fn a_row_started_from_a_title_stays_while_the_viewer_goes_on_with_it() {
+    let state = test_state();
+    ["m0", "m1", "m2"]
+        .iter()
+        .for_each(|id| seed_movie(&state, id));
+    let ann = viewer(&state);
+    let entry = db::entities_by_ids(&state.db, &["m0"])
+        .unwrap()
+        .pop()
+        .unwrap();
+    let because = Section {
+        lead: Some(Lead::Title { entry }),
+        ..row(&state, "because:m0", &["m1", "m2"])
+    };
+    let page = page(vec![because]);
+
+    db::upsert_progress(&state.db, &ann, "m0", 60_000, Some(600_000)).unwrap();
+    db::upsert_progress(&state.db, &ann, "m1", 60_000, Some(600_000)).unwrap();
+    let caught_up = stale(page).caught_up(&state.db, &ann).unwrap();
+
+    assert_eq!(shown(&caught_up), [("because:m0", vec!["m2"])]);
+    assert!(caught_up[0].lead.is_some());
 }
 
 #[test]

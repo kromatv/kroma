@@ -17,8 +17,13 @@ pub(super) fn snapshot(conn: &Connection, path: &Path, version: u32) -> Result<(
 
 #[cfg(not(target_family = "wasm"))]
 pub(super) fn snapshot(_conn: &Connection, path: &Path, version: u32) -> Result<()> {
+    drafted(path, version)?.keep()
+}
+
+#[cfg(not(target_family = "wasm"))]
+pub(super) fn drafted(path: &Path, version: u32) -> Result<copy::Draft> {
     let original = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE)?;
-    copy::copy_database(&original, path, &snapshot_path(path, version))
+    copy::Draft::of(&original, path, &snapshot_path(path, version))
 }
 
 #[cfg(not(target_family = "wasm"))]

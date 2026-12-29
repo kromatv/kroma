@@ -115,12 +115,12 @@ pub use kroma_sqlite::{
     MAPPED_BYTES,
 };
 #[cfg(not(target_family = "wasm"))]
-pub use kroma_sqlite::journal_of;
+pub use kroma_sqlite::{journal_of, Draft};
 pub use reports::*;
 pub use requests::*;
 pub(crate) use rows::*;
 #[cfg(not(target_family = "wasm"))]
-pub use schema::{come_back, go_back};
+pub use schema::{come_back, go_back, init_at_once};
 pub use schema::{init, schema_version, version_held};
 pub(crate) use schema::{FILE_COLS, ITEM_COLS};
 pub(crate) use kroma_sqlite::{placeholders, Statements, IN_CHUNK};

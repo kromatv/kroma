@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use rusqlite::Connection;
 
 use super::shape::{describe, Table};
-use super::{legacy, CORE};
+use super::{init_at_once, legacy, version_held, CORE};
 
 pub(super) const RELEASES: &[(&str, &str)] = &[
     ("v0.1.30", include_str!("fixtures/v0.1.30.sql")),
@@ -93,6 +93,20 @@ fn every_release_since_v0_1_30_upgrades_to_the_schema_a_fresh_install_gets() {
             "{release}"
         );
     }
+}
+
+#[test]
+fn the_database_an_earlier_release_left_is_kept_as_it_was() {
+    let dir = kroma_testing::temp_dir("history-kept");
+    let path = dir.path().join("kroma.db");
+    let version = crate::testing::left_by_an_earlier_release(&path);
+
+    let (pool, copy) = init_at_once(&path).unwrap();
+    copy.map(crate::Draft::keep).transpose().unwrap();
+
+    let kept = path.with_added_extension(format!("pre-v{version}"));
+    assert_eq!(version_held(&pool).unwrap(), CORE.latest());
+    assert_eq!(kroma_sqlite::version_of(&kept).unwrap(), Some(version));
 }
 
 #[test]

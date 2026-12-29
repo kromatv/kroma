@@ -21,9 +21,6 @@ tracing = { workspace = true }
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 rusqlite = { workspace = true }
 
-[target.'cfg(target_os = "linux")'.dependencies]
-rustix = { version = "1", features = ["fs"] }
-
 [target.'cfg(target_family = "wasm")'.dependencies]
 kroma-sqlite-guest = { workspace = true }
 
