@@ -27,7 +27,7 @@ export function endsAtClock(
   if (FRENCH.test(locale) && timeFormat !== '12h') {
     return frenchClock(new Date(at));
   }
-  return formatTime({ locale, timeFormat }, at) ?? '';
+  return formatTime({ locale, timeFormat }, at);
 }
 
 /** The kit's one clamp (the progress atom's), re-exported for the chrome. */

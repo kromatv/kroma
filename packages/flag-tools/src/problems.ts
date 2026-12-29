@@ -1,12 +1,12 @@
 import type { CatalogSet } from '@kromatv/i18n-tools';
 import type { Flags } from './list.ts';
 import { isRustCurrent } from './rust.ts';
-import { findUses, type Uses } from './uses.ts';
+import { findUses, type Use } from './uses.ts';
 import { wordsOf } from './words.ts';
 
-function problemsOf(set: CatalogSet, flag: string, uses: Uses): string[] {
+function problemsOf(set: CatalogSet, flag: string, uses: readonly Use[]): string[] {
   const { name, hint } = wordsOf(set, flag);
-  const isUsed = uses.get(flag)?.some((use) => !use.isTest);
+  const isUsed = uses.some((use) => use.key === flag && !use.isTest);
   return [
     ...(name && hint
       ? []
@@ -19,7 +19,7 @@ function problemsOf(set: CatalogSet, flag: string, uses: Uses): string[] {
 export function problems(
   { root, set }: Readonly<{ root: string; set: CatalogSet }>,
   flags: Flags,
-  uses: Uses = findUses(root, Object.keys(flags)),
+  uses: readonly Use[] = findUses(root, Object.keys(flags)),
 ): string[] {
   const rust = isRustCurrent(root, flags)
     ? []

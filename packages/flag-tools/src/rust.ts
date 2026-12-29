@@ -9,6 +9,11 @@ export function variantOf(key: string): string {
   return `${key.charAt(0).toUpperCase()}${key.slice(1)}`;
 }
 
+/** The flag that Rust names `variant`, and the apps by its own key. */
+export function keyOf(variant: string): string {
+  return `${variant.charAt(0).toLowerCase()}${variant.slice(1)}`;
+}
+
 /** The enum the server is written against, one variant for each flag. */
 export function renderRust(flags: Flags): string {
   const variants = Object.entries(flags).map(([key, stage]) => ({

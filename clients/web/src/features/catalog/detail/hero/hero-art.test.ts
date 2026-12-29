@@ -37,6 +37,12 @@ it('leaves the poster out on a phone, which draws none', () => {
   expect(asked).toEqual([heroBackdropUrl(ART.backdrop)]);
 });
 
+it('draws the backdrop at one width where there is no window, on the server', () => {
+  vi.stubGlobal('window', undefined);
+
+  expect(heroBackdropUrl(ART.backdrop)).toBe('/api/images/backdrop.webp?w=960');
+});
+
 it('fetches nothing in the place of a backdrop a title does not have', () => {
   windowWidth(1280);
 

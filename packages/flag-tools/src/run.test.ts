@@ -53,6 +53,15 @@ describe('flags new', () => {
     expect(words('fr')).toMatchObject({ 'flags.previewClips': 'Extraits' });
   });
 
+  it('makes the key from the name when nobody types one', () => {
+    const { context, read } = checkout();
+    const typed = ['"Preview" clips', 'A clip plays.'];
+
+    run(['new'], { ...context, ask: () => typed.shift() ?? null });
+
+    expect(JSON.parse(read(LIST))).toMatchObject({ previewClips: 'beta' });
+  });
+
   it('asks for no sentence in French once its name there is left for later', () => {
     const { context, asked, words } = checkout({}, ['Preview clips', 'A clip plays.']);
 
@@ -119,13 +128,14 @@ describe('flags', () => {
   });
 
   it('says which one does nothing, has no words or is unknown to the server', () => {
-    const { context, said, put } = checkout({ clips: 'beta' });
+    const { context, said, put } = checkout({ clips: 'beta', rooms: 'released' });
     put('app/a.test.tsx', `useFlag('clips');`);
+    put('app/a.tsx', `useFlag('rooms');`);
     put(RUST, '');
 
     run(['list'], context);
 
-    expect(said.slice(1)).toEqual([
+    expect(said.slice(2)).toEqual([
       expect.stringContaining('flags sync'),
       expect.stringContaining('clips has no name'),
       expect.stringContaining('clips does nothing'),
@@ -136,7 +146,7 @@ describe('flags', () => {
 describe('flags where', () => {
   it('names every line that asks for it, in TypeScript and in Rust', () => {
     const { context, said, put } = checkout();
-    put('app/a.tsx', `\nuseFlag('rooms');`);
+    put('app/a.tsx', `\nuseFlag('rooms');\nuseFlag('clips');`);
     put('server/src/a.rs', 'flags::is_on(&state, Flag::Rooms, &user)');
 
     run(['where', 'rooms'], context);

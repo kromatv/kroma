@@ -92,6 +92,19 @@ describe('startNewestWhenAway', () => {
     expect(readHealth).not.toHaveBeenCalled();
   });
 
+  it('stays when the tab is looked at again before the server answers', async () => {
+    const readHealth = follow().mockImplementationOnce(async () => {
+      tab('visible');
+      return served('newer');
+    });
+
+    tab('hidden');
+    await vi.advanceTimersByTimeAsync(60 * MINUTE);
+
+    expect(readHealth).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it('starts once for a server whose build never matches this one', async () => {
     follow(served('other'));
 

@@ -42,9 +42,9 @@ export interface Format {
    *  would collapse rows a reader needs to tell apart. Null where there is no
    *  readable timestamp, so a caller picks its own dash. */
   stamp: (at: Timestamp) => string | null;
-  /** A time of day on the clock the account reads, `10:38 PM` or `22:38`.
-   *  `shape` asks for more than the hour and the minute. Null like `stamp`. */
-  time: (at: Timestamp, shape?: TimeShape) => string | null;
+  /** A time of day on the clock the account reads, `10:38 PM` or `22:38`, from
+   *  epoch milliseconds. `shape` asks for more than the hour and the minute. */
+  time: (ms: number, shape?: TimeShape) => string;
   /** Uptime at the coarsest useful scale, from seconds. */
   uptime: (seconds: number) => string;
   /** Watch time to the minute, from milliseconds. */
@@ -88,7 +88,7 @@ function formatFor(reader: ReturnType<typeof useTimeReader>, t: Translate): Form
     decimal: (n, digits) => decimal(language, n, digits),
     elapsed: (at) => formatElapsed(language, at),
     stamp: (at) => formatStamp(reader, at),
-    time: (at, shape) => formatTime(reader, at, shape),
+    time: (ms, shape) => formatTime(reader, ms, shape),
     uptime: (seconds) => formatUptime(t, seconds),
     duration: (ms) => formatDuration(t, ms),
     hours: (ms) => formatHours(language, ms),

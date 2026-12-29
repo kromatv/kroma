@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { KitProvider } from '#ui/configure';
+import { type ImageBackend, reactNativeImage } from './image-backend.hook';
 import { isImageReady, markImageReady, resetImageReady } from './image-ready';
 import { prefetchImage } from './prefetch-image';
 import { usePrefetchAtRest } from './use-prefetch-at-rest.hook';
@@ -33,6 +36,20 @@ describe('usePrefetchAtRest', () => {
 
     expect(vi.mocked(prefetchImage).mock.calls).toEqual([['/kept.webp']]);
     expect(isImageReady('/kept.webp')).toBe(true);
+  });
+
+  it('leaves it to the pictures of the app, where it draws its own', async () => {
+    const prefetch = vi.fn(async () => true);
+    const image: ImageBackend = { ...reactNativeImage, prefetch };
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(KitProvider, { config: { image } }, children);
+    const { result } = renderHook(() => usePrefetchAtRest(REST_MS), { wrapper });
+
+    result.current('/kept.webp');
+    await pass(REST_MS);
+
+    expect(prefetch).toHaveBeenCalledWith('/kept.webp');
+    expect(prefetchImage).not.toHaveBeenCalled();
   });
 
   it('asks for nothing when there is no picture, or it is there already', async () => {

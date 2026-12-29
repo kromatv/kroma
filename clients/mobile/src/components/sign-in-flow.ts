@@ -1,4 +1,5 @@
 import { apiErrorBody, apiErrorText, KromaApiError } from '@kromatv/client';
+import type { User } from '@kromatv/client/accounts';
 import type { Translate } from '@kromatv/i18n';
 import { passProfileBiometricGate } from '#mobile/lib/biometric-gate';
 import { ownerOf } from '#mobile/lib/offline/account-folder';
@@ -22,7 +23,7 @@ export type Phase =
   | { kind: 'gate' }
   | { kind: 'server' }
   | { kind: 'pin'; account: MobileAccount }
-  | { kind: 'password'; username: string; avatarUrl: string | null }
+  | { kind: 'password'; username: string; avatarUrl: User['avatarUrl'] }
   | { kind: 'form' };
 
 /** Everything the flow needs from the screen: the session and its setters. */
@@ -83,7 +84,7 @@ function fallBackToPassword(deps: EnterSavedDeps, account: MobileAccount): void 
   deps.setPhase({
     kind: 'password',
     username: account.user.username,
-    avatarUrl: account.user.avatarUrl ?? null,
+    avatarUrl: account.user.avatarUrl,
   });
   refuse(deps, deps.t('auth.sessionExpiredHint'));
 }

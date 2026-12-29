@@ -23,7 +23,7 @@ export function flowDuration(ms: number, fmt: Pick<Format, 'decimal'>): string {
 
 /** The time of day a connection was made, to the second. */
 export function flowTime({ at }: Pick<Flow, 'at'>, fmt: Pick<Format, 'time'>): string {
-  return fmt.time(at, TO_THE_SECOND) ?? NOTHING;
+  return fmt.time(at, TO_THE_SECOND);
 }
 
 /** Received then sent, or a dash when the connection carried nothing. */

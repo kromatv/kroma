@@ -2,7 +2,7 @@ import type { Context } from './context.ts';
 import { type Flags, readFlags, writeFlags } from './list.ts';
 import { problems } from './problems.ts';
 import { writeRust } from './rust.ts';
-import { findUses, type Use, usesOf } from './uses.ts';
+import { findUses, type Use } from './uses.ts';
 import { removeWords, wordsOf } from './words.ts';
 
 function known(flags: Flags, key = 'nothing'): string {
@@ -17,7 +17,8 @@ const spelled = ({ file, line }: Use): string => `  ${file}:${line}`;
 const counted = (count: number): string => (count === 1 ? '1 use' : `${count} uses`);
 
 function aligned(rows: readonly string[][]): string[] {
-  const width = (at: number) => Math.max(...rows.map((row) => row[at]?.length ?? 0));
+  const column = (at: number) => rows.flatMap((row) => row.slice(at, at + 1));
+  const width = (at: number) => Math.max(...column(at).map(({ length }) => length));
   return rows.map((row) =>
     row
       .map((cell, at) => cell.padEnd(width(at)))
@@ -31,7 +32,7 @@ export function listCommand({ root, set, print }: Context): void {
   const flags = readFlags(root);
   const uses = findUses(root, Object.keys(flags));
   const rows = Object.entries(flags).map(([key, stage]) => {
-    const asked = uses.get(key)?.filter((use) => !use.isTest) ?? [];
+    const asked = uses.filter((use) => use.key === key && !use.isTest);
     return [key, stage, wordsOf(set, key).name, counted(asked.length)];
   });
   for (const line of aligned(rows)) {
@@ -45,7 +46,7 @@ export function listCommand({ root, set, print }: Context): void {
 /** Every line that asks for one flag. */
 export function whereCommand({ root, print }: Context, [given]: string[]): void {
   const key = known(readFlags(root), given);
-  const uses = usesOf(root, key);
+  const uses = findUses(root, [key]);
   print(`${key}: ${counted(uses.length)}`);
   for (const use of uses) {
     print(spelled(use));
@@ -66,7 +67,7 @@ export function removeCommand({ root, set, print }: Context, [given]: string[]):
   const flags = readFlags(root);
   const key = known(flags, given);
   const { [key]: _gone, ...rest } = flags;
-  const uses = usesOf(root, key);
+  const uses = findUses(root, [key]);
   writeFlags(root, rest);
   writeRust(root, rest);
   removeWords(set, key);

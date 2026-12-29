@@ -119,6 +119,20 @@ describe('the pictures of a disc', () => {
     expect(onTrackFailed).toHaveBeenCalledWith(2);
   });
 
+  it('keep the track when a file fails once the film is past it', async () => {
+    const onTrackFailed = vi.fn();
+    const failures: ((reason: Error) => void)[] = [];
+    fetched.mockImplementation(() => new Promise((_, reject) => failures.push(reject)));
+    const { show } = await mount({ onTrackFailed });
+
+    await show({ positionSec: 66 });
+    failures[0]?.(new TypeError('Failed to fetch'));
+    await elapse();
+
+    expect(failures).toHaveLength(2);
+    expect(onTrackFailed).not.toHaveBeenCalled();
+  });
+
   it('keep the track when a later file cannot be read', async () => {
     const onTrackFailed = vi.fn();
     const { show } = await mount({ onTrackFailed });

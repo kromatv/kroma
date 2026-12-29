@@ -13,7 +13,7 @@ describe('formatTime', () => {
     const seconds = { hour: '2-digit', minute: '2-digit', second: '2-digit' } as const;
 
     expect(formatTime(FRENCH, at)).toBe('20:05');
-    expect(formatTime(ENGLISH, new Date(at).toISOString())).toMatch(/^8:05\sPM$/);
+    expect(formatTime(ENGLISH, at)).toMatch(/^8:05\sPM$/);
     expect(formatTime(FRENCH, at, seconds)).toBe('20:05:09');
     expect(formatTime(FRENCH, at, { weekday: 'long', hour: 'numeric' })).toBe('samedi 20 h');
   });
@@ -29,12 +29,8 @@ describe('formatTime', () => {
 
     expect(formatTime({ locale, timeFormat: null }, at)).toBe(own);
     expect(formatTime({ locale, timeFormat: '24h' }, at)).toBe(own);
-    expect(chosen?.replaceAll(/\s/g, ' ')).toBe(twelve);
+    expect(chosen.replaceAll(/\s/g, ' ')).toBe(twelve);
     expect(stamped?.replaceAll(/\s/g, ' ')).toContain(` ${twelve}`);
-  });
-
-  it.each([null, undefined, '', 'not-a-date'])('writes nothing for %j', (at) => {
-    expect(formatTime(FRENCH, at)).toBeNull();
   });
 });
 

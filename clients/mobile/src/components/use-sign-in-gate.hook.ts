@@ -46,8 +46,7 @@ export function useSignInGate(deps: SignInGateDeps): SignInGate {
     locked: (account) => asListed(account).user.hasPin || lockedKeys.has(keyOf(account)),
     clientFor,
     onSaved: enter,
-    onRoster: ({ username, avatarUrl = null }) =>
-      form.setPhase({ kind: 'password', username, avatarUrl }),
+    onRoster: ({ username, avatarUrl }) => form.setPhase({ kind: 'password', username, avatarUrl }),
     onKidsOpened: enterApp,
     onKidsFailed: () => form.setError(t('auth.loginFailed')),
   });

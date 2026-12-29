@@ -30,7 +30,7 @@ function agoName(agoMs: number, t: Translate): string {
 function writerFor(spanMs: number, { locale, time }: Language): (ms: number) => string {
   const shape = CLOCK_SPANS.find((entry) => spanMs <= entry.upToMs)?.shape;
   if (shape) {
-    return (ms) => time(ms, shape) ?? '';
+    return (ms) => time(ms, shape);
   }
   const format = new Intl.DateTimeFormat(intlLocale(locale), spanMs <= YEAR_SPAN_MS ? DATE : MONTH);
   return (ms) => format.format(ms);

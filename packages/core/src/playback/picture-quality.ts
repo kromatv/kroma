@@ -54,10 +54,10 @@ export function capabilitiesUnder(
   quality: PictureQuality,
 ): PlaybackCapabilities {
   const box = qualityFrame(item, quality);
-  if (!box) {
+  if (!box || !item.video) {
     return caps;
   }
-  const codecs = ['h264', ...(item.video?.codec ? [item.video.codec] : [])];
+  const codecs = ['h264', item.video.codec];
   const boxed = codecs.map((codec) => [codec, under(box, caps.frameLimits?.[codec])]);
   return { ...caps, frameLimits: { ...caps.frameLimits, ...Object.fromEntries(boxed) } };
 }
