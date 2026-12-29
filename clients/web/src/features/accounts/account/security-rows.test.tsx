@@ -1,5 +1,5 @@
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, press } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -20,10 +20,6 @@ vi.mock('#web/shared/lib/providers/auth', () => ({
 }));
 
 const { render } = createInputTestHost();
-
-function press(name: string) {
-  fireEvent.click(screen.getAllByRole('button', { name }).at(-1) as HTMLElement);
-}
 
 function type(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });

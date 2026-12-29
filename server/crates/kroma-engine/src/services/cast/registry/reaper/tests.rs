@@ -1,7 +1,6 @@
-use std::time::{Duration, Instant};
-
 use super::*;
 use crate::services::cast::registry::test_support::{announce_ok, beat};
+use crate::services::cast::registry::RECEIVER_TTL;
 
 async fn let_the_reaper_sweep() {
     tokio::task::yield_now().await;
@@ -15,11 +14,8 @@ async fn the_reaper_drops_a_receiver_that_stopped_beating_and_tells_its_owner() 
     let events = Bus::new();
     let mut seen = events.subscribe();
     announce_ok(&reg, beat("tv-salon-01", 0, None), "u1", None);
+    tokio::time::advance(RECEIVER_TTL - REAP_INTERVAL).await;
     announce_ok(&reg, beat("tv-chambre-02", 0, None), "u1", None);
-    {
-        let mut map = reg.inner.write().unwrap();
-        map.get_mut("tv-salon-01").unwrap().last_seen = Instant::now() - Duration::from_secs(120);
-    }
 
     reg.spawn_reaper(events);
     let_the_reaper_sweep().await;
@@ -38,6 +34,7 @@ async fn the_reaper_drops_a_receiver_that_stopped_beating_and_tells_its_owner() 
     assert!(reg.row("tv-salon-01").is_none());
     assert!(reg.row("tv-chambre-02").is_some());
 
+    reg.touch("tv-chambre-02");
     let_the_reaper_sweep().await;
     assert!(
         seen.try_recv().is_err(),

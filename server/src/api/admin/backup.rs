@@ -219,13 +219,9 @@ async fn refused<T>(
     locale: &str,
     outcome: Result<Result<T, ImportError>, tokio::task::JoinError>,
 ) -> Result<T, Response> {
-    match outcome {
-        Ok(Ok(done)) => Ok(done),
-        Ok(Err(error)) => Err(answer(state, locale, error).await),
-        Err(e) => {
-            tracing::error!(error = %e, "backup import task join error");
-            Err(internal())
-        }
+    match outcome.unwrap_or_else(|stopped| Err(ImportError::Db(stopped.into()))) {
+        Ok(done) => Ok(done),
+        Err(error) => Err(answer(state, locale, error).await),
     }
 }
 
@@ -234,7 +230,7 @@ async fn answer(state: &SharedState, locale: &str, error: ImportError) -> Respon
         ImportError::LibraryListUnreadable => unreadable_list(state, locale).await,
         ImportError::Db(e) => {
             tracing::error!(error = %e, "backup import database error");
-            internal()
+            json_error(StatusCode::INTERNAL_SERVER_ERROR, "internal error")
         }
         other => rejected(locale, &other),
     }
@@ -255,19 +251,10 @@ fn rejected(locale: &str, error: &ImportError) -> Response {
 async fn unreadable_list(state: &SharedState, locale: &str) -> Response {
     let notice = query(&state.db, |pool| {
         Ok(crate::services::settings::unreadable_list_notice(&pool))
-    })
-    .await;
-    match notice {
-        Ok(notice) => lerr_with(
-            locale,
-            StatusCode::CONFLICT,
-            notice.key,
-            &[("libraries", &notice.libraries)],
-        ),
-        Err(response) => response,
-    }
-}
-
-fn internal() -> Response {
-    json_error(StatusCode::INTERNAL_SERVER_ERROR, "internal error")
+    });
+    let refusal = notice.await.map(|n| {
+        let libraries = &[("libraries", n.libraries.as_str())];
+        lerr_with(locale, StatusCode::CONFLICT, n.key, libraries)
+    });
+    refusal.unwrap_or_else(|failed| failed)
 }

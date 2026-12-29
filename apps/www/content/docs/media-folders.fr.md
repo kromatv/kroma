@@ -152,8 +152,8 @@ Pour changer l'image d'un titre sans toucher à son dossier, ouvrez le titre, pu
 montrent chacun l'image en place et, sous **Sur TMDB**, les autres que TMDB
 propose. Celle que le titre affiche est cochée. Appuyez sur une autre pour la
 mettre à sa place. Le menu à côté ne garde qu'une langue, ou les images sans
-texte. Sur la page d'une série, le bouton **Modifier la vignette** d'un épisode
-fait de même pour la vignette de cet épisode, et **Gérer** > **Modifier
+texte. Sur la page d'une série, **Modifier la vignette**, dans le menu au bout de
+la ligne d'un épisode, fait de même pour la vignette de cet épisode, et **Gérer** > **Modifier
 l'affiche de la saison** pour l'affiche de chaque saison qui a des épisodes sur
 le disque.
 

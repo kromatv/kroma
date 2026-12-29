@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import { createInputTestHost } from '#ui/testing-input';
-import { onScreen } from '#ui/testing';
+import { onScreen, press } from '#ui/testing';
 import { tags } from '#ui/components/organisms/suggestions/suggestions.fixture';
 import { TagField, type TagFieldRootProps } from './tag-field.component';
 
@@ -18,12 +18,8 @@ function Genres(props: Readonly<Omit<TagFieldRootProps, 'label'>>) {
   );
 }
 
-function press(element: HTMLElement) {
-  fireEvent.click(element);
-}
-
 function openDialog() {
-  press(screen.getByRole('button', { name: 'Genres' }));
+  press('Genres');
   return screen.getByRole('dialog');
 }
 
@@ -31,7 +27,7 @@ describe('a <TagField> under a D-pad', () => {
   it('makes each tag a stop whose press takes it out', () => {
     render(onScreen(<Genres defaultValue={['Drama', 'Crime']} />));
 
-    press(screen.getByRole('button', { name: 'Remove Drama' }));
+    press('Remove Drama');
 
     expect(tags()).toEqual(['Crime']);
   });

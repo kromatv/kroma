@@ -31,7 +31,7 @@ fn render(template: &str, holders: Option<&str>) -> String {
         .trim()
         .lines()
         .filter_map(|line| {
-            if line.starts_with("Copyright") && line.contains("<copyright holders>") {
+            if line.contains("<copyright holders>") {
                 holders
             } else {
                 Some(line)
@@ -101,6 +101,7 @@ mod tests {
         let found = texts("Apache-2.0 WITH LLVM-exception", &[]).unwrap();
 
         assert_eq!(found.len(), 2);
+        assert!(found[0].contains("\nCopyright [yyyy] [name of copyright owner]\n"));
         assert!(found[1].contains("LLVM Exceptions"));
     }
 

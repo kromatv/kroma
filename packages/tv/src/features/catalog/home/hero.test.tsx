@@ -1,6 +1,6 @@
 import type { MediaItem, Show } from '@kromatv/client/media';
 import { Focusable } from '@kromatv/ui/kit';
-import { onScreen, wearsRing } from '@kromatv/ui/testing';
+import { onScreen, steer, wearsRing } from '@kromatv/ui/testing';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -45,12 +45,6 @@ function mount(slides: HeroSlide[]) {
     ),
   );
   return calls;
-}
-
-async function press(key: string) {
-  await act(async () => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
 }
 
 const waits = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
@@ -134,9 +128,9 @@ describe('paging the hero with the remote', () => {
   it('goes to the next entry on Right from its last button', async () => {
     mount([film('Big Fish'), series('Silo')]);
 
-    await press('ArrowRight');
+    await steer('ArrowRight');
     const stillOnTheFilm = shown('Big Fish');
-    await press('ArrowRight');
+    await steer('ArrowRight');
 
     expect(stillOnTheFilm).toBe(true);
     expect(shown('Silo')).toBe(true);
@@ -146,7 +140,7 @@ describe('paging the hero with the remote', () => {
   it('goes to the previous entry on Left from its first button, round to the last', async () => {
     mount([film('Big Fish'), series('Silo'), film('Dune')]);
 
-    await press('ArrowLeft');
+    await steer('ArrowLeft');
 
     expect(shown('Dune')).toBe(true);
   });
@@ -154,8 +148,8 @@ describe('paging the hero with the remote', () => {
   it('keeps the focus on the primary button across a slide change', async () => {
     mount([film('Big Fish'), series('Silo')]);
 
-    await press('ArrowRight');
-    await press('ArrowRight');
+    await steer('ArrowRight');
+    await steer('ArrowRight');
 
     expect(wearsRing(screen.getByLabelText('More info'))).toBe(true);
   });
@@ -163,8 +157,8 @@ describe('paging the hero with the remote', () => {
   it('leaves Left and Right to the navigator when there is one entry', async () => {
     mount([film('Big Fish')]);
 
-    await press('ArrowRight');
-    await press('ArrowRight');
+    await steer('ArrowRight');
+    await steer('ArrowRight');
 
     expect(wearsRing(screen.getByLabelText('More info'))).toBe(true);
   });
@@ -213,7 +207,7 @@ describe('the hero slideshow', () => {
     mount([film('Big Fish'), series('Silo')]);
 
     await waits(HERO_DWELL_MS - 1);
-    await press('ArrowRight');
+    await steer('ArrowRight');
     await waits(HERO_DWELL_MS - 1);
 
     expect(shown('Big Fish')).toBe(true);
@@ -223,7 +217,7 @@ describe('the hero slideshow', () => {
     vi.useFakeTimers();
     mount([film('Big Fish'), series('Silo'), film('Dune')]);
 
-    await press('ArrowLeft');
+    await steer('ArrowLeft');
     await waits(HERO_DWELL_MS * 3);
 
     expect(shown('Dune')).toBe(true);
@@ -233,7 +227,7 @@ describe('the hero slideshow', () => {
     vi.useFakeTimers();
     mount([film('Big Fish'), series('Silo')]);
 
-    await press('ArrowDown');
+    await steer('ArrowDown');
     await waits(HERO_DWELL_MS * 2);
 
     expect(wearsRing(screen.getByLabelText('First row'))).toBe(true);

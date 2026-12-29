@@ -2,7 +2,7 @@ import type { Permission } from '@kromatv/client/accounts';
 import { signedInUser } from '@kromatv/client/test';
 import type { MediaRequest } from '@kromatv/client/requests';
 import { KitProvider, Toaster } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
+import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RequestsQueue } from '#admin/features/requests/requests-queue.component';
@@ -59,10 +59,6 @@ function queue({
 const TITLES = ['Dune: Part Two', 'Arrival', 'Heat', 'Alien', 'Tenet', 'Brazil'];
 
 const shown = () => TITLES.filter((title) => screen.queryByText(title));
-
-function press(element: Element) {
-  fireEvent.click(element);
-}
 
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 

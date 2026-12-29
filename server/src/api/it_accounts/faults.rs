@@ -15,6 +15,8 @@ fn steal_the_new_email_then_fail(thief: &str) -> String {
     )
 }
 
+const AVATAR: &str = "/api/users/avatar";
+
 #[tokio::test]
 async fn patching_the_email_refuses_when_the_account_cannot_be_read() {
     let t = test_app();
@@ -110,9 +112,12 @@ async fn an_avatar_the_store_already_holds_is_adopted_without_an_encoder() {
     let bytes = "GIF89a a portrait this store has seen before";
     let name = seed_rendition(&t, bytes);
 
-    let (status, body) = upload(&t.app, &token, bytes.as_bytes().to_vec()).await;
+    let (status, body) = t.signed_in(&token).upload(AVATAR, bytes.into()).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(body["avatarUrl"], json!(format!("/api/images/{name}")));
+    assert!(
+        body.contains(&format!(r#""avatarUrl":"/api/images/{name}""#)),
+        "{body}"
+    );
 
     let (_, me) = t.signed_in(&token).get("/api/auth/me").await;
     assert_eq!(
@@ -132,7 +137,7 @@ async fn an_avatar_that_cannot_be_recorded_refuses_rather_than_reporting_a_url()
          BEGIN SELECT RAISE(ABORT,'sealed'); END",
     );
 
-    let (status, _) = upload(&t.app, &token, bytes.as_bytes().to_vec()).await;
+    let (status, _) = t.signed_in(&token).upload(AVATAR, bytes.into()).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
 }
 
@@ -142,31 +147,4 @@ fn seed_rendition(t: &TestApp, bytes: &str) -> String {
     std::fs::create_dir_all(&dir).expect("images dir");
     std::fs::write(dir.join(&name), b"already-encoded").expect("seed the rendition");
     name
-}
-
-async fn upload(
-    app: &axum::Router,
-    token: &str,
-    bytes: Vec<u8>,
-) -> (StatusCode, serde_json::Value) {
-    use axum::body::Body;
-    use axum::http::Request;
-    use tower::ServiceExt as _;
-
-    let req = Request::builder()
-        .method("POST")
-        .uri("/api/users/avatar")
-        .header("authorization", format!("Bearer {token}"))
-        .header("content-type", "image/png")
-        .body(Body::from(bytes))
-        .expect("build request");
-    let resp = app.clone().oneshot(req).await.expect("response");
-    let status = resp.status();
-    let body = axum::body::to_bytes(resp.into_body(), usize::MAX)
-        .await
-        .expect("read body");
-    (
-        status,
-        serde_json::from_slice(&body).unwrap_or(serde_json::Value::Null),
-    )
 }

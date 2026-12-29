@@ -83,18 +83,17 @@ impl User {
     }
 
     pub fn sees_every_library(&self) -> bool {
-        self.can(Permission::UsersManage)
-            || self.can(Permission::LibraryManage)
-            || self.can(Permission::SettingsManage)
+        use Permission::{LibraryManage, SettingsManage, UsersManage};
+
+        let runs_the_server = [UsersManage, LibraryManage, SettingsManage];
+        runs_the_server.iter().any(|held| self.can(*held))
     }
 
     /// Whether this user holds ANY management capability (unlocks the admin
     /// console shell). `requests.manage` counts: a requests moderator needs the
     /// console for the demandes queue even without user/library/settings rights.
     pub fn is_any_admin(&self) -> bool {
-        self.can(Permission::UsersManage)
-            || self.can(Permission::LibraryManage)
-            || self.can(Permission::SettingsManage)
+        self.sees_every_library()
             || self.can(Permission::RequestsManage)
             || self.can(Permission::ReportsManage)
     }
@@ -216,6 +215,26 @@ mod tests {
             LibraryScope::Only(Vec::new()),
         );
         assert!(!moderator.sees_library("films"));
+    }
+
+    #[test]
+    fn only_a_permission_to_manage_something_opens_the_console() {
+        use Permission::*;
+
+        let opens = |permission| user(vec![permission], LibraryScope::All).is_any_admin();
+
+        let managing = [
+            UsersManage,
+            LibraryManage,
+            SettingsManage,
+            RequestsManage,
+            ReportsManage,
+        ];
+        assert_eq!(managing.map(opens), [true; 5]);
+        assert_eq!(
+            [Playback, RequestsCreate, RequestsAuto].map(opens),
+            [false; 3]
+        );
     }
 
     #[test]

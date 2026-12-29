@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { cropImage } from '#ui/lib/crop/crop-image';
-import { onScreen } from '#ui/testing';
+import { onScreen, pressKey } from '#ui/testing';
 import { Cropper, type CropperRootProps } from './index';
 import { cropperProbe, settle } from './cropper.fixture';
 
@@ -34,7 +34,6 @@ const frame = () => screen.getByLabelText('Crop');
 const picture = () => frame().querySelector('img')?.parentElement?.parentElement as HTMLElement;
 
 const grab = () => fireEvent.click(frame());
-const key = (name: string) => fireEvent.keyDown(document, { key: name });
 const press = (label: string) => fireEvent.click(screen.getByLabelText(label));
 const isOff = (label: string) =>
   screen.getByLabelText(label).getAttribute('aria-disabled') === 'true';
@@ -53,7 +52,7 @@ describe('Cropper', () => {
   it('leaves the keys alone until the frame is pressed', async () => {
     await show();
 
-    expect(key('ArrowRight')).toBe(true);
+    expect(pressKey('ArrowRight')).toBe(true);
     expect(cropper().transform.x).toBe(0);
   });
 
@@ -61,11 +60,11 @@ describe('Cropper', () => {
     await show();
     grab();
 
-    expect(key('ArrowRight')).toBe(false);
+    expect(pressKey('ArrowRight')).toBe(false);
     expect(cropper().transform.x).toBeCloseTo(0.02);
-    expect(key('ArrowLeft')).toBe(false);
+    expect(pressKey('ArrowLeft')).toBe(false);
     expect(cropper().transform.x).toBeCloseTo(0);
-    expect(key('ArrowDown')).toBe(false);
+    expect(pressKey('ArrowDown')).toBe(false);
     expect(cropper().transform.y).toBe(0);
   });
 
@@ -73,9 +72,9 @@ describe('Cropper', () => {
     await show({ defaultValue: { zoom: 2, x: 0, y: 0, rotation: 0 } });
     grab();
 
-    key('ArrowDown');
+    pressKey('ArrowDown');
     expect(cropper().transform.y).toBeCloseTo(0.02);
-    key('Up');
+    pressKey('Up');
     expect(cropper().transform.y).toBeCloseTo(0);
   });
 
@@ -83,12 +82,12 @@ describe('Cropper', () => {
     await show();
     grab();
 
-    expect(key('+')).toBe(false);
+    expect(pressKey('+')).toBe(false);
     expect(cropper().transform.zoom).toBeCloseTo(1.1);
-    key('=');
+    pressKey('=');
     expect(cropper().transform.zoom).toBeCloseTo(1.2);
-    key('-');
-    key('_');
+    pressKey('-');
+    pressKey('_');
     expect(cropper().transform.zoom).toBeCloseTo(1);
   });
 
@@ -97,24 +96,24 @@ describe('Cropper', () => {
     grab();
     expect(frame().getAttribute('aria-pressed')).toBe('true');
 
-    expect(key('Escape')).toBe(false);
+    expect(pressKey('Escape')).toBe(false);
     expect(frame().getAttribute('aria-pressed')).toBe('false');
-    expect(key('ArrowRight')).toBe(true);
+    expect(pressKey('ArrowRight')).toBe(true);
 
     grab();
-    key('Enter');
-    expect(key('ArrowRight')).toBe(true);
+    pressKey('Enter');
+    expect(pressKey('ArrowRight')).toBe(true);
 
     grab();
     grab();
-    expect(key('ArrowRight')).toBe(true);
+    expect(pressKey('ArrowRight')).toBe(true);
   });
 
   it('leaves a key it does not act on to the page', async () => {
     await show();
     grab();
 
-    expect(key('Tab')).toBe(true);
+    expect(pressKey('Tab')).toBe(true);
   });
 
   it('zooms in by steps and stops at the top of the range', async () => {
@@ -150,7 +149,7 @@ describe('Cropper', () => {
     press('Zoom in');
     press('Rotate');
     grab();
-    key('ArrowRight');
+    pressKey('ArrowRight');
 
     press('Reset');
 

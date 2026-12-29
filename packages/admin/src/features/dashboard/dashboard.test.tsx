@@ -1,4 +1,4 @@
-import { User } from '@kromatv/client/accounts';
+import type { User } from '@kromatv/client/accounts';
 import { ServerInfo } from '@kromatv/client/media';
 import { windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, render, screen, within } from '@testing-library/react';
@@ -7,19 +7,13 @@ import {
   answeringClient,
   ConsoleStage,
   measureEveryBox,
+  signedIn,
 } from '#admin/shared/platform/console.fixture';
 import { DashboardScreen } from '#admin/features/dashboard/dashboard.component';
 import { BUSY_SERVER } from '#admin/features/dashboard/dashboard.fixture';
 import { AdminContext } from '#admin/shared/platform/shell-context';
 
-const OWNER = User.parse({
-  id: 'u-0',
-  email: 'owner@example.test',
-  username: 'owner',
-  permissions: ['users.manage', 'library.manage', 'settings.manage'],
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-});
+const OWNER = signedIn(['users.manage', 'library.manage', 'settings.manage']);
 
 function stage(answers: Readonly<Record<string, unknown>>, user: User | null = OWNER) {
   render(

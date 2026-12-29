@@ -89,16 +89,25 @@ impl Viewer {
         self.user().is_any_admin()
     }
 
+    // A database that cannot answer signs nobody out.
     pub(super) async fn still_signed_in(&mut self, state: &SharedState) -> bool {
-        let user = match self.credential.account(state).await {
-            Ok(Some(user)) if user.id == self.id() => user,
-            Ok(_) => return false,
-            Err(_) => return true,
-        };
-        if let Ok(account) = visibility::viewer_of(state, user).await {
-            self.account = account;
+        match self.account_now(state).await {
+            Ok(Some(account)) => self.account = account,
+            Ok(None) => return false,
+            Err(_) => {}
         }
         true
+    }
+
+    async fn account_now(
+        &self,
+        state: &SharedState,
+    ) -> Result<Option<visibility::Viewer>, Response> {
+        let user = self.credential.account(state).await?;
+        let Some(user) = user.filter(|user| user.id == self.id()) else {
+            return Ok(None);
+        };
+        visibility::viewer_of(state, user).await.map(Some)
     }
 }
 

@@ -17,7 +17,7 @@ impl FormPart<'_> {
     pub(crate) fn size(&self) -> u64 {
         match self {
             FormPart::Text(value) => value.len() as u64,
-            FormPart::File(path) => std::fs::metadata(path).map_or(0, |meta| meta.len()),
+            FormPart::File(path) => std::fs::metadata(path).map_or_default(|meta| meta.len()),
         }
     }
 }

@@ -807,6 +807,10 @@ to get `render`, `renderHook`, `clearPressGuard` and the other controls bound to
 the same real gate as their rendered tree. The test entry requires the optional
 `@testing-library/react` peer; applications do not need that package.
 
+To act on what is rendered, `press('Save')`, `choose(/Model/, 'llama3.2')`,
+`pressKey('ArrowDown', 3)` and `steer('Enter')` come from the same place. The
+first two fail when there is nothing to press.
+
 `KitProvider` also owns focus geometry, mirrored DOM focus, and remote transport
 subscriptions. TV shells set `config={{ remote: true }}`. Nested focus scopes
 share that host, while standalone scopes own a transport for their lifetime.

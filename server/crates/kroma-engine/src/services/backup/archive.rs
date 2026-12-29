@@ -203,6 +203,15 @@ mod tests {
     }
 
     #[test]
+    fn an_archive_that_inflates_to_the_budget_and_no_further_is_read() {
+        let bytes = write_zip(&doc(), &vec![]).unwrap();
+        let whole = serde_json::to_vec_pretty(&doc()).unwrap().len() as u64;
+
+        assert!(read_zip_within(&bytes, whole).is_ok());
+        assert!(read_zip_within(&bytes, whole - 1).is_err());
+    }
+
+    #[test]
     fn an_entry_that_is_neither_the_manifest_nor_an_asset_is_never_inflated() {
         let mut zw = ZipWriter::new(Cursor::new(Vec::new()));
         zw.start_file("padding.bin", SimpleFileOptions::default())

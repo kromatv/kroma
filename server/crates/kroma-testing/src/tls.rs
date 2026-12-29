@@ -11,10 +11,8 @@ use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use rustls::{ServerConfig, ServerConnection, StreamOwned};
 use sha2::{Digest, Sha256};
 
-const ANSWER: &[u8] = b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\nok";
-
 /// A server on loopback that answers HTTPS with a fresh self-signed
-/// certificate, the way a Hue bridge or a NAS does, and `200 ok` to whatever
+/// certificate, the way a Hue bridge or a NAS does, and a `200` to whatever
 /// request reaches it.
 pub struct TlsDevice {
     /// `https://127.0.0.1:<port>/api`.
@@ -27,8 +25,15 @@ pub struct TlsDevice {
 }
 
 impl TlsDevice {
-    /// Take `connections` connections, then stop.
+    /// Take `connections` connections and answer `ok` to each, then stop.
     pub fn serving(connections: usize) -> Self {
+        Self::sending(b"ok", connections)
+    }
+
+    /// Like [`serving`](Self::serving), with `body` as the answer.
+    pub fn sending(body: &[u8], connections: usize) -> Self {
+        let head = format!("HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", body.len());
+        let sent = [head.as_bytes(), body].concat();
         let pair = rcgen::KeyPair::generate().expect("a key pair");
         let cert = rcgen::CertificateParams::new(["001788fffe123456", "127.0.0.1"].map(String::from))
             .and_then(|params| params.self_signed(&pair))
@@ -50,7 +55,7 @@ impl TlsDevice {
                 .incoming()
                 .take(connections)
                 .flatten()
-                .map(|stream| answer(&config, stream))
+                .map(|stream| answer(&config, stream, &sent))
                 .collect()
         });
         Self { url, certificate, key, served }
@@ -75,7 +80,7 @@ fn server_config(cert: Vec<u8>, key: Vec<u8>) -> ServerConfig {
         .expect("a server configuration")
 }
 
-fn answer(config: &Arc<ServerConfig>, stream: TcpStream) -> Vec<u8> {
+fn answer(config: &Arc<ServerConfig>, stream: TcpStream, sent: &[u8]) -> Vec<u8> {
     let connection = ServerConnection::new(Arc::clone(config)).expect("a server connection");
     let mut tls = StreamOwned::new(connection, stream);
     let mut received = Vec::new();
@@ -86,7 +91,7 @@ fn answer(config: &Arc<ServerConfig>, stream: TcpStream) -> Vec<u8> {
             Ok(read) => received.extend_from_slice(&chunk[..read]),
         }
     }
-    let _ = tls.write_all(ANSWER);
+    let _ = tls.write_all(sent);
     tls.conn.send_close_notify();
     let _ = tls.flush();
     received

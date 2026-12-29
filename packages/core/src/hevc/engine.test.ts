@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { canDirectPlay } from './directplay';
 import { makeItem, track, UNPROBED } from './directplay.fixture';
-import { avplayDirectPlayable, nativeDirectPlayable, type PlayEnv, selectEngine } from './engine';
-import { MSE_CAPS, SAFARI_CAPS } from './runtime-caps';
+import { decodableAudioCodecs } from './capabilities';
+import {
+  avplayDirectPlayable,
+  nativeDirectPlayable,
+  nativeHlsCaps,
+  type PlayEnv,
+  selectEngine,
+} from './engine';
+import { MSE_CAPS, NATIVE_TV_CAPS, SAFARI_CAPS } from './runtime-caps';
 
 const aacMp4 = (videoCodec: string) =>
   makeItem({
@@ -10,6 +17,20 @@ const aacMp4 = (videoCodec: string) =>
     videoCodec,
     audio: [track({ index: 0, codec: 'aac', channels: 2, default: true })],
   });
+
+describe('nativeHlsCaps', () => {
+  it.each([
+    { os: 'tizen', sound: ['aac', 'ac3', 'eac3', 'mp3'] },
+    { os: 'webos', sound: ['aac', 'ac3', 'eac3', 'mp3'] },
+    { os: 'android', sound: ['aac', 'ac3', 'eac3', 'flac', 'opus', 'mp3', 'vorbis'] },
+    { os: 'ios', sound: ['aac', 'ac3', 'eac3', 'flac', 'opus', 'mp3', 'vorbis'] },
+  ] as const)('asks for DTS and TrueHD as AAC on $os', ({ os, sound }) => {
+    const caps = nativeHlsCaps(os, NATIVE_TV_CAPS);
+
+    expect(decodableAudioCodecs(caps)).toEqual(sound);
+    expect(caps).toEqual({ ...NATIVE_TV_CAPS, audio: caps.audio });
+  });
+});
 
 describe('nativeDirectPlayable', () => {
   it('opens the QuickTime family on both, but Matroska only on Media3', () => {

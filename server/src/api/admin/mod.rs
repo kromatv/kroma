@@ -20,6 +20,7 @@ mod module_call;
 mod module_config;
 pub(crate) mod module_dev;
 mod module_places;
+pub(crate) mod module_work;
 mod modules;
 mod network;
 mod notifications;

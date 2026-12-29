@@ -1,8 +1,8 @@
 import { User } from '@kromatv/client/accounts';
 import { signedInUser } from '@kromatv/client/test';
 import { ConfirmHost, KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
+import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   answeringClient,
@@ -65,12 +65,8 @@ function network({ answers = {}, user = OWNER, tab, picked }: Stage = {}) {
   return heard;
 }
 
-function press(element: Element) {
-  fireEvent.click(element);
-}
-
 function pickTab(name: string) {
-  press(screen.getByRole('radio', { name }));
+  press(name, 'radio');
 }
 
 describe('the network page', () => {

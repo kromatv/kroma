@@ -8,7 +8,7 @@ use kroma_module_host::ServerModule;
 #[cfg(any(target_family = "wasm", test))]
 use crate::env::{Env, Startup};
 #[cfg(any(target_family = "wasm", test))]
-use crate::events::{event_router, register_events, wanted_topics, Subscribers};
+use crate::events::{event_router, register_events, wanted_topics};
 #[cfg(any(target_family = "wasm", test))]
 use crate::jobs::{job_router, job_specs, register_jobs, JobTable};
 #[cfg(any(target_family = "wasm", test))]
@@ -18,7 +18,7 @@ use crate::remote_host::RemoteHost;
 #[cfg(not(target_family = "wasm"))]
 const NATIVE: &str = "a KROMA module runs only as a WebAssembly component inside the server";
 
-type Modules = Vec<Box<dyn ServerModule<RemoteHost>>>;
+pub(crate) type Modules = Vec<Box<dyn ServerModule<RemoteHost>>>;
 
 /// Run a module serving one `ServerModule`. Convenience over [`serve`].
 pub async fn serve_one(
@@ -100,7 +100,6 @@ fn init_tracing() {
         .unwrap_or_else(|_| "info".to_string());
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::new(filter))
-        .with_target(true)
         .try_init()
         .ok();
 }
@@ -160,9 +159,8 @@ impl Served<'_> {
             app = app.merge(job_router(jobs, self.env.host_token.clone()));
         }
         if !self.topics.is_empty() {
-            let subscribers = Subscribers::new(Arc::clone(self.modules), &self.topics);
             app = app.merge(event_router(
-                Arc::new(subscribers),
+                Arc::clone(self.modules),
                 self.env.host_token.clone(),
             ));
         }

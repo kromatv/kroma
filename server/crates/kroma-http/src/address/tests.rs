@@ -119,15 +119,14 @@ fn every_non_internet_ipv6_range_is_refused() {
 
 #[test]
 fn a_web_target_takes_its_port_from_the_scheme_when_none_is_written() {
-    assert_eq!(
-        web_target("https://push.example/v2"),
-        Some(WebTarget {
-            https: true,
-            host: "push.example".into(),
-            port: 443
-        })
-    );
-    assert_eq!(web_target("http://push.example:8080/").unwrap().port, 8080);
+    let target = |https, port| {
+        let host = "push.example".into();
+        Some(WebTarget { https, host, port })
+    };
+
+    assert_eq!(web_target("https://push.example/v2"), target(true, 443));
+    assert_eq!(web_target("http://push.example/v2"), target(false, 80));
+    assert_eq!(web_target("http://push.example:8080/"), target(false, 8080));
 }
 
 #[test]

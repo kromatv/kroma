@@ -1,4 +1,4 @@
-import { onScreen } from '@kromatv/ui/testing';
+import { onScreen, press } from '@kromatv/ui/testing';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { VolumeDemo } from './control-demos.component';
@@ -16,10 +16,6 @@ async function shows(text: string | RegExp) {
 async function demo() {
   render(onScreen(<VolumeDemo />));
   await shows('state: { value: 4 }');
-}
-
-function press(name: string) {
-  fireEvent.click(screen.getByRole('button', { name }));
 }
 
 function run(action: string) {

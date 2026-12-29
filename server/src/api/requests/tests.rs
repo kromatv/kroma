@@ -1,7 +1,8 @@
 use axum::http::StatusCode;
+use kroma_requests::testing::FakeTmdb;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{seed_session, test_app, TestApp};
+use crate::api::test_support::{seed_session, test_app, test_app_with_tmdb, TestApp};
 use crate::db;
 use crate::model::{Permission, RequestKind, RequestStatus};
 
@@ -179,4 +180,28 @@ async fn a_denial_keeps_the_managers_note_and_a_blank_one_is_no_note() {
     assert_eq!(why["status"], json!("denied"));
     assert_eq!(why["note"], json!("not this year"));
     assert_eq!(blank["note"], Value::Null);
+}
+
+#[tokio::test]
+async fn a_request_waits_for_a_manager_who_approves_it() {
+    let t = test_app_with_tmdb();
+    let film = json!({ "id": 1_464_544, "title": "Sender", "release_date": "2020-05-01" });
+    let _tmdb = FakeTmdb::start_shared(move |_| (200, film.clone()));
+    let (_, token) = requester(&t, "ana");
+    let body = json!({ "kind": "movie", "tmdbId": 1_464_544 });
+
+    let (asked, waiting) = t.signed_in(&token).post("/api/requests", body).await;
+    let uri = format!(
+        "/api/requests/{}/approve",
+        waiting["id"].as_str().expect("an id")
+    );
+    let (approved, answered) = t.owner().post(&uri, None).await;
+
+    assert_eq!((asked, approved), (StatusCode::OK, StatusCode::OK));
+    assert_eq!(
+        (&waiting["title"], &waiting["status"]),
+        (&json!("Sender"), &json!("pending"))
+    );
+    assert_eq!(answered["id"], waiting["id"]);
+    assert_ne!(answered["status"], "pending");
 }

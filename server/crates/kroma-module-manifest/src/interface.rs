@@ -20,16 +20,14 @@ pub fn interface_compatible(built: &str, host: &str) -> bool {
     }
 }
 
-fn track(version: &str) -> Option<(u64, u64, u64)> {
+fn track(version: &str) -> Option<Vec<u64>> {
     let version = semver::Version::parse(version.trim()).ok()?;
     if !version.pre.is_empty() {
         return None;
     }
-    Some(match (version.major, version.minor) {
-        (0, 0) => (0, 0, version.patch),
-        (0, minor) => (0, minor, 0),
-        (major, _) => (major, 0, 0),
-    })
+    let numbers = [version.major, version.minor, version.patch];
+    let zeros = numbers.iter().take_while(|number| **number == 0).count();
+    Some(numbers.into_iter().take(zeros + 1).collect())
 }
 
 #[cfg(test)]

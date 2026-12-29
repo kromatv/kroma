@@ -1,3 +1,4 @@
+import { choose } from '@kromatv/ui/testing';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setEngine } from '../engine/engine';
@@ -12,11 +13,6 @@ function shown(live: Live = OFF) {
   const onSession = vi.fn();
   render(<LivePanel live={live} editor="code" onSession={onSession} />);
   return onSession;
-}
-
-function choose(picker: RegExp, option: string): void {
-  fireEvent.click(screen.getByRole('combobox', { name: picker }));
-  fireEvent.click(screen.getByRole('option', { name: option }));
 }
 
 beforeEach(() => {

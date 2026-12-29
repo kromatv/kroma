@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
@@ -7,7 +7,7 @@ import { createInputTestHost } from '#ui/testing-input';
 import type { ControlSize } from '#ui/lib/field/field-shell';
 import { OverlayHost } from '#ui/lib/overlay/overlay-host.component';
 import { I18nProvider } from '#ui/services/i18n';
-import { layout, onScreen } from '#ui/testing';
+import { layout, onScreen, press } from '#ui/testing';
 import { Sidebar, type SidebarRootProps, useSidebar } from './sidebar.component';
 import { ASIDE_WIDTH, iconsWidth } from './sidebar-variants';
 
@@ -55,10 +55,6 @@ function inRoom(ui: ReactElement, width = 1024) {
   return view;
 }
 
-function click(element: HTMLElement) {
-  fireEvent.click(element);
-}
-
 describe('<Sidebar> under a pointer', () => {
   it('is a navigation landmark named in the reader language', () => {
     inRoom(onScreen(<Workspace />));
@@ -75,7 +71,7 @@ describe('<Sidebar> under a pointer', () => {
   it('folds to its icons on the trigger, each row keeping its name', () => {
     inRoom(onScreen(<Workspace collapsible="icon" />));
 
-    click(toggle());
+    press(toggle());
 
     expect(screen.queryByText('Inbox')).toBeNull();
     expect(screen.getByRole('link', { name: 'Inbox' })).toBeDefined();
@@ -91,7 +87,7 @@ describe('<Sidebar> under a pointer', () => {
   it('slides away on the trigger when it collapses offcanvas', () => {
     inRoom(onScreen(<Workspace />));
 
-    click(toggle());
+    press(toggle());
 
     expect(screen.queryByRole('navigation', { name: 'Sidebar' })).toBeNull();
   });
@@ -99,7 +95,7 @@ describe('<Sidebar> under a pointer', () => {
   it('keeps its column on the trigger when it cannot collapse', () => {
     inRoom(onScreen(<Workspace collapsible="none" />));
 
-    click(toggle());
+    press(toggle());
 
     expect(screen.getByRole('navigation', { name: 'Sidebar' })).toBeDefined();
   });
@@ -108,7 +104,7 @@ describe('<Sidebar> under a pointer', () => {
     const onOpenChange = vi.fn();
     inRoom(onScreen(<Workspace onOpenChange={onOpenChange} />));
 
-    click(toggle());
+    press(toggle());
 
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'toggle' }));
     expect(toggle().getAttribute('aria-expanded')).toBe('false');
@@ -117,7 +113,7 @@ describe('<Sidebar> under a pointer', () => {
   it('opens a submenu list under its row on a press', () => {
     inRoom(onScreen(<Workspace />));
 
-    click(screen.getByRole('button', { name: 'Playground' }));
+    press('Playground');
 
     expect(screen.getByRole('link', { name: 'History' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Playground' }).getAttribute('aria-expanded')).toBe(
@@ -131,7 +127,7 @@ describe('<Sidebar> under a pointer', () => {
       onScreen(<Workspace collapsible="icon" defaultOpen={false} onOpenChange={onOpenChange} />),
     );
 
-    click(screen.getByRole('button', { name: 'Playground' }));
+    press('Playground');
 
     expect(screen.getByRole('link', { name: 'History' })).toBeDefined();
     expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: 'submenu' }));
@@ -140,7 +136,7 @@ describe('<Sidebar> under a pointer', () => {
   it('folds a collapsible group under its label', () => {
     inRoom(onScreen(<Workspace />));
 
-    click(screen.getByRole('button', { name: 'Help' }));
+    press('Help');
 
     expect(screen.queryByRole('link', { name: 'Support' })).toBeNull();
   });
@@ -157,7 +153,7 @@ describe('<Sidebar> under a pointer', () => {
       ),
     );
 
-    click(screen.getByRole('link', { name: 'Home' }));
+    press('Home', 'link');
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
@@ -201,7 +197,7 @@ describe('the strip along the sidebar edge', () => {
       </I18nProvider>,
     );
 
-    click(screen.getAllByRole('button', { name: 'Toggle Sidebar' })[0] ?? document.body);
+    press(screen.getAllByRole('button', { name: 'Toggle Sidebar' })[0] ?? document.body);
 
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'handle' }));
   });
@@ -244,7 +240,7 @@ describe('<Sidebar> in a narrow room', () => {
       360,
     );
 
-    click(toggle());
+    press(toggle());
 
     expect(screen.getByRole('link', { name: 'Inbox' })).toBeDefined();
   });
@@ -260,7 +256,7 @@ describe('<Sidebar> in a narrow room', () => {
       360,
     );
 
-    click(screen.getByRole('button', { name: 'Close' }));
+    press('Close');
 
     expect(onSheetOpenChange).toHaveBeenCalledWith(
       false,
@@ -311,7 +307,7 @@ describe('<Sidebar> in a narrow room', () => {
       360,
     );
 
-    click(screen.getByRole('link', { name: 'Home' }));
+    press('Home', 'link');
 
     expect(onSheetOpenChange).toHaveBeenCalledWith(
       false,

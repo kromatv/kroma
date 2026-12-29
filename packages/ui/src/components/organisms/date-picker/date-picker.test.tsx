@@ -5,6 +5,7 @@ import { createInputTestHost } from '#ui/testing-input';
 import { I18nProvider } from '#ui/services/i18n';
 import { English } from '#ui/english.fixture';
 import { DatePicker, type DatePickerSingleRootProps } from './date-picker.component';
+import { press } from '#ui/testing';
 
 const { render } = createInputTestHost({ wrapper: English });
 
@@ -18,12 +19,6 @@ function Picker(props: Readonly<Omit<DatePickerSingleRootProps, 'children'>>) {
 }
 
 const trigger = () => screen.getByRole('button', { name: /^Date/u });
-
-function press(element: HTMLElement) {
-  act(() => {
-    fireEvent.click(element);
-  });
-}
 
 const day = (name: string) => screen.getByRole('gridcell', { name });
 
@@ -121,7 +116,7 @@ describe('a <DatePicker> with a month and a year select', () => {
       </DatePicker.Root>,
     );
     press(trigger());
-    press(screen.getByRole('combobox', { name: 'Month: November' }));
+    press('Month: November', 'combobox');
 
     const march = screen.getAllByRole('option').find((option) => option.textContent === 'March');
     act(() => {
@@ -146,7 +141,7 @@ describe('a <DatePicker> under range', () => {
   it('stays open after the first press and closes on the second', () => {
     const onValueChange = vi.fn();
     render(<Stay onValueChange={onValueChange} />);
-    press(screen.getByRole('button', { name: 'Stay' }));
+    press('Stay');
 
     press(day('Tuesday, January 20, 2026'));
     const between = screen.queryByRole('dialog');

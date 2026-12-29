@@ -71,7 +71,8 @@ pub async fn image(
 
     // Every rendition is cut from the master it is named after, so a cleared
     // master is what gets put back before any of them is tried.
-    put_master_back(&state, master_name(&name)).await;
+    let master = master_name(&name);
+    put_master_back(&state, master).await;
 
     // Sized rendition: cut once behind the request (cwebp/ffmpeg, two at a
     // time) while the master stands in, then served from disk forever.
@@ -81,8 +82,8 @@ pub async fn image(
 
     // JPEG rendition for Samsung TV preview tiles (the carousel rejects WebP).
     // `<hash>.webp.jpg` → transcode the cached `<hash>.webp` on demand.
-    if let Some(resp) = jpeg_rendition_response(&state, &name).await {
-        return resp;
+    if master != name {
+        make_jpeg_rendition(&state, master).await;
     }
 
     let path = crate::infra::image::images_dir(&state.config.data_dir).join(&name);
@@ -201,18 +202,10 @@ fn standing_in(name: &str, master: Vec<u8>) -> Response {
     response
 }
 
-async fn jpeg_rendition_response(state: &SharedState, name: &str) -> Option<Response> {
-    let webp = name.strip_suffix(".jpg").filter(|s| s.ends_with(".webp"))?;
+async fn make_jpeg_rendition(state: &SharedState, master: &str) {
     let data_dir = state.config.data_dir.clone();
-    let webp = webp.to_string();
-    let made = blocking(move || Ok(crate::infra::image::jpeg_rendition(&data_dir, &webp))).await;
-    Some(match made {
-        Ok(Some(jpg)) => match tokio::fs::read(&jpg).await {
-            Ok(bytes) => image_response(bytes, "image/jpeg"),
-            Err(_) => json_error(StatusCode::NOT_FOUND, "image not found"),
-        },
-        _ => json_error(StatusCode::NOT_FOUND, "image not found"),
-    })
+    let webp = master.to_string();
+    let _ = blocking(move || Ok(crate::infra::image::jpeg_rendition(&data_dir, &webp))).await;
 }
 
 fn content_type_for(name: &str) -> &'static str {

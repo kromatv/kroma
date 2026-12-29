@@ -1,3 +1,4 @@
+import { press } from '@kromatv/ui/testing';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { exampleWords } from '#site/lib/developers/example';
@@ -9,7 +10,6 @@ const remove = () => screen.queryAllByRole('button', { name: exampleWords('page.
 const row = () => within(screen.getByRole('list')).getAllByRole('listitem').length;
 const isOff = (name: string) => screen.getByRole('button', { name }).hasAttribute('disabled');
 const chosen = () => screen.getAllByRole('button', { pressed: true }).map((film) => film.ariaLabel);
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
 describe('PlaygroundSection', () => {
   it('keeps the film on screen, says so, and lists it on the page', () => {

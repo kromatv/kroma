@@ -20,6 +20,7 @@ fn a_report_lists_each_file_and_program_once_beside_what_was_declared() {
         asked("/etc/hosts", true),
         asked("/films/a.mkv", false),
         asked("/films/a.mkv", false),
+        asked("/films/b.mkv", false),
         ffmpeg,
     ]);
     let declared =
@@ -41,7 +42,7 @@ fn a_report_lists_each_file_and_program_once_beside_what_was_declared() {
         "  fs.read      [\"media\"]\n",
         "  fs.write     [\"module\"]\n",
         "  NOT DECLARED  ffmpeg\n",
-        "  NOT DECLARED  write  /etc/hosts\n  ok            read  /films/a.mkv\n\nDriven",
+        "  NOT DECLARED  write  /etc/hosts\n  ok            read  /films/a.mkv\n  ok            read  /films/b.mkv\n\nDriven",
         "\n2 attempts outside the declaration.\n",
     ] {
         assert!(read.contains(line), "{line:?} is not in {read}");

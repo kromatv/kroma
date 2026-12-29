@@ -251,6 +251,16 @@ async fn link_local_stays_unreachable_even_when_private_is_allowed() {
 }
 
 #[tokio::test]
+async fn small_writes_leave_at_once_from_the_first_address_that_answers() {
+    let nobody = "127.0.0.1:1".parse().unwrap();
+    let host = Host::Name("a.test".into());
+
+    let stream = connect_first(&host, vec![nobody, echo_server().await]).await.unwrap();
+
+    assert!(stream.nodelay().unwrap());
+}
+
+#[tokio::test]
 async fn a_destination_refusing_every_address_is_answered_connection_refused() {
     let policy = TestPolicy::allowing_private();
     let gateway = serving(policy.clone()).await;

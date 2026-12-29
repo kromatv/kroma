@@ -1,7 +1,7 @@
 import { KromaApiError } from '@kromatv/client';
 import type { RulesUpdate } from '@kromatv/client/network';
 import { ConfirmHost, KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, press } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   fireEvent,
@@ -44,13 +44,9 @@ function Providers({ children }: Readonly<{ children?: ReactNode }>) {
 
 const inputHost = createInputTestHost();
 
-const press = (name: string) => {
-  fireEvent.click(screen.getByRole('button', { name }));
-};
-
 const pickPreset = async () => {
   press('Presets');
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Everything through the VPN' }));
+  press(await screen.findByRole('menuitem', { name: 'Everything through the VPN' }));
 };
 
 const ids = (update: RulesUpdate) => update.rules.map((rule) => rule.id);

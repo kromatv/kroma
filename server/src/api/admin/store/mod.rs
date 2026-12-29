@@ -15,9 +15,10 @@ use kroma_module_store::catalog::{self, Registries};
 use kroma_module_store::{
     inspection, install, plan, preview, registries, update, versions, Wanted,
 };
-use kroma_module_supervisor::{Age, DataTooNew, Supervisor};
+use kroma_module_supervisor::{Age, DataTooNew, Source, Supervisor};
 use serde_json::{json, Value};
 
+use crate::api::admin::module_work::{attempt, bad};
 use crate::api::permission::SettingsManager;
 use crate::state::SharedState;
 
@@ -60,26 +61,9 @@ async fn install_url(
         .download_artifact(&body.url, body.sha256.as_deref(), &|_, _| {})
         .await
         .map_err(|e| bad(&format!("install failed: {e:#}")))?;
-    let manifest = install_from_url(sup, bytes, body.url).await?;
+    let unpacked = move || sup.install(&bytes, None, Source::by_hand(Some(&body.url)));
+    let manifest = attempt("install", unpacked).await?;
     Ok(installed_json(&manifest).into_response())
-}
-
-// Unpack + spawn is blocking; keep it off the async runtime.
-async fn install_from_url(
-    sup: Arc<Supervisor>,
-    bytes: Vec<u8>,
-    url: String,
-) -> Result<kroma_module_manifest::ModuleManifest, Response> {
-    tokio::task::spawn_blocking(move || {
-        sup.install(
-            &bytes,
-            None,
-            kroma_module_supervisor::Source::by_hand(Some(&url)),
-        )
-    })
-    .await
-    .map_err(|_| bad("install task panicked"))?
-    .map_err(|e| bad(&format!("install failed: {e:#}")))
 }
 
 async fn install_id(
@@ -203,23 +187,11 @@ async fn install_upload(
     (_, Query(upload)): (SettingsManager, Query<Upload>),
     body: Bytes,
 ) -> Result<Response, Response> {
-    if body.is_empty() {
-        return Err(bad("empty bundle"));
-    }
-    // Unpack + spawn is blocking; keep it off the async runtime.
-    let manifest = tokio::task::spawn_blocking(move || {
-        sup.install(
-            &body,
-            None,
-            kroma_module_supervisor::Source {
-                dev: upload.dev,
-                ..kroma_module_supervisor::Source::by_hand(None)
-            },
-        )
-    })
-    .await
-    .map_err(|_| bad("install task panicked"))?
-    .map_err(|e| bad(&format!("install failed: {e:#}")))?;
+    let source = Source {
+        dev: upload.dev,
+        ..Source::by_hand(None)
+    };
+    let manifest = attempt("install", move || sup.install(&body, None, source)).await?;
     Ok(installed_json(&manifest).into_response())
 }
 
@@ -229,30 +201,17 @@ async fn inspect_upload(
     _: SettingsManager,
     body: Bytes,
 ) -> Result<Response, Response> {
-    if body.is_empty() {
-        return Err(bad("empty bundle"));
-    }
-    let inspected = {
-        let sup = sup.clone();
-        tokio::task::spawn_blocking(move || sup.inspect(&body))
-    };
-    let bundle = inspected
-        .await
-        .map_err(|_| bad("inspect task panicked"))?
-        .map_err(|e| bad(&format!("inspect failed: {e:#}")))?;
-    let installed = sup
-        .installed_manifests()
-        .into_iter()
-        .find(|m| m.id == bundle.manifest.id);
-    Ok(Json(inspection::shown(&bundle, installed.as_ref())).into_response())
+    let inspected = attempt("inspect", move || {
+        let bundle = sup.inspect(&body)?;
+        let mut known = sup.installed_manifests().into_iter();
+        let installed = known.find(|m| m.id == bundle.manifest.id);
+        Ok(inspection::shown(&bundle, installed.as_ref()))
+    });
+    Ok(Json(inspected.await?).into_response())
 }
 
 fn installed_json(manifest: &kroma_module_manifest::ModuleManifest) -> Json<Value> {
     Json(install::installed_row(manifest, None))
-}
-
-fn bad(msg: &str) -> Response {
-    (StatusCode::BAD_REQUEST, msg.to_string()).into_response()
 }
 
 #[cfg(test)]

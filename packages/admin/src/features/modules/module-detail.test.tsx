@@ -1,8 +1,8 @@
 import { UNDECLARED_RULE } from '@kromatv/client/network';
 import { ModuleId } from '@kromatv/client/modules';
 import { ConfirmHost, KitProvider, Text } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
+import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = await vi.hoisted(async () => {
@@ -138,10 +138,6 @@ function show({ id = 'tv.kroma.vpn', opened, pages, user = OWNER, inBar }: Stage
   );
 }
 
-function press(element: Element) {
-  fireEvent.click(element);
-}
-
 function confirmation(name: string): Element {
   const all = screen.getAllByRole('button', { name });
   const last = all.at(-1);
@@ -189,7 +185,7 @@ describe('a module the server holds', () => {
     show({ opened });
     await tilesShown();
 
-    press(screen.getByRole('button', { name: 'Router' }));
+    press('Router');
 
     expect(opened).toEqual([{ to: '/admin/modules/$id', params: { id: 'tv.x.router' } }]);
   });
@@ -211,7 +207,7 @@ describe('a module the server holds', () => {
     expect(screen.getByText('December 26, 2026')).toBeTruthy();
     expect(screen.queryByText('Pick a country.')).toBeNull();
 
-    press(screen.getByRole('button', { name: 'See all' }));
+    press('See all');
 
     expect(screen.getByText('Pick a country.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'See all' })).toBeNull();
@@ -230,7 +226,7 @@ describe('a module the server holds', () => {
 
     await screen.findByRole('button', { name: 'Source code' });
     for (const name of ['Source code', 'Website', 'Report a problem', 'Read the license']) {
-      press(screen.getByRole('button', { name }));
+      press(name);
     }
 
     expect(pages).toEqual([

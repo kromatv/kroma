@@ -1,12 +1,13 @@
-import { type Permission, User } from '@kromatv/client/accounts';
+import type { Permission } from '@kromatv/client/accounts';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
+import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   answeringClient,
   ConsoleStage,
   measureEveryBox,
+  signedIn,
 } from '#admin/shared/platform/console.fixture';
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
 import { LibrariesScreen } from '#admin/features/libraries/libraries.component';
@@ -14,16 +15,6 @@ import { LibrariesScreen } from '#admin/features/libraries/libraries.component';
 beforeEach(() => windowWidth(1280));
 
 const inputHost = createInputTestHost();
-
-const signedIn = (permissions: readonly Permission[]) =>
-  User.parse({
-    id: 'u-0',
-    email: 'owner@example.test',
-    username: 'owner',
-    permissions,
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
 
 const KEYBOARD = { entry: { physicalKeyboard: true } };
 
@@ -85,16 +76,6 @@ function shelf({
   return heard;
 }
 
-function tap(element: Element | undefined) {
-  if (element) {
-    fireEvent.click(element);
-  }
-}
-
-function press(name: string | RegExp) {
-  tap(screen.getAllByRole('button', { name }).at(-1));
-}
-
 async function shown() {
   await waitFor(() => {
     measureEveryBox(document);
@@ -104,12 +85,12 @@ async function shown() {
 
 async function managing(name: string) {
   await shown();
-  tap(screen.getAllByRole('button', { name: 'Manage' })[0]);
+  press(screen.getAllByRole('button', { name: 'Manage' })[0]);
   return screen.findByText(`Manage "${name}"`);
 }
 
 async function browseToMedia() {
-  tap(await screen.findByText('media'));
+  press(await screen.findByText('media'));
   await screen.findByText('/media');
   press('Use this folder');
 }
@@ -145,7 +126,7 @@ describe('the libraries page', () => {
     const heard = shelf({ answers: { 'POST /admin/libraries/l-1/scan': {} } });
     await shown();
 
-    tap(screen.getAllByRole('button', { name: 'Scan' })[0]);
+    press(screen.getAllByRole('button', { name: 'Scan' })[0]);
 
     await waitFor(() => expect(heard).toContain('POST /admin/libraries/l-1/scan'));
     expect(screen.getByText('Scanning…')).toBeTruthy();
@@ -161,7 +142,7 @@ describe('a new library', () => {
     fireEvent.change(await screen.findByPlaceholderText('Movies'), {
       target: { value: 'Concerts' },
     });
-    tap(screen.getByText('Choose a folder'));
+    press(screen.getByText('Choose a folder'));
     await browseToMedia();
     press('Create');
 
@@ -202,8 +183,8 @@ describe('a library opened to manage', () => {
     await managing('Films');
 
     fireEvent.change(screen.getByDisplayValue('Films'), { target: { value: 'Movies' } });
-    tap(screen.getByRole('combobox', { name: /^Library type/ }));
-    tap(screen.getByRole('option', { name: 'Mixed' }));
+    press(/^Library type/, 'combobox');
+    press('Mixed', 'option');
     press('Add a folder');
     await browseToMedia();
     press('Save');
@@ -258,7 +239,7 @@ describe('the libraries on a phone', () => {
 
   it('are scanned from where they are managed', async () => {
     const heard = shelf({ answers: { 'POST /admin/libraries/l-1/scan': {} } });
-    tap(await screen.findByRole('button', { name: 'Films' }));
+    press(await screen.findByRole('button', { name: 'Films' }));
     await screen.findByText('Manage "Films"');
 
     press('Scan');

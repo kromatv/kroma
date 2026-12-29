@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use serde_json::{json, Value};
 
 use crate::api::test_support::{
-    demo_library_ids, join, mint_invitation, raw, seed_waiting, test_app, upload, TestApp, PASSWORD,
+    demo_library_ids, join, mint_invitation, raw, seed_waiting, test_app, TestApp, PASSWORD,
 };
 use crate::db;
 use crate::model::Permission;
@@ -216,13 +216,10 @@ async fn a_backup_brings_a_waiting_account_back_waiting_with_its_invitation() {
             .unwrap();
     let target = test_app();
 
-    let status = upload(
-        &target.app,
-        "/api/admin/backup/import",
-        &target.token,
-        backup,
-    )
-    .await;
+    let (status, _) = target
+        .owner()
+        .upload("/api/admin/backup/import", backup)
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert!(db::account_waits(&target.state.db, &ana).unwrap());
