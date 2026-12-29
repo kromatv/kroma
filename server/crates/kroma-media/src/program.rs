@@ -10,7 +10,7 @@ use serde_json::json;
 
 use crate::hls::{Asked, Beginning, File, HlsEngine, Refusal, StreamMode};
 use crate::json_error::json_error;
-use crate::stream::metered_body;
+use crate::stream::held_body;
 use crate::{playlist, ByteMeter, Credential, VideoEngine};
 
 /// What a client says its decoder takes, read off the query of every request for
@@ -170,7 +170,7 @@ impl Program<'_> {
             bytes: playlist.into_bytes(),
         }];
         all.extend(files);
-        let answer = uncached(BEGINNING, packed(&all), meter);
+        let answer = uncached(BEGINNING, vec![packed(&all)], meter);
         Ok(self.told(engine, wanted, (answer, start)).await)
     }
 
@@ -181,7 +181,7 @@ impl Program<'_> {
         ((playlist, start), meter): ((String, f64), M),
     ) -> Response {
         let playlist = playlist::with_credential(&playlist, wanted.credential);
-        let answer = uncached(PLAYLIST, playlist.into_bytes(), meter);
+        let answer = uncached(PLAYLIST, vec![playlist.into_bytes()], meter);
         self.told(engine, wanted, (answer, start)).await
     }
 
@@ -269,10 +269,11 @@ pub async fn file<M: ByteMeter>(engine: &HlsEngine, child: Child<'_>, meter: M) 
         anchor,
         audio,
     } = session;
-    let Some((bytes, content_type)) = engine.file(id, mode, anchor, audio, name).await else {
+    let made = engine.pieces(id, (mode, anchor, audio), name).await;
+    let Some((pieces, content_type)) = made else {
         return missing();
     };
-    let mut answer = uncached(content_type, bytes, meter);
+    let mut answer = uncached(content_type, pieces, meter);
     // Each anchor's URLs are unique, so segment bytes never change; event
     // playlists grow.
     if !name.ends_with(".m3u8") {
@@ -305,12 +306,13 @@ fn insert_seconds(resp: &mut Response, name: &'static str, secs: f64) {
     let _ = secs.map(|secs| resp.headers_mut().insert(name, secs));
 }
 
-fn uncached<M: ByteMeter>(content_type: &'static str, bytes: Vec<u8>, meter: M) -> Response {
+fn uncached<M: ByteMeter>(content_type: &'static str, pieces: Vec<Vec<u8>>, meter: M) -> Response {
+    let length: usize = pieces.iter().map(Vec::len).sum();
     Response::builder()
         .header(header::CONTENT_TYPE, content_type)
-        .header(header::CONTENT_LENGTH, bytes.len())
+        .header(header::CONTENT_LENGTH, length)
         .header(header::CACHE_CONTROL, NO_STORE)
-        .body(metered_body(std::io::Cursor::new(bytes), meter))
+        .body(held_body(pieces, meter))
         .unwrap()
 }
 
