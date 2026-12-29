@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use serde_json::{json, Value};
 
 use crate::api::test_support::{
-    installed_module, point_store_at, registry_serving, send, store_row, test_app, TestApp,
+    installed_module, point_store_at, registry_serving, store_row, test_app, TestApp,
 };
 
 const VPN: &str = "tv.kroma.vpn";
@@ -57,7 +57,7 @@ async fn updating_everything_leaves_a_kept_module_alone() {
     keep(&t, VPN, true).await;
 
     let uri = "/api/admin/store/update";
-    let (_, outcome) = send(&t.app, "POST", uri, Some(&t.token), Some(json!({}))).await;
+    let (_, outcome) = t.owner().post(uri, json!({})).await;
 
     assert_eq!(
         outcome,
@@ -93,7 +93,7 @@ async fn an_account_that_does_not_manage_the_server_keeps_nothing() {
     let t = vpn_with_a_newer_version().await;
 
     let uri = "/api/admin/modules/tv.kroma.vpn/held";
-    let (status, _) = send(&t.app, "POST", uri, None, Some(json!({ "held": true }))).await;
+    let (status, _) = t.signed_out().post(uri, json!({ "held": true })).await;
 
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     assert!(!t.supervisor.origin(VPN).held);

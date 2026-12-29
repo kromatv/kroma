@@ -144,13 +144,10 @@ mod tests {
             };
             ffmpeg_webp(Picture::at(&src), out, asked)
         };
-        if !matches!(drawn, Ok(s) if s.success()) || !encode("20", &low) {
-            return;
-        }
-
-        assert!(encode("90", &high));
-
         let size = |p: &Path| std::fs::metadata(p).unwrap().len();
-        assert!(size(&high) > size(&low));
+
+        let has_an_encoder = drawn.is_ok_and(|s| s.success()) && encode("20", &low);
+
+        assert!(!has_an_encoder || encode("90", &high) && size(&high) > size(&low));
     }
 }

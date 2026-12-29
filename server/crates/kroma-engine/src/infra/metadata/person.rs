@@ -424,15 +424,16 @@ mod tests {
                     { "id": 224513, "name": "ana de armas" }
                 ] }),
             ),
-            "/person/224513" => (200, ana("Actrice cubaine.")),
-            _ => (404, json!({})),
+            _ => (200, ana("Actrice cubaine.")),
         });
         let pool = temp_pool("person-search");
 
         let page = kept_page(&pool, ask(None, "Ana de Armas")).unwrap();
 
         assert_eq!(page.person.tmdb_id, 224513);
-        assert!(tmdb.requests()[0].contains("query=Ana"));
+        let asked = tmdb.requests();
+        assert!(asked[0].contains("query=Ana"));
+        assert!(asked[1].starts_with("/person/224513?"));
     }
 
     #[test]

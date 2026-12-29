@@ -92,13 +92,7 @@ impl Storyboard {
     /// Cached sheet bytes + content type for `item`, trying WebP then JPEG; `None`
     /// if it has not been generated yet.
     pub async fn sheet(&self, item: &MediaItem) -> Option<(Vec<u8>, &'static str)> {
-        let abs = item.abs_path.clone()?;
-        let tiles = tile_path(item);
-        // `key` derivation does a blocking `fs::metadata`; run it off the async
-        // worker so a stalled mount can't wedge the runtime.
-        let key = tokio::task::spawn_blocking(move || Self::key(&abs, tiles))
-            .await
-            .ok()?;
+        let (key, _) = Self::looked_up(item.abs_path.clone()?, tile_path(item)).await;
         for (ext, ct) in [("webp", "image/webp"), ("jpg", "image/jpeg")] {
             if let Ok(bytes) = tokio::fs::read(self.file(&key, ext)).await {
                 return Some((bytes, ct));
@@ -140,25 +134,21 @@ impl Storyboard {
         let Some(source) = playable(item) else {
             return Status::Unavailable;
         };
-        // A stalled mount must not hold a runtime thread. An offline one must not start an ffmpeg
-        // either, let alone one a poll.
-        let abs = source.path.clone();
-        let tiles = tile_path(item);
-        let Ok((key, exists)) =
-            tokio::task::spawn_blocking(move || (Self::key(&abs, tiles), Path::new(&abs).exists()))
-                .await
-        else {
-            return Status::Unavailable;
-        };
-        if let Ok(bytes) = tokio::fs::read(self.file(&key, "json")).await {
-            if let Ok(manifest) = serde_json::from_slice(&bytes) {
-                return Status::Ready(manifest);
-            }
+        let (key, exists) = Self::looked_up(source.path.clone(), tile_path(item)).await;
+        let kept = tokio::fs::read(self.file(&key, "json")).await;
+        match serde_json::from_slice(&kept.unwrap_or_default()) {
+            Ok(manifest) => Status::Ready(manifest),
+            Err(_) if exists => self.pending(source, key, item.id.clone()),
+            // An offline mount must not start an ffmpeg, let alone one a poll.
+            Err(_) => Status::Unavailable,
         }
-        if !exists {
-            return Status::Unavailable;
-        }
-        self.pending(source, key, item.id.clone())
+    }
+
+    // A stalled mount must not hold a runtime thread.
+    async fn looked_up(abs: String, tiles: &'static str) -> (String, bool) {
+        let look = move || (Self::key(&abs, tiles), Path::new(&abs).exists());
+        let seen = tokio::task::spawn_blocking(look).await;
+        seen.unwrap_or_default()
     }
 
     fn pending(&self, source: Source, key: String, item_id: String) -> Status {
@@ -178,9 +168,9 @@ impl Storyboard {
                 key: key.clone(),
                 item_id: item_id.clone(),
             };
-            let made = tokio::task::spawn_blocking(move || sheet.generate(&source, &|| false))
-                .await
-                .unwrap_or_else(|e| Err(format!("generation task crashed: {e}")));
+            let draw = move || sheet.generate(&source, &|| false);
+            let drawn = tokio::task::spawn_blocking(draw).await;
+            let made = drawn.map_err(|crash| crash.to_string()).flatten();
             let mut attempts = attempts.lock().unwrap();
             attempts.remove(&key);
             if let Err(reason) = made {

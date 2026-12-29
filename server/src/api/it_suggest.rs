@@ -1,28 +1,48 @@
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
 
 use axum::http::StatusCode;
-
+use axum::routing::post;
+use axum::{Json, Router};
 use serde_json::json;
+use tokio::sync::Notify;
 
 use crate::api::test_support::{
-    demo_item_id, demo_show_id, household_where_the_viewer_only_sees_films, test_app, TestApp,
+    demo_item_id, demo_show_id, household_where_the_viewer_only_sees_films, seed_playable_item,
+    store_settings, stub_service, test_app, TestApp,
 };
 use crate::db;
 
+fn configure_an_llm_at(t: &TestApp, base: &str) {
+    let settings = [
+        ("llmEnabled", json!(true)),
+        ("llmProvider", json!("openai")),
+        ("llmBaseUrl", json!(base)),
+        ("llmModel", json!("test-model")),
+        ("llmApiKey", json!("test-key")),
+    ];
+    store_settings(t, &settings);
+}
+
 fn configure_an_llm_nobody_answers_at(t: &TestApp) {
-    t.state.settings.set_patch(
-        &t.state.db,
-        [
-            ("llmEnabled", json!(true)),
-            ("llmProvider", json!("openai")),
-            ("llmBaseUrl", json!("http://127.0.0.1:9")),
-            ("llmModel", json!("test-model")),
-            ("llmApiKey", json!("test-key")),
-        ]
-        .into_iter()
-        .map(|(k, v)| (k.to_string(), v))
-        .collect(),
-    );
+    configure_an_llm_at(t, "http://127.0.0.1:9");
+}
+
+async fn model_answering_after_two(polls: Arc<Notify>) -> (String, Arc<AtomicUsize>) {
+    let picked = json!({ "reason": { "en": "They rhyme." }, "members": [1, 2, 3, 4] });
+    let said = json!({ "choices": [{ "message": { "content": picked.to_string() } }] });
+    let asked = Arc::new(AtomicUsize::new(0));
+    let asks = asked.clone();
+    let answer = move || async move {
+        asks.fetch_add(1, Ordering::SeqCst);
+        polls.notified().await;
+        polls.notified().await;
+        Json(said)
+    };
+    let model = Router::new().route("/chat/completions", post(answer));
+    (stub_service(model).await, asked)
 }
 
 async fn read_in(t: &TestApp, seed: &str, language: &str) -> serde_json::Value {
@@ -113,6 +133,26 @@ async fn a_seed_with_nothing_cached_yet_answers_null_so_the_client_keeps_polling
 
     assert_eq!(status, StatusCode::OK);
     assert!(body.is_null(), "{body}");
+}
+
+#[tokio::test]
+async fn a_title_polled_while_the_model_thinks_is_asked_about_once_then_served_its_answer() {
+    let t = test_app();
+    let seed = seed_playable_item(&t.state, "Clip", b"not really a film");
+    let polls = Arc::new(Notify::new());
+    let (model, asked) = model_answering_after_two(polls.clone()).await;
+    configure_an_llm_at(&t, &model);
+
+    let mut served = read_in(&t, &seed, "en").await;
+    while served.is_null() {
+        polls.notify_waiters();
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        served = read_in(&t, &seed, "en").await;
+    }
+
+    assert_eq!(served["reason"], "They rhyme.");
+    assert_eq!(served["items"].as_array().map(Vec::len), Some(4));
+    assert_eq!(asked.load(Ordering::SeqCst), 1);
 }
 
 #[tokio::test]

@@ -532,14 +532,7 @@ async fn native_subtitles_wrap_the_media_playlist_without_losing_its_anchor() {
     let (status, headers, _) = t.owner().get_with(&master(&id, "copy", "subtitle=0"), &[]).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers.get("x-hls-start").unwrap(), "0.000");
-    let (_, playlist) = crate::api::test_support::text(
-        &t.app,
-        "GET",
-        &master(&id, "copy", "subtitle=0"),
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (_, playlist) = t.owner().text("GET", &master(&id, "copy", "subtitle=0"), None).await;
     assert!(playlist.contains("TYPE=SUBTITLES"), "{playlist}");
     assert!(playlist.contains(&format!("/api/items/{id}/hls/copy/0/0/index.m3u8\n")));
 }

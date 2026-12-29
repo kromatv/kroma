@@ -17,6 +17,15 @@ impl ToolBox for NoTools {
     }
 }
 
+const PING: ToolRun<'static> = ToolRun {
+    system: "SYS",
+    user: "ping",
+    tools: &[],
+    toolbox: &NoTools,
+    max_tokens: 16,
+    max_steps: 2,
+};
+
 fn provider(kind: &str, base: &str, model: &str) -> LlmProvider {
     serde_json::from_value(json!({
         "id": "p0", "provider": kind, "baseUrl": base, "model": model, "apiKey": "k",
@@ -83,18 +92,10 @@ fn a_free_model_that_does_not_answer_is_replaced_by_the_free_ones_most_used() {
         &[NEMOTRON, "recursive/flint-v1.1:free"],
     );
     let client = for_provider(&provider("openrouter", llm.base(), NEMOTRON)).unwrap();
-    let run = ToolRun {
-        system: "SYS",
-        user: "ping",
-        tools: &[],
-        toolbox: &NoTools,
-        max_tokens: 16,
-        max_steps: 2,
-    };
 
     let replies = [
         client.complete("SYS", "ping", 16).unwrap(),
-        client.run_tools(&run).unwrap(),
+        client.run_tools(&PING).unwrap(),
     ];
 
     assert_eq!(replies, ["z-ai/glm-5.3:free", "z-ai/glm-5.3:free"]);
@@ -215,4 +216,21 @@ fn a_reply_is_quoted_on_one_line_and_cut_after_five_hundred_letters() {
     assert_eq!(snippet("  hello \n\t world "), "hello world");
     assert_eq!(snippet(&"é".repeat(500)), "é".repeat(500));
     assert_eq!(snippet(&"é".repeat(501)), "é".repeat(500) + "…");
+}
+
+#[test]
+fn a_server_with_the_assistant_off_answers_nothing_and_says_why() {
+    let pool = kroma_db::testing::temp_pool("assistant-off");
+    let settings = Settings::load(&pool);
+    FakeLlm::always("never asked").configure_settings(&settings, &pool);
+    settings.set_patch(&pool, [("llmEnabled".to_string(), json!(false))].into());
+
+    let client = from_settings(&settings);
+
+    assert!(!client.available());
+    assert_eq!(client.describe(), "disabled");
+    let why = [client.complete("SYS", "ping", 16), client.run_tools(&PING)]
+        .map(|reply| reply.unwrap_err().to_string());
+    assert!(why[0].contains("no LLM configured"));
+    assert!(why[1].contains("does not support tool calling"));
 }

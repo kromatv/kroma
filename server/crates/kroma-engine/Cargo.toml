@@ -100,7 +100,8 @@ roxmltree = { version = "0.21", default-features = false, features = ["std"] }
 kroma-module-host = { workspace = true, features = ["testing"] }
 # `db::testing::temp_pool`, the throwaway database the service tests run against.
 kroma-db = { workspace = true, features = ["testing"] }
-# `fake::serve`, which answers in the place of Apple's push addresses.
+# `fake::serve`, which answers in the place of Apple's push addresses and of the
+# archive of theme songs.
 kroma-http = { workspace = true, features = ["testing"] }
 # `testing::{Client, open}`, a device that reads what a push was sealed with.
 kroma-seal = { workspace = true, features = ["testing"] }

@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{point_store_at, registry_serving, send, test_app, TestApp};
+use crate::api::test_support::{point_store_at, registry_serving, test_app, TestApp};
 
 const VPN: &str = "tv.kroma.vpn";
 const UNREACHABLE: &str = "https://127.0.0.1:1/2.kmod";
@@ -35,7 +35,7 @@ async fn offer_needing(t: &TestApp, version: &str, dependencies: Value) {
 
 async fn update(t: &TestApp, body: Value) -> Value {
     let uri = "/api/admin/store/update";
-    let (status, outcome) = send(&t.app, "POST", uri, Some(&t.token), Some(body)).await;
+    let (status, outcome) = t.owner().post(uri, body).await;
     assert_eq!(status, StatusCode::OK, "{outcome}");
     outcome
 }

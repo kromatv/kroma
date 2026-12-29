@@ -3,8 +3,7 @@ use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
 use crate::api::test_support::{
-    TestApp, demo_item_id, demo_show_id, raw, seed_playable_item, test_app, test_app_with_tmdb,
-    upload,
+    TestApp, demo_item_id, demo_show_id, seed_playable_item, test_app, test_app_with_tmdb, upload,
 };
 use crate::db;
 use crate::db::art_beside::POSTER;
@@ -61,7 +60,7 @@ async fn a_backdrop_an_admin_uploads_replaces_the_fetched_one_and_can_be_reset()
     upload(&t.app, &art, &t.token, PNG.to_vec()).await;
     let (_, chosen) = t.owner().get(&format!("/api/art/item/{film}")).await;
     let (_, shown) = t.owner().get(&format!("/api/items/{film}")).await;
-    let (reset, _, _) = raw(&t.app, "DELETE", &art, Some(&t.token), None, &[]).await;
+    let (reset, _) = t.owner().delete(&art).await;
     let (_, after) = t.owner().get(&format!("/api/items/{film}")).await;
 
     assert_eq!(chosen["poster"], json!(null));
