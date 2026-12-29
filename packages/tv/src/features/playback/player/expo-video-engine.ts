@@ -11,6 +11,7 @@ import type {
   VideoPlayer,
 } from 'expo-video';
 import { BaseTvEngine, type EngineOptions } from '#tv/features/playback/player/base-engine';
+import { nativeMasterUrl } from '#tv/features/playback/player/native-master-url';
 import type { TvEngine } from '#tv/shared/playback/engine';
 import { MasterRescue } from '#tv/features/playback/player/engine-rescue';
 import { ExpoDirectAudio } from '#tv/features/playback/player/expo-direct-audio';
@@ -48,6 +49,10 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
   /** Null until the first open; replaced on every re-anchor. */
   get videoPlayer(): VideoPlayer | null {
     return this.stage.current;
+  }
+
+  protected override masterUrl(): string {
+    return nativeMasterUrl(this.opening());
   }
 
   private open(url: string): void {
