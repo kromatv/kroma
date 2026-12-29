@@ -20,7 +20,8 @@ export interface SourceIo {
   readonly resolve: (specifier: string, from: string) => Promise<string | null>;
 }
 
-const isDoor = ({ runs, declared }: ModuleShape) => !runs && declared.size === 0;
+/** Whether a file does nothing but pass on what others declare. */
+export const isDoor = ({ runs, declared }: ModuleShape) => !runs && declared.size === 0;
 
 function passedOn(shape: ModuleShape, name: string) {
   const given = shape.exports.get(name);
