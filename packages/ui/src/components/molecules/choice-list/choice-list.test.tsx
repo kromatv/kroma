@@ -53,6 +53,39 @@ function follows(earlier: Element, later: Element): boolean {
   return (earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 }
 
+interface FacesProps {
+  onValueChange?: (next: string[]) => void;
+}
+
+function Faces({ onValueChange = IGNORE }: Readonly<FacesProps>) {
+  return (
+    <ChoiceList.Root
+      mode="multiple"
+      layout="tiles"
+      label="People"
+      value={['ana']}
+      onValueChange={onValueChange}
+    >
+      <ChoiceList.Item value="ana">
+        <ChoiceList.Media>
+          <Text>A</Text>
+        </ChoiceList.Media>
+        <ChoiceList.Label>Ana</ChoiceList.Label>
+        <ChoiceList.Hint>At home</ChoiceList.Hint>
+      </ChoiceList.Item>
+      <ChoiceList.Item value="ben">
+        <ChoiceList.Media name="user" />
+        <ChoiceList.Label>Ben Roux</ChoiceList.Label>
+      </ChoiceList.Item>
+      <ChoiceList.Item value="eva" disabled>
+        <ChoiceList.Label>Eva</ChoiceList.Label>
+      </ChoiceList.Item>
+    </ChoiceList.Root>
+  );
+}
+
+const checks = (tile: Element) => tile.querySelectorAll('.tabler-icon-check').length;
+
 describe('ChoiceList', () => {
   it('is a radio group whose whole row is the choice', () => {
     const onValueChange = vi.fn();
@@ -126,5 +159,70 @@ describe('ChoiceList', () => {
     expect(() => render(onScreen(<ChoiceList.Media name="server" />))).toThrow(
       '<ChoiceList.Media> must be used inside <ChoiceList.Root>',
     );
+  });
+});
+
+describe('ChoiceList in tiles', () => {
+  it('is a group of checkboxes, each named by its label', () => {
+    render(onScreen(<Faces />));
+
+    const tiles = screen.getAllByRole('checkbox');
+
+    expect(screen.getByRole('group', { name: 'People' })).toBeTruthy();
+    expect(tiles.map((tile) => tile.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'false',
+      'false',
+    ]);
+    expect(screen.getByRole('checkbox', { name: /^Ben Roux/ })).toBe(tiles[1]);
+  });
+
+  it('adds the tile pressed to the others chosen', () => {
+    const onValueChange = vi.fn();
+    render(onScreen(<Faces onValueChange={onValueChange} />));
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Ben Roux/ }));
+
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith(['ana', 'ben']);
+  });
+
+  it('lets a chosen tile go', () => {
+    const onValueChange = vi.fn();
+    render(onScreen(<Faces onValueChange={onValueChange} />));
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Ana/ }));
+
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith([]);
+  });
+
+  it('stands the picture over the words', () => {
+    render(onScreen(<Faces />));
+
+    expect(follows(screen.getByText('A'), screen.getByText('Ana'))).toBe(true);
+    expect(follows(screen.getByText('Ana'), screen.getByText('At home'))).toBe(true);
+  });
+
+  it('checks the picture of a chosen tile alone', () => {
+    render(onScreen(<Faces />));
+
+    expect(screen.getAllByRole('checkbox').map(checks)).toEqual([1, 0, 0]);
+  });
+
+  it('cuts a name in one word at the end, and gives two lines to a longer one', () => {
+    render(onScreen(<Faces />));
+
+    expect(declared(screen.getByText('Ana'), 'textOverflow')).toBe('ellipsis');
+    expect(declared(screen.getByText('Ben Roux'), 'WebkitLineClamp')).toBe('2');
+  });
+
+  it('fades a tile that cannot be chosen, and leaves it alone when pressed', () => {
+    const onValueChange = vi.fn();
+    render(onScreen(<Faces onValueChange={onValueChange} />));
+    const eva = screen.getByRole('checkbox', { name: 'Eva' });
+
+    fireEvent.click(eva);
+
+    expect(declared(eva, 'opacity')).toBe('0.5');
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 });

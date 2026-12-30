@@ -19,6 +19,7 @@
   "together.full": "Phiên xem chung đã đủ người.",
   "together.invite": "Mời",
   "together.inviteFailed": "Không thể gửi lời mời. Hãy thử lại.",
+  "together.inviteUpTo": "Mời tối đa {count} người.",
   "together.leave": "Rời khỏi",
   "together.linkFailed": "Không thể tạo đường liên kết. Hãy thử lại.",
   "together.messageFailed": "Không thể gửi tin nhắn. Hãy thử lại.",
@@ -34,6 +35,7 @@
   "together.nobody": "Không có ai khác xem được phim này.",
   "together.now": "Đang xem chung",
   "together.people": "Người để mời",
+  "together.peopleFailed": "Không thể tải danh sách người để mời.",
   "together.react": "Bày tỏ cảm xúc",
   "together.reactFailed": "Không thể gửi cảm xúc.",
   "together.reacted": "{name} đã bày tỏ: {reaction}",
@@ -44,6 +46,7 @@
   "together.reactionName.star": "Ngôi sao",
   "together.reactionName.wow": "Wow",
   "together.roomGone": "Phiên xem chung đã kết thúc.",
+  "together.search": "Tìm người",
   "together.send": "Gửi",
   "together.shareLink": "Chia sẻ đường liên kết",
   "together.start": "Bắt đầu",
@@ -58,5 +61,6 @@
   "together.whoWatches.one": "{name} đang xem",
   "together.whoWatches.two": "{first} và {second} đang xem",
   "together.willCatchUp": "{name} sẽ theo kịp sau",
+  "together.willInvite": "Sẽ mời {count} người.",
   "together.write": "Viết tin nhắn"
 }

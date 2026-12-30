@@ -19,6 +19,8 @@
   "together.full": "The session is full.",
   "together.invite": "Invite",
   "together.inviteFailed": "Couldn't send the invites. Try again.",
+  "together.inviteUpTo": "Invite up to {count} people.",
+  "together.inviteUpTo_one": "Invite {count} person.",
   "together.leave": "Leave",
   "together.linkFailed": "Couldn't make the link. Try again.",
   "together.messageFailed": "Couldn't send the message. Try again.",
@@ -34,6 +36,7 @@
   "together.nobody": "Nobody else can watch this title.",
   "together.now": "Watching together now",
   "together.people": "People to invite",
+  "together.peopleFailed": "Couldn't load the people you can invite.",
   "together.react": "React",
   "together.reactFailed": "Couldn't send the reaction.",
   "together.reacted": "{name} reacted: {reaction}",
@@ -44,6 +47,7 @@
   "together.reactionName.star": "Star",
   "together.reactionName.wow": "Wow",
   "together.roomGone": "Watching together has ended.",
+  "together.search": "Find a person",
   "together.send": "Send",
   "together.shareLink": "Share a link",
   "together.start": "Start",
@@ -59,5 +63,7 @@
   "together.whoWatches.one": "{name} is watching",
   "together.whoWatches.two": "{first} and {second} are watching",
   "together.willCatchUp": "{name} will catch up",
+  "together.willInvite": "{count} people will be invited.",
+  "together.willInvite_one": "{count} person will be invited.",
   "together.write": "Write a message"
 }

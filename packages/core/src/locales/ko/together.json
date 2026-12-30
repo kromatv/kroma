@@ -19,6 +19,7 @@
   "together.full": "인원이 가득 찼습니다.",
   "together.invite": "초대",
   "together.inviteFailed": "초대를 보내지 못했습니다. 다시 시도하세요.",
+  "together.inviteUpTo": "최대 {count}명까지 초대할 수 있습니다.",
   "together.leave": "나가기",
   "together.linkFailed": "링크를 만들지 못했습니다. 다시 시도하세요.",
   "together.messageFailed": "메시지를 보내지 못했습니다. 다시 시도하세요.",
@@ -34,6 +35,7 @@
   "together.nobody": "이 작품을 볼 수 있는 다른 사람이 없습니다.",
   "together.now": "지금 함께 보는 중",
   "together.people": "초대할 사람",
+  "together.peopleFailed": "초대할 수 있는 사람을 불러오지 못했습니다.",
   "together.react": "반응",
   "together.reactFailed": "반응을 보내지 못했습니다.",
   "together.reacted": "{name}님의 반응: {reaction}",
@@ -44,6 +46,7 @@
   "together.reactionName.star": "별",
   "together.reactionName.wow": "놀라워요",
   "together.roomGone": "함께 보기가 종료되었습니다.",
+  "together.search": "사람 검색",
   "together.send": "보내기",
   "together.shareLink": "링크 공유",
   "together.start": "시작",
@@ -58,5 +61,6 @@
   "together.whoWatches.one": "{name} 님이 시청 중",
   "together.whoWatches.two": "{first} 님과 {second} 님이 시청 중",
   "together.willCatchUp": "{name} 님이 곧 따라옵니다",
+  "together.willInvite": "{count}명을 초대합니다.",
   "together.write": "메시지 입력"
 }

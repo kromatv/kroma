@@ -19,6 +19,7 @@
   "together.full": "人数已满。",
   "together.invite": "邀请",
   "together.inviteFailed": "无法发送邀请。请重试。",
+  "together.inviteUpTo": "最多可邀请 {count} 人。",
   "together.leave": "退出",
   "together.linkFailed": "无法创建链接。请重试。",
   "together.messageFailed": "无法发送消息。请重试。",
@@ -34,6 +35,7 @@
   "together.nobody": "没有其他人可以观看此作品。",
   "together.now": "正在一起看",
   "together.people": "要邀请的人",
+  "together.peopleFailed": "无法加载可邀请的人。",
   "together.react": "回应",
   "together.reactFailed": "无法发送回应。",
   "together.reacted": "{name} 回应了：{reaction}",
@@ -44,6 +46,7 @@
   "together.reactionName.star": "星星",
   "together.reactionName.wow": "哇",
   "together.roomGone": "一起看已结束。",
+  "together.search": "查找用户",
   "together.send": "发送",
   "together.shareLink": "分享链接",
   "together.start": "开始",
@@ -58,5 +61,6 @@
   "together.whoWatches.one": "{name} 正在观看",
   "together.whoWatches.two": "{first} 和 {second} 正在观看",
   "together.willCatchUp": "{name} 稍后会跟上",
+  "together.willInvite": "将邀请 {count} 人。",
   "together.write": "输入消息"
 }

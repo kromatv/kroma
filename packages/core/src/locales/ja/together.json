@@ -19,6 +19,7 @@
   "together.full": "定員に達しました。",
   "together.invite": "招待",
   "together.inviteFailed": "招待を送信できませんでした。もう一度お試しください。",
+  "together.inviteUpTo": "{count}人まで招待できます。",
   "together.leave": "退出",
   "together.linkFailed": "リンクを作成できませんでした。もう一度お試しください。",
   "together.messageFailed": "メッセージを送信できませんでした。もう一度お試しください。",
@@ -34,6 +35,7 @@
   "together.nobody": "この作品を視聴できるほかのユーザーはいません。",
   "together.now": "同時視聴中",
   "together.people": "招待する人",
+  "together.peopleFailed": "招待できる人を読み込めませんでした。",
   "together.react": "リアクション",
   "together.reactFailed": "リアクションを送信できませんでした。",
   "together.reacted": "{name}さんのリアクション: {reaction}",
@@ -44,6 +46,7 @@
   "together.reactionName.star": "スター",
   "together.reactionName.wow": "すごい",
   "together.roomGone": "同時視聴は終了しました。",
+  "together.search": "人を検索",
   "together.send": "送信",
   "together.shareLink": "リンクを共有",
   "together.start": "開始",
@@ -58,5 +61,6 @@
   "together.whoWatches.one": "{name}さんが視聴中",
   "together.whoWatches.two": "{first}さんと{second}さんが視聴中",
   "together.willCatchUp": "{name}さんはあとから追いつきます",
+  "together.willInvite": "{count}人を招待します。",
   "together.write": "メッセージを入力"
 }

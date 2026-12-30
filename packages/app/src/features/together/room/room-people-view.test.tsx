@@ -137,6 +137,12 @@ describe('inviting from the room panel', () => {
     expect(screen.queryByRole('checkbox', { name: 'Ana' })).toBeNull();
   });
 
+  it('counts the people already here out of the places left', async () => {
+    await inviting();
+
+    expect(screen.getByText('Invite up to 5 people.')).toBeTruthy();
+  });
+
   it('holds Invite back until someone is picked', async () => {
     await inviting();
 

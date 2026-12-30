@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { Avatar } from '#ui/components/atoms/avatar';
 import { Badge } from '#ui/components/atoms/badge';
 
 import { Box } from '#ui/components/atoms/box';
@@ -140,6 +141,31 @@ export function Cards() {
           <ChoiceList.Media name={s.icon} />
           <ChoiceList.Label>{s.label}</ChoiceList.Label>
           <ChoiceList.Hint>{s.hint}</ChoiceList.Hint>
+        </ChoiceList.Item>
+      ))}
+    </ChoiceList.Root>
+  );
+}
+
+const PEOPLE = ['Ana', 'Ben', 'Camille Roux', 'Dan', 'Eva', 'Marguerite'];
+
+/** Several of the people drawn, the last of them not to be chosen. */
+export function Tiles() {
+  const [invited, setInvited] = useState<string[]>(['Ben']);
+  return (
+    <ChoiceList.Root
+      mode="multiple"
+      layout="tiles"
+      label="People"
+      value={invited}
+      onValueChange={setInvited}
+    >
+      {PEOPLE.map((name, at) => (
+        <ChoiceList.Item key={name} value={name} disabled={at === PEOPLE.length - 1}>
+          <ChoiceList.Media>
+            <Avatar name={name} size={56} />
+          </ChoiceList.Media>
+          <ChoiceList.Label>{name}</ChoiceList.Label>
         </ChoiceList.Item>
       ))}
     </ChoiceList.Root>

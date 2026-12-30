@@ -5,7 +5,7 @@ import { Box } from '#ui/components/atoms/box';
 import { IconButton } from '#ui/components/atoms/icon-button';
 import { Text } from '#ui/components/atoms/text';
 import { ChoiceList } from './choice-list.component';
-import { QUALITIES, LIBRARIES, Single, Multiple, WithActions, Composed, Cards, Radios, InField, SPACING, PLANS, OPTIONS, BILLING, CHANNELS } from './choice-list.fixtures';
+import { QUALITIES, LIBRARIES, Single, Multiple, WithActions, Composed, Cards, Tiles, Radios, InField, SPACING, PLANS, OPTIONS, BILLING, CHANNELS } from './choice-list.fixtures';
 
 export const story = defineStory({
   group: 'Input',
@@ -69,6 +69,12 @@ A list whose rows ARE the control: pick one (`single`, radios) or pick several (
   <Cards />
 </Scene>
 
+<Scene name="Side by side">
+  `layout="tiles"` stands the choices side by side, as many to a line as fit, each `<ChoiceList.Media>` over its label. It is for people or covers, which a reader knows by their picture and wants to see all at once. A chosen tile wears the accent frame and a check on its picture. The keys, the roles and the state are those of the rows.
+
+  <Tiles />
+</Scene>
+
 ## A radio group
 
 `<ChoiceList.Root>` without `mode` is the radio group: the Root is the `radiogroup`, each row a `radio`, and only another row takes the choice away.
@@ -123,6 +129,7 @@ A list whose rows ARE the control: pick one (`single`, radios) or pick several (
 <Do>
 - Name the group: Root's `label` is what a screen reader announces before the first row.
 - Write the `<ChoiceList.Label>` first: its plain text is the row's accessible name.
+- Use `layout="tiles"` for faces and covers, and rows for words.
 - Put row-level verbs in `actions`; they are separate controls, not part of the choice.
 </Do>
 

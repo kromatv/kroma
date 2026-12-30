@@ -19,6 +19,8 @@
   "together.full": "La séance est complète.",
   "together.invite": "Inviter",
   "together.inviteFailed": "Impossible d'envoyer les invitations. Réessayez.",
+  "together.inviteUpTo": "Invitez jusqu'à {count} personnes.",
+  "together.inviteUpTo_one": "Invitez {count} personne.",
   "together.leave": "Quitter la séance",
   "together.linkFailed": "Impossible de créer le lien. Réessayez.",
   "together.messageFailed": "Impossible d'envoyer le message. Réessayez.",
@@ -34,6 +36,7 @@
   "together.nobody": "Personne d'autre ne peut regarder ce titre.",
   "together.now": "Séances en cours",
   "together.people": "Personnes à inviter",
+  "together.peopleFailed": "Impossible d'afficher les personnes à inviter.",
   "together.react": "Réagir",
   "together.reactFailed": "Impossible d'envoyer la réaction.",
   "together.reacted": "{name} a réagi : {reaction}",
@@ -44,6 +47,7 @@
   "together.reactionName.star": "Étoile",
   "together.reactionName.wow": "Waouh",
   "together.roomGone": "Cette séance est terminée.",
+  "together.search": "Chercher une personne",
   "together.send": "Envoyer",
   "together.shareLink": "Partager un lien",
   "together.start": "Lancer la séance",
@@ -59,5 +63,7 @@
   "together.whoWatches.one": "{name} regarde",
   "together.whoWatches.two": "{first} et {second} regardent",
   "together.willCatchUp": "{name} va vous rattraper",
+  "together.willInvite": "{count} personnes seront invitées.",
+  "together.willInvite_one": "{count} personne sera invitée.",
   "together.write": "Écrire un message"
 }
