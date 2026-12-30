@@ -3,8 +3,12 @@
 
 import type { ViewStyle } from 'react-native';
 
+const STOP_AT_ZERO = /(\)|#[\da-f]+|[a-z]) 0(?=[,)])/gi;
+
+/** A CSS gradient list as a background. A stop at `0` gets a unit: React Native drops the whole
+ * list for one length without it. */
 export function gradient(css: string): ViewStyle {
-  return { experimental_backgroundImage: css };
+  return { experimental_backgroundImage: css.replace(STOP_AT_ZERO, '$1 0px') };
 }
 
 export function bgPosition(value: string): ViewStyle {

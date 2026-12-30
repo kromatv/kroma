@@ -22,16 +22,16 @@ export function HomeFront({ hero, resumable, ...filter }: Readonly<HomeFrontProp
   if (opens) {
     return (
       <Box>
-        <HomeOpening {...hero} resumable={resumable} />
+        <HomeOpening {...hero} resumable={resumable} head={top} />
         <Box style={s.over} top={top}>
-          <HomeFilterChips {...filter} />
+          <HomeFilterChips {...filter} variant="scrim" />
         </Box>
       </Box>
     );
   }
   return (
     <Box pt={top}>
-      <HomeFilterChips {...filter} />
+      <HomeFilterChips {...filter} variant="outline" />
       {hero ? <HeroCarousel {...hero} resumable={resumable} /> : null}
     </Box>
   );

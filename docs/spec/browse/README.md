@@ -78,6 +78,10 @@ while another page is over it, after a press on its pause button, and for a view
 less motion. On a television it turns only while the focus is on its buttons, and stays where the
 remote put it.
 
+**BROWSE-162** (SHIPPED) - On a phone, the clock, the logo, the buttons and the filter over that
+slideshow read on any picture, a pure white one included. So do the clock and the Back button over
+the picture of a film, a series or a genre.
+
 **BROWSE-137** (SHIPPED) - With the beta, what the viewer left part way comes first: the last
 title large, with the time it would end, and the others as lines with what is left of each.
 

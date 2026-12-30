@@ -11,7 +11,7 @@ const THUMB_W = 112;
 const FINGER = 44;
 
 const s = styles({
-  bars: { row: true, grow: 1, gap: 6 },
+  bars: { row: true, flex: true, gap: 6 },
   beside: { alignSelf: 'center' },
   thumbs: { row: true, flex: true, justify: 'flex-end', gap: 14 },
   bar: { flex: true, h: FINGER, justify: 'center' },

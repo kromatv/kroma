@@ -11,6 +11,16 @@ describe('the native half', () => {
     expect(native.bgSize('cover')).toEqual({ experimental_backgroundSize: 'cover' });
   });
 
+  it.each([
+    ['rgba(10, 10, 12, 0.5) 0, #fff 40px', 'rgba(10, 10, 12, 0.5) 0px, #fff 40px'],
+    ['#000 40px, transparent 0', '#000 40px, transparent 0px'],
+    ['rgba(0, 0, 0, 0) 0%, rgb(0 0 0) 100%', 'rgba(0, 0, 0, 0) 0%, rgb(0 0 0) 100%'],
+  ])('gives a stop at 0 the unit React Native will not do without: %s', (written, read) => {
+    expect(native.gradient(`linear-gradient(to top, ${written})`)).toEqual({
+      experimental_backgroundImage: `linear-gradient(to top, ${read})`,
+    });
+  });
+
   it('returns nothing for the two features native cannot express', () => {
     expect(native.maskImage('linear-gradient(to right, transparent, #000 32px)')).toEqual({});
     expect(native.backdropBlur(12)).toEqual({});

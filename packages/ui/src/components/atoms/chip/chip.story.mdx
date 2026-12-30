@@ -12,7 +12,7 @@ export const story = defineStory({
   render: ({ icon, ...props }) => <Chip {...props} icon={icon || undefined} />,
 });
 
-A filter or a choice in a row. The active state is carried by the **fill**, never by text color alone: amber on the three washed variants, and ink on `outline`, whose screens have already spent their amber on a Play button. A filter that counts something says so in the chip: `dot` for what it is counting, `count` for how many, both in the chip's own ink so they stay legible whichever state it is in.
+A filter or a choice in a row. The active state is carried by the **fill**, never by text color alone: amber on the three washed variants, and ink on `outline` and `scrim`, whose screens have already spent their amber on a Play button. A filter that counts something says so in the chip: `dot` for what it is counting, `count` for how many, both in the chip's own ink so they stay legible whichever state it is in.
 
 ```tsx
 <Chip label="Sci-Fi" active={selected} onPress={toggle} />
@@ -51,7 +51,18 @@ A filter or a choice in a row. The active state is carried by the **fill**, neve
   </Box>
 </Scene>
 
+<Scene name="A filter row over a picture">
+  The same filter where the phone home opens on a full picture. `scrim` is `outline` with a ground of its own, so its label reads on a white picture as it does on a black one.
+
+  <Box row gap={10} wrap p={24} radius="lg" bg="white">
+    <Chip variant="scrim" label="Movies" active />
+    <Chip variant="scrim" label="Series" />
+    <Chip variant="scrim" label="Genres" icon="chevron-down" />
+  </Box>
+</Scene>
+
 <Do>
+- Use `scrim` straight over a picture.
 - Use `subtle` over ambient artwork. It recedes until focused.
 - Use `outline` where the accent is already carrying a primary action on the same screen.
 - Use the `tv` size on any 10-foot screen: the small target is a mouse target.

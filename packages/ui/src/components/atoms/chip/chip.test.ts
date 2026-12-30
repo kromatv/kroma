@@ -15,6 +15,7 @@ describe('chip design', () => {
       'var(--kroma-surface-2)',
     );
     expect(chipVariants({ variant: 'outline' }).root.backgroundColor).toBe('transparent');
+    expect(chipVariants({ variant: 'scrim' }).root.backgroundColor).toBe('var(--kroma-bg-60)');
   });
 
   it("paints an active chip's dot in ink, whatever colour the caller asked for", () => {
@@ -77,8 +78,8 @@ describe('chip design', () => {
       );
     });
 
-    it('fills the outline chip with ink, leaving the amber to the screen', () => {
-      const on = chipVariants({ variant: 'outline', active: true });
+    it.each(['outline', 'scrim'] as const)('fills the %s chip with ink, not amber', (variant) => {
+      const on = chipVariants({ variant, active: true });
 
       expect(on.root.backgroundColor).toBe('var(--kroma-text)');
       expect(on.label.color).toBe('var(--kroma-bg)');
