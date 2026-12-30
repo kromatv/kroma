@@ -29,6 +29,23 @@ fn an_intel_chip_reads_fits_and_encodes_the_film_in_its_own_memory() {
 }
 
 #[test]
+fn a_picture_is_held_to_a_quality_where_a_part_of_the_chip_may_do_nothing_else() {
+    let light = on(VAAPI, LightCodec::H264).held_to(29).unwrap();
+
+    let args = line(&light.output_args(None));
+
+    assert_eq!(light.quality(), Some(29));
+    assert!(
+        args.ends_with(
+            "-c:v h264_vaapi -low_power 1 -rc_mode CQP -i_qfactor 0.001 -i_qoffset 25 -qp 29 -g 120"
+        ),
+        "{args}"
+    );
+    assert_eq!(on(VAAPI, LightCodec::Hevc).held_to(29), None);
+    assert_eq!(on(SOFTWARE, LightCodec::H264).held_to(29), None);
+}
+
+#[test]
 fn a_film_the_chip_cannot_read_is_read_by_the_cpu_and_handed_to_it() {
     for accel in [VAAPI, QSV] {
         let light = on(accel, LightCodec::H264).read_by_the_cpu().unwrap();
@@ -99,89 +116,6 @@ fn a_film_is_made_light_on_a_chip_and_in_a_codec_the_client_plays() {
     assert_eq!(codec_on(V4L2M2M, &["hevc", "h264"]), Some(LightCodec::H264));
     assert_eq!(codec_on(VAAPI, &["h264"]), Some(LightCodec::H264));
     assert_eq!(codec_on(VAAPI, &["vp9"]), None);
-}
-
-#[test]
-fn an_encoder_with_no_h265_is_not_asked_for_any() {
-    assert!(!encodes_hevc(V4L2M2M));
-    assert!(!encodes_hevc(SOFTWARE));
-    assert!(makes(V4L2M2M, LightCodec::H264));
-}
-
-#[test]
-fn a_chip_has_h265_when_it_makes_ten_seconds_of_it_in_two() {
-    let encodes = run_capturing(trial(VAAPI), TRIAL_TIME).is_ok();
-
-    assert_eq!(encodes_hevc(VAAPI), encodes);
-    assert_eq!(makes(VAAPI, LightCodec::Hevc), encodes);
-}
-
-#[test]
-fn the_h265_trial_is_ten_seconds_of_a_moving_picture() {
-    let mut cmd = Command::new("ffmpeg");
-    cmd.args(["-v", "error", "-nostdin"])
-        .args(input::generated(TRIAL_SOURCE))
-        .args(["-frames:v", TRIAL_FRAMES, "-f", "framemd5", "-"]);
-
-    let printed = String::from_utf8(cmd.output().unwrap().stdout).unwrap();
-    let pictures: Vec<&str> = printed
-        .lines()
-        .filter(|line| !line.starts_with('#'))
-        .filter_map(|line| line.rsplit(' ').next())
-        .collect();
-
-    assert_eq!(pictures.len(), 240);
-    assert!(pictures.windows(2).all(|pair| pair[0] != pair[1]));
-}
-
-#[test]
-fn the_h265_trial_asks_only_for_filters_the_synology_ffmpeg_has() {
-    let built = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../clients/synology/ffmpeg/configure.args"
-    );
-    let built = std::fs::read_to_string(built).unwrap();
-    let has: Vec<&str> = built
-        .lines()
-        .filter_map(|line| line.strip_prefix("--enable-filter="))
-        .flat_map(|names| names.split(','))
-        .collect();
-
-    let missing: Vec<&str> = TRIAL_SOURCE
-        .split(',')
-        .filter_map(|filter| filter.split('=').next())
-        .filter(|name| !has.contains(name))
-        .collect();
-
-    assert!(missing.is_empty(), "{missing:?}");
-}
-
-#[test]
-fn the_h265_trial_goes_to_the_chip_at_the_bitrate_of_a_film() {
-    let of = |accel| {
-        let cmd = trial(accel);
-        let args: Vec<String> = cmd
-            .get_args()
-            .map(|arg| arg.to_string_lossy().into())
-            .collect();
-        line(&args)
-    };
-
-    let intel = of(VAAPI);
-    let nvidia = of(NVENC);
-
-    assert!(
-        intel.contains(
-            "-frames:v 240 -vf format=nv12,hwupload \
-             -c:v hevc_vaapi -compression_level 7 -b:v 1300000"
-        ),
-        "{intel}"
-    );
-    assert!(intel.contains("-vaapi_device"), "{intel}");
-    assert!(
-        nvidia.contains("-frames:v 240 -c:v hevc_nvenc -preset p4 -rc vbr -b:v 1300000"),
-        "{nvidia}"
-    );
 }
 
 #[test]

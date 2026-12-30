@@ -15,6 +15,7 @@ use std::thread;
 use std::time::Duration;
 use std::vec::IntoIter;
 
+use super::dial::Dial;
 use super::pieces::Piece;
 use super::sound::Sound;
 use super::tempo::{MOST, Tempo};
@@ -36,6 +37,7 @@ pub(in crate::offline) struct Work<'a> {
 }
 
 type Queue<'a> = Mutex<Zip<Enumerate<Iter<'a, Piece>>, IntoIter<Sender<()>>>>;
+type Tools<'a> = (&'a Queue<'a>, &'a Tempo, &'a Dial);
 
 impl Work<'_> {
     /// Makes the pieces and has `joiner` read them one after another beside the
@@ -53,9 +55,10 @@ impl Work<'_> {
         let (told, ready): (Vec<_>, Vec<_>) = self.pieces.iter().map(|_| channel()).unzip();
         let queue = Mutex::new(self.pieces.iter().enumerate().zip(told));
         let (given, tempo) = (OnceLock::new(), Tempo::new());
+        let dial = Dial::new(*self.light);
         let took = thread::scope(|threads| {
             for _ in 0..MOST {
-                threads.spawn(|| self.make((&queue, &tempo), &stop, &breaks));
+                threads.spawn(|| self.make((&queue, &tempo, &dial), &stop, &breaks));
             }
             threads.spawn(|| sound.map(|sound| sound.make().map_err(breaks)));
             let joined = join(joiner, &stop, |to| drop(given.set(self.give(ready, to))));
@@ -69,7 +72,7 @@ impl Work<'_> {
 
     // What is left of the queue is dropped once the work broke off, for nobody to
     // wait for a piece that does not come.
-    fn make(&self, (queue, tempo): (&Queue, &Tempo), stop: Cancel, breaks: &dyn Fn(Broken)) {
+    fn make(&self, (queue, tempo, dial): Tools, stop: Cancel, breaks: &dyn Fn(Broken)) {
         loop {
             let place = tempo.place();
             let Some(((nth, piece), told)) = next(queue) else {
@@ -78,7 +81,7 @@ impl Work<'_> {
             if stop() {
                 continue;
             }
-            match run(self.pass(nth, *piece), self.need, stop) {
+            match self.make_one((nth, *piece), dial, stop) {
                 Ok(took) => {
                     let _ = told.send(());
                     piece.lasts().inspect(|film| place.made(*film, took));
@@ -88,14 +91,33 @@ impl Work<'_> {
         }
     }
 
-    fn pass(&self, nth: usize, piece: Piece) -> Command {
+    // The first piece is made alone, and finds out whether the chip has the part that
+    // is asked for.
+    fn make_one(
+        &self,
+        (nth, piece): (usize, Piece),
+        dial: &Dial,
+        stop: Cancel,
+    ) -> Result<Duration, Broken> {
+        let light = dial.light();
+        let made = run(self.pass((nth, piece), &light), self.need, stop);
+        if nth == 0 && dial.gives_up(&made) {
+            return run(self.pass((nth, piece), self.light), self.need, stop);
+        }
+        if let (Some(film), Ok(file)) = (piece.lasts(), fs::metadata(self.file(nth))) {
+            dial.made(&light, (film, file.len()));
+        }
+        made
+    }
+
+    fn pass(&self, (nth, piece): (usize, Piece), light: &Light) -> Command {
         let mut cmd = Command::new("ffmpeg");
         cmd.args(["-y", "-v", "error", "-nostdin"])
-            .args(self.light.input_args())
+            .args(light.input_args())
             .args(piece.input_args())
             .args(input::file(self.film))
             .args(["-map", "0:v:0", "-fps_mode", "passthrough"])
-            .args(self.light.output_args(piece.filter()))
+            .args(light.output_args(piece.filter()))
             .args(["-movflags", "frag_keyframe+default_base_moof+delay_moov+frag_discont"])
             .args(["-f", "mp4"])
             .arg(self.file(nth));

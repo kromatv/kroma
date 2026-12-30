@@ -3,6 +3,7 @@
 //! until they are done. It is called off once the phone gave it up.
 
 mod crew;
+mod dial;
 mod pieces;
 mod sound;
 mod tempo;

@@ -13,7 +13,7 @@ use crate::input;
 
 mod in_pieces;
 mod in_step;
-mod light;
+pub(super) mod light;
 mod line_starts;
 pub(super) mod sent;
 mod switched;

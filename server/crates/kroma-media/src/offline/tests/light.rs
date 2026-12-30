@@ -1,15 +1,24 @@
 use super::*;
 use crate::ffmpeg_gate;
-use crate::hls::{Light, LightCodec};
+use crate::hls::{Light, LightCodec, Pipeline, VAAPI};
 use crate::offline::light::Interest;
 use crate::offline::small::Source;
 
 const SECOND: Duration = Duration::from_secs(1);
 
-pub(super) fn light_on_the_cpu() -> Light {
+fn pipeline_on_the_cpu() -> Pipeline {
     let Video::Reencode(pipeline) = on_the_cpu() else {
         unreachable!("the CPU re-encodes")
     };
+    pipeline
+}
+
+pub(in crate::offline) fn light_on_the_cpu() -> Light {
+    Light::on(pipeline_on_the_cpu(), LightCodec::H264, (64, 48))
+}
+
+pub(in crate::offline) fn light_on_a_chip() -> Light {
+    let pipeline = Pipeline { accel: VAAPI, ..pipeline_on_the_cpu() };
     Light::on(pipeline, LightCodec::H264, (64, 48))
 }
 

@@ -50,6 +50,14 @@ pub(in super::super) trait Device: Sync {
         &[]
     }
 
+    /// The args that hold a picture to one quality on the part of the chip that does
+    /// nothing but encode, where there may be one. `-qp` goes with them. The first
+    /// picture of a group has the same quality whatever that is: what a decoder is
+    /// told beforehand then is the same too.
+    fn spare_args(&self) -> Option<&'static [&'static str]> {
+        None
+    }
+
     fn decode(&self) -> Decode {
         Decode::Cpu
     }

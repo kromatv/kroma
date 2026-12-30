@@ -1,8 +1,9 @@
 use std::process::Command;
 
-use super::light::{light, light_on_the_cpu};
+use super::light::{light, light_on_a_chip, light_on_the_cpu};
 use super::*;
 use crate::ffmpeg_run::{Broken, Cancel};
+use crate::hls::Light;
 use crate::offline::light::{Work, cut};
 
 const SECONDS: u64 = 20;
@@ -78,12 +79,12 @@ async fn a_film_whose_pieces_cannot_be_kept_is_made_light_in_one_go() {
     assert_eq!(shown(&made, "").len(), shown(&source, "").len());
 }
 
-fn ended(joiner: Command, gone: Cancel) -> Result<Duration, Broken> {
+fn ended(light: &Light, joiner: Command, gone: Cancel) -> Result<Duration, Broken> {
     let dir = kroma_testing::temp_dir("offline-in-pieces-ended");
     let film = film(dir.path());
     let work = Work {
         film: &film,
-        light: &light_on_the_cpu(),
+        light,
         pieces: &cut(&film).unwrap(),
         folder: dir.path(),
         need: Footprint::LIGHT,
@@ -95,12 +96,20 @@ fn ended(joiner: Command, gone: Cancel) -> Result<Duration, Broken> {
 fn a_film_made_in_pieces_ends_once_it_is_given_up_or_its_pieces_cannot_be_joined() {
     let begun = Instant::now();
 
-    let given_up = ended(Command::new("cat"), &|| true);
-    let not_joined = ended(Command::new("false"), &|| false);
+    let light = light_on_the_cpu();
+    let given_up = ended(&light, Command::new("cat"), &|| true);
+    let not_joined = ended(&light, Command::new("false"), &|| false);
 
     assert_eq!(given_up, Err(Broken::Cancelled));
     assert_eq!(not_joined, Err(Broken::Failed("exit 1".to_owned())));
     assert!(begun.elapsed() < Duration::from_secs(20));
+}
+
+#[test]
+fn a_chip_that_makes_no_piece_in_any_way_breaks_the_work_off() {
+    let ended = ended(&light_on_a_chip(), Command::new("false"), &|| false);
+
+    assert!(matches!(ended, Err(Broken::Failed(_))), "{ended:?}");
 }
 
 #[test]
