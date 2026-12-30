@@ -26,7 +26,7 @@ pub(super) struct Read {
     pub(super) index: usize,
     pub(super) piece: Piece,
     // How each sound that is made ended in the part before it.
-    before: Vec<(usize, Tail)>,
+    pub(super) before: Vec<(usize, Tail)>,
 }
 
 impl Parts {

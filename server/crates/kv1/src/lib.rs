@@ -35,4 +35,4 @@ pub use opening::Opening;
 pub use showing::Showing;
 pub use stills::Stills;
 pub use wanted::Wanted;
-pub use whole::{LAYOUT, Line, Part, Parts, Style, Text, Whole};
+pub use whole::{Aside, LAYOUT, Line, Part, Parts, Style, Text, Whole};

@@ -22,6 +22,7 @@ use crate::track::Track as Picture;
 use end::{Entry, end, filler};
 use marks::Marks;
 pub use parts::{Part, Parts};
+pub use smaller::Aside;
 use text::Track;
 pub use text::{Line, Style, Text};
 
