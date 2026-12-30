@@ -1,22 +1,24 @@
 //! The threads that make a film smaller. Each reads the next part of it in its turn,
 //! and makes it while another one reads.
 
+mod written;
+
 use std::fs::File;
-use std::io::{self, Write};
 use std::path::Path;
-use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+use std::sync::mpsc::{SyncSender, sync_channel};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use kv1::{Aside, Effort, Part, Parts, Room, Whole};
+use kv1::{Part, Parts, Room, Whole};
 
-use super::pace::{Pace, Seen, Weighed, megabits};
+use super::pace::{Now, Pace, Seen, Way, Weighed, megabits};
+use super::scenes::{AT_ONCE, Answer, Scenes};
 use crate::ffmpeg_run::{Broken, Cancel};
-use crate::hls::progress;
-use crate::offline::light::{Interest, is_held};
+use crate::offline::light::{Chip, Interest, is_held};
 use crate::offline::lock;
 use crate::{ffmpeg_gate, machine};
+use written::{Bytes, Done, Made, Place, Written};
 
 const MOST: usize = 8;
 /// How many parts wait to be written at most, for each thread. Those that stay as they
@@ -31,33 +33,8 @@ pub(super) struct Crew<'a> {
     interest: Option<Arc<Interest>>,
     hands: usize,
     pace: Mutex<Pace>,
+    scenes: Option<Scenes<'a>>,
 }
-
-/// What came out of it.
-#[derive(Default)]
-pub(super) struct Made {
-    pub(super) bytes: u64,
-    /// How many seconds of the film it holds, and how many of them as they were.
-    pub(super) seconds: f64,
-    pub(super) left: f64,
-    /// How long it took, without the time it stood still.
-    pub(super) took: Duration,
-}
-
-/// A part that was made, and how many seconds it lasts.
-struct Done {
-    bytes: Bytes,
-    seconds: f64,
-}
-
-/// What a part is written from.
-enum Bytes {
-    Smaller(Vec<u8>),
-    Left(Aside),
-}
-
-/// Where a part comes from once it was made.
-type Place = io::Result<Receiver<Done>>;
 
 /// What the threads share. `line` holds the places of the parts, in the order of the
 /// film, until the last one was read.
@@ -65,6 +42,8 @@ struct Turn {
     parts: Parts,
     line: Option<SyncSender<Place>>,
     clock: Clock,
+    /// Whether the last part was one for the chip.
+    is_drawn: bool,
 }
 
 /// The time spent on the film, without what it stood still.
@@ -73,11 +52,14 @@ struct Clock {
     rested: Duration,
 }
 
-/// A part to be made, smaller where there is an effort for it, and where it goes.
+/// A part to be made, how, and where it goes.
 struct Task {
     part: Part,
     seen: Seen,
-    effort: Option<Effort>,
+    way: Way,
+    /// Whether the chip draws the part before it.
+    is_after: bool,
+    answer: Option<Answer>,
     place: SyncSender<Done>,
 }
 
@@ -94,6 +76,15 @@ impl<'a> Crew<'a> {
             interest,
             hands,
             pace: Mutex::new(Pace::new(whole.seconds(), hands)),
+            scenes: None,
+        }
+    }
+
+    /// Has the video chip draw some scenes of it.
+    pub(super) fn beside(self, chip: Option<Chip<'a>>) -> Self {
+        Self {
+            scenes: chip.map(Scenes::new),
+            ..self
         }
     }
 
@@ -105,17 +96,27 @@ impl<'a> Crew<'a> {
             parts: self.whole.from(0)?.0,
             line: Some(line),
             clock: Clock::new(),
+            is_drawn: false,
         });
+        let written = Written::new(self.whole, out, self.gone);
         let mut made = thread::scope(|threads| {
-            for _ in 0..self.hands {
-                threads.spawn(|| self.work(&turn));
+            for scenes in self.scenes.iter().flat_map(|scenes| [scenes; AT_ONCE]) {
+                threads.spawn(|| scenes.work());
             }
-            let writer = threads.spawn(|| self.write(places, (out, folder)));
+            let work = |_| threads.spawn(|| self.work(&turn));
+            let hands: Vec<_> = (0..self.hands).map(work).collect();
+            let writer = threads.spawn(|| written.all(places, (self.whole, folder)));
+            hands.into_iter().for_each(|hand| drop(hand.join()));
+            self.end_scenes();
             let ended = writer.join();
             ended.unwrap_or_else(|_| Err(Broken::Failed("it was not written to its end".to_owned())))
         })?;
         made.took = lock(&turn).clock.time();
         Ok(made)
+    }
+
+    fn end_scenes(&self) {
+        self.scenes.iter().for_each(Scenes::end);
     }
 
     /// How long the film takes at most where the phone does not need longer to have it.
@@ -127,24 +128,37 @@ impl<'a> Crew<'a> {
         ffmpeg_gate::come_last();
         let mut room = Room::default();
         let next = || self.next(&mut lock(turn));
-        while let Some(Task { part, seen, effort, place }) = next() {
-            let bytes = self.made(part, (seen, effort), &mut room);
-            let _ = place.send(Done { bytes, seconds: seen.seconds });
+        while let Some(task) = next() {
+            let (place, seconds) = (task.place.clone(), task.seen.seconds);
+            let bytes = self.made(task, &mut room);
+            let _ = place.send(Done { bytes, seconds });
         }
     }
 
-    fn made(&self, mut part: Part, how: (Seen, Option<Effort>), room: &mut Room) -> Bytes {
+    fn made(&self, task: Task, room: &mut Room) -> Bytes {
         let begun = Instant::now();
-        let is_smaller = how.1.is_some_and(|effort| part.shrink(room, effort));
+        let Task { mut part, seen, way, .. } = task;
+        let is_smaller = way.effort().is_some_and(|effort| part.shrink(room, effort));
         let (_, pictures) = part.weight();
-        let (weight, bytes) = if is_smaller {
-            let bytes = part.made();
-            (bytes.len(), Bytes::Smaller(bytes))
+        let (weights, bytes) = if is_smaller {
+            let ready = part.ready();
+            let weights = [pictures, ready.weight()];
+            let bytes = if task.is_after {
+                Bytes::After(ready)
+            } else {
+                Bytes::Smaller(ready.made())
+            };
+            (weights, bytes)
         } else {
             let aside = part.set_aside();
-            (pictures + aside.weight(), Bytes::Left(aside))
+            let sound = aside.weight();
+            if way == Way::Drawn {
+                ([0, sound], Bytes::Drawn(aside, task.answer))
+            } else {
+                ([pictures, pictures + sound], Bytes::Left(aside))
+            }
         };
-        self.learn(how, [pictures, weight].map(megabits), begun);
+        self.learn((seen, way), weights.map(megabits), begun);
         bytes
     }
 
@@ -155,17 +169,35 @@ impl<'a> Crew<'a> {
         turn.clock.rested += begun.elapsed();
         let part = self.read(turn)?;
         let seen = Seen::of(part.weight());
-        let effort = self.effort(seen, turn.clock.time());
+        let way = self.way(seen, turn.clock.time());
+        let answer = self.scene_of(&part, (seen, way));
+        let is_after = std::mem::replace(&mut turn.is_drawn, way == Way::Drawn);
         let (place, done) = sync_channel(1);
         turn.line.as_ref()?.send(Ok(done)).ok()?;
-        Some(Task { part, seen, effort, place })
+        Some(Task { part, seen, way, is_after, answer, place })
     }
 
-    // With how much effort a part is made smaller, so long after the first was begun.
-    fn effort(&self, seen: Seen, after: Duration) -> Option<Effort> {
-        let flow = self.interest.as_ref().and_then(|interest| interest.flow());
-        let is_film = seen.is_film();
-        is_film.then(|| lock(&self.pace).takes(seen, (after, flow)))?
+    // What becomes of a part, so long after the first was begun.
+    fn way(&self, seen: Seen, after: Duration) -> Way {
+        if !seen.is_film() {
+            return Way::Left;
+        }
+        let now = Now {
+            after,
+            flow: self.interest.as_ref().and_then(|interest| interest.flow()),
+            chip: self.scenes.as_ref().and_then(Scenes::pace),
+        };
+        lock(&self.pace).takes(seen, &now)
+    }
+
+    // Where the scene comes from that begins with `part`, if one does.
+    fn scene_of(&self, part: &Part, (seen, way): (Seen, Way)) -> Option<Answer> {
+        let scenes = self.scenes.as_ref()?;
+        if way == Way::Drawn {
+            return scenes.draw(part.times(), seen.seconds);
+        }
+        scenes.cut();
+        None
     }
 
     /// The next part, or `None` once there is none left or none is wanted any more.
@@ -178,6 +210,7 @@ impl<'a> Crew<'a> {
         });
         if part.is_none() {
             turn.line = None;
+            self.end_scenes();
         }
         part
     }
@@ -189,35 +222,12 @@ impl<'a> Crew<'a> {
     }
 
     // How many megabits the pictures of the part hold once it is made, and all of it.
-    fn learn(&self, (part, effort): (Seen, Option<Effort>), now: [f64; 2], begun: Instant) {
+    fn learn(&self, (part, way): (Seen, Way), now: [f64; 2], begun: Instant) {
         let [pictures, megabits] = now;
-        let made = Weighed { part, effort, pictures, megabits };
+        let made = Weighed { part, effort: way.effort(), pictures, megabits };
         if part.is_film() {
             lock(&self.pace).made(&made, begun.elapsed());
         }
-    }
-
-    fn write(
-        &self,
-        places: Receiver<Place>,
-        (mut out, folder): (File, &Path),
-    ) -> Result<Made, Broken> {
-        ffmpeg_gate::come_last();
-        let mut made = Made::default();
-        for place in places {
-            let done = place?.recv();
-            self.is_wanted()?;
-            let done = done.map_err(|_| Broken::Failed("a part was not made".to_owned()))?;
-            made.add(done, &mut out)?;
-            progress::tell(folder, Duration::from_secs_f64(made.seconds));
-        }
-        self.is_wanted()?;
-        made.put(&self.whole.end()?, &mut out)?;
-        Ok(made)
-    }
-
-    fn is_wanted(&self) -> Result<(), Broken> {
-        if (self.gone)() { Err(Broken::Cancelled) } else { Ok(()) }
     }
 }
 
@@ -231,24 +241,6 @@ impl Clock {
 
     fn time(&self) -> Duration {
         self.begun.elapsed().saturating_sub(self.rested)
-    }
-}
-
-impl Made {
-    fn add(&mut self, done: Done, out: &mut File) -> io::Result<()> {
-        self.seconds += done.seconds;
-        match done.bytes {
-            Bytes::Smaller(bytes) => self.put(&bytes, out),
-            Bytes::Left(aside) => {
-                self.left += done.seconds;
-                self.put(&aside.made()?, out)
-            }
-        }
-    }
-
-    fn put(&mut self, bytes: &[u8], out: &mut File) -> io::Result<()> {
-        self.bytes += bytes.len() as u64;
-        out.write_all(bytes)
     }
 }
 

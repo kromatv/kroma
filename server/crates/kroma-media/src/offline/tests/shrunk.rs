@@ -28,6 +28,24 @@ fn coded_film(dir: &Path, name: &str, (coded, sound): (&[&str], &str)) -> PathBu
     path
 }
 
+/// A film of 30 seconds, whose pictures are full of noise every other six seconds.
+pub(in crate::offline) fn heavy_film(dir: &Path, name: &str) -> PathBuf {
+    let path = dir.join(name);
+    let card = "testsrc2=size=320x180:rate=24:duration=30,noise=alls=5:allf=t,\
+                noise=alls=80:allf=t:enable='lt(mod(t,12),6)'";
+    let status = std::process::Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin", "-y"])
+        .args(input::generated(card))
+        .args(input::generated("sine=frequency=440:duration=30"))
+        .args(["-c:v", "libx265", "-x265-params", "log-level=none:keyint=36:bframes=2"])
+        .args(["-pix_fmt", "yuv420p10le", "-preset", "ultrafast", "-crf", "18", "-c:a", "ac3"])
+        .arg(&path)
+        .status()
+        .expect("run ffmpeg");
+    assert!(status.success(), "ffmpeg could not write the fixture film");
+    path
+}
+
 fn source(input: &Path) -> Source {
     Source {
         input: input.to_path_buf(),
@@ -119,6 +137,47 @@ async fn an_h264_film_is_made_smaller_and_stays_in_it() {
     assert!(!has(&wanted.args(), &["-tag:v", "hvc1"]));
     let [small, large] = [&path, &input].map(|film| weight_of(film, "v:0"));
     assert!(small * 10 < large * 8, "{small} of {large}");
+}
+
+#[tokio::test]
+async fn some_scenes_are_light_for_a_player_that_takes_both_and_the_chip_that_fails_draws_none() {
+    let dir = kroma_testing::temp_dir("offline-shrunk-beside");
+    let input = heavy_film(dir.path(), "film.mkv");
+    let prepared = Prepared::open(dir.path().join("offline"));
+    let alone = smaller(&prepared, &input).expect("a film made smaller here");
+    let Video::Shrunk(shrunk) = &alone.video else { unreachable!() };
+    let beside = |light| {
+        let mut shrunk = *shrunk;
+        shrunk.beside = Some(light);
+        Recipe { video: Video::Shrunk(shrunk), ..alone.clone() }
+    };
+    let [drawn, failed] = [light::light_on_the_cpu(), light::light_on_a_chip()].map(beside);
+
+    let made = file_of(&prepared, &drawn).await;
+    let elsewhere = Prepared::open(dir.path().join("elsewhere"));
+    let without = file_of(&elsewhere, &failed).await;
+
+    let has = |file: &Path, name: &[u8]| std::fs::read(file).unwrap().windows(4).any(|four| four == name);
+    assert_ne!(alone.token(), drawn.token());
+    assert!(has(&made, b"avc1") && has(&made, b"hvc1"));
+    assert!(!has(&without, b"avc1") && has(&without, b"hvc1"));
+    assert_eq!(drawn.light_codec(), Some("hevc"));
+}
+
+#[test]
+fn a_film_in_h264_and_one_that_would_lose_its_colours_have_no_light_scenes() {
+    let dir = kroma_testing::temp_dir("offline-shrunk-mixed");
+    let input = film(dir.path(), "film.mkv", ("bframes=2", "ac3"));
+    let prepared = Prepared::open(dir.path().join("offline"));
+    let mixed = |change: &dyn Fn(&mut VideoStream)| {
+        let mut source = source(&input);
+        change(source.video.as_mut().expect("a picture"));
+        let shrunk = prepared.small().shrunk(&source).expect("a film made smaller here");
+        shrunk.mixed(&source).beside
+    };
+
+    assert_eq!(mixed(&|video| video.hdr = true), None);
+    assert_eq!(mixed(&|video| video.codec = "h264".to_owned()), None);
 }
 
 #[tokio::test]

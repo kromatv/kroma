@@ -23,7 +23,6 @@ use super::{LONGEST, is_held, run, to_be_awaited};
 use crate::ffmpeg_gate::Footprint;
 use crate::ffmpeg_run::{Broken, Cancel, Terms, run_fed_between_rests};
 use crate::hls::Light;
-use crate::input;
 use crate::offline::lock;
 
 /// A film to be made light in `pieces`, which are kept in `folder` until they are
@@ -111,16 +110,8 @@ impl Work<'_> {
     }
 
     fn pass(&self, (nth, piece): (usize, Piece), light: &Light) -> Command {
-        let mut cmd = Command::new("ffmpeg");
-        cmd.args(["-y", "-v", "error", "-nostdin"])
-            .args(light.input_args())
-            .args(piece.input_args())
-            .args(input::file(self.film))
-            .args(["-map", "0:v:0", "-fps_mode", "passthrough"])
-            .args(light.output_args(piece.filter()))
-            .args(["-movflags", "frag_keyframe+default_base_moof+delay_moov+frag_discont"])
-            .args(["-f", "mp4"])
-            .arg(self.file(nth));
+        let mut cmd = piece.drawn(self.film, light);
+        cmd.arg(self.file(nth));
         cmd
     }
 

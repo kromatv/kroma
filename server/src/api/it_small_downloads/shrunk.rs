@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use kroma_testing::alone;
 use serde_json::json;
 
-use super::{codecs, prepared_for, settled_for};
+use super::{codecs, has_run_as_on_an_intel_chip, prepared_for, settled_for};
 use crate::api::test_support::{seed_playable_item, test_app, TestApp};
 use crate::model::flags::{Audience, Flag};
 use crate::services::flags;
@@ -74,6 +74,26 @@ async fn an_h265_film_is_offered_and_made_smaller_at_once() {
     assert_eq!(made["status"], "ready", "{made}");
     assert_eq!(made["picture"], "hevc");
     assert_eq!(codecs(&t), ["hevc", "aac"]);
+}
+
+#[tokio::test]
+async fn a_phone_that_plays_two_codecs_in_one_film_has_a_file_of_its_own() {
+    if has_run_as_on_an_intel_chip(
+        "shrunk::a_phone_that_plays_two_codecs_in_one_film_has_a_file_of_its_own",
+    ) {
+        return;
+    }
+    let t = test_app();
+    flags::choose(&t.state, Flag::LightDownloads, &Audience::Everyone);
+    let (item, _) = playable(&t);
+
+    let made = settled_for(&t, &item, &format!("{QUERY}&mixed=true")).await;
+    let kept = codecs(&t);
+    let another = prepared_for(&t, &item, &format!("{QUERY}&mixed=false")).await;
+
+    assert_eq!(made["status"], "ready", "{made}");
+    assert_eq!(kept, ["hevc", "aac"]);
+    assert_eq!(another["status"], "preparing", "{another}");
 }
 
 #[tokio::test]

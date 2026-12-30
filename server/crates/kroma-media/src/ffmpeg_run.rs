@@ -126,17 +126,28 @@ pub fn run_timed(mut cmd: Command, terms: &Terms) -> Result<Duration, Broken> {
 #[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::run")]
 pub fn run_read(mut cmd: Command, terms: &Terms) -> Result<Written, Broken> {
     cmd.stdin(Stdio::null());
-    read_from(cmd, terms, |_| {})
+    read_from(cmd, Turn::kept(terms), |_| {})
+}
+
+/// [`run_read`] for a pass someone waits for, which stands still as one of
+/// [`run_between_rests`] does.
+pub(crate) fn run_read_between_rests(
+    mut cmd: Command,
+    terms: &Terms,
+    rest: &dyn Fn() -> bool,
+) -> Result<Vec<u8>, Broken> {
+    cmd.stdin(Stdio::null());
+    read_from(cmd, Turn::awaited(terms, rest), |_| {}).map(|written| written.output)
 }
 
 fn read_from(
     mut cmd: Command,
-    terms: &Terms,
+    turn: Turn,
     started: impl FnOnce(&mut Child),
 ) -> Result<Written, Broken> {
     cmd.stdout(Stdio::piped());
     let mut output = None;
-    let ended = run(cmd, Turn::kept(terms), |child| {
+    let ended = run(cmd, turn, |child| {
         started(child);
         output = child.stdout.take().map(reading);
     })?;
@@ -187,7 +198,7 @@ pub fn run_through(
 ) -> Result<Written, Broken> {
     cmd.stdin(Stdio::piped());
     std::thread::scope(|threads| {
-        read_from(cmd, terms, |child| {
+        read_from(cmd, Turn::kept(terms), |child| {
             let stdin = child.stdin.take();
             threads.spawn(move || stdin.map(feed));
         })

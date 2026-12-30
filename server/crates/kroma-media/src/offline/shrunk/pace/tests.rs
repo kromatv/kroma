@@ -4,6 +4,8 @@ const FILM: f64 = 6000.0;
 const PART: f64 = 6.0;
 const HANDS: usize = 4;
 const MORE: Option<Effort> = Some(Effort::More);
+/// How many megabits a second of film drawn on the chip has.
+const DRAWN: f64 = 2.0;
 
 /// A machine whose hands make `speed` units of work a second each, what the efforts save
 /// there, and how many megabits the connection of the phone carries a second.
@@ -12,6 +14,8 @@ struct Trip {
     speed: f64,
     saves: Saves,
     line: Option<f64>,
+    /// How many seconds of film the video chip draws a second, where it helps.
+    chip: Option<f64>,
 }
 
 /// How long the film took to be made, when the phone had all of it, how much of its weight
@@ -22,6 +26,8 @@ struct Went {
     had: f64,
     share: f64,
     efforts: Vec<Option<Effort>>,
+    /// Which parts were drawn on the chip.
+    drawn: Vec<bool>,
 }
 
 fn part(megabits: f64) -> Seen {
@@ -29,12 +35,16 @@ fn part(megabits: f64) -> Seen {
 }
 
 fn on(speed: f64) -> Trip {
-    Trip { speed, saves: Saves { less: 0.5, more: 0.58 }, line: None }
+    Trip { speed, saves: Saves { less: 0.5, more: 0.58 }, line: None, chip: None }
 }
 
 impl Trip {
     fn over(self, line: f64) -> Self {
         Self { line: Some(line), ..self }
+    }
+
+    fn beside(self, chip: f64) -> Self {
+        Self { chip: Some(chip), ..self }
     }
 
     fn with(self, less: f64, more: f64) -> Self {
@@ -46,21 +56,37 @@ impl Trip {
         let whole: f64 = parts.iter().map(|part| part.megabits).sum();
         let mut pace = Pace::new(FILM, HANDS);
         let mut free = [0.0_f64; HANDS];
+        let mut is_drawn_at = 0.0_f64;
         let mut went = Went::default();
         let mut kept = 0.0;
         for part in parts {
             let hand = (0..HANDS).min_by(|a, b| f64::total_cmp(&free[*a], &free[*b])).unwrap();
             let after = free[hand];
-            let effort = pace.takes(part, (Duration::from_secs_f64(after), self.flow(kept, went.had - after)));
+            let waiting = (is_drawn_at - after).max(0.0);
+            let chip = self.chip.map(|speed| Chip { speed, megabits: DRAWN, waiting: waiting * speed });
+            let now = Now {
+                after: Duration::from_secs_f64(after),
+                flow: self.flow(kept, went.had - after),
+                chip,
+            };
+            let way = pace.takes(part, &now);
+            let effort = way.effort();
             let took = effort.map_or(0.02, |effort| part.work(effort) / self.speed);
-            let now = part.megabits * (1.0 - self.saves.of(effort));
+            let mut now = part.megabits * (1.0 - self.saves.of(effort));
+            free[hand] += took;
+            let mut is_ready_at = free[hand];
+            if way == Way::Drawn {
+                now = DRAWN * part.seconds;
+                is_drawn_at = is_drawn_at.max(after) + part.seconds / self.chip.unwrap();
+                is_ready_at = is_drawn_at;
+            }
             let weighed = Weighed { part, effort, pictures: now, megabits: now };
             pace.made(&weighed, Duration::from_secs_f64(took));
-            free[hand] += took;
             kept += now;
-            went.made = went.made.max(free[hand]);
-            went.had = went.had.max(free[hand]) + self.line.map_or(0.0, |line| now / line);
+            went.made = went.made.max(is_ready_at);
+            went.had = went.had.max(is_ready_at) + self.line.map_or(0.0, |line| now / line);
             went.efforts.push(effort);
+            went.drawn.push(way == Way::Drawn);
         }
         went.share = kept / whole;
         went
@@ -79,6 +105,12 @@ fn share_of(efforts: &[Option<Effort>], is_meant: impl Fn(Option<Effort>) -> boo
 
 fn uneven(nth: usize) -> f64 {
     20.0 + (nth * 7 % 11) as f64
+}
+
+/// A film whose scenes are light for the most part, and a few of them heavy.
+fn lively(nth: usize) -> f64 {
+    let any = |nth: usize| (nth * 7919 % 1000) as f64 / 1000.0;
+    (12.0 + 70.0 * any(nth / 8 + 3).powi(3)) * (0.8 + 0.4 * any(nth))
 }
 
 #[test]
@@ -193,4 +225,38 @@ fn a_part_without_film_weighs_nothing() {
 
     assert!(!nothing.is_film());
     assert_eq!(Seen::of((2.0, 500_000)), Seen { seconds: 2.0, megabits: 4.0 });
+}
+
+#[test]
+fn the_chip_makes_the_phone_wait_a_quarter_less_whatever_its_connection() {
+    for line in [16.0, 40.0, 160.0] {
+        let trip = on(16.0).over(line);
+        let without = trip.takes(lively);
+
+        let went = trip.beside(6.0).takes(lively);
+
+        assert!(went.had < without.had * 0.8, "{line}: {} and {}", went.had, without.had);
+        assert!(went.share < without.share * 0.8, "{line}: {}", went.share);
+        assert!(went.made <= went.had && went.had < went.made * 1.05, "{line}: {}", went.made);
+    }
+}
+
+#[test]
+fn the_chip_draws_the_heaviest_parts_and_is_never_long_without_work() {
+    let trip = on(16.0).over(80.0);
+
+    let went = trip.beside(6.0).takes(lively);
+
+    let drawn: Vec<usize> = (0..went.drawn.len()).filter(|nth| went.drawn[*nth]).collect();
+    let heavy = drawn.iter().filter(|nth| lively(**nth) > 40.0).count();
+    assert!(heavy as f64 > drawn.len() as f64 * 0.8, "{heavy} of {}", drawn.len());
+    let busy = drawn.len() as f64 * PART / 6.0;
+    assert!(busy > went.made * 0.85, "{busy} of {}", went.made);
+}
+
+#[test]
+fn a_chip_that_makes_nothing_lighter_draws_nothing() {
+    let went = on(120.0).beside(6.0).takes(|_| PART * DRAWN * 0.9);
+
+    assert!(went.drawn.iter().all(|is_drawn| !is_drawn));
 }

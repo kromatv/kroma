@@ -1,8 +1,12 @@
 //! Where a film is cut for several pieces of it to be made light at once.
 
 use std::path::Path;
+use std::process::Command;
 
 use kv1::Film;
+
+use crate::hls::Light;
+use crate::input;
 
 const FIRST_LASTS: f64 = 8.0;
 const EACH_LASTS: f64 = 30.0;
@@ -19,14 +23,32 @@ pub(in crate::offline) struct Piece {
 }
 
 impl Piece {
+    pub(super) fn between(from: f64, to: Option<f64>) -> Self {
+        Self { from: Some(from), to }
+    }
+
     /// How many seconds it lasts, or None for the last one, whose end is not known.
     pub(super) fn lasts(self) -> Option<f64> {
         Some(self.to? - self.from.unwrap_or_default())
     }
 
+    /// The program that draws it of `film` as `light` says, up to where it writes it.
+    pub(super) fn drawn(self, film: &Path, light: &Light) -> Command {
+        let mut cmd = Command::new("ffmpeg");
+        cmd.args(["-y", "-v", "error", "-nostdin"])
+            .args(light.input_args())
+            .args(self.input_args())
+            .args(input::file(film))
+            .args(["-map", "0:v:0", "-fps_mode", "passthrough"])
+            .args(light.output_args(self.filter()))
+            .args(["-movflags", "frag_keyframe+default_base_moof+delay_moov+frag_discont"])
+            .args(["-f", "mp4"]);
+        cmd
+    }
+
     /// The args that go before `-i`. More is read than the piece shows: some of its
     /// last pictures come in the file after the first one of the next.
-    pub(super) fn input_args(self) -> Vec<String> {
+    fn input_args(self) -> Vec<String> {
         let mut args = ["-copyts", "-seek_timestamp", "1"].map(str::to_owned).to_vec();
         let ends = self.to.map(|to| to + READ_PAST_THE_END);
         for (flag, time) in [("-ss", self.from), ("-to", ends)] {
@@ -36,7 +58,7 @@ impl Piece {
     }
 
     /// The filter that leaves out what is read beside it.
-    pub(super) fn filter(self) -> Option<String> {
+    fn filter(self) -> Option<String> {
         let bounds = [("start", self.from), ("end", self.to)];
         let bounds: Vec<String> = bounds
             .into_iter()
