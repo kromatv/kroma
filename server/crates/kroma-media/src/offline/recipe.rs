@@ -16,7 +16,7 @@ const TRAILER: [&str; 7] = [
     "-map_chapters",
     "-1",
     "-movflags",
-    "frag_keyframe+default_base_moof",
+    "frag_keyframe+default_base_moof+delay_moov",
     "-f",
     "mp4",
 ];
