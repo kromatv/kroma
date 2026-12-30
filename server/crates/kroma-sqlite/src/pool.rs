@@ -3,9 +3,9 @@
 use std::ops::{Deref, DerefMut};
 use std::path::PathBuf;
 use std::sync::atomic::AtomicU64;
+use std::sync::Arc;
 #[cfg(not(target_family = "wasm"))]
 use std::sync::Weak;
-use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
 use rusqlite::Connection;
@@ -15,11 +15,13 @@ use crate::PRAGMAS;
 
 #[cfg(not(target_family = "wasm"))]
 pub(crate) mod checkpoint;
+mod idle;
 mod statements;
 #[cfg(not(target_family = "wasm"))]
 mod turns;
 mod watch;
 
+pub(crate) use idle::Idle;
 pub use watch::Generation;
 pub(crate) use watch::Watches;
 
@@ -31,8 +33,7 @@ pub type Pool = Arc<PoolInner>;
 
 pub struct PoolInner {
     pub(crate) path: PathBuf,
-    pub(crate) idle: Mutex<Vec<Kept>>,
-    pub(crate) max_idle: usize,
+    pub(crate) idle: Idle,
     pub(crate) watches: Arc<Watches>,
     // `None` for the core's own pool: the app is not scoped against itself. A
     // module's pool carries the grant its manifest declared (see [`Grant`]).
@@ -47,6 +48,7 @@ pub struct PoolInner {
 pub(crate) struct Kept {
     conn: Connection,
     touched: Arc<AtomicU64>,
+    _alive: Arc<()>,
 }
 
 impl PoolInner {
@@ -72,6 +74,7 @@ impl PoolInner {
         Ok(Kept {
             conn,
             touched: Arc::default(),
+            _alive: self.idle.counted(),
         })
     }
 
@@ -87,27 +90,26 @@ impl PoolInner {
         }
         let touched = Arc::<AtomicU64>::default();
         self.watches.hook(&mut conn, Arc::clone(&touched))?;
-        Ok(Kept { conn, touched })
+        Ok(Kept {
+            conn,
+            touched,
+            _alive: self.idle.counted(),
+        })
     }
 
     fn checkout(&self) -> Result<Kept> {
-        let reused = self.idle.lock().unwrap().pop();
-        match reused {
-            Some(k) => Ok(k),
-            None => self.open(),
-        }
+        self.idle.take_or(|| self.open())
     }
 
     fn give_back(&self, kept: Kept) {
         self.watches.returned(&kept.touched);
-        let mut idle = self.idle.lock().unwrap();
-        if idle.len() < self.max_idle {
-            idle.push(kept);
-        }
+        self.idle.put(kept);
     }
 
-    /// Check out a connection (reused or freshly opened). Returned to the pool on
-    /// drop, up to `max_idle`.
+    /// Check out a connection, returned to the pool on drop. A new one is opened
+    /// while the pool has fewer than it keeps. Past that a caller waits for one
+    /// to come back, and opens one more when none has for ten milliseconds, or
+    /// after a tenth of a second.
     pub fn get(self: &Arc<Self>) -> Result<PooledConn> {
         Ok(PooledConn {
             inner: Some(self.checkout()?),
@@ -147,23 +149,23 @@ mod pool_tests {
     #[test]
     fn a_returned_connection_is_reused_and_the_idle_set_stays_capped() {
         let pool = crate::testing::temp_pool("pool-cap");
-        let max_idle = pool.max_idle;
+        let max_idle = 4;
 
         {
             let first = pool.get().unwrap();
             first.execute_batch("SELECT 1").unwrap();
         }
         assert_eq!(
-            pool.idle.lock().unwrap().len(),
+            pool.idle.kept(),
             1,
             "a dropped connection goes back"
         );
 
         let checked_out: Vec<_> = (0..max_idle + 3).map(|_| pool.get().unwrap()).collect();
-        assert!(pool.idle.lock().unwrap().is_empty());
+        assert_eq!(pool.idle.kept(), 0);
         drop(checked_out);
         assert_eq!(
-            pool.idle.lock().unwrap().len(),
+            pool.idle.kept(),
             max_idle,
             "connections past the cap are closed, not hoarded"
         );

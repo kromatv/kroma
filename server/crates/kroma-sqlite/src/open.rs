@@ -2,13 +2,14 @@
 //! migrations on top of it.
 
 use std::path::Path;
+use std::sync::Arc;
 #[cfg(not(target_family = "wasm"))]
 use std::sync::Weak;
-use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
 use rusqlite::Connection;
 
+use crate::pool::Idle;
 use crate::{Change, Legacy, Migrated, Pool, PoolInner, Schema, SqlStep, Step};
 
 const STORE_BASELINE: u32 = 1;
@@ -32,8 +33,7 @@ pub fn open_with(path: &Path, max_idle: usize) -> Result<Pool> {
 pub(crate) fn pool_at(path: &Path, max_idle: usize) -> Result<Pool> {
     let pool = Arc::new(PoolInner {
         path: path.to_path_buf(),
-        idle: Mutex::new(Vec::new()),
-        max_idle,
+        idle: Idle::of(max_idle),
         watches: Arc::default(),
     });
     let _ = pool.get()?;
@@ -59,8 +59,7 @@ pub(crate) fn scoped_pool_at(
     let _ = path.parent().map(std::fs::create_dir_all);
     let pool = Arc::new_cyclic(|itself| PoolInner {
         path: path.to_path_buf(),
-        idle: Mutex::new(Vec::new()),
-        max_idle,
+        idle: Idle::of(max_idle),
         watches: Arc::default(),
         scope,
         log: crate::pool::checkpoint::Log::default(),
