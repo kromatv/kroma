@@ -6,7 +6,10 @@ use std::time::Duration;
 
 use crate::offline::lock;
 
-const WORTH_ONE_MORE: f64 = 1.08;
+const WORTH_ONE_MORE: f64 = 1.04;
+/// How many seconds a piece lasts at least to tell how fast they are made. One that
+/// opens a film is shorter and often shows next to nothing.
+const TELLS: f64 = 20.0;
 
 /// The most pieces ever made at once.
 pub(super) const MOST: usize = 4;
@@ -87,7 +90,7 @@ impl State {
 
     // Each number is judged once as many pieces were made at it.
     fn learn(&mut self, at_once: usize, (film, took): (f64, f64)) {
-        if self.is_settled || at_once != self.at_once {
+        if self.is_settled || at_once != self.at_once || film < TELLS {
             return;
         }
         self.made.pieces += 1;
@@ -136,9 +139,21 @@ mod tests {
 
     #[test]
     fn as_many_pieces_are_made_at_once_as_make_the_film_go_faster() {
-        assert_eq!(settled([3.6, 5.8, 6.7, 7.0]), 3);
+        assert_eq!(settled([3.6, 5.8, 6.7, 6.9]), 3);
         assert_eq!(settled([3.6, 3.7, 9.0, 9.0]), 1);
         assert_eq!(settled([2.0, 4.0, 6.0, 8.0]), MOST);
+    }
+
+    #[test]
+    fn a_short_piece_that_opens_a_film_does_not_tell_how_fast_the_others_are() {
+        let mut state = State::new();
+
+        state.learn(1, (8.0, 1.0));
+        let after_it = state.at_once;
+        state.learn(1, (PIECE, 5.0));
+
+        assert_eq!((after_it, state.at_once), (1, 2));
+        assert_eq!(state.best, 6.0);
     }
 
     #[test]
