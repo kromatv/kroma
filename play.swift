@@ -66,7 +66,7 @@ for name in names {
     print("looks", looks.map { "\($0.0) from \($0.1)" })
     player.pause()
 
-    for target in [100, 195, 196, 197, 194, 391, 392, 586, 587, 588, 589, 300, 50, 783, 784, 785, 979, 980, 981, 1200, 900] {
+    for target in [100, 194, 195, 196, 391, 392, 587, 588, 589, 783, 784, 785, 979, 980, 981, 1174, 1175, 1176, 1370, 1371, 1372, 900] {
         var is_there = false
         let time = CMTime(value: CMTimeValue(target * 1000 + 500), timescale: 24000)
         player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { is_there = $0 }
