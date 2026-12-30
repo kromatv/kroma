@@ -67,7 +67,8 @@ You need Windows 10 or 11, 64-bit, with an Intel or AMD processor.
    **More info**, then **Run anyway**.
 
 The installer asks nothing. It removes the KROMA app you have, puts the new one
-in its place and opens it. Then sign in again: see
+in its place and opens it. You stay signed in when the KROMA you had was a canary
+build or 0.1.41 and later. After an older one, sign in again: see
 [Sign in on the TV](tv.md#sign-in-on-the-tv).
 
 | Key | Action |

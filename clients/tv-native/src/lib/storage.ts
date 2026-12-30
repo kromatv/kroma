@@ -2,6 +2,7 @@
 
 import type { SessionStorage } from '@kromatv/client';
 import { Directory, File, Paths } from 'expo-file-system';
+import { takePreviousAppEntries } from './previous-app';
 
 const FILE_NAME = 'kroma-session.json';
 
@@ -65,6 +66,15 @@ class DeviceStore implements SessionStorage {
     }
   }
 
+  isEmpty(): boolean {
+    return Object.keys(this.data).length === 0;
+  }
+
+  startFrom(entries: Record<string, string>): void {
+    this.data = entries;
+    this.flush();
+  }
+
   private flush(): void {
     if (!this.target) {
       return;
@@ -95,6 +105,10 @@ export async function hydrateSessionStorage(): Promise<DeviceStore> {
   const store = new DeviceStore(target);
   if (raw !== null) {
     store.load(raw);
+  }
+  const previous = raw !== null && store.isEmpty() ? await takePreviousAppEntries() : null;
+  if (previous) {
+    store.startFrom(previous);
   }
   return store;
 }

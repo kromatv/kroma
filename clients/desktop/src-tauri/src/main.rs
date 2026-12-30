@@ -18,6 +18,7 @@
 mod libmpv_shared;
 mod device_name;
 mod engine_flags;
+mod kept_store;
 mod updater;
 
 // mpv binary IPC runtime (Linux): default backend, and the automatic fallback
@@ -267,6 +268,7 @@ fn main() {
             app_quit,
             app_relaunch,
             device_name::device_name,
+            kept_store::keep_store,
             updater::update_install
         ]);
     }
@@ -283,6 +285,7 @@ fn main() {
                 app_quit,
                 app_relaunch,
                 device_name::device_name,
+                kept_store::keep_store,
                 updater::update_install
             ]);
     }
@@ -296,6 +299,7 @@ fn main() {
                 app_quit,
                 app_relaunch,
                 device_name::device_name,
+                kept_store::keep_store,
                 updater::update_install
             ]);
     }
@@ -310,6 +314,7 @@ fn main() {
             app_quit,
             app_relaunch,
             device_name::device_name,
+            kept_store::keep_store,
             updater::update_install
         ]);
     }
@@ -332,14 +337,10 @@ fn main() {
             // macOS: build the in-process libmpv engine once the window is laid out
             // (deferred; see [`init_libmpv_deferred`]).
             #[cfg(all(target_os = "macos", feature = "libmpv"))]
-            {
-                init_libmpv_deferred(_app.handle());
-            }
+            init_libmpv_deferred(_app.handle());
             // Windows: same, embedding into the window HWND (see [`init_libmpv_win_deferred`]).
             #[cfg(all(target_os = "windows", feature = "libmpv"))]
-            {
-                init_libmpv_win_deferred(_app.handle());
-            }
+            init_libmpv_win_deferred(_app.handle());
             Ok(())
         })
         .build(tauri::generate_context!())

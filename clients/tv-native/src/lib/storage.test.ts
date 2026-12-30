@@ -38,12 +38,15 @@ vi.mock('expo-file-system', () => {
   class File {
     readonly dir: string;
     readonly key: string;
-    constructor(directory: { path: string }, name: string) {
-      this.dir = directory.path;
-      this.key = `${directory.path}/${name}`;
+    constructor(directory: { path: string } | string, ...names: string[]) {
+      this.dir = typeof directory === 'string' ? directory : directory.path;
+      this.key = [this.dir, ...names].join('/');
     }
     get exists() {
       return fs.files.has(this.key);
+    }
+    delete() {
+      fs.files.delete(this.key);
     }
     async write(data: string) {
       await Promise.resolve();
@@ -253,6 +256,49 @@ describe('reading what was there', () => {
   it('reports nothing for a key it does not hold', async () => {
     await launch();
     expect(store().getItem('nope')).toBeNull();
+  });
+});
+
+describe('taking the place of the desktop app', () => {
+  const previous = '/documents/../../tv.kroma.desktop/page-store.json';
+
+  function leave(contents: string) {
+    fs.files.set(previous, {
+      exists: true,
+      contents,
+      write: () => undefined,
+      text: async () => contents,
+    });
+  }
+
+  it('starts from what it kept, once', async () => {
+    leave('{"session":"abc"}');
+
+    await launch();
+
+    expect(store().getItem('session')).toBe('abc');
+    expect(onDisk(DOC)).toEqual({ session: 'abc' });
+    expect(fs.files.has(previous)).toBe(false);
+  });
+
+  it('keeps its own session where it has one', async () => {
+    await launch();
+    store().setItem('session', 'mine');
+    leave('{"session":"abc"}');
+
+    await launch();
+
+    expect(store().getItem('session')).toBe('mine');
+    expect(fs.files.has(previous)).toBe(true);
+  });
+
+  it('starts empty where what it kept is no store', async () => {
+    leave('{"session":{"token":1}}');
+
+    await launch();
+
+    expect(store().getItem('session')).toBeNull();
+    expect(onDisk(DOC)).toEqual({});
   });
 });
 
