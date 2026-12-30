@@ -6,5 +6,5 @@ it('knows where a site puts its files and how long they stay', () => {
 });
 
 it.each(['', 'apps/nope'])('names the sites it knows when asked for "%s"', (directory) => {
-  expect(() => keptSite(directory)).toThrow('<apps/open|apps/www>');
+  expect(() => keptSite(directory)).toThrow('<apps/kit|apps/open|apps/www>');
 });

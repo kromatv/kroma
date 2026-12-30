@@ -11,6 +11,8 @@
     "index.js",
     "vite.config.ts",
     "vite.bench.config.ts",
-    "app.config.ts"
+    "app.config.ts",
+    "worker.ts",
+    "worker.test.ts"
   ]
 }

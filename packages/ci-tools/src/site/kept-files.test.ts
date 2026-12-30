@@ -1,14 +1,15 @@
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it, vi } from 'vitest';
-import { keepFiles, type KeptKey, KeptKeys } from './kept-files';
+import { keepFiles, type KeptEntry, type KeptKey, KeptKeys } from './kept-files';
 
 const DAY = 24 * 60 * 60;
 const NOW = 1_800_000_000;
-const TWO_DAYS = { now: NOW, days: 2 };
+const TWO_DAYS = { now: NOW * 1000, days: 2 };
 const BUILD = ['assets/a.js', 'assets/b.js'];
 
 const storeWith = (...kept: KeptKey[]) => ({
   list: vi.fn(async () => kept),
-  put: vi.fn(async () => undefined),
+  put: vi.fn(async (_entries: readonly KeptEntry[]) => undefined),
   read: async (name: string) => ({
     name,
     type: 'text/javascript',
@@ -26,12 +27,21 @@ describe('keeping the files of a build', () => {
     expect(store.put).toHaveBeenCalledExactlyOnceWith([
       {
         key: 'assets/b.js',
-        value: 'Z28oKQ==',
+        value: expect.any(String),
         base64: true,
         expiration_ttl: 2 * DAY,
-        metadata: { type: 'text/javascript' },
+        metadata: { type: 'text/javascript', gzip: true },
       },
     ]);
+  });
+
+  it('compresses what it copies', async () => {
+    const store = storeWith();
+
+    await keepFiles(['assets/a.js'], store, TWO_DAYS);
+
+    const [entry] = store.put.mock.calls.flat(2);
+    expect(gunzipSync(Buffer.from(entry?.value ?? '', 'base64')).toString()).toBe('go()');
   });
 
   it('copies again the ones the store would forget within half of that', async () => {
@@ -49,7 +59,7 @@ describe('keeping the files of a build', () => {
       { name: 'assets/b.js', expiration: NOW + 30 * DAY + 1 },
     );
 
-    expect(await keepFiles(BUILD, store, { now: NOW, days: 60 })).toEqual(['assets/a.js']);
+    expect(await keepFiles(BUILD, store, { now: NOW * 1000, days: 60 })).toEqual(['assets/a.js']);
     expect(store.put).toHaveBeenCalledWith([
       expect.objectContaining({ key: 'assets/a.js', expiration_ttl: 60 * DAY }),
     ]);

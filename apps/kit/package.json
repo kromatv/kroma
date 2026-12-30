@@ -17,7 +17,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "preview:edge": "wrangler dev",
-    "deploy": "bun run build && wrangler deploy",
+    "deploy": "bun run build && bun run --cwd ../.. ci kept-files apps/kit && wrangler deploy",
     "start": "expo start",
     "ios": "expo run:ios",
     "android": "expo run:android",
@@ -32,6 +32,7 @@
   },
   "dependencies": {
     "@kromatv/core": "workspace:*",
+    "@kromatv/site-kit": "workspace:*",
     "@kromatv/ui": "workspace:*",
     "@kromatv/workbench": "workspace:*",
     "expo": "~58.1.5",

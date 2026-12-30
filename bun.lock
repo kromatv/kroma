@@ -68,6 +68,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@kromatv/core": "workspace:*",
+        "@kromatv/site-kit": "workspace:*",
         "@kromatv/ui": "workspace:*",
         "@kromatv/workbench": "workspace:*",
         "expo": "~58.1.5",

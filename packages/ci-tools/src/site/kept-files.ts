@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import { z } from 'zod';
 
 const DAY = 24 * 60 * 60;
@@ -9,7 +10,7 @@ export const KeptKeys = z.array(
 
 export type KeptKey = z.infer<typeof KeptKeys>[number];
 
-/** When a build is kept, in seconds since 1970, and for how many days after. */
+/** When a build is kept, as `Date.now()` says it, and for how many days after. */
 export interface KeptFor {
   now: number;
   days: number;
@@ -18,7 +19,7 @@ export interface KeptFor {
 const staysKept =
   ({ now, days }: KeptFor) =>
   (key: KeptKey) =>
-    key.expiration === undefined || key.expiration - now > (days * DAY) / 2;
+    key.expiration === undefined || key.expiration - now / 1000 > (days * DAY) / 2;
 
 function toKeep(files: readonly string[], kept: readonly KeptKey[], time: KeptFor): string[] {
   const safe = new Set(kept.filter(staysKept(time)).map((key) => key.name));
@@ -31,7 +32,7 @@ export interface KeptEntry {
   value: string;
   base64: true;
   expiration_ttl: number;
-  metadata: { type: string };
+  metadata: { type: string; gzip: true };
 }
 
 /** A file of a build, with the type a browser is told. */
@@ -45,10 +46,10 @@ const entryFor =
   (days: number) =>
   ({ name, type, bytes }: BuiltFile): KeptEntry => ({
     key: name,
-    value: Buffer.from(bytes).toString('base64'),
+    value: gzipSync(bytes).toString('base64'),
     base64: true,
     expiration_ttl: days * DAY,
-    metadata: { type },
+    metadata: { type, gzip: true },
   });
 
 /** Where the files are kept, and the build they come from. */

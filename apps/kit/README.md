@@ -67,3 +67,15 @@ real browser, or in the Android app. See
 
 `bun run deploy` builds and pushes to Cloudflare (`wrangler.jsonc`). CI does the
 same on push; see `.github/workflows/kit.yml`.
+
+### While a new version goes out
+
+Cloudflare moves its servers to a new version one after the other, and each has
+the files of its own version only. `bun run ci kept-files` copies the files of a
+build to a KV namespace, `KEPT_FILES`, before the deploy, and the Worker
+(`worker.ts`) answers from it when a page asks for a file of another version. A
+file stays there for two to four days after the last build that had it. What is
+in neither gets a 404: the page of the workbench must never answer for a script,
+because the browser would keep it for a year in place of that script. The code is
+shared by the sites:
+[`kept-files.ts`](../../packages/site-kit/src/kept-files.ts).

@@ -1,7 +1,7 @@
 name: Kit site
 
 # Builds the @kromatv/ui workbench as a standalone site and deploys it to
-# ui.kroma.tv (the `kroma-ui` assets-only Worker, apps/kit/wrangler.jsonc).
+# ui.kroma.tv (the `kroma-ui` Worker, apps/kit/wrangler.jsonc).
 #
 # The build runs on PRs too, so a change that breaks the showcase fails before
 # it lands; only pushes to main deploy.
@@ -34,6 +34,8 @@ on:
       - 'packages/i18n-tools/**'
       - 'packages/react-audit/**'
       - 'packages/registry/**'
+      - 'packages/site-kit/**'
+      - 'packages/site-meta/**'
       - 'packages/spatial-nav/**'
       - 'packages/ui/**'
       - 'packages/workbench/**'
@@ -86,7 +88,7 @@ jobs:
           # refuses to read them from a truncated one.
           git fetch --no-tags origin "$last" 2>/dev/null || true
           # An unfetchable sha (force-push, expired) errors the diff -> deploy.
-          if git diff --quiet "$last" HEAD -- apps/kit clients/build-info packages/bundler packages/client packages/core packages/gl-film packages/i18n packages/i18n-devtools packages/i18n-tools packages/react-audit packages/registry packages/spatial-nav packages/ui packages/workbench .github/workflows/kit.yml 2>/dev/null; then
+          if git diff --quiet "$last" HEAD -- apps/kit clients/build-info packages/bundler packages/client packages/core packages/gl-film packages/i18n packages/i18n-devtools packages/i18n-tools packages/react-audit packages/registry packages/site-kit packages/site-meta packages/spatial-nav packages/ui packages/workbench .github/workflows/kit.yml 2>/dev/null; then
             echo "::notice::ui.kroma.tv is already serving this tree (last deployed $last); skipping."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -123,6 +125,13 @@ jobs:
           else
             echo "has_token=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Keep the files of this version within reach of the others
+        if: steps.guard.outputs.has_token == 'true'
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bun run ci kept-files apps/kit
 
       # dist/ is already built above, so deploy directly rather than via the
       # workspace `deploy` script (which would rebuild it).
