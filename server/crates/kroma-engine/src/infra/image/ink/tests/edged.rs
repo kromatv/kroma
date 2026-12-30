@@ -1,4 +1,4 @@
-use tiny_skia::{Color, Paint, Pixmap, Rect, Transform};
+use tiny_skia::{Color, ColorU8, Paint, Pixmap, Rect, Transform};
 
 use super::{at, logo, seen, whole};
 use crate::infra::image::ink::light::{contrast, linear, luminance};
@@ -68,7 +68,10 @@ fn the_edge_is_as_wide_on_the_screen_whatever_the_shape_of_the_logo() {
         let (width, height) = (size.0 as f32, size.1 as f32);
         let part = at(20.0, 20.0, width - 40.0, height - 40.0);
         let png = redrawn(&filled(size, &[(part, gold)]), Ground::Light).expect("a gold logo");
-        dark_dots_from(&png, 20, size.1 / 2)
+        let dark = dark_dots_from(&png, 20, size.1 / 2);
+        let inside = light_at(&png, 20 + dark as u32, size.1 / 2);
+        assert!(inside > 0.4, "{inside} past the edge of {size:?}");
+        dark
     };
 
     assert_eq!(edge_of((200, 80)), 1);
@@ -86,6 +89,34 @@ fn a_letter_that_fills_the_picture_has_its_edge_at_the_border() {
         assert!(light_at(&png, x, y) < 0.07, "at {x}, {y}");
     }
     assert!(light_at(&png, 3, 40) > 0.3);
+}
+
+#[test]
+fn the_edge_turns_the_corners_of_a_hole_in_a_letter() {
+    let gold = |x, y, width, height| (at(x, y, width, height), GOLD);
+    let ring = [
+        gold(10.0, 10.0, 180.0, 20.0),
+        gold(10.0, 50.0, 180.0, 20.0),
+        gold(10.0, 30.0, 60.0, 20.0),
+        gold(130.0, 30.0, 60.0, 20.0),
+    ];
+
+    let png = redrawn(&logo(&ring), Ground::Light).expect("a gold ring");
+
+    for (x, y) in [(69, 29), (130, 29), (69, 50), (130, 50)] {
+        assert!(light_at(&png, x, y) < 0.3, "the corner at {x}, {y}");
+    }
+}
+
+#[test]
+fn the_edge_runs_along_the_darker_side_of_a_letter_too() {
+    let gold = (at(10.0, 10.0, 180.0, 40.0), GOLD);
+    let shade = (at(10.0, 50.0, 180.0, 20.0), [150, 90, 0]);
+
+    let png = redrawn(&logo(&[gold, shade]), Ground::Light).expect("a gold logo");
+
+    assert!(light_at(&png, 10, 60) < 0.07);
+    assert_eq!(seen(&png, 100, 60), ColorU8::from_rgba(150, 90, 0, 255));
 }
 
 #[test]

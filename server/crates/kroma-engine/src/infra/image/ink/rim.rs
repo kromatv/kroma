@@ -24,7 +24,7 @@ pub(super) fn rim(sheet: &Sheet) -> Vec<f32> {
     let outside = steps as f32 + 1.0;
     let clear = |ink: f32| if ink > SOLID { 0.0 } else { outside };
     let mut left: Vec<f32> = sheet.dots.iter().map(|dot| clear(dot.ink)).collect();
-    for _ in 0..=steps {
+    for _ in 0..steps {
         let nearer = |at: usize| {
             let from = AROUND.map(|(step, far)| {
                 sheet.beside(at, step).map_or(outside, |there| left[there]) - far
