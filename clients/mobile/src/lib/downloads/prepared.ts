@@ -9,11 +9,14 @@ import {
 } from './transfer-hooks';
 
 const POLL_MS = 3000;
+const SOON_MS = 500;
+const TIMES_SOON = 40;
 
 class Parked {
   private cancelled = false;
   private paused = false;
   private wake: (() => void) | null = null;
+  private asked = 0;
 
   readonly handle: TransferHandle = {
     cancel: () => {
@@ -35,8 +38,9 @@ class Parked {
     }
   }
 
-  async wait(ms: number): Promise<void> {
-    await this.sleep(ms);
+  async wait(): Promise<void> {
+    await this.sleep(this.asked < TIMES_SOON ? SOON_MS : POLL_MS);
+    this.asked += 1;
     if (this.paused && !this.cancelled) {
       await this.sleep();
     }
@@ -101,12 +105,13 @@ async function poll(
     return { status: 'stream', audio, picture, weighs };
   }
   hooks.onPreparing?.(answer.progress);
-  await parked.wait(POLL_MS);
+  await parked.wait();
   return poll(ask, hooks, parked);
 }
 
-/** Has the server make the download ahead, asking every few seconds until it
- * is made. Resolves `ready` with the file's exact size, or `stream` when the
+/** Has the server make the download ahead, asking until it is made: twice a
+ * second at first, for a file that is sent as it is written to begin at once, then
+ * every few seconds. Resolves `ready` with the file's exact size, or `stream` when the
  * server streams it instead (too large, failed, or a server older than this)
  * or can already send the file as it is written, either with the audio tracks
  * it keeps. A cancel rejects with

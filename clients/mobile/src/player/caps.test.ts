@@ -20,6 +20,7 @@ import {
   IOS_CAPS,
   mobileCaps,
   mobileVideoCodecs,
+  playsMixedVideo,
   opensAsFile,
   soundNeedsAac,
   streamingVideoCodecs,
@@ -97,6 +98,13 @@ describe('the download codec sets', () => {
     expect(mobileVideoCodecs()).toEqual(['hevc', 'h264']);
     rn.os = 'android';
     expect(mobileVideoCodecs()).toEqual(['hevc', 'h264', 'vp9']);
+  });
+
+  it('takes a film in two formats on an iPhone alone', () => {
+    rn.os = 'ios';
+    expect(playsMixedVideo()).toBe(true);
+    rn.os = 'android';
+    expect(playsMixedVideo()).toBe(false);
   });
 
   it('never claims the 10-bit H.264 neither phone decoder implements', () => {

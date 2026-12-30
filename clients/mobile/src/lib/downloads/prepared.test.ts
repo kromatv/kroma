@@ -68,6 +68,20 @@ describe('preparedDownload', () => {
     expect(ask).toHaveBeenCalledTimes(3);
   });
 
+  it('asks twice a second at first, then every few seconds', async () => {
+    const ask = vi.fn(async (): Promise<PreparedDownload> => {
+      return { status: 'preparing', progress: null };
+    });
+
+    void preparedDownload(ask, watched().hooks);
+    await vi.advanceTimersByTimeAsync(20_000);
+    const soon = ask.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(soon).toBe(41);
+    expect(ask).toHaveBeenCalledTimes(51);
+  });
+
   it.each<[string, PreparedDownload | Error]>([
     ['the server streams it', { status: 'stream' }],
     ['the server predates preparing', new KromaApiError(404, 'not found')],

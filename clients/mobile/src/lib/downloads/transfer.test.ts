@@ -43,11 +43,12 @@ const cut = vi.hoisted(() => ({ isCutShort: vi.fn(async (_uri: string, _size: nu
 vi.mock('./cut-short', () => cut);
 vi.mock('./sidecars', () => ({ fetchSidecars: async () => ({ subs: [], storyboard: null }) }));
 
-const caps = vi.hoisted(() => ({ raw: false }));
+const caps = vi.hoisted(() => ({ raw: false, mixed: false }));
 vi.mock('#mobile/player/caps', () => ({
   canRawDownload: () => caps.raw,
   downloadCopyCodecs: () => ['aac'],
   mobileVideoCodecs: () => ['h264'],
+  playsMixedVideo: () => caps.mixed,
 }));
 
 import { runTransfer } from './transfer';
@@ -253,6 +254,28 @@ describe('runTransfer', () => {
     expect(prepare).toHaveBeenCalledWith('i1', { copy: ['aac'], video: ['h264'], size: 'small' });
     expect(downloader.created[0]?.url).toBe('download/i1');
     expect(downloader.created[0]?.metadata.estimatedTotal).toBeNull();
+  });
+
+  it('takes a smaller download in two formats where the phone plays one', async () => {
+    caps.mixed = true;
+    const { client, prepare } = clientAnswering({ status: 'stream' }, 1_500_000);
+
+    await runTransfer(client, { item, audio: null, size: 'small' }, hooks);
+
+    const asked = { copy: ['aac'], video: ['h264'], size: 'small', mixed: true };
+    expect(prepare).toHaveBeenCalledWith('i1', asked);
+    expect(transferMetaOf({ metadata: { ...downloader.created[0]?.metadata } })?.choice).toEqual(
+      asked,
+    );
+  });
+
+  it('never asks for two formats in a film copied as it is', async () => {
+    caps.mixed = true;
+    const { client, prepare } = clientAnswering({ status: 'stream' }, 1_500_000);
+
+    await runTransfer(client, { item, audio: null }, hooks);
+
+    expect(prepare).toHaveBeenCalledWith('i1', { copy: ['aac'], video: ['h264'] });
   });
 
   it('says the picture of a smaller download is in AV1', async () => {

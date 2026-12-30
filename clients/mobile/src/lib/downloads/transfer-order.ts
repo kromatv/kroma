@@ -2,7 +2,12 @@ import type { DownloadTask } from '@kesha-antonov/react-native-background-downlo
 import type { KromaClient } from '@kromatv/client';
 import { MediaItem } from '@kromatv/client/media';
 import { z } from 'zod';
-import { canRawDownload, downloadCopyCodecs, mobileVideoCodecs } from '#mobile/player/caps';
+import {
+  canRawDownload,
+  downloadCopyCodecs,
+  mobileVideoCodecs,
+  playsMixedVideo,
+} from '#mobile/player/caps';
 import { withKeptAudio } from './audio-choice';
 import { currentPath, mediaPath } from './paths';
 import { preparedDownload, type SettledDownload } from './prepared';
@@ -14,7 +19,9 @@ const DownloadChoice = z.object({
   video: z.array(z.string()).optional(),
   audio: z.array(z.number()).optional(),
   size: z.literal('small').optional(),
+  mixed: z.literal(true).optional(),
 });
+type DownloadChoice = z.infer<typeof DownloadChoice>;
 
 const TransferMeta = z.object({
   item: MediaItem,
@@ -48,11 +55,12 @@ export function transferMetaOf(task: Pick<DownloadTask, 'metadata'>): TransferMe
 const rawContainer = ({ item, audio, size }: TransferOrder) =>
   audio === null && size === undefined && canRawDownload(item) ? item.container : null;
 
-const choiceOf = (order: TransferOrder) => ({
+const choiceOf = (order: TransferOrder): DownloadChoice => ({
   copy: downloadCopyCodecs(),
   video: mobileVideoCodecs(),
   audio: order.audio ?? undefined,
   size: order.size,
+  ...(order.size && playsMixedVideo() ? { mixed: true } : {}),
 });
 
 function buildMeta(order: TransferOrder): TransferMeta {

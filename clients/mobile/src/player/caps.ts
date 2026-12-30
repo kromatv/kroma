@@ -104,6 +104,12 @@ export function mobileVideoCodecs(): string[] {
   return decodableVideoCodecs(mobileCaps());
 }
 
+/** Whether a downloaded film may go from H.264 to H.265 and back on its way. AVPlayer
+ * follows the format each part of a track says, ExoPlayer reads one for all of it. */
+export function playsMixedVideo(): boolean {
+  return Platform.OS === 'ios';
+}
+
 /** The `?video=` set THIS phone declares on a master: {@link mobileVideoCodecs},
  * and AV1 where its own chip decodes it. */
 export function streamingVideoCodecs(): string[] {
