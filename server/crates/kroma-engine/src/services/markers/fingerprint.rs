@@ -34,6 +34,7 @@ pub struct Window {
 }
 
 /// A window's fingerprint, and where the window sits in the file, in seconds.
+#[derive(Debug, Clone, PartialEq)]
 pub struct WindowFp {
     pub data: Vec<u32>,
     pub window_start_s: f64,

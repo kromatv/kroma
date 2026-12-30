@@ -12,6 +12,7 @@ mod episode;
 pub mod film_tail;
 pub mod fingerprint;
 pub mod job;
+pub mod kept;
 mod picture;
 mod season;
 pub mod video;

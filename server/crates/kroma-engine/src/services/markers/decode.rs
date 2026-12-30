@@ -1,7 +1,7 @@
 //! Reading a season's episodes for detection: each episode's chapter titles
-//! and, when fingerprinting, the fingerprint of its opening and ending, on a
-//! bounded pool of workers that gives way to live playback and to someone
-//! browsing.
+//! and, when fingerprinting, the fingerprint of its opening and ending, the kept
+//! one (`kept`) where it was listened to before, on a bounded pool of workers that
+//! gives way to live playback and to someone browsing.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use super::episode;
 use super::fingerprint::{self, WindowFp};
+use super::kept;
 use crate::infra::probe::{markers_from_chapters, probe_file};
 use crate::infra::workers::share_out;
 use crate::model::{MarkerKind, MediaItem};
@@ -131,10 +132,14 @@ fn both_ends(
     duration_s: f64,
 ) -> (anyhow::Result<WindowFp>, anyhow::Result<WindowFp>) {
     let stop = || pool.ctx.cancelled();
-    let start = fingerprint::fingerprint_window(path, episode::intro_window(duration_s), &stop);
+    let folder = pool.ctx.state.config.data_dir.join(kept::FOLDER);
+    let hear = |window| {
+        let listen = || fingerprint::fingerprint_window(path, window, &stop);
+        kept::heard(&folder, (path, window), listen)
+    };
+    let start = hear(episode::intro_window(duration_s));
     pool.give_way();
-    let end = fingerprint::fingerprint_window(path, episode::credits_window(duration_s), &stop);
-    (start, end)
+    (start, hear(episode::credits_window(duration_s)))
 }
 
 #[cfg(test)]
