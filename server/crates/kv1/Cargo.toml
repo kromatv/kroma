@@ -13,6 +13,8 @@ bench = false
 [dependencies]
 # What a Dolby track says of itself, and stereo AAC made out of it.
 kv1-sound = { workspace = true }
+# Its H.265 pictures made smaller.
+kv1-shrink = { workspace = true }
 # What its subtitles say or show.
 kv1-subtitles = { workspace = true }
 # Subtitles a film holds packed.

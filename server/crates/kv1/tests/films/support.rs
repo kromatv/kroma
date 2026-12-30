@@ -31,6 +31,30 @@ fn ffmpeg(args: &[&str], at: &Path) {
 
 /// Twelve seconds of a test card with a tone, its sound coded as `sound` says.
 pub fn film(name: &str, sound: &[&str]) -> Made {
+    const CODED: [&str; 8] = [
+        "-c:v", "libx264", "-g", "60", "-bf", "3", "-pix_fmt", "yuv420p",
+    ];
+    card(name, &[&CODED[..], sound].concat())
+}
+
+/// The same in H.265, made for ten bits, with Dolby sound.
+pub fn film_in_h265(name: &str, told: &str) -> Made {
+    let told = format!("log-level=none:keyint=48:{told}");
+    let coded = [
+        "-c:v",
+        "libx265",
+        "-x265-params",
+        &told,
+        "-pix_fmt",
+        "yuv420p10le",
+    ];
+    card(
+        name,
+        &[&coded[..], &["-tag:v", "hvc1", "-c:a", "ac3"]].concat(),
+    )
+}
+
+fn card(name: &str, coded: &[&str]) -> Made {
     const PICTURES: [&str; 4] = [
         "-f",
         "lavfi",
@@ -43,12 +67,9 @@ pub fn film(name: &str, sound: &[&str]) -> Made {
         "-i",
         "sine=frequency=440:duration=12:sample_rate=48000",
     ];
-    const CODED: [&str; 8] = [
-        "-c:v", "libx264", "-g", "60", "-bf", "3", "-pix_fmt", "yuv420p",
-    ];
     let dir = temp_dir("faithful");
     let at = dir.path().join(name);
-    ffmpeg(&[&PICTURES[..], &TONE, &CODED, sound].concat(), &at);
+    ffmpeg(&[&PICTURES[..], &TONE, coded].concat(), &at);
     Made { dir, at }
 }
 

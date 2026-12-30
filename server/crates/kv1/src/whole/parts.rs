@@ -17,14 +17,14 @@ pub struct Parts {
 
 /// One part of a file, read and not made yet.
 pub struct Part {
-    whole: Arc<Whole>,
+    pub(super) whole: Arc<Whole>,
     // `None` for what comes before the film.
-    read: Option<Read>,
+    pub(super) read: Option<Read>,
 }
 
-struct Read {
-    index: usize,
-    piece: Piece,
+pub(super) struct Read {
+    pub(super) index: usize,
+    pub(super) piece: Piece,
     // How each sound that is made ended in the part before it.
     before: Vec<(usize, Tail)>,
 }

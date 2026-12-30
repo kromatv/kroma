@@ -154,6 +154,8 @@ kroma-media = { path = "crates/kroma-media" }
 kv1 = { path = "crates/kv1" }
 # The sound of a film as stereo AAC, made in this process with no ffmpeg.
 kv1-sound = { path = "crates/kv1-sound" }
+# The picture of an H.265 film made smaller without being decoded.
+kv1-shrink = { path = "crates/kv1-shrink" }
 # What a film says in writing, as WebVTT or as small pictures.
 kv1-subtitles = { path = "crates/kv1-subtitles" }
 kroma-db = { path = "crates/kroma-db" }
@@ -352,6 +354,7 @@ cranelift-frontend.opt-level = 3
 cranelift-native.opt-level = 3
 gimli.opt-level = 3
 kroma-copy.opt-level = 3
+kv1-shrink.opt-level = 3
 kv1-sound.opt-level = 3
 libsqlite3-sys.opt-level = 3
 object.opt-level = 3

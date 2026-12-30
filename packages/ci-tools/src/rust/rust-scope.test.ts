@@ -18,6 +18,8 @@ describe('which packages a Rust run reaches', () => {
       '-p',
       'kv1-sound',
       '-p',
+      'kv1-shrink',
+      '-p',
       'kv1-subtitles',
     ]);
     expect(host).toContain('kroma-module-supervisor');

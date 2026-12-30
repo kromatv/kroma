@@ -1,0 +1,74 @@
+/// Where a part comes from. What is said of a list it is not drawn from is nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C, align(4))]
+pub(crate) struct Motion {
+    pub(crate) vectors: [[i16; 2]; 2],
+    /// Which picture of each list it comes from.
+    pub(crate) numbers: [i8; 2],
+    /// Which lists it is drawn from, a bit for each.
+    pub(crate) lists: u8,
+    // Which picture kept here it is of.
+    pub(super) stamp: u8,
+}
+
+/// The motion of each four samples of a picture, and what it goes to.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Motions {
+    each: Vec<Motion>,
+    across: usize,
+    stamp: u8,
+    /// The place of the picture among those shown, and of those in each of its lists.
+    pub(crate) order: i32,
+    pub(crate) lists: [Vec<i32>; 2],
+}
+
+impl Motion {
+    #[inline(always)]
+    pub(crate) fn is_from(&self, list: usize) -> bool {
+        self.lists >> list & 1 == 1
+    }
+}
+
+impl Motions {
+    /// Forgets what is kept, for another picture of the given size.
+    pub(crate) fn begin(&mut self, order: i32, size: [i32; 2]) {
+        let [across, down] = size.map(|size| size as usize / 4);
+        self.across = across + 1;
+        self.order = order;
+        self.lists.iter_mut().for_each(Vec::clear);
+        self.stamp = self.stamp.wrapping_add(1);
+        let len = self.across * (down + 2) + 1;
+        if self.stamp == 0 || self.each.len() != len {
+            self.each.clear();
+            self.each.resize(len, Motion::default());
+            self.stamp = 1;
+        }
+    }
+
+    // Nothing is ever kept round the picture.
+    #[inline(always)]
+    fn place(&self, [across, down]: [i32; 2]) -> usize {
+        ((down >> 2) + 1) as usize * self.across + ((across >> 2) + 1) as usize
+    }
+
+    #[inline(always)]
+    pub(crate) fn at(&self, at: [i32; 2]) -> Option<Motion> {
+        let motion = *self.each.get(self.place(at))?;
+        (motion.stamp == self.stamp).then_some(motion)
+    }
+
+    /// Keeps `motion` for the part that begins at `at`.
+    #[inline(always)]
+    pub(crate) fn keep(&mut self, at: [i16; 2], size: [u8; 2], motion: Motion) {
+        let motion = Motion {
+            stamp: self.stamp,
+            ..motion
+        };
+        let [across, down] = size.map(|size| usize::from(size) / 4);
+        let mut place = self.place(at.map(i32::from));
+        for _ in 0..down {
+            self.each[place..place + across].fill(motion);
+            place += self.across;
+        }
+    }
+}

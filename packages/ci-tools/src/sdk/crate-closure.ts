@@ -11,6 +11,7 @@ export const LINKED = [
   'kroma-media',
   'kv1',
   'kv1-sound',
+  'kv1-shrink',
   'kv1-subtitles',
   'kroma-sqlite',
   'kroma-sqlite-guest',

@@ -9,9 +9,10 @@ const HELPER_CALL: &str = "input::";
 const NO_INPUT_FLAG: &str = "\"-version\"";
 
 const SCANNED: [&str; 1] = ["server"];
-const EXEMPT: [&str; 6] = [
+const EXEMPT: [&str; 7] = [
     "server/crates/kv1/benches/",
     "server/crates/kv1/tests/",
+    "server/crates/kv1-shrink/tests/",
     "server/crates/kroma-primitives/src/input.rs",
     "server/crates/kroma-media/src/input/",
     "server/crates/kroma-media/tests/",

@@ -77,6 +77,35 @@ fn rest(film: &std::path::Path, at: u64) -> Result<Vec<u8>, Unread> {
 # Ok::<(), Unread>(())
 ```
 
+### With a smaller picture
+
+`Whole::smaller` is the same file for an H.265 film that is to take less room. Each
+of its parts can then be made smaller on the way, with `Part::shrink`, or go as it
+is: a player reads both in one file. The picture is not decoded for it, which
+[KV1 shrink](../kv1-shrink/README.md) explains.
+
+```rust
+use kv1::{Film, Room, Unread, Wanted, Whole};
+
+fn smaller(film: &std::path::Path) -> Result<Option<Vec<u8>>, Unread> {
+    let film = Film::open(film, &[(0, Wanted::Kept)])?;
+    let Some(whole) = Whole::smaller(film, Vec::new()) else {
+        return Ok(None);
+    };
+    let (mut parts, _) = whole.from(0)?;
+    let (mut bytes, mut room) = (Vec::new(), Room::default());
+    while let Some(mut part) = parts.read()? {
+        part.shrink(&mut room);
+        bytes.extend(part.made());
+    }
+    bytes.extend(whole.end()?);
+    Ok(Some(bytes))
+}
+# let made = kroma_testing::temp_dir("readme");
+# assert!(smaller(&kroma_testing::clip(made.path()))?.is_none());
+# Ok::<(), Unread>(())
+```
+
 ## Its subtitles
 
 [`Captions`] goes from one subtitle to the next by the index of the file, and
