@@ -65,4 +65,9 @@ describe('computeEnv pointer flags', () => {
     expect(computeEnv('webOS', { pointer: true }).mousePointer).toBe(false);
     expect(computeEnv('Desktop', { pointer: false }).mousePointer).toBe(false);
   });
+
+  it.each(['Windows', 'macOS', 'Linux'])('mousePointer in the native app of %s', (platform) => {
+    vi.stubGlobal('navigator', undefined);
+    expect(computeEnv(platform, { pointer: true }).mousePointer).toBe(true);
+  });
 });
