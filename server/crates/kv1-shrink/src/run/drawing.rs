@@ -110,6 +110,7 @@ impl<'a> Drawing<'a> {
     /// What its trees are drawn by, from its first on.
     pub(super) fn ways(&self) -> Ways<'_> {
         let film = &self.way.film;
+        let mut leans = self.head.leans.iter();
         Ways {
             film,
             shapes: &self.tools.shapes,
@@ -118,6 +119,7 @@ impl<'a> Drawing<'a> {
             shifts: self.head.shifts,
             around: Around::default(),
             together: self.way.together(),
+            makes_up: !leans.any(|lean| lean.is_drawn_from && lean.after > 0),
         }
     }
 }

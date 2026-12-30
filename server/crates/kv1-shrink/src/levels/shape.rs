@@ -122,9 +122,12 @@ impl Shape {
         (usize::from(at.column), usize::from(at.row))
     }
 
-    /// How many groups a block has.
-    pub(crate) fn count(&self) -> usize {
-        self.groups.len()
+    /// How many groups there are up to the last that has none of its places after the
+    /// first `reach` across or down.
+    #[inline(always)]
+    pub(crate) fn count_within(&self, reach: usize) -> usize {
+        let last = reach as u32 - 1;
+        self.place([last; 2]).0 + 1
     }
 }
 

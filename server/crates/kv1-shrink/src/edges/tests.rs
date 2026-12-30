@@ -41,10 +41,9 @@ fn any_edges(seed: usize) -> Edges {
     edges.begin([SIDE as i32; 2]);
     for (side, strengths) in edges.strengths.iter_mut().enumerate() {
         for (at, strength) in strengths.iter_mut().enumerate() {
-            let along = [at % (SIDE / 4), at / (SIDE / 4)][side];
-            let is_edge = along > 0 && along.is_multiple_of(2);
+            let is_edge = [at % (SIDE / 8), at / (SIDE / 8)][side] > 0;
             *strength = if is_edge {
-                mixed(at, seed + side) as u8 & 15
+                mixed(at, seed + side) as u8
             } else {
                 0
             };
@@ -133,6 +132,19 @@ impl Four {
     }
 }
 
+/// How strongly the edge at a side of a square of four samples is smoothed in both
+/// pictures.
+fn strength(edges: &Edges, side: usize, [column, row]: [usize; 2]) -> u8 {
+    let square = row / 2 * edges.size[0] + column / 2;
+    let is_edge = [column, row][side].is_multiple_of(2);
+    let half = [row, column][side] % 2;
+    if is_edge {
+        edges.strengths[side][square] >> (4 * half) & 15
+    } else {
+        0
+    }
+}
+
 /// Smooths the edge at a side of a square of four samples as the standard says.
 fn smooth_four(
     edges: &Edges,
@@ -142,7 +154,7 @@ fn smooth_four(
     by: Smoother,
 ) {
     let count = SIDE / 4;
-    let strength = i32::from(edges.strengths[side][row * count + column] >> (2 * nth) & 3).min(2);
+    let strength = i32::from(strength(edges, side, [column, row]) >> (2 * nth) & 3).min(2);
     if strength == 0 {
         return;
     }
@@ -216,20 +228,19 @@ fn an_edge_is_as_strong_as_what_lies_on_both_sides_of_it() {
     edges.square(square([24, 0], 3), false, [false; 2]);
     edges.square(square([8, 8], 3), false, [true, false]);
 
-    let at_left = |column: usize, row: usize| edges.strengths[0][row * 8 + column];
-    let above = |column: usize, row: usize| edges.strengths[1][row * 8 + column];
+    let at_left = |column: usize, row: usize| strength(&edges, 0, [column, row]);
+    let above = |column: usize, row: usize| strength(&edges, 1, [column, row]);
     assert_eq!(
         [0, 2, 4, 6].map(|column| at_left(column, 1)),
         [0, 0b0100, 0b1010, 0b1010]
     );
     assert_eq!([0, 1, 2, 3].map(|column| above(column, 0)), [0; 4]);
     assert_eq!([2, 3].map(|column| above(column, 2)), [0b0001; 2]);
-    assert_eq!([1, 3].map(|column| at_left(column, 0)), [0; 2]);
 
     edges.cut(8);
 
-    assert_eq!(edges.strengths[1], [0; 32]);
-    assert_eq!(edges.strengths[0][8 + 2], 0b0100);
+    assert_eq!(edges.strengths[1], [0; 8]);
+    assert_eq!(strength(&edges, 0, [2, 1]), 0b0100);
 }
 
 #[test]
@@ -250,7 +261,7 @@ fn parts_that_move_together_have_no_edge_between_them() {
     for by in [3, 4] {
         edges.part(([8, 0], [8, 8]), moving(by), &motions);
 
-        let strengths = [edges.strengths[0][2], edges.strengths[0][8 + 2]];
+        let strengths = [0, 1].map(|row| strength(&edges, 0, [2, row]));
         assert_eq!(strengths, [if by > 3 { A_LITTLE } else { 0 }; 2]);
     }
 }

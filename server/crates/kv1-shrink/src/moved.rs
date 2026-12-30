@@ -4,7 +4,7 @@ mod filter;
 mod weighed;
 
 use crate::lanes::Eight;
-use crate::plane::Plane;
+use crate::plane::{Plane, RowsMut};
 use crate::sets::Weight;
 use filter::{Between, Strip, Way};
 use weighed::Weighed;
@@ -83,8 +83,8 @@ impl Mover {
                 second.strip(column, high, (&mut self.strips[1], &mut self.between));
             }
             let begins = to.at([part.at[0] + column, part.at[1]]);
-            let rows = to.each[begins..].chunks_exact_mut(to.stride);
-            end.put(&self.strips, rows.take(high), most);
+            let rows = RowsMut::new(&mut to.each, (begins, to.stride), high);
+            end.put(&self.strips, rows, most);
         }
     }
 }
@@ -92,10 +92,11 @@ impl Mover {
 /// Draws a part that moves by whole samples from one picture.
 fn copy(from: &Way, (to, part): (&mut Plane, Rect)) {
     let [wide, high] = part.size;
-    let begins = to.at(part.at);
-    let rows = to.each[begins..].chunks_exact_mut(to.stride);
-    for (to, from) in rows.zip(from.rows(0)).take(high) {
-        to[..wide].copy_from_slice(&from[..wide]);
+    for column in (0..wide).step_by(8) {
+        let begins = to.at([part.at[0] + column, part.at[1]]);
+        let rows = RowsMut::<8>::new(&mut to.each, (begins, to.stride), high);
+        rows.zip(from.rows(0, (column, high)))
+            .for_each(|(to, from)| *to = *from);
     }
 }
 
@@ -118,30 +119,25 @@ impl End {
 
     /// Puts eight columns into the first eight samples of each of `rows`.
     #[inline(always)]
-    fn put<'a>(
-        &self,
-        [first, second]: &[Strip; 2],
-        rows: impl Iterator<Item = &'a mut [i16]>,
-        most: Eight,
-    ) {
+    fn put(&self, [first, second]: &[Strip; 2], rows: RowsMut<8>, most: Eight) {
         let both = first.rows.iter().zip(&second.rows);
         let all = rows.zip(both);
         match self {
             Self::One { half, without } => {
                 for (row, (one, _)) in all {
                     let whole = one.plus(*half).lowered(*without);
-                    held(whole, most).put(row, 0);
+                    *row = held(whole, most).each();
                 }
             }
             Self::Two { half, without } => {
                 for (row, (one, other)) in all {
                     let sum = one.plus_held(*other).plus_held(*half);
-                    held(sum.lowered(*without), most).put(row, 0);
+                    *row = held(sum.lowered(*without), most).each();
                 }
             }
             Self::Weighed(weighed) => {
                 for (row, (one, other)) in all {
-                    held(weighed.of(*one, *other), most).put(row, 0);
+                    *row = held(weighed.of(*one, *other), most).each();
                 }
             }
         }

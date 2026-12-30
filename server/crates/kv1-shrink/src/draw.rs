@@ -4,11 +4,12 @@ use crate::coarser::coarser;
 use crate::edges::Learn;
 use crate::exact::{Exact, Ways};
 use crate::left::{fit_chroma, settle};
+use crate::levels::Levels;
 use crate::moved::{From, Mover, Rect};
 use crate::picture::Kept;
 use crate::sets::Weight;
 use crate::slice::Place;
-use crate::tree::{Block, Part, Tree};
+use crate::tree::{Block, Node, Part, Tree};
 use crate::vectors::{Motion, Vectors};
 
 /// Where the trees of a picture are drawn.
@@ -36,43 +37,49 @@ impl Draw<'_> {
         self.vectors.go_to(place);
     }
 
-    /// Keeps where the parts of a tree come from, for those after it.
-    pub(crate) fn follow(&mut self, tree: &Tree) {
-        for block in &tree.blocks {
-            for part in tree.parts[block.parts()].iter().enumerate() {
-                self.motion(block, part);
-            }
+    /// Keeps where the parts of a block come from, for those after it.
+    pub(crate) fn follow(&mut self, block: &Block, parts: &[Part]) {
+        for part in parts.iter().enumerate() {
+            self.motion(block, part);
         }
+    }
+
+    /// Says how coarse the levels of the blocks of a tree become.
+    pub(crate) fn aim(&self, blocks: &mut [Block]) {
+        aim(blocks, self.ways.together, self.ways.more);
     }
 
     /// Draws a tree and makes it smaller. `edges` learn of each part and each node of it.
     pub(crate) fn tree(&mut self, tree: &mut Tree, edges: &mut impl Learn) {
-        let Tree {
-            blocks,
-            parts,
-            nodes,
-            levels,
-            ..
-        } = tree;
-        aim(blocks, self.ways.together, self.ways.more);
-        for block in blocks {
-            let parts = &parts[block.parts()];
-            self.parts(block, parts, edges);
-            if !block.has_levels {
-                edges.square(block.square, false, [false; 2]);
-                continue;
-            }
-            let nodes = &mut nodes[block.nodes()];
-            fit_chroma(&self.ways, (block, nodes), levels);
-            for node in nodes.iter_mut().filter(|node| !node.is_split) {
-                let had = node.has[0];
-                let both = (&mut *levels, &mut self.kept.both);
-                self.table.exact.node(&self.ways, (block, node), both);
-                let has = [had, node.has[0]];
-                edges.square(node.square, block.is_alone, has);
-            }
-            settle(block, nodes, parts);
+        self.aim(&mut tree.blocks);
+        for block in &mut tree.blocks {
+            let parts = &tree.parts[block.parts()];
+            let nodes = &mut tree.nodes[block.nodes()];
+            self.block((block, parts, nodes), &mut tree.levels, edges);
         }
+    }
+
+    /// Draws a block and makes it smaller.
+    pub(crate) fn block(
+        &mut self,
+        (block, parts, nodes): (&mut Block, &[Part], &mut [Node]),
+        levels: &mut Levels,
+        edges: &mut impl Learn,
+    ) {
+        self.parts(block, parts, edges);
+        if !block.has_levels {
+            edges.square(block.square, false, [false; 2]);
+            return;
+        }
+        fit_chroma(&self.ways, (block, nodes), levels);
+        for node in nodes.iter_mut().filter(|node| !node.is_split) {
+            let had = node.has[0];
+            let both = (&mut *levels, &mut self.kept.both);
+            self.table.exact.node(&self.ways, (block, node), both);
+            let has = [had, node.has[0]];
+            edges.square(node.square, block.is_alone, has);
+        }
+        settle(block, nodes, parts);
     }
 
     fn parts(&mut self, block: &Block, parts: &[Part], edges: &mut impl Learn) {

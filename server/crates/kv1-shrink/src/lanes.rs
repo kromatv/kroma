@@ -38,27 +38,6 @@ impl Eight {
         all[at..at + 4].copy_from_slice(&self.each()[..4]);
     }
 
-    /// The numbers of a row of a block of `side` samples from `at` on, eight or, where
-    /// it has no more, four.
-    #[inline(always)]
-    pub(crate) fn of_side(side: usize, all: &[i16], at: usize) -> Self {
-        if side == 4 {
-            Self::four_at(all, at)
-        } else {
-            Self::at(all, at)
-        }
-    }
-
-    /// Puts as many into `all`.
-    #[inline(always)]
-    pub(crate) fn put_side(self, side: usize, all: &mut [i16], at: usize) {
-        if side == 4 {
-            self.put_four(all, at);
-        } else {
-            self.put(all, at);
-        }
-    }
-
     /// Each side of a square of four turned into the other, of the first four numbers
     /// of each.
     #[inline(always)]

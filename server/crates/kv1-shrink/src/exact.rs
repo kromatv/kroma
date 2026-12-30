@@ -50,6 +50,8 @@ pub(crate) struct Ways<'a> {
     /// The size, as an exponent, of the squares whose blocks tell together how coarse
     /// they are.
     pub(crate) together: u32,
+    /// Whether blocks drawn from other pictures make up for what was lost in those.
+    pub(crate) makes_up: bool,
 }
 
 impl Ways<'_> {
@@ -99,11 +101,17 @@ impl Exact {
         if has_levels {
             self.add((ways, &piece, 0), (levels, node.levels[0]), both);
         }
-        let which = self.levels((ways, &piece), levels, both);
+        if ways.makes_up || block.is_alone {
+            let which = self.levels((ways, &piece), (levels, node.held(0)), both);
+            node.has_left(0, which);
+        } else {
+            let by = Step::new(piece.coarseness.map(step));
+            node.coarsen(0, |level| by.of(level), levels);
+        }
+        let which = node.held(0);
         if !which.is_none() {
             self.add((ways, &piece, 1), (levels, which), both);
         }
-        node.has_left(0, which);
     }
 
     fn draw(&mut self, (ways, piece): (&Ways, &Piece), of: (&Block, &Node), both: &mut Both) {
@@ -124,11 +132,12 @@ impl Exact {
     ) {
         let side = piece.side();
         let scale = piece.scales()[nth];
+        let reach = piece.reach(levels.groups(which).iter());
         for group in levels.groups(which) {
             let block = (&mut self.coefficients[..], side);
             levels.spread((piece.shape, *group), block, |level| scale.of(level));
         }
-        self.turn_back(ways, piece);
+        self.turn_back((ways, reach), piece);
         for group in levels.groups(which) {
             let block = (&mut self.coefficients[..], side);
             levels.spread((piece.shape, *group), block, |_| 0);
@@ -137,14 +146,14 @@ impl Exact {
     }
 
     /// Finds what the coefficients that are held add.
-    fn turn_back(&mut self, ways: &Ways, piece: &Piece) {
+    fn turn_back(&mut self, (ways, reach): (&Ways, usize), piece: &Piece) {
         if piece.is_plain {
             let len = piece.side() * piece.side();
             scale::plain(&self.coefficients[..len], piece.depth, &mut self.more);
         } else {
             let turn = ways.turns.of(piece.size, piece.is_in_sines);
             let room = [&mut self.between, &mut self.more];
-            turn.back(&self.coefficients, piece.depth, room);
+            turn.back((&self.coefficients, reach), piece.depth, room);
         }
     }
 
@@ -152,10 +161,11 @@ impl Exact {
     fn levels(
         &mut self,
         (ways, piece): (&Ways, &Piece),
-        levels: &mut Levels,
+        (levels, had): (&mut Levels, Which),
         both: &Both,
     ) -> Which {
         let side = piece.side();
+        let reach = piece.reach_left(levels, had);
         let farthest = gap(both, piece, &mut self.more);
         if f32::from(farthest) * side as f32 <= piece.step * 0.5 {
             return Which::default();
@@ -165,18 +175,28 @@ impl Exact {
             found[..side * side].copy_from_slice(&self.more[..side * side]);
         } else {
             let turn = ways.turns.of(piece.size, piece.is_in_sines);
-            turn.there(&self.more, [&mut self.between, found]);
+            turn.there(&self.more, reach, [&mut self.between, found]);
         }
-        let mark = levels.mark();
-        if quantised(&mut found[..side * side], (piece.step, piece.up)) {
-            for number in (0..piece.shape.count()).rev() {
-                let (column, row) = piece.shape.group(number as u8);
-                let from = &found[4 * (row * side + column)..];
-                levels.gather((piece.shape, number), from, side);
-            }
+        if quantised(found, (side, reach), (piece.step, piece.up)) {
+            tell(levels, (piece, reach), found)
+        } else {
+            Which::default()
         }
-        levels.since(mark)
     }
+}
+
+/// Adds what was `found` of the levels of a piece, all among the first `reach` across and
+/// down.
+fn tell(levels: &mut Levels, (piece, reach): (&Piece, usize), found: &Samples) -> Which {
+    let mark = levels.mark();
+    for number in (0..piece.shape.count_within(reach)).rev() {
+        let (column, row) = piece.shape.group(number as u8);
+        if column.max(row) < reach.div_ceil(4) {
+            let from = &found[4 * (row * piece.side() + column)..];
+            levels.gather((piece.shape, number), from, piece.side());
+        }
+    }
+    levels.since(mark)
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 use super::Edges;
 use crate::lanes::Eight;
-use crate::plane::Plane;
+use crate::plane::{Plane, eight_rows, eight_rows_mut};
 
 /// From which difference on an edge is one of the picture, by how coarse its blocks are.
 const LEAST: [u8; 52] = [
@@ -12,7 +12,11 @@ const MOST: [u8; 54] = [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3,
     3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 13, 14, 16, 18, 20, 22, 24,
 ];
-const STRONG: u8 = 2;
+/// How strongly half of an edge may be smoothed: not at all, a little or strongly.
+const WAYS: usize = 3;
+/// How fine levels may be.
+const FINEST: i32 = -24;
+const COARSEST: i32 = 51;
 
 /// How the edges of a picture are smoothed.
 #[derive(Clone, Copy, Debug)]
@@ -22,113 +26,50 @@ pub(crate) struct Smoother {
     pub(crate) more: [i32; 2],
 }
 
-/// An edge eight samples long: which side of its square it is at, the square, how
-/// strongly each half of it is smoothed, and how coarse the levels beside it are.
-#[derive(Clone, Copy)]
-struct Edge {
-    side: usize,
-    square: [usize; 2],
-    strengths: [u8; 2],
-    coarseness: i32,
-}
-
 /// Samples across eight lines: four before the edge and four after it.
 type Lines = [Eight; 8];
 
 impl Edges {
     /// Smooths `plane`, which is that of the picture number `nth` of both.
     pub(crate) fn smooth(&self, nth: usize, plane: &mut Plane, by: Smoother) {
-        for row in (0..self.size[1]).step_by(2) {
-            self.row(nth, (0, row), (plane, by));
-            self.row(nth, (1, row), (plane, by));
+        let forms = Forms::new(by);
+        for row in 0..self.size[1] {
+            self.row::<0>(nth, row, (plane, &forms));
+            self.row::<1>(nth, row, (plane, &forms));
         }
     }
 
-    /// Smooths the edges at the left of the blocks of a row, or those above them.
-    fn row(&self, nth: usize, (side, row): (usize, usize), (plane, by): (&mut Plane, Smoother)) {
+    /// Smooths the edges at the left of the squares of a row, or those above them.
+    fn row<const SIDE: usize>(&self, nth: usize, row: usize, (plane, forms): (&mut Plane, &Forms)) {
         let across = self.size[0];
-        let begins = row * across;
-        let further = if side == 0 { across } else { 1 };
-        let all =
-            &self.strengths[side][begins..(begins + 2 * across).min(self.strengths[side].len())];
-        for column in (0..across).step_by(2) {
-            let both = [all[column], all[column + further]].map(|both| both >> (2 * nth) & 3);
-            if both == [0; 2] {
-                continue;
-            }
-            let here = i32::from(self.coarseness[nth][row / 2 * (across / 2) + column / 2]);
-            let edge = Edge {
-                side,
-                square: [column, row],
-                strengths: both.map(|strength| strength.min(STRONG)),
-                coarseness: (here + self.coarse_before(nth, side, [column, row]) + 1) >> 1,
-            };
-            by.smooth(plane, edge);
-        }
-    }
-
-    /// How coarse the levels before the edge at a side of a square are.
-    fn coarse_before(&self, nth: usize, side: usize, mut square: [usize; 2]) -> i32 {
-        square[side] -= 1;
-        let [column, row] = square;
-        i32::from(self.coarseness[nth][row / 2 * (self.size[0] / 2) + column / 2])
-    }
-}
-
-impl Smoother {
-    fn most(&self, coarseness: i32) -> i16 {
-        let most = MOST[(coarseness + self.more[1]).clamp(0, 53) as usize];
-        i16::from(most) << (self.depth - 8)
-    }
-
-    fn smooth(&self, plane: &mut Plane, edge: Edge) {
-        let form = self.form(edge);
-        let at = plane.at(edge.square.map(|at| 4 * at));
-        if edge.side == 0 {
-            let rows: [usize; 8] = std::array::from_fn(|row| at + row * plane.stride - 4);
-            let lines = Eight::turned(rows.map(|at| Eight::at(&plane.each, at)));
-            if let Some(lines) = form.smoothed(&lines) {
-                let lines = Eight::turned(lines);
-                rows.into_iter()
-                    .zip(lines)
-                    .for_each(|(at, line)| line.put(&mut plane.each, at));
-            }
+        // The first ones are at the end of the picture.
+        let [first, before] = [[1, 1], [0, across]][SIDE];
+        let begins = row * across + first;
+        if begins < before {
             return;
         }
-        let first = at - 4 * plane.stride;
-        let rows: [usize; 8] = std::array::from_fn(|row| first + row * plane.stride);
-        let lines = rows.map(|at| Eight::at(&plane.each, at));
-        if let Some(lines) = form.smoothed(&lines) {
-            for (at, line) in rows.into_iter().zip(lines).skip(1).take(6) {
-                line.put(&mut plane.each, at);
+        let all = begins..(row + 1) * across;
+        let coarseness = &self.coarseness[nth];
+        let here = &coarseness[all.clone()];
+        let before = &coarseness[begins - before..all.end - before];
+        let strengths = &self.strengths[SIDE][all];
+        let first = plane.at([8 * first, 8 * row]);
+        let edges = strengths.iter().zip(here.iter().zip(before));
+        for (column, (strengths, (here, before))) in edges.enumerate() {
+            let strengths = strengths >> (2 * nth) & 0x33;
+            if strengths == 0 {
+                continue;
+            }
+            let coarseness = (i32::from(*here) + i32::from(*before) + 1) >> 1;
+            let form = forms.of(coarseness, strengths);
+            let place = (first + 8 * column, plane.stride);
+            if SIDE == 0 {
+                form.smooth_left(&mut plane.each, place);
+            } else {
+                form.smooth_above(&mut plane.each, place);
             }
         }
     }
-
-    #[inline(always)]
-    fn form(&self, edge: Edge) -> Form {
-        let least = LEAST[(edge.coarseness + self.more[0]).clamp(0, 51) as usize];
-        let least = i16::from(least) << (self.depth - 8);
-        let halves = edge.strengths.map(|strength| match strength {
-            0 => [0; 2],
-            _ => [
-                least,
-                self.most(edge.coarseness + 2 * (i32::from(strength) - 1)),
-            ],
-        });
-        Form {
-            least: halved(halves.map(|[least, _]| least)),
-            most: halved(halves.map(|[_, most]| most)),
-            highest: Eight::all((1 << self.depth) - 1),
-        }
-    }
-}
-
-/// The first of both in the first half, and the second in the other.
-#[inline(always)]
-fn halved(both: [i16; 2]) -> Eight {
-    let [first, last] = both.map(Eight::all);
-    first.woven_halves(last)[0]
 }
 
 /// What eight lines are smoothed by.
@@ -138,7 +79,88 @@ struct Form {
     highest: Eight,
 }
 
+/// Every form there is in a picture.
+struct Forms {
+    /// From which bend on each half of an edge is left as it is, and how much its samples
+    /// change at most.
+    each: Vec<[i16; 4]>,
+    highest: Eight,
+}
+
+impl Forms {
+    fn new(Smoother { depth, more }: Smoother) -> Self {
+        let raised = |value: u8| i16::from(value) << (depth - 8);
+        let of = |coarseness: i32, way: usize| {
+            if way == 0 {
+                return [0; 2];
+            }
+            let least = LEAST[(coarseness + more[0]).clamp(0, 51) as usize];
+            let stronger = 2 * (way as i32 - 1);
+            let most = MOST[(coarseness + stronger + more[1]).clamp(0, 53) as usize];
+            [raised(least), raised(most)]
+        };
+        let ways = |coarseness: i32| {
+            (0..WAYS * WAYS).map(move |both| {
+                let [first, last] = [both % WAYS, both / WAYS].map(|way| of(coarseness, way));
+                [first[0], last[0], first[1], last[1]]
+            })
+        };
+        Self {
+            each: (FINEST..=COARSEST).flat_map(ways).collect(),
+            highest: Eight::all((1 << depth) - 1),
+        }
+    }
+
+    /// That of an edge whose halves are as strong as `strengths` say in their lowest and
+    /// highest four bits.
+    #[inline(always)]
+    fn of(&self, coarseness: i32, strengths: u8) -> Form {
+        let [first, last] = [strengths & 3, strengths >> 4].map(|way| usize::from(way).min(2));
+        let coarseness = (coarseness - FINEST) as usize;
+        let form = self.each.get((coarseness * WAYS + last) * WAYS + first);
+        let four = Eight::of_four(form.unwrap_or(&[0; 4]));
+        let twice = four.woven(four)[0];
+        let [least, most] = twice.woven_pairs(twice);
+        Form {
+            least,
+            most,
+            highest: self.highest,
+        }
+    }
+}
+
 impl Form {
+    #[inline(never)]
+    fn smooth_left(&self, plane: &mut [i16], (at, stride): (usize, usize)) {
+        let place = (at - 4, stride);
+        let Some(rows) = eight_rows::<8>(plane, place) else {
+            return;
+        };
+        let lines = Eight::turned(rows.map(Eight::of));
+        let Some(lines) = self.smoothed(&lines) else {
+            return;
+        };
+        let rows = eight_rows_mut(plane, place).into_iter().flatten();
+        for (row, line) in rows.zip(Eight::turned(lines)) {
+            *row = line.each();
+        }
+    }
+
+    #[inline(never)]
+    fn smooth_above(&self, plane: &mut [i16], (at, stride): (usize, usize)) {
+        let place = (at - 4 * stride, stride);
+        let Some(rows) = eight_rows::<8>(plane, place) else {
+            return;
+        };
+        let Some(lines) = self.smoothed(&rows.map(Eight::of)) else {
+            return;
+        };
+        let rows = eight_rows_mut(plane, place).into_iter().flatten();
+        for (row, line) in rows.zip(lines) {
+            *row = line.each();
+        }
+    }
+
     /// The lines, where any of them changes.
     #[inline(always)]
     fn smoothed(&self, lines: &Lines) -> Option<Lines> {
@@ -156,16 +178,13 @@ impl Form {
         let is_strong = self.is_even(lines, bends).only(is_smooth);
         let further = self.least.plus(self.least.lowered(1)).lowered(3);
         let further = sums.map(|sum| further.over(sum));
-        let little = self.a_little(lines, further);
-        let strong = if is_strong.is_nothing() {
-            little
-        } else {
-            self.strongly(lines)
-        };
-        let [_, a, b, c, d, e, f, _] = std::array::from_fn(|nth| {
-            let smooth = little[nth].replaced(strong[nth], is_strong);
-            lines[nth].replaced(smooth, is_smooth)
-        });
+        let little = self.a_little(lines, further, is_smooth);
+        if is_strong.is_nothing() {
+            return Some(little);
+        }
+        let strong = self.strongly(lines);
+        let [_, a, b, c, d, e, f, _] =
+            std::array::from_fn(|nth| little[nth].replaced(strong[nth], is_strong));
         Some([p3, a, b, c, d, e, f, q3])
     }
 
@@ -205,16 +224,15 @@ impl Form {
         ]
     }
 
-    /// `further` says for each side whether its second sample changes too.
+    /// Changes only the lines that `are_smooth`. `further` says for each side whether its
+    /// second sample changes too.
     #[inline(always)]
-    fn a_little(&self, lines: &Lines, further: [Eight; 2]) -> Lines {
+    fn a_little(&self, lines: &Lines, further: [Eight; 2], are_smooth: Eight) -> Lines {
         let [p3, p2, p1, p0, q0, q1, q2, q3] = *lines;
         let nothing = Eight::all(0);
-        let (near, far) = (q0.minus(p0), q1.minus(p1));
-        let nine = near.plus(near.times(Eight::all(8)));
-        let three = far.plus(far).plus(far);
-        let more = nine.minus(three).plus(Eight::all(8)).lowered(4);
-        let is_edge = self.most.times(Eight::all(10)).over(more.size());
+        let more = across([p1, p0, q0, q1]);
+        let least_of_picture = self.most.times(Eight::all(10));
+        let is_edge = least_of_picture.over(more.size()).only(are_smooth);
         let held = |more: Eight, most: Eight| more.least(most).most(nothing.minus(most));
         let more = held(more, self.most).only(is_edge);
         let half = self.most.lowered(1);
@@ -234,4 +252,13 @@ impl Form {
             q3,
         ]
     }
+}
+
+/// How far the samples on both sides of an edge are from meeting.
+#[inline(always)]
+fn across([p1, p0, q0, q1]: [Eight; 4]) -> Eight {
+    let (near, far) = (q0.minus(p0), q1.minus(p1));
+    let nine = near.plus(near.times(Eight::all(8)));
+    let three = far.plus(far).plus(far);
+    nine.minus(three).plus(Eight::all(8)).lowered(4)
 }

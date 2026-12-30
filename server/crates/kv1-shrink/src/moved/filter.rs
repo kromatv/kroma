@@ -1,5 +1,6 @@
 use super::{FINE, From, Rect};
 use crate::lanes::{Eight, Four};
+use crate::plane::Rows;
 
 /// The most rows a part has.
 const HIGHEST: usize = 64;
@@ -76,10 +77,15 @@ impl<'a> Way<'a> {
         self.parts == [0; 2]
     }
 
-    /// The rows it comes from, from `before` samples before its first on.
+    /// The first `count` rows it comes from, from `before` samples before its first on.
     #[inline(always)]
-    pub(super) fn rows(&self, before: usize) -> impl Iterator<Item = &'a [i16]> {
-        self.from[self.begins - before..].chunks_exact(self.stride)
+    pub(super) fn rows<const WIDE: usize>(
+        &self,
+        before: usize,
+        (column, count): (usize, usize),
+    ) -> Rows<'a, WIDE> {
+        let at = self.begins + column - before;
+        Rows::new(self.from, (at, self.stride), count)
     }
 
     /// Finds the first `high` rows of the eight columns from `column` on, of [`FINE`]
@@ -96,46 +102,36 @@ impl<'a> Way<'a> {
         let rows = &mut between.rows[..high + REACH];
         let [across, down] = self.parts;
         match (across, down) {
-            (0, 0) => raise(to, (self.rows(0), column), FINE - self.depth),
+            (0, 0) => raise(to, self.rows(0, (column, high)), FINE - self.depth),
             (_, 0) => {
-                let rows = self.rows(REACH / 2);
-                by_part!(across, along, (to, (rows, column), bits));
+                let from = self.rows(REACH / 2, (column, high));
+                by_part!(across, along, (to, from, bits));
             }
             (0, _) => {
-                raise(rows, (self.rows(above), column), 0);
+                raise(rows, self.rows(above, (column, high + REACH)), 0);
                 by_part!(down, down_plain, (to, rows, bits));
             }
             _ => {
-                let from = self.rows(above + REACH / 2);
-                by_part!(across, along, (&mut *rows, (from, column), bits));
+                let from = self.rows(above + REACH / 2, (column, high + REACH));
+                by_part!(across, along, (&mut *rows, from, bits));
                 under(down, (rows, &mut between.woven), to);
             }
         }
     }
 }
 
-/// Reads the eight samples from `column` on of each row, `bits` higher than they are.
+/// Reads eight samples of each row, `bits` higher than they are.
 #[inline(always)]
-fn raise<'a>(
-    to: &mut [Eight],
-    (from, column): (impl Iterator<Item = &'a [i16]>, usize),
-    bits: i32,
-) {
+fn raise(to: &mut [Eight], from: Rows<8>, bits: i32) {
     for (to, from) in to.iter_mut().zip(from) {
-        *to = Eight::at(from, column).raised(bits);
+        *to = Eight::of(from).raised(bits);
     }
 }
 
 /// Filters rows of eight samples along themselves, each from the first it reaches on.
 #[inline(always)]
-fn along<'a, const PART: usize>(
-    to: &mut [Eight],
-    (from, column): (impl Iterator<Item = &'a [i16]>, usize),
-    bits: i32,
-) {
+fn along<const PART: usize>(to: &mut [Eight], from: Rows<16>, bits: i32) {
     for (to, from) in to.iter_mut().zip(from) {
-        let from = from.get(column..).and_then(<[i16]>::first_chunk);
-        let from: &[i16; 16] = from.unwrap_or(&[0; 16]);
         *to = narrow::<PART>(|nth| Eight::at(from, nth), bits);
     }
 }
