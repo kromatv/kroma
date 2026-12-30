@@ -110,11 +110,7 @@ fn decode_one(pool: &Pool, plan: Plan, e: &MediaItem) -> EpData {
             ..EpData::default()
         };
     }
-    let duration_s = duration_ms as f64 / 1000.0;
-    let start = fingerprint::fingerprint_window(path, episode::intro_window(duration_s));
-    pool.give_way();
-    let end = fingerprint::fingerprint_window(path, episode::credits_window(duration_s));
-    match (start, end) {
+    match both_ends(pool, path, duration_ms as f64 / 1000.0) {
         (Ok(start), Ok(end)) => EpData {
             chapters,
             duration_ms,
@@ -127,6 +123,18 @@ fn decode_one(pool: &Pool, plan: Plan, e: &MediaItem) -> EpData {
             ..EpData::default()
         },
     }
+}
+
+fn both_ends(
+    pool: &Pool,
+    path: &Path,
+    duration_s: f64,
+) -> (anyhow::Result<WindowFp>, anyhow::Result<WindowFp>) {
+    let stop = || pool.ctx.cancelled();
+    let start = fingerprint::fingerprint_window(path, episode::intro_window(duration_s), &stop);
+    pool.give_way();
+    let end = fingerprint::fingerprint_window(path, episode::credits_window(duration_s), &stop);
+    (start, end)
 }
 
 #[cfg(test)]

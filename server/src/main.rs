@@ -56,12 +56,12 @@ async fn main() -> anyhow::Result<()> {
     boot::startup::name_this_build();
     let trial = services::updates::OnTrial::of(&config);
     let ended = boot::trial::watched(trial.clone(), serve(config.clone(), trial, read)).await?;
-    if ended == boot::trial::Ended::GoesBack || services::updates::restart_requested() {
+    let restarts = ended == boot::trial::Ended::GoesBack || services::updates::restart_requested();
+    if restarts {
         services::updates::step_aside(&config);
-        drop(log_guard);
-        std::process::exit(services::updates::RESTART_EXIT_CODE);
     }
-    Ok(())
+    drop(log_guard);
+    std::process::exit(if restarts { services::updates::RESTART_EXIT_CODE } else { 0 });
 }
 
 async fn serve(
