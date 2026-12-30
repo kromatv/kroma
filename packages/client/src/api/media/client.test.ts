@@ -160,6 +160,12 @@ describe('the media endpoints', () => {
       path: '/items/i%201/download/prepare?audio=1&size=small',
     },
     {
+      name: 'download.prepare a smaller one in two formats',
+      call: (c) => c.media.download.prepare(spaced, { size: 'small', mixed: true }),
+      method: 'POST',
+      path: '/items/i%201/download/prepare?size=small&mixed=true',
+    },
+    {
       name: 'download.discard',
       call: (c) => c.media.download.discard(spaced, { copy: ['aac'], audio: [0, 2] }),
       method: 'DELETE',

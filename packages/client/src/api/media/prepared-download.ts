@@ -7,20 +7,24 @@ import type { ItemId } from './ids';
  * track when absent). An empty codec list means "decode none", which is not the
  * same as no list. `size: 'small'` asks for the smaller download, an AV1 picture
  * with its audio in AAC, whatever `copy` and `video` say, or a picture made light
- * at once in a codec `video` names, for an account with `lightDownloads` on. */
+ * at once in a codec `video` names, for an account with `lightDownloads` on.
+ * `mixed` says that the phone plays a file whose picture goes from one of those
+ * codecs to another and back, which a server that makes one light may then use. */
 export interface DownloadChoice {
   copy?: string[];
   video?: string[];
   audio?: number[];
   size?: 'small';
+  mixed?: true;
 }
 
 /** The query `downloadUrl` and `prepare` carry for a choice. */
-export const downloadQuery = ({ copy, video, audio, size }: DownloadChoice): Query => ({
+export const downloadQuery = ({ copy, video, audio, size, mixed }: DownloadChoice): Query => ({
   copy,
   video,
   audio: audio?.map(String),
   size,
+  mixed,
 });
 
 const kept = {

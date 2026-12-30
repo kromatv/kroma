@@ -15,6 +15,7 @@ vi.mock('#mobile/player/caps', () => ({
   canRawDownload: () => true,
   downloadCopyCodecs: () => ['aac'],
   mobileVideoCodecs: () => ['h264'],
+  playsMixedVideo: () => false,
 }));
 
 const { useSmallerDownloads } = await import('./smaller.hook');
