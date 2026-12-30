@@ -22,27 +22,47 @@ const BODIES_DRAIN: Duration = Duration::from_secs(1);
 const JOBS_DRAIN: Duration = Duration::from_secs(15);
 const LOOK_EVERY: Duration = Duration::from_millis(200);
 
-/// Resolves once a signal, or an update that needs a restart, asks this process
-/// to stop.
-pub async fn signalled() {
-    tokio::select! {
-        _ = tokio::signal::ctrl_c() => {}
-        () = terminated() => {}
-        () = kroma_engine::services::updates::wait_for_restart() => {}
+/// Listens for the signals that ask this process to stop from this call on, not
+/// from the first time the answer is waited for: until something listens, a
+/// signal ends the process where it is. Resolves once one arrives, or an update
+/// needs a restart.
+pub fn signalled() -> impl Future<Output = ()> + Send + 'static {
+    let asked = asked_from_outside();
+    async move {
+        tokio::select! {
+            () = asked => {}
+            () = kroma_engine::services::updates::wait_for_restart() => {}
+        }
+        info!("shutdown signal received");
     }
-    info!("shutdown signal received");
 }
 
 #[cfg(unix)]
-async fn terminated() {
-    use tokio::signal::unix::{SignalKind, signal};
-    let Ok(mut terminate) = signal(SignalKind::terminate()) else { return pending().await };
-    terminate.recv().await;
+fn asked_from_outside() -> impl Future<Output = ()> + Send + 'static {
+    use tokio::signal::unix::SignalKind;
+    let (interrupted, terminated) = (next(SignalKind::interrupt()), next(SignalKind::terminate()));
+    async move {
+        tokio::select! {
+            () = interrupted => {}
+            () = terminated => {}
+        }
+    }
+}
+
+#[cfg(unix)]
+fn next(kind: tokio::signal::unix::SignalKind) -> impl Future<Output = ()> + Send + 'static {
+    let heard = tokio::signal::unix::signal(kind);
+    async move {
+        let Ok(mut heard) = heard else {
+            return pending().await;
+        };
+        heard.recv().await;
+    }
 }
 
 #[cfg(not(unix))]
-async fn terminated() {
-    pending().await
+async fn asked_from_outside() {
+    let _ = tokio::signal::ctrl_c().await;
 }
 
 /// Serves `app` on `listener` until `stop` resolves, then takes no other request
@@ -97,10 +117,12 @@ async fn time_given(stopping: &Notify, answering: &Answering) {
 /// Cancels the running jobs, gives them time to end, then stops every module,
 /// each running its own shutdown hooks. Requests are still answered meanwhile.
 pub async fn stop_work(state: &SharedState, supervisor: Arc<Supervisor>) {
-    info!("shutting down: cancelling running jobs + stopping modules");
+    let running = state.jobs.running_names();
+    info!(%running, "shutting down: cancelling running jobs + stopping modules");
     state.jobs.interrupt_all();
     until_idle(|| state.jobs.running_count()).await;
     let _ = tokio::task::spawn_blocking(move || supervisor.stop_all()).await;
+    info!("the jobs and the modules have stopped");
 }
 
 async fn until_idle(running: impl Fn() -> usize) {

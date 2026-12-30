@@ -160,23 +160,24 @@ async fn a_resume_position_that_cannot_be_written_waits_for_the_next_try() {
 
 #[cfg(unix)]
 #[tokio::test]
-async fn a_termination_signal_asks_the_server_to_stop() {
+async fn a_signal_sent_before_anybody_waits_for_it_stops_the_server() {
     use tokio::signal::unix::{SignalKind, signal};
-    let _survives = signal(SignalKind::terminate()).unwrap();
-    let mut asked = std::pin::pin!(terminated());
-    tokio::select! {
-        biased;
-        () = &mut asked => panic!("nobody asked yet"),
-        () = std::future::ready(()) => {}
+    let kinds = [
+        ("-INT", SignalKind::interrupt()),
+        ("-TERM", SignalKind::terminate()),
+    ];
+    for (kind, survived) in kinds {
+        let _survives = signal(survived).unwrap();
+        let asked = signalled();
+
+        let sent = tokio::process::Command::new("kill")
+            .args([kind, &std::process::id().to_string()])
+            .status()
+            .await
+            .unwrap();
+        let stopped = tokio::time::timeout(Duration::from_secs(10), asked).await;
+
+        assert!(sent.success());
+        assert!(stopped.is_ok(), "{kind}");
     }
-
-    let sent = tokio::process::Command::new("kill")
-        .args(["-TERM", &std::process::id().to_string()])
-        .status()
-        .await
-        .unwrap();
-
-    assert!(sent.success());
-    let stopped = tokio::time::timeout(Duration::from_secs(10), asked).await;
-    assert!(stopped.is_ok());
 }
