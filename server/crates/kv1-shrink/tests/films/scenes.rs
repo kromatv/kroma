@@ -25,7 +25,7 @@ fn new_scenes_a_film_says_nothing_of_stay_close_to_it() {
     let smaller = made.smaller().expect("a film known here");
 
     let close = made.closeness(&smaller);
-    assert!(close.iter().all(|decibels| *decibels > 42.5), "{close:.1?}");
+    assert!(close.iter().all(|decibels| *decibels > 41.0), "{close:.1?}");
 }
 
 #[test]

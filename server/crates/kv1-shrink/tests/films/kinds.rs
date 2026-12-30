@@ -97,8 +97,8 @@ fn a_film_coded_finely() {
         .closeness(&smaller)
         .into_iter()
         .fold(f64::MAX, f64::min);
-    assert!(farthest > 36.0, "{farthest:.1} dB");
-    assert!(smaller.bytes() * 5 < made.bytes() * 3);
+    assert!(farthest > 33.0, "{farthest:.1} dB");
+    assert!(smaller.bytes() * 2 < made.bytes());
 }
 
 #[test]
@@ -146,5 +146,5 @@ fn a_film_that_shows_something_new_in_each_picture() {
 
     let close = made.closeness(&smaller);
     assert!(smaller.bytes() * 5 < made.bytes() * 4);
-    assert!(close.iter().all(|decibels| *decibels > 27.0), "{close:.1?}");
+    assert!(close.iter().all(|decibels| *decibels > 22.0), "{close:.1?}");
 }

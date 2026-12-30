@@ -14,6 +14,16 @@ pub(crate) const COARSEST: i32 = 51;
 pub(crate) const UP_ALONE: f32 = 0.4;
 pub(crate) const UP: f32 = 0.33;
 
+/// How much further than that the levels of a run of pictures go, which are `coarseness`
+/// coarse as a rule, for them to become about as coarse as those of any other film. That is
+/// a little finer in pictures less `wide` than a phone, which shows them enlarged.
+pub(crate) fn further(coarseness: i32, wide: i32) -> i32 {
+    const WIDE: i32 = 1280;
+    const FARTHEST: i32 = 8;
+    let aim = if wide < WIDE { 37 } else { 40 };
+    (aim - MORE - coarseness).clamp(0, FARTHEST)
+}
+
 /// How coarse levels are once they are `more` coarser, if there are any as coarse.
 #[inline(always)]
 pub(crate) fn coarser(coarseness: i8, more: i32) -> i8 {
@@ -144,6 +154,14 @@ mod tests {
             [-12, 0, 41, 45, 51].map(|coarseness| coarser(coarseness, MORE)),
             [-2, 10, 51, 51, 51]
         );
+    }
+
+    #[test]
+    fn the_levels_of_a_run_go_further_the_finer_they_are() {
+        let of = |wide: i32| [12, 22, 24, 28, 30, 36].map(|coarseness| further(coarseness, wide));
+
+        assert_eq!(of(1920), [8, 8, 6, 2, 0, 0]);
+        assert_eq!(of(720), [8, 5, 3, 0, 0, 0]);
     }
 
     #[test]

@@ -42,6 +42,14 @@ impl Smaller {
     pub(crate) fn keeps_chroma(self) -> bool {
         self.more[1] == 0
     }
+
+    /// The same with levels that are `further` coarser, the chroma as much as the luma.
+    pub(crate) fn and(self, further: i32) -> Self {
+        Self {
+            more: self.more.map(|more| more + further),
+            ..self
+        }
+    }
 }
 
 impl Way {
