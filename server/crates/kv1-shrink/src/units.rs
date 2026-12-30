@@ -23,6 +23,13 @@ pub(crate) fn units(width: usize, picture: &[u8]) -> Option<Vec<&[u8]>> {
     Some(units)
 }
 
+/// Adds `unit` to a picture, after `width` bytes that say how long it is.
+pub(crate) fn push(picture: &mut Vec<u8>, width: usize, unit: &[u8]) {
+    let len = (unit.len() as u32).to_be_bytes();
+    picture.extend_from_slice(&len[len.len() - width..]);
+    picture.extend_from_slice(unit);
+}
+
 /// How many zeros follow what a unit says, for a reader to look ahead.
 pub(crate) const AFTER: usize = 8;
 

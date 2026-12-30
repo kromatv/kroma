@@ -1,10 +1,10 @@
 use super::Tools;
 use super::picture::{Read, Said};
-use super::shelf::Shelf;
 use crate::coarser::COARSEST;
 use crate::exact::Ways;
 use crate::picture::Kept;
 use crate::sets::{Head, Way};
+use crate::shelf::Shelf;
 use crate::slice::Slice;
 use crate::tree::Around;
 use crate::vectors::{Motions, Vectors};
@@ -26,7 +26,7 @@ pub(super) struct Others<'a> {
 
 impl<'a> Others<'a> {
     /// Those `drawing` names, or `None` where one is not on the `shelf`.
-    pub(super) fn new(drawing: &Drawing, shelf: &'a Shelf) -> Option<Self> {
+    pub(super) fn new(drawing: &Drawing, shelf: &'a Shelf<Kept>) -> Option<Self> {
         let lists = drawing.lists();
         let of = |list: &Vec<i32>| list.iter().map(|order| shelf.of(*order)).collect();
         let [first, second]: [Option<Vec<&Kept>>; 2] = lists.each_ref().map(of);

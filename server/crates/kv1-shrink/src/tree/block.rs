@@ -1,5 +1,5 @@
 use super::{Block, Cut, Node, Square, Walk};
-use crate::code::Coder;
+use crate::levels::LevelCoder;
 use crate::sets::Kind;
 
 const IS_SKIPPED: u8 = 6;
@@ -12,7 +12,7 @@ const HAS_LEVELS: u8 = 36;
 /// The chroma's mode is that of the luma.
 const AS_LUMA: u8 = 4;
 
-impl<C: Coder> Walk<'_, C> {
+impl<C: LevelCoder> Walk<'_, C> {
     pub(super) fn block(&mut self, square: Square) {
         let mut block = if C::READS {
             Block::new(square)

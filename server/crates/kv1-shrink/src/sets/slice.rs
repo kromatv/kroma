@@ -1,7 +1,8 @@
 use super::leans::leans;
-use super::pictures::{MOST_SHIFT, Smoothing};
+use super::pictures::Smoothing;
 use super::{Drawn, Lean, OfFilm, Way};
 use crate::bits::{Bits, Written, width};
+use crate::coarser::MOST_SHIFT;
 use crate::coarser::{COARSEST, below};
 
 /// What a slice is drawn from.

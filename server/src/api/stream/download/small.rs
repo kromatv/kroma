@@ -116,8 +116,8 @@ async fn made_at_once(
     let small = state.downloads.prepared.small();
     let decodes = q.video.clone().unwrap_or_default();
     blocking(move || {
-        let shrunk = declares(&decodes, Shrunk::CODEC).then(|| small.shrunk(&source));
-        Ok(match shrunk.flatten() {
+        let is_decoded = |shrunk: &Shrunk| declares(&decodes, shrunk.codec().name());
+        Ok(match small.shrunk(&source).filter(is_decoded) {
             Some(shrunk) => Some(Video::Shrunk(shrunk)),
             None => light_of(&source, &decodes).map(Video::Light),
         })

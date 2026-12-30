@@ -1,19 +1,19 @@
 use super::Tools;
 use super::drawing::{Drawing, Others};
 use super::picture::{Read, Said};
-use super::shelf::Shelf;
 use crate::draw::{Draw, Table};
 use crate::edges::Smoother;
 use crate::leaf::{Leaf, Lending};
 use crate::leaning::{Leaning, Smooth};
 use crate::picture::Kept;
+use crate::shelf::{Drawn, Shelf};
 use crate::slice::{Desk, Written, rewrite};
 
 /// What a run is worked on with, which the next one takes over.
 #[derive(Default)]
-pub struct Room {
+pub(crate) struct Room {
     desk: Desk,
-    shelf: Shelf,
+    shelf: Shelf<Kept>,
     table: Table,
     smooth: Smooth,
     lending: Lending,
@@ -38,7 +38,7 @@ impl Room {
         }
         let film = &picture.said()?.way.film;
         self.desk.begin(film.trees().into_iter().product());
-        let mut kept = self.shelf.take(film);
+        let mut kept = self.shelf.take(|| Kept::new(film));
         kept.motions.begin(picture.order, film.size);
         if picture.is_wanted {
             let smaller = self.leaned_on(tools, picture, &mut kept)?;

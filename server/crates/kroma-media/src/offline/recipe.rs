@@ -189,7 +189,7 @@ impl Recipe {
     pub fn light_codec(&self) -> Option<&'static str> {
         match &self.video {
             Video::Light(light) => Some(light.codec().name()),
-            Video::Shrunk(_) => Some(Shrunk::CODEC),
+            Video::Shrunk(shrunk) => Some(shrunk.codec().name()),
             Video::Copy { .. } | Video::Reencode(_) | Video::Small(_) => None,
         }
     }
@@ -244,13 +244,14 @@ impl Recipe {
 
     fn picture(&self) -> Vec<String> {
         match &self.video {
-            Video::Copy { hevc: true } | Video::Shrunk(_) => {
+            Video::Copy { hevc: true } => {
                 ["-c:v", "copy", "-tag:v", "hvc1"].map(str::to_owned).to_vec()
             }
             Video::Copy { hevc: false } | Video::Small(_) => {
                 ["-c:v", "copy"].map(str::to_owned).to_vec()
             }
             Video::Light(light) => light.output_args(None),
+            Video::Shrunk(shrunk) => shrunk.output_args(),
             Video::Reencode(pipeline) => {
                 let filter = pipeline.accel.video_filter(None, pipeline.effort);
                 let filter = filter.into_iter().flat_map(|f| ["-vf".to_owned(), f]);

@@ -1,5 +1,4 @@
 use super::{Coder, States};
-use crate::levels::{Levels, Shape, Which, write};
 
 /// The arithmetic code of a slice as it is being written: `low` has `held` bits above
 /// the ten the range goes over.
@@ -17,6 +16,12 @@ pub(crate) struct Writer {
     pub(crate) bytes: Vec<u8>,
 }
 
+/// What a writer says, taken out of it for as long as many flags in a row are written.
+pub(crate) struct Saying<'a> {
+    said: Said,
+    writer: &'a mut Writer,
+}
+
 const NOTHING: Said = Said {
     low: 0,
     range: 510,
@@ -29,9 +34,10 @@ impl Said {
     pub(crate) fn flag(
         &mut self,
         (states, bytes): (&mut States, &mut Vec<u8>),
-        at: u8,
+        at: impl Into<usize>,
         is_set: bool,
     ) {
+        let at = at.into();
         let rare = states.rare(at, self.range);
         let likely = self.range - rare.range;
         let is_rare = (rare.state & 1 == 1) != is_set;
@@ -129,11 +135,37 @@ impl Writer {
     }
 }
 
+impl<'a> Saying<'a> {
+    #[inline(always)]
+    pub(crate) fn of(writer: &'a mut Writer) -> Self {
+        Self {
+            said: writer.said,
+            writer,
+        }
+    }
+
+    #[inline(always)]
+    pub(crate) fn flag(&mut self, at: impl Into<usize>, is_set: bool) {
+        let Writer { states, bytes, .. } = &mut *self.writer;
+        self.said.flag((states, bytes), at, is_set);
+    }
+
+    #[inline(always)]
+    pub(crate) fn plain(&mut self, width: u32, number: u32) {
+        self.said.plain(&mut self.writer.bytes, width, number);
+    }
+
+    #[inline(always)]
+    pub(crate) fn end(self) {
+        self.writer.said = self.said;
+    }
+}
+
 impl Coder for Writer {
     const READS: bool = false;
 
     #[inline(always)]
-    fn flag(&mut self, at: u8, is_set: bool) -> bool {
+    fn flag(&mut self, at: impl Into<usize>, is_set: bool) -> bool {
         self.said
             .flag((&mut self.states, &mut self.bytes), at, is_set);
         is_set
@@ -145,8 +177,9 @@ impl Coder for Writer {
         number
     }
 
-    fn levels(&mut self, shape: &Shape, levels: &mut Levels, which: Which) -> Which {
-        write(self, shape, (levels, which));
-        which
+    #[inline(always)]
+    fn ends(&mut self, ends: bool) -> bool {
+        self.end_if(ends);
+        ends
     }
 }

@@ -200,7 +200,7 @@ server/
     kv1               a film repackaged in this process, read by its index:
                       Matroska and MP4 in, fragmented MP4 out, no ffmpeg
     kv1-sound         the sounds of a film made into stereo AAC
-    kv1-shrink        its H.265 pictures made smaller without being decoded
+    kv1-shrink        its H.264 and H.265 pictures made smaller without being decoded
     kv1-subtitles     its subtitles made into WebVTT and PNG files
     kroma-requests    the request and monitoring workflows, with no engine
                       under them, so the acquisition component runs them

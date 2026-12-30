@@ -6,6 +6,8 @@ mod code;
 mod draw;
 mod edges;
 mod exact;
+mod h264;
+mod known;
 mod lanes;
 mod leaf;
 mod leaning;
@@ -17,33 +19,48 @@ mod picture;
 mod plane;
 mod run;
 mod sets;
+mod shelf;
 mod slice;
 mod tree;
 mod units;
 mod vectors;
-
-pub use run::Room;
 
 use run::Tools;
 use sets::Sets;
 
 /// Makes the pictures of one film smaller.
 pub struct Shrinker {
-    sets: Sets,
+    way: Way,
     record: Vec<u8>,
-    tools: Tools,
+}
+
+/// What a run is worked on with, which the next one takes over.
+#[derive(Default)]
+pub struct Room {
+    h264: h264::Room,
+    h265: run::Room,
+}
+
+enum Way {
+    H264(h264::Shrinker),
+    H265(Sets, Box<Tools>),
 }
 
 impl Shrinker {
+    /// For the film whose file holds `record`, an `AVCDecoderConfigurationRecord`.
+    /// `None` where its pictures may be coded in a way that is not known here.
+    pub fn of_h264(record: &[u8]) -> Option<Self> {
+        let (shrinker, record) = h264::Shrinker::new(record)?;
+        let way = Way::H264(shrinker);
+        Some(Self { way, record })
+    }
+
     /// For the film whose file holds `record`, an `HEVCDecoderConfigurationRecord`.
     /// `None` where its pictures may be coded in a way that is not known here.
-    pub fn new(record: &[u8]) -> Option<Self> {
+    pub fn of_h265(record: &[u8]) -> Option<Self> {
         let (sets, record) = Sets::read(record)?;
-        Some(Self {
-            sets,
-            record,
-            tools: Tools::new(),
-        })
+        let way = Way::H265(sets, Box::new(Tools::new()));
+        Some(Self { way, record })
     }
 
     /// What a file with the smaller pictures is to hold in place of the record. The
@@ -56,13 +73,19 @@ impl Shrinker {
     /// begin with on, say of themselves that they are coded in a way that is known
     /// here. They are not gone through for it.
     pub fn knows(&self, pictures: &[&[u8]]) -> bool {
-        run::is_known(&self.sets, pictures)
+        match &self.way {
+            Way::H264(shrinker) => shrinker.knows(pictures),
+            Way::H265(sets, _) => run::is_known(sets, pictures),
+        }
     }
 
     /// Makes `pictures` smaller, which follow each other in the file from one a player
     /// can begin with on. `None` where any of them is not understood to its end, and
     /// all are to be left as they are.
     pub fn shrink(&self, room: &mut Room, pictures: &[&[u8]]) -> Option<Vec<Vec<u8>>> {
-        run::shrink((&self.sets, &self.tools), room, pictures)
+        match &self.way {
+            Way::H264(shrinker) => shrinker.shrink(&mut room.h264, pictures),
+            Way::H265(sets, tools) => run::shrink((sets, tools), &mut room.h265, pictures),
+        }
     }
 }

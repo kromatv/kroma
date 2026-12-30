@@ -13,24 +13,19 @@ const LEADING: RangeInclusive<u8> = 6..=9;
 const LAST_SPARE: u8 = 14;
 
 /// The place among those shown of the last picture others tell theirs by.
+#[derive(Default)]
 pub(super) struct Orders {
     last: i32,
-    is_new: bool,
+    /// Whether there was one since the film began.
+    goes_on: bool,
 }
 
 impl Orders {
-    pub(super) fn new() -> Self {
-        Self {
-            last: 0,
-            is_new: true,
-        }
-    }
-
     /// The place of the picture whose first slice is `unit`. `None` where it needs one
     /// that is not there.
     pub(super) fn next(&mut self, unit: &[u8], (head, way): (&Head, &Way)) -> Option<i32> {
         let kind = kind(unit)?;
-        if self.is_new && !BEGIN.contains(&kind) {
+        if !self.goes_on && !BEGIN.contains(&kind) {
             return None;
         }
         let order = self.place(head.order.map(|low| low as i32), 1 << way.film.order_width);
@@ -39,14 +34,14 @@ impl Orders {
         if is_lowest && !is_spare && !LEADING.contains(&kind) {
             self.last = order;
         }
-        self.is_new = false;
+        self.goes_on = true;
         Some(order)
     }
 
     /// Says that the film begins anew after a picture that holds a unit of `kind`, where
     /// one says so.
     pub(super) fn pass(&mut self, kind: Option<u8>) {
-        self.is_new |= kind.is_some_and(|kind| ENDS.contains(&kind));
+        self.goes_on &= kind.is_none_or(|kind| !ENDS.contains(&kind));
     }
 
     // The place whose lowest bits, of so many values, are `low`.
@@ -54,7 +49,7 @@ impl Orders {
         let Some(low) = low else {
             return 0;
         };
-        if self.is_new {
+        if !self.goes_on {
             return low;
         }
         let ahead = (low - self.last).rem_euclid(values);
@@ -93,7 +88,7 @@ mod tests {
 
     #[test]
     fn places_go_on_past_the_most_their_lowest_bits_tell() {
-        let mut orders = Orders::new();
+        let mut orders = Orders::default();
         let all = [
             (ANEW, None),
             (LAST_OF_ALL, Some(6)),
@@ -110,7 +105,7 @@ mod tests {
     #[test]
     fn no_place_is_told_from_a_picture_that_may_be_left_out() {
         for kind in [SPARE, LEADING_ONE] {
-            let mut orders = Orders::new();
+            let mut orders = Orders::default();
             next(&mut orders, ANEW, None);
             next(&mut orders, LAST_OF_ALL, Some(4));
 
@@ -122,7 +117,7 @@ mod tests {
 
     #[test]
     fn a_run_begins_with_a_picture_that_needs_none_before() {
-        let mut orders = Orders::new();
+        let mut orders = Orders::default();
 
         assert_eq!(next(&mut orders, LAST_OF_ALL, Some(3)), None);
         assert_eq!(next(&mut orders, OPEN, Some(9)), Some(9));
@@ -131,7 +126,7 @@ mod tests {
 
     #[test]
     fn places_are_told_anew_after_the_end_of_a_film() {
-        let mut orders = Orders::new();
+        let mut orders = Orders::default();
         next(&mut orders, OPEN, Some(9));
 
         orders.pass(Some(LAST_OF_ALL));

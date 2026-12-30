@@ -1,7 +1,6 @@
 use super::beside::Beside;
 use super::{Around, Square, Tree};
-use crate::code::Coder;
-use crate::levels::Shapes;
+use crate::levels::{LevelCoder, Shapes};
 use crate::sets::{Head, OfFilm, OfPictures};
 
 const IS_SPLIT: u8 = 2;
@@ -23,7 +22,7 @@ pub(crate) struct Walk<'a, C> {
     pub(crate) rules: Rules<'a>,
 }
 
-impl<C: Coder> Walk<'_, C> {
+impl<C: LevelCoder> Walk<'_, C> {
     /// Goes over the tree that lies `at` among those of its picture, with those
     /// `around` it.
     pub(crate) fn tree(&mut self, at: [usize; 2], around: Around) {

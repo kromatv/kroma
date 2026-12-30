@@ -17,6 +17,18 @@ pub(crate) fn coarser(coarseness: i8, more: i32) -> i8 {
     (i32::from(coarseness) + more).min(COARSEST) as i8
 }
 
+/// How much finer or coarser than told the levels of the chroma may be at most.
+pub(crate) const MOST_SHIFT: i32 = 12;
+
+/// How much coarser the levels of the luma can become while those of the chroma, which are
+/// `shifts` coarser than told, stay as they are. `None` where that is not worth it.
+pub(crate) fn more_for(shifts: [i32; 2]) -> Option<i32> {
+    const LEAST: i32 = 6;
+    let room = shifts.map(|shift| shift + MOST_SHIFT);
+    let more = MORE.min(room[0]).min(room[1]);
+    (more >= LEAST).then_some(more)
+}
+
 /// How coarse levels are whose step is one.
 pub(crate) const EVEN: i32 = 4;
 

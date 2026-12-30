@@ -1,5 +1,5 @@
 use super::{Around, Walk};
-use crate::code::Coder;
+use crate::levels::LevelCoder;
 
 const IS_TAKEN: u8 = 0;
 const HAS_ANY: u8 = 1;
@@ -8,7 +8,7 @@ const HAS_ANY: u8 = 1;
 /// or one for each kind of edge.
 const BANDS: u32 = 1;
 
-impl<C: Coder> Walk<'_, C> {
+impl<C: LevelCoder> Walk<'_, C> {
     /// Goes over the offsets a tree is smoothed by. Those of the luma are not written
     /// again.
     #[inline(always)]

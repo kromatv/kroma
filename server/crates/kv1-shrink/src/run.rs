@@ -4,13 +4,13 @@ mod drawing;
 mod orders;
 mod picture;
 mod room;
-mod shelf;
 
 use crate::exact::Turns;
 use crate::levels::Shapes;
 use crate::sets::Sets;
-use picture::{Read, read};
-pub use room::Room;
+use crate::shelf::read;
+use picture::Read;
+pub(crate) use room::Room;
 
 /// What every run of a film is made smaller by.
 pub(crate) struct Tools {
@@ -29,7 +29,7 @@ impl Tools {
 
 /// Whether what comes before the trees of `pictures` is known here.
 pub(crate) fn is_known(sets: &Sets, pictures: &[&[u8]]) -> bool {
-    read(sets, pictures).is_some()
+    read::<Read>(sets, pictures).is_some()
 }
 
 /// Makes a run of `pictures` smaller, each as the units a file holds. `None` where

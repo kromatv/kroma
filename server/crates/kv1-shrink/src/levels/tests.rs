@@ -1,4 +1,4 @@
-use super::{Levels, Order, PLACES, Shapes, Which, read, write};
+use super::{LevelCoder, Levels, Order, PLACES, Shapes, Which, read, write};
 use crate::code::{Coder, Reader, States, Writer};
 use crate::units::AFTER;
 

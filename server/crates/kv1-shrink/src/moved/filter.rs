@@ -1,4 +1,4 @@
-use super::{FINE, From, Rect};
+use super::{FINE, From, Rect, Source};
 use crate::lanes::{Eight, Four};
 use crate::plane::Rows;
 
@@ -19,13 +19,9 @@ pub(super) struct Between {
     woven: [[Eight; 2]; HIGHEST + REACH - 1],
 }
 
-/// Where a part comes from, how far between two samples across and down, in quarters,
-/// and how many bits its samples have.
+/// Where a part comes from, and how many bits its samples have.
 pub(super) struct Way<'a> {
-    from: &'a [i16],
-    stride: usize,
-    begins: usize,
-    parts: [usize; 2],
+    source: Source<'a>,
     depth: i32,
 }
 
@@ -60,13 +56,8 @@ impl Default for Between {
 impl<'a> Way<'a> {
     #[inline(always)]
     pub(super) fn new(from: &From<'a>, part: Rect, depth: i32) -> Self {
-        let vector = from.vector.map(i32::from);
-        let at = [0, 1].map(|side| part.at[side] as i32 + (vector[side] >> 2));
         Self {
-            from: &from.plane.each,
-            stride: from.plane.stride,
-            begins: from.plane.near(at),
-            parts: vector.map(|vector| (vector & 3) as usize),
+            source: Source::new(from, part),
             depth,
         }
     }
@@ -74,7 +65,7 @@ impl<'a> Way<'a> {
     /// Whether it moves by whole samples.
     #[inline(always)]
     pub(super) fn is_whole(&self) -> bool {
-        self.parts == [0; 2]
+        self.source.parts == [0; 2]
     }
 
     /// The first `count` rows it comes from, from `before` samples before its first on.
@@ -84,8 +75,8 @@ impl<'a> Way<'a> {
         before: usize,
         (column, count): (usize, usize),
     ) -> Rows<'a, WIDE> {
-        let at = self.begins + column - before;
-        Rows::new(self.from, (at, self.stride), count)
+        self.source
+            .rows(self.source.begins + column - before, count)
     }
 
     /// Finds the first `high` rows of the eight columns from `column` on, of [`FINE`]
@@ -97,10 +88,10 @@ impl<'a> Way<'a> {
         (to, between): (&mut Strip, &mut Between),
     ) {
         let bits = self.depth - 8;
-        let above = REACH / 2 * self.stride;
+        let above = REACH / 2 * self.source.stride;
         let to = &mut to.rows[..high];
         let rows = &mut between.rows[..high + REACH];
-        let [across, down] = self.parts;
+        let [across, down] = self.source.parts;
         match (across, down) {
             (0, 0) => raise(to, self.rows(0, (column, high)), FINE - self.depth),
             (_, 0) => {

@@ -5,15 +5,20 @@ use std::process::{Command, Stdio};
 
 use kv1_shrink::{Room, Shrinker};
 
+pub use codec::Codec;
+use codec::sets_of;
+
+mod codec;
+
 /// Something that moves over something that is still, with grain on both.
 pub const MOVING: &str = "testsrc2=size=208x144:rate=24:duration=1,noise=alls=6:allf=t";
 const SAMPLES: usize = 208 * 144;
 const BEGINS: [u8; 4] = [0, 0, 0, 1];
-const SETS: [u8; 3] = [32, 33, 34];
 const WIDTH: usize = 4;
 
 /// A film as a file holds it: its record, and each of its pictures.
 pub struct Film {
+    pub codec: Codec,
     pub record: Vec<u8>,
     pub pictures: Vec<Vec<u8>>,
 }
@@ -45,11 +50,15 @@ pub fn film(picture: &str, format: &str, told: &str) -> Film {
     let told = format!("log-level=none:aud=1:repeat-headers=1:{told}");
     let shown = ["-f", "lavfi", "-i", picture, "-pix_fmt", format];
     let coded = ["-c:v", "libx265", "-x265-params", &told, "-f", "hevc", "-"];
-    Film::of(&ffmpeg(&[&shown[..], &coded].concat(), &[]))
+    Film::of(Codec::H265, &ffmpeg(&[&shown[..], &coded].concat(), &[]))
 }
 
-pub fn kind(unit: &[u8]) -> u8 {
-    unit[0] >> 1 & 0x3F
+/// `picture` in `format`, coded by x264 as `told`.
+pub fn film_of_h264(picture: &str, format: &str, told: &str) -> Film {
+    let told = format!("aud=1:repeat-headers=1:{told}");
+    let shown = ["-f", "lavfi", "-i", picture, "-pix_fmt", format];
+    let coded = ["-c:v", "libx264", "-x264-params", &told, "-f", "h264", "-"];
+    Film::of(Codec::H264, &ffmpeg(&[&shown[..], &coded].concat(), &[]))
 }
 
 fn units(stream: &[u8]) -> Vec<&[u8]> {
@@ -69,27 +78,6 @@ fn units(stream: &[u8]) -> Vec<&[u8]> {
     units.map(|unit| &unit[..ends(unit)]).collect()
 }
 
-/// The record of a file whose pictures are decoded by the sets of `units`.
-pub fn record(units: &[&[u8]]) -> Vec<u8> {
-    let mut record = vec![0; 21];
-    record.extend([WIDTH as u8 - 1, SETS.len() as u8]);
-    for wanted in SETS {
-        let mut sets: Vec<&[u8]> = Vec::new();
-        for unit in units.iter().filter(|unit| kind(unit) == wanted) {
-            if !sets.contains(unit) {
-                sets.push(unit);
-            }
-        }
-        record.push(0x80 | wanted);
-        record.extend((sets.len() as u16).to_be_bytes());
-        for set in sets {
-            record.extend((set.len() as u16).to_be_bytes());
-            record.extend(set);
-        }
-    }
-    record
-}
-
 /// The units a picture holds.
 pub fn units_of(mut picture: &[u8]) -> Vec<&[u8]> {
     let mut units = Vec::new();
@@ -101,28 +89,12 @@ pub fn units_of(mut picture: &[u8]) -> Vec<&[u8]> {
     units
 }
 
-fn sets_of(record: &[u8]) -> Vec<&[u8]> {
-    let mut sets = Vec::new();
-    let mut rest = &record[23..];
-    while let Some(([_, count @ ..], mut after)) = rest.split_first_chunk::<3>() {
-        for _ in 0..u16::from_be_bytes(*count) {
-            let (len, set) = after.split_first_chunk().expect("a set");
-            let (set, following) = set.split_at(u16::from_be_bytes(*len).into());
-            sets.push(set);
-            after = following;
-        }
-        rest = after;
-    }
-    sets
-}
-
 impl Film {
-    fn of(stream: &[u8]) -> Self {
-        const BEGINS_ONE: u8 = 35;
+    fn of(codec: Codec, stream: &[u8]) -> Self {
         let units = units(stream);
         let mut pictures: Vec<Vec<u8>> = Vec::new();
         for unit in &units {
-            if kind(unit) == BEGINS_ONE {
+            if codec.begins_one(unit) {
                 pictures.push(Vec::new());
             }
             let picture = pictures.last_mut().expect("a picture begun");
@@ -130,13 +102,14 @@ impl Film {
             picture.extend_from_slice(unit);
         }
         Self {
-            record: record(&units),
+            codec,
+            record: codec.record(&units),
             pictures,
         }
     }
 
     pub fn shrinker(&self) -> Option<Shrinker> {
-        Shrinker::new(&self.record)
+        self.codec.shrinker(&self.record)
     }
 
     pub fn pictures(&self) -> Vec<&[u8]> {
@@ -148,6 +121,7 @@ impl Film {
         let shrinker = self.shrinker()?;
         let pictures = shrinker.shrink(&mut Room::default(), &self.pictures())?;
         Some(Self {
+            codec: self.codec,
             record: shrinker.record().to_vec(),
             pictures,
         })
@@ -160,11 +134,21 @@ impl Film {
     fn shown_in(&self, format: &str) -> Vec<u8> {
         let mut stream = Vec::new();
         let pictures = self.pictures.iter().flat_map(|picture| units_of(picture));
-        for unit in sets_of(&self.record).into_iter().chain(pictures) {
+        for unit in sets_of(self.codec, &self.record)
+            .into_iter()
+            .chain(pictures)
+        {
             stream.extend(BEGINS);
             stream.extend_from_slice(unit);
         }
-        let args = ["-f", "hevc", "-i", "-", "-fps_mode", "passthrough"];
+        let args = [
+            "-f",
+            self.codec.name(),
+            "-i",
+            "-",
+            "-fps_mode",
+            "passthrough",
+        ];
         let raw = ["-pix_fmt", format, "-f", "rawvideo", "-"];
         ffmpeg(&[&args[..], &raw].concat(), &stream)
     }
@@ -184,6 +168,19 @@ impl Film {
             sums.collect::<Vec<f64>>()
         });
         [0, 1].map(|color| (others[color] - last[color]) / (SAMPLES / 4) as f64)
+    }
+
+    /// Makes the film smaller: every picture is still shown, and none strays from it.
+    pub fn stays_close(&self, told: &str) {
+        const LOST: f64 = 2.0;
+        let smaller = self.smaller().expect("a film known here");
+
+        let close = self.closeness(&smaller);
+        let farthest = close.iter().copied().fold(f64::MAX, f64::min);
+        let share = smaller.bytes() as f64 / self.bytes() as f64;
+        assert!(share < 0.82, "{told}: {share:.2} of it is left");
+        assert!(farthest > self.codec.farthest(), "{told}: {farthest:.1} dB");
+        assert!(close[0] - farthest < LOST, "{told}: {close:.1?}");
     }
 
     /// How close each picture shown is to that of `other`, in decibels.

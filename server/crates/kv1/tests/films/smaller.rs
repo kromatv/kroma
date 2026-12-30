@@ -61,11 +61,13 @@ fn times(packets: &[(f64, String)]) -> Vec<f64> {
 
 #[test]
 fn every_picture_of_a_smaller_film_is_there_with_its_sound() {
-    for (name, told) in [
-        ("film.mp4", "bframes=4"),
-        ("film.mkv", "open-gop=1:bframes=3"),
+    for made in [
+        film_in_h265("film.mp4", "bframes=4"),
+        film_in_h265("film.mkv", "open-gop=1:bframes=3"),
+        film("film.mp4", &["-c:a", "ac3"]),
+        film("film.mkv", &["-c:a", "ac3"]),
     ] {
-        let made = film_in_h265(name, told);
+        let name = made.at.display();
         let whole = smaller(&made);
 
         let can_be = whole.can_be_smaller().expect("read");
@@ -83,18 +85,21 @@ fn every_picture_of_a_smaller_film_is_there_with_its_sound() {
 
 #[test]
 fn parts_left_as_they_are_lie_between_smaller_ones() {
-    let made = film_in_h265("film.mp4", "bframes=4");
+    for made in [
+        film_in_h265("film.mp4", "bframes=4"),
+        film("film.mp4", &["-c:a", "ac3"]),
+    ] {
+        let (at, _) = written(&made, &smaller(&made), |nth| nth % 2 == 1);
 
-    let (at, _) = written(&made, &smaller(&made), |nth| nth % 2 == 1);
-
-    let (given, film) = (packets(&at, PICTURE), packets(&made.at, PICTURE));
-    let kept = given
-        .iter()
-        .zip(&film)
-        .filter(|(given, film)| given.1 == film.1);
-    let kept = kept.count();
-    assert!(kept > 0 && kept < 300, "{kept} of 300");
-    assert_eq!(shown(&at), (300, String::new()));
+        let (given, film) = (packets(&at, PICTURE), packets(&made.at, PICTURE));
+        let kept = given
+            .iter()
+            .zip(&film)
+            .filter(|(given, film)| given.1 == film.1);
+        let kept = kept.count();
+        assert!(kept > 0 && kept < 300, "{kept} of 300");
+        assert_eq!(shown(&at), (300, String::new()));
+    }
 }
 
 #[test]
@@ -116,10 +121,10 @@ fn a_part_set_aside_is_the_one_it_was() {
 
 #[test]
 fn a_film_that_is_not_known_is_not_made_smaller() {
-    let h264 = film("film.mp4", &["-c:a", "ac3"]);
+    let without_arithmetic = film("film.mp4", &["-coder", "vlc", "-c:a", "ac3"]);
     let with_scales = film_in_h265("film.mp4", "scaling-list=default");
 
-    for made in [h264, with_scales] {
+    for made in [without_arithmetic, with_scales] {
         assert!(Whole::smaller(opened(&made), Vec::new()).is_none());
     }
 }

@@ -1,12 +1,10 @@
 use super::read::{CALMER, IN_STEPS};
 use super::shape::Shape;
 use super::{Group, Levels, PLACES, Which, beside};
-use crate::code::{Said, States, Writer};
+use crate::code::{Saying, Writer};
 
 struct Writing<'a> {
-    said: Said,
-    states: &'a mut States,
-    bytes: &'a mut Vec<u8>,
+    saying: Saying<'a>,
     shape: &'a Shape,
     held: u64,
     was_deep: bool,
@@ -20,9 +18,7 @@ pub(crate) fn write(writer: &mut Writer, shape: &Shape, (levels, which): (&Level
         return;
     };
     let mut writing = Writing {
-        said: writer.said,
-        states: &mut writer.states,
-        bytes: &mut writer.bytes,
+        saying: Saying::of(writer),
         shape,
         held: 0,
         was_deep: false,
@@ -40,7 +36,7 @@ pub(crate) fn write(writer: &mut Writer, shape: &Shape, (levels, which): (&Level
             rest = &rest[1..];
         }
     }
-    writer.said = writing.said;
+    writing.saying.end();
 }
 
 /// How far across or down the last level is, as it is told: a prefix, and how many bits
@@ -54,16 +50,6 @@ fn end(at: u32) -> [u32; 3] {
 }
 
 impl Writing<'_> {
-    #[inline(always)]
-    fn flag(&mut self, at: u8, is_set: bool) {
-        self.said.flag((self.states, self.bytes), at, is_set);
-    }
-
-    #[inline(always)]
-    fn plain(&mut self, width: u32, number: u32) {
-        self.said.plain(self.bytes, width, number);
-    }
-
     fn last(&mut self, group: Group) {
         let (column, row) = self.shape.group(group.number);
         let place = self.shape.places[group.mask.ilog2() as usize];
@@ -79,17 +65,17 @@ impl Writing<'_> {
             self.prefix(at, prefix);
         }
         for [_, width, number] in ends {
-            self.plain(width, number);
+            self.saying.plain(width, number);
         }
     }
 
     fn prefix(&mut self, at: u8, prefix: u32) {
         let shift = self.shape.last_shift;
         for nth in 0..prefix {
-            self.flag(at + (nth >> shift) as u8, true);
+            self.saying.flag(at + (nth >> shift) as u8, true);
         }
         if prefix < self.shape.last_longest {
-            self.flag(at + (prefix >> shift) as u8, false);
+            self.saying.flag(at + (prefix >> shift) as u8, false);
         }
     }
 
@@ -101,7 +87,8 @@ impl Writing<'_> {
         let beside = beside(self.held, bits);
         let is_told = !is_last && number > 0;
         if is_told {
-            self.flag(self.shape.holds + u8::from(beside > 0), mask != 0);
+            self.saying
+                .flag(self.shape.holds + u8::from(beside > 0), mask != 0);
             if mask == 0 {
                 return;
             }
@@ -115,7 +102,7 @@ impl Writing<'_> {
         };
         let to = usize::from(is_told && mask == 1);
         for (place, at) in states.iter().enumerate().take(from).skip(to).rev() {
-            self.flag(*at, mask >> place & 1 == 1);
+            self.saying.flag(*at, mask >> place & 1 == 1);
         }
     }
 
@@ -127,18 +114,19 @@ impl Writing<'_> {
         let mut calm = 1;
         for (nth, level) in levels.iter().enumerate().take(IN_STEPS) {
             let is_deep = level.unsigned_abs() > 1;
-            self.flag(states + calm as u8, is_deep);
+            self.saying.flag(states + calm as u8, is_deep);
             first = if is_deep { first.min(nth) } else { first };
             calm = if is_deep { 0 } else { CALMER >> (4 * calm) & 3 };
         }
         self.was_deep = calm == 0;
         if self.was_deep {
-            self.flag(self.shape.is_deeper + set, levels[first].unsigned_abs() > 2);
+            self.saying
+                .flag(self.shape.is_deeper + set, levels[first].unsigned_abs() > 2);
         }
         let signs = levels
             .iter()
             .fold(0, |signs, level| signs << 1 | u32::from(*level < 0));
-        self.plain(levels.len() as u32, signs);
+        self.saying.plain(levels.len() as u32, signs);
         if self.was_deep || levels.len() > IN_STEPS {
             self.sizes(levels, first);
         }
@@ -166,14 +154,15 @@ impl Writing<'_> {
         let prefix = rest >> parts;
         if prefix < 3 {
             let ones = (2 << prefix) - 2;
-            return self.plain(
+            return self.saying.plain(
                 prefix + 1 + parts,
                 ones << parts | (rest & ((1 << parts) - 1)),
             );
         }
         let over = (prefix - 2).ilog2();
         let ones = (16 << over) - 2;
-        self.plain(4 + over, ones);
-        self.plain(over + parts, rest - (((1 << over) + 2) << parts));
+        self.saying.plain(4 + over, ones);
+        self.saying
+            .plain(over + parts, rest - (((1 << over) + 2) << parts));
     }
 }

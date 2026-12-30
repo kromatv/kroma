@@ -123,6 +123,22 @@ impl Written {
         self.bit(true);
         self.bytes
     }
+
+    /// Fills the last byte up with set bits.
+    pub(crate) fn filled(mut self) -> Vec<u8> {
+        while self.left > 0 {
+            self.bit(true);
+        }
+        self.bytes
+    }
+}
+
+/// The place of the last bit that is set, which ends what is said.
+pub(crate) fn last_set(plain: &[u8]) -> Option<usize> {
+    let zeros = plain.iter().rev().map(|byte| byte.trailing_zeros());
+    let mut after = 0;
+    let is_last = zeros.inspect(|zeros| after += zeros).any(|zeros| zeros < 8);
+    is_last.then(|| 8 * plain.len() - after as usize - 1)
 }
 
 /// How many bits tell one of `count` things apart.

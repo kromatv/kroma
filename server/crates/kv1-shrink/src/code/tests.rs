@@ -18,7 +18,7 @@ fn go(coder: &mut impl Coder, count: usize) -> Vec<u32> {
             let width = 1 + number / 5 % 16;
             coder.plain(width, number >> 8 & ((1 << width) - 1))
         }
-        1 => u32::from(coder.flag(7, number >> 9 & 15 == 0)),
+        1 => u32::from(coder.flag(7u8, number >> 9 & 15 == 0)),
         _ => u32::from(coder.flag((number / 5 % 170) as u8, number >> 9 & 7 < 5)),
     };
     numbers().take(count).map(step).collect()
@@ -69,7 +69,7 @@ fn a_flag_that_is_always_the_same_costs_next_to_nothing() {
     let mut writer = Writer::new(States::new(0, 30));
 
     for _ in 0..8000 {
-        writer.flag(3, true);
+        writer.flag(3u8, true);
     }
     writer.end_if(true);
 

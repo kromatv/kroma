@@ -7,6 +7,7 @@ pub(crate) use told::Told;
 
 use crate::lanes::Eight;
 use crate::plane::Plane;
+use std::ops::Range;
 
 /// The widest tree there is, and a sample round it.
 const WIDEST: usize = 64 + 2;
@@ -52,6 +53,20 @@ struct Place {
     size: [usize; 2],
     /// Whether nothing goes with what lies above it, and with what lies under it.
     is_cut: [bool; 2],
+}
+
+impl Place {
+    /// Its columns and rows that have one beside them on both sides, those of a plane
+    /// `wide` samples wide where the samples compared lie in the direction `way`.
+    fn inner(self, wide: usize, way: u8) -> [Range<usize>; 2] {
+        let is_outermost = [self.at[0] == 0, self.at[0] + self.size[0] == wide];
+        let inner = |side: usize, is_kept: [bool; 2]| {
+            let [first, last] =
+                is_kept.map(|is_kept| usize::from(is_kept && way != 1 - side as u8));
+            first..self.size[side] - last
+        };
+        [inner(0, is_outermost), inner(1, self.is_cut)]
+    }
 }
 
 impl Adder {
@@ -122,15 +137,7 @@ impl Adder {
     }
 
     fn edges(&self, (plane, depth): (&mut Plane, i32), place: Place, (way, by): (u8, [i16; 4])) {
-        let size = place.size;
-        let [is_flat, is_upright] = [way == 0, way == 1];
-        // Those with one beside them that is not there stay as they are.
-        let is_outermost = [place.at[0] == 0, place.at[0] + size[0] == plane.size[0]];
-        let inner = |side: usize, is_kept: [bool; 2]| {
-            usize::from(is_kept[0])..size[side] - usize::from(is_kept[1])
-        };
-        let columns = inner(0, is_outermost.map(|is_kept| is_kept && !is_upright));
-        let rows = inner(1, place.is_cut.map(|is_kept| is_kept && !is_flat));
+        let [columns, rows] = place.inner(plane.size[0], way);
         let beside = match way {
             0 => 1,
             1 => STRIDE,
@@ -141,14 +148,22 @@ impl Adder {
             by: by.map(Eight::all),
             most: Eight::all((1 << depth) - 1),
         };
+        let last = place.size[0] - 1;
+        let wide = place.size[0].next_multiple_of(8);
         for row in rows {
             let here = (row + 1) * STRIDE + 1;
             let three = [here, here - beside, here + beside];
-            let three = three.map(|at| &self.was[at..at + STRIDE - 8]);
-            let added = lines.edges(three, size[0]);
+            let three = three.map(|at| &self.was[at..at + wide]);
             let to = plane.at(place.at) + row * plane.stride;
-            plane.each[to + columns.start..to + columns.end]
-                .copy_from_slice(&added[columns.clone()]);
+            let line = &mut plane.each[to..to + wide];
+            let ends = [line[0], line[last]];
+            lines.edges(three, line);
+            if columns.start > 0 {
+                line[0] = ends[0];
+            }
+            if columns.end <= last {
+                line[last] = ends[1];
+            }
         }
     }
 }
@@ -160,21 +175,18 @@ struct Lines {
 }
 
 impl Lines {
-    /// The first `wide` samples of a line and what is added to them, by how they lie to
+    /// Puts into `to` the samples of a line and what is added to them, by how they lie to
     /// those of two others.
     #[inline(always)]
-    fn edges(&self, [here, one, other]: [&[i16]; 3], wide: usize) -> [i16; 64] {
-        let mut added = [0; 64];
+    fn edges(&self, [here, one, other]: [&[i16]; 3], to: &mut [i16]) {
         let [here, one, other] = [here, one, other].map(|line| line.as_chunks::<8>().0);
         let all = here.iter().zip(one.iter().zip(other));
-        let to = added[..wide.next_multiple_of(8)].as_chunks_mut::<8>().0;
-        for (to, (here, (one, other))) in to.iter_mut().zip(all) {
-            let [here, one, other] = [here, one, other].map(|eight| Eight::at(eight, 0));
+        for (to, (here, (one, other))) in to.as_chunks_mut().0.iter_mut().zip(all) {
+            let [here, one, other] = [here, one, other].map(Eight::of);
             let under = one.over(here).plus(other.over(here));
             let over = here.over(one).plus(here.over(other));
-            self.add(here, under.minus(over)).put(to, 0);
+            *to = self.add(here, under.minus(over)).each();
         }
-        added
     }
 
     /// Adds what goes with each of four `kinds`, from -2 to 2 without nothing.
