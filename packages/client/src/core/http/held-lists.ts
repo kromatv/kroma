@@ -48,7 +48,11 @@ const isStillHeld = (res: Response, last: HeldList): boolean =>
 
 const BUSY_MS = 8;
 
-const breath = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const breath = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+    globalThis.requestIdleCallback?.(() => resolve());
+  });
 
 interface Sent extends Pick<ListCall, 'schema' | 'first'> {
   sent: unknown[];
