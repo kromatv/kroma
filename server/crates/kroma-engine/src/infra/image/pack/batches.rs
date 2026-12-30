@@ -56,9 +56,8 @@ impl Pack {
     fn cut_ones_first(&self) -> Vec<Place> {
         let held = locked(&self.held);
         let there = held.places.iter().filter(|(_, place)| place.len > 0);
-        let mut named: Vec<(bool, Place)> = there
-            .map(|(name, place)| (!is_cut(name), *place))
-            .collect();
+        let mut named: Vec<(bool, Place)> =
+            there.map(|(name, place)| (!is_cut(name), *place)).collect();
         drop(held);
         named.sort_unstable_by_key(|(original, place)| (*original, place.at));
         named.into_iter().map(|(_, place)| place).collect()
@@ -73,7 +72,8 @@ impl Pack {
 
     fn wait_for(&self, run: &[Place]) -> io::Result<u64> {
         let (from, to) = ends_of(run);
-        self.pictures.read_exact_at(&mut [0], to.saturating_sub(1))?;
+        self.pictures
+            .read_exact_at(&mut [0], to.saturating_sub(1))?;
         Ok(to - from)
     }
 }

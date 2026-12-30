@@ -93,6 +93,8 @@ mod in_memory {
     use super::super::super::{folder_of, PICTURES};
     use super::*;
 
+    const FOR_THE_DISK: Duration = Duration::from_millis(200);
+
     fn is_read_from_memory(file: &File, at: u64) -> bool {
         let mut byte = [0];
         let into = &mut [IoSliceMut::new(&mut byte)];
@@ -110,12 +112,9 @@ mod in_memory {
         fadvise(&pictures, 0, None, Advice::DontNeed).unwrap();
 
         let fetched = fetched(dir.path(), u64::MAX, 9);
-        let come = (0..200).any(|_| {
-            std::thread::sleep(Duration::from_millis(5));
-            is_read_from_memory(&pictures, 0)
-        });
+        std::thread::sleep(FOR_THE_DISK);
 
         assert_eq!(fetched, [3 * LARGEST_CUT as u64]);
-        assert!(come);
+        assert!(is_read_from_memory(&pictures, 0));
     }
 }
