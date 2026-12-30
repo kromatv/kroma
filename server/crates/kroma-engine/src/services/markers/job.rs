@@ -8,7 +8,7 @@
 //! Modes (`introDetection` setting): `off` (skip) · `chapters` (chapter pass only)
 //! · `fingerprint` (both + compare).
 
-use anyhow::{Result, anyhow};
+use anyhow::{Result, anyhow, ensure};
 use kroma_media::machine;
 
 use super::decode::{EpData, Plan, Pool, parallel_decode};
@@ -41,7 +41,8 @@ struct Found {
 /// `introDetection` setting on each call (a no-op when off), fingerprints the
 /// season on a bounded internal pool that yields to live playback, and writes the
 /// markers found. Returns how many it wrote; an episode that could not be decoded
-/// keeps its markers and fails the season, so the pipeline tries it again.
+/// keeps its markers and fails the season, so the pipeline tries it again, and a
+/// run cancelled before the end writes none and says so.
 pub fn detect_season(ctx: &JobContext, season: &Season) -> Result<usize> {
     let mode = ctx.state.settings.get_str("introDetection");
     if mode == "off" {
@@ -72,11 +73,10 @@ fn workers(cores: usize) -> usize {
 fn detect(ctx: &JobContext, eps: &[&MediaItem], plan: Plan) -> Result<usize> {
     let pool = Pool::new(ctx, plan.workers);
     let data = parallel_decode(&pool, eps, plan);
-    if ctx.cancelled() {
-        return Ok(0);
-    }
+    ensure!(!ctx.cancelled(), "cancelled");
     let found = fingerprint_season(&data, plan);
     let pictures = picture_credits(&pool, eps, &in_doubt(&data, &found, plan));
+    ensure!(!ctx.cancelled(), "cancelled");
     let mut written = 0usize;
     for (((e, d), f), p) in eps.iter().zip(&data).zip(found).zip(pictures) {
         if d.error.is_none() {

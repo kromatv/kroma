@@ -2,8 +2,11 @@
 //! track, persisted with a derived verdict (`ok` / `highDynamics` /
 //! `quietDialog`). Wraps [`crate::infra::loudness`].
 
+use std::path::Path;
+
 use anyhow::Result;
 
+use crate::infra::loudness;
 use crate::services::jobs::{JobContext, JobKey, Trigger};
 use crate::state::SharedState;
 
@@ -36,12 +39,8 @@ fn process(ctx: &JobContext, file_id: &str) -> Result<()> {
     let Some(track) = track_to_measure(&tracks) else {
         return Ok(());
     };
-    let result = crate::infra::loudness::measure(
-        std::path::Path::new(&abs_path),
-        track.index,
-        track.channels,
-    )?;
-    let analysis = crate::infra::loudness::to_analysis(&result);
+    let result = loudness::measure(Path::new(&abs_path), track, &|| ctx.cancelled())?;
+    let analysis = loudness::to_analysis(&result);
     crate::db::set_audio_analysis(&ctx.state.db, file_id, track.index, &analysis)?;
     ctx.info(format!(
         "loudness {}: I={:.1} LUFS, LRA={:.1} LU{} -> {:?}",
@@ -229,6 +228,25 @@ mod tests {
         let (lufs, dialog) = measured(&state, "surround-f");
         assert!(lufs.is_finite());
         assert!(dialog.is_some(), "5.1 earns a centre-channel measurement");
+    }
+
+    #[test]
+    fn a_measurement_called_off_fails_its_task_and_keeps_nothing() {
+        let (state, _dir) = seeded_with_wav(
+            "stopped",
+            1,
+            r#"[{"index":0,"codec":"pcm","channels":2,"default":true}]"#,
+        );
+
+        let measured = process(&JobContext::cancelled_for_test(state.clone()), "stopped-f");
+
+        let why = format!("{:#}", measured.unwrap_err());
+        assert_eq!(why, "ffmpeg loudness pass: cancelled");
+        let kept: i64 = state
+            .db
+            .value("SELECT count(*) FROM audio_analysis", [])
+            .unwrap();
+        assert_eq!(kept, 0);
     }
 
     #[test]
