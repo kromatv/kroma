@@ -19,6 +19,11 @@ pub(in crate::offline) struct Piece {
 }
 
 impl Piece {
+    /// How many seconds it lasts, or None for the last one, whose end is not known.
+    pub(super) fn lasts(self) -> Option<f64> {
+        Some(self.to? - self.from.unwrap_or_default())
+    }
+
     /// The args that go before `-i`. More is read than the piece shows: some of its
     /// last pictures come in the file after the first one of the next.
     pub(super) fn input_args(self) -> Vec<String> {
@@ -98,6 +103,8 @@ mod tests {
                 "-copyts -seek_timestamp 1 -ss 40.000",
             ]
         );
+        let lasting: Vec<Option<f64>> = pieces.iter().map(|piece| piece.lasts()).collect();
+        assert_eq!(lasting, [Some(10.0), Some(30.0), None]);
         let filters: Vec<String> = pieces.iter().filter_map(|piece| piece.filter()).collect();
         assert_eq!(filters, ["trim=end=9.9995", "trim=start=9.9995:end=39.9995", "trim=start=39.9995"]);
         assert_eq!(between(&[])[0].filter(), None);

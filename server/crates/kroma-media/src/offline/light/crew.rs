@@ -1,6 +1,7 @@
-//! Several pieces of a film made light at once. A chip that waits for the
-//! processor between two pictures of one piece has time for those of another. One
-//! more ffmpeg joins them as they come, beside the sound of the film, on its clock.
+//! Several pieces of a film made light at once, as many as the [`Tempo`] finds. A
+//! chip that waits for the processor between two pictures of one piece has time for
+//! those of another. One more ffmpeg joins them as they come, beside the sound of
+//! the film, on its clock.
 
 use std::fs::{self, File};
 use std::io;
@@ -15,14 +16,13 @@ use std::time::Duration;
 use std::vec::IntoIter;
 
 use super::pieces::Piece;
+use super::tempo::{MOST, Tempo};
 use super::{LONGEST, is_held, run, to_be_awaited};
 use crate::ffmpeg_gate::Footprint;
 use crate::ffmpeg_run::{Broken, Cancel, Terms, run_fed_between_rests};
 use crate::hls::Light;
 use crate::input;
 use crate::offline::lock;
-
-const AT_ONCE: usize = 2;
 
 /// A film to be made light in `pieces`, which are kept in `folder` until they are
 /// joined.
@@ -49,10 +49,10 @@ impl Work<'_> {
         let breaks = |error: Broken| drop(broken.set(error));
         let (told, ready): (Vec<_>, Vec<_>) = self.pieces.iter().map(|_| channel()).unzip();
         let queue = Mutex::new(self.pieces.iter().enumerate().zip(told));
-        let given = OnceLock::new();
+        let (given, tempo) = (OnceLock::new(), Tempo::new());
         let took = thread::scope(|threads| {
-            for _ in 0..AT_ONCE {
-                threads.spawn(|| self.make(&queue, &stop, &breaks));
+            for _ in 0..MOST {
+                threads.spawn(|| self.make((&queue, &tempo), &stop, &breaks));
             }
             let joined = join(joiner, &stop, |to| drop(given.set(self.give(ready, to))));
             joined.and_then(|took| all(given.into_inner(), took)).map_err(breaks)
@@ -65,13 +65,20 @@ impl Work<'_> {
 
     // What is left of the queue is dropped once the work broke off, for nobody to
     // wait for a piece that does not come.
-    fn make(&self, queue: &Queue, stop: Cancel, breaks: &dyn Fn(Broken)) {
-        while let Some(((nth, piece), told)) = next(queue) {
+    fn make(&self, (queue, tempo): (&Queue, &Tempo), stop: Cancel, breaks: &dyn Fn(Broken)) {
+        loop {
+            let place = tempo.place();
+            let Some(((nth, piece), told)) = next(queue) else {
+                return;
+            };
             if stop() {
                 continue;
             }
             match run(self.pass(nth, *piece), self.need, stop) {
-                Ok(_) => drop(told.send(())),
+                Ok(took) => {
+                    let _ = told.send(());
+                    piece.lasts().inspect(|film| place.made(*film, took));
+                }
                 Err(error) => breaks(error),
             }
         }
