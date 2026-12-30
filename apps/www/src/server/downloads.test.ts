@@ -28,7 +28,7 @@ describe('rollingReleases', () => {
       vi.fn().mockImplementation(() => Promise.resolve(Response.json(release))),
     );
     const releases = await rollingReleases({});
-    expect(releases).toHaveLength(3);
+    expect(releases).toHaveLength(4);
     expect(releases[0]?.body).toBeUndefined();
     expect(releases[0]?.assets.map((asset) => asset.name)).toEqual(['KROMA_0.1.40_aarch64.dmg']);
   });
@@ -44,7 +44,7 @@ describe('rollingReleases', () => {
           ),
         ),
     );
-    expect(await rollingReleases({})).toHaveLength(2);
+    expect(await rollingReleases({})).toHaveLength(3);
   });
 
   it('returns no releases when no tag exists', async () => {

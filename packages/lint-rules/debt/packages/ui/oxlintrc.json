@@ -378,7 +378,6 @@
       "files": [
         "packages/ui/src/components/atoms/img/use-cross-fade.hook.ts",
         "packages/ui/src/components/organisms/cropper/cropper-gestures.hook.ts",
-        "packages/ui/src/components/organisms/keyboard/use-physical-typing.hook.ts",
         "packages/ui/src/lib/form/use-form.types.test.ts",
         "packages/ui/src/lib/keys/seam-keys.hook.ts",
         "packages/ui/src/lib/player/use-player-keys.hook.ts",

@@ -195,7 +195,7 @@ describe('live installer downloads', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('public, max-age=300');
     expect(JSON.stringify(await response.json())).toContain('_aarch64.dmg');
-    expect(upstream).toHaveBeenCalledTimes(3);
+    expect(upstream).toHaveBeenCalledTimes(4);
     expect(put).toHaveBeenCalledTimes(1);
   });
 

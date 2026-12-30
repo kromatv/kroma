@@ -10,8 +10,9 @@ const isField = (target: EventTarget | null) =>
 const isShortcut = (event: KeyboardEvent) =>
   event.ctrlKey || event.metaKey || event.altKey || event.isComposing;
 
-function usePageKeys(onKey: (key: string) => void, listening: boolean) {
-  const heard = useEffectEvent(onKey);
+function usePageKeys(onKey: ((key: string) => void) | undefined) {
+  const heard = useEffectEvent((key: string) => onKey?.(key));
+  const listening = onKey !== undefined;
   useEffect(() => {
     const w = listening ? webWindow() : null;
     if (!w) {
@@ -47,7 +48,7 @@ function usePhysicalTyping(
       onValueChange(typed.current);
     }
   };
-  usePageKeys(type, physicalKeyboard);
+  usePageKeys(physicalKeyboard ? type : undefined);
   // A television and a computer's own app have no document: what a keyboard types there comes from
   // the remote bridge, which is silent in a browser.
   useHardwareKeys(type);
