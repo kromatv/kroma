@@ -19,13 +19,17 @@ const JS_FATAL = {
 const TEXT_LOG = [
   'Incident Identifier: 1234',
   'Hardware Model: iPhone16,2',
+  'Date/Time:           2026-12-30 11:21:33.4567 +1300',
+  'Launch Time:         2026-12-30 11:21:30.1234 +1300',
   'Exception Type:  EXC_BAD_ACCESS (SIGSEGV)',
   'Exception Codes: KERN_INVALID_ADDRESS at 0x0',
   'Triggered by Thread:  3',
   '',
+  'Thread 0 name:  Dispatch queue: com.apple.main-thread',
   'Thread 0:',
   '0 libsystem_kernel.dylib mach_msg2_trap',
   '',
+  'Thread 3 name:  Dispatch queue: com.example.queue',
   'Thread 3 Crashed:',
   '0 KROMA facebook::react::Foo + 12',
   '1 KROMA facebook::react::Bar + 40',
@@ -55,12 +59,56 @@ describe('crashDigest', () => {
 
   it('keeps the exception lines and the crashed thread of a text log, and no other thread', () => {
     expect(crashDigest(TEXT_LOG)).toEqual([
+      'Closed at 2026-12-29T22:21:33.456Z, 3.3 s after it opened',
       'Exception Type:  EXC_BAD_ACCESS (SIGSEGV)',
       'Exception Codes: KERN_INVALID_ADDRESS at 0x0',
       'Triggered by Thread:  3',
+      'Thread 3 name:  Dispatch queue: com.example.queue',
       'Thread 3 Crashed:',
       '0 KROMA facebook::react::Foo + 12',
       '1 KROMA facebook::react::Bar + 40',
+    ]);
+  });
+
+  it('says how long an .ips log had the app open, in UTC', () => {
+    const times = {
+      procLaunch: '2026-12-30 11:20:00 -0330',
+      captureTime: '2026-12-30 11:21:30.5000 -0330',
+    };
+
+    expect(crashDigest(ips(times))).toEqual([
+      'Closed at 2026-12-30T14:51:30.500Z, 90.5 s after it opened',
+      'Thread ? crashed:',
+    ]);
+  });
+
+  it.each([
+    { procLaunch: '2026-12-30 11:20:00 +0100' },
+    { captureTime: '2026-12-30 11:20:00 +0100' },
+    { procLaunch: 'unknown', captureTime: '2026-12-30 11:20:00 +0100' },
+  ])('says nothing of a time a log does not give: %o', (times) => {
+    expect(crashDigest(ips(times))).toEqual(['Thread ? crashed:']);
+  });
+
+  it.each([
+    { thread: { queue: 'com.example.queue', name: 'worker' }, called: 'worker, com.example.queue' },
+    { thread: { name: 'worker' }, called: 'worker' },
+  ])('names the crashed thread of an .ips log $called', ({ thread, called }) => {
+    expect(crashDigest(ips({ faultingThread: 0, threads: [thread] }))).toEqual([
+      `Thread 0 crashed (${called}):`,
+    ]);
+  });
+
+  it('takes no thread of an .ips log for the crashed one when it says none', () => {
+    const threads = [{ name: 'first' }, { name: 'second' }];
+
+    expect(crashDigest(ips({ threads }))).toEqual(['Thread ? crashed:']);
+  });
+
+  it('passes over the empty name of a crashed thread', () => {
+    expect(crashDigest('Thread 5 name:\nThread 5 Crashed:\n0 KROMA f0')).toEqual([
+      'Thread 5 Crashed:',
+      '0 KROMA f0',
     ]);
   });
 
