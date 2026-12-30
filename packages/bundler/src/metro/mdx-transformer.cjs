@@ -1,4 +1,4 @@
-// Metro's babel transformer, wrapped for the four rewrites Metro cannot do on
+// Metro's babel transformer, wrapped for the five rewrites Metro cannot do on
 // its own. A `.mdx` file is compiled to a React component before babel ever
 // sees it:
 //
@@ -11,7 +11,9 @@
 // it to its styling root (packages/ui/vite/bind), before the React Compiler
 // decides what a render may keep. Last, every component the kit's doors export
 // is given its public name, by the same door walk the browser build runs
-// (packages/ui/vite/names).
+// (packages/ui/vite/names). In a release bundle of a client that asks for it,
+// every import is also sent to the file that declares the name: Metro keeps all
+// that a door of the kit exports, drawn or not.
 //
 // Vite spells that `@mdx-js/rollup`; `babelTransformerPath` is Metro's
 // equivalent hook, which is why a story's `.docs.mdx` renders on a television
@@ -32,6 +34,10 @@
 // CLIENT, so the path travels through the environment the workers inherit.
 const UPSTREAM = 'KROMA_METRO_BABEL_TRANSFORMER';
 
+// The specifiers the client answers with files of its own, as JSON. Its presence
+// is what asks for direct imports.
+const DIRECT = 'KROMA_METRO_DIRECT_IMPORTS';
+
 const { createHash } = require('node:crypto');
 const { readdirSync, readFileSync } = require('node:fs');
 const path = require('node:path');
@@ -44,6 +50,8 @@ let loading;
 let walked;
 
 let bind;
+
+let direct;
 
 function upstream() {
   const at = process.env[UPSTREAM];
@@ -86,6 +94,25 @@ function withNames(source, file) {
   return named ? kit.appendNames(source, file, named).code : source;
 }
 
+function repository() {
+  const own = process.env[DIRECT];
+  return own ? { root: REPO_ROOT, own: JSON.parse(own) } : null;
+}
+
+async function withDirectImports(source, file, { dev }) {
+  const asked = dev ? null : repository();
+  if (!asked) {
+    return source;
+  }
+  direct ??= require('../direct-imports/repository-imports.ts').repositoryImports(asked);
+  return direct.rewrite(source, file);
+}
+
+function doors() {
+  const asked = repository();
+  return asked ? require('../direct-imports/repository-imports.ts').doorsHash(asked) : 'as written';
+}
+
 async function transform({ src, filename, options, plugins }) {
   let source = src;
   if (filename.endsWith('.mdx')) {
@@ -95,10 +122,13 @@ async function transform({ src, filename, options, plugins }) {
   source = inlinePlatformConst(source, options.platform);
   const file = path.resolve(options.projectRoot ?? '', filename);
   source = withNames(withBoundStyles(source, file), file);
+  source = await withDirectImports(source, file, options);
   return upstream().transform({ src: source, filename, options, plugins });
 }
 
 const MDX_DIR = path.join(__dirname, '..', 'mdx');
+
+const DIRECT_DIR = path.join(__dirname, '..', 'direct-imports');
 
 const KIT_PASSES = path.join(REPO_ROOT, 'packages/ui/vite');
 
@@ -121,6 +151,8 @@ function getCacheKey() {
     .update(readFileSync(path.join(KIT_PASSES, 'atomic/module-scope.ts')))
     .update(readFileSync(path.join(KIT_PASSES, 'names/append.ts')))
     .update(kitNames()?.hash ?? 'unnamed')
+    .update(sourcesIn(DIRECT_DIR, '.ts'))
+    .update(doors())
     .digest('hex');
   return `${inherited}$${own}`;
 }

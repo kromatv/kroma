@@ -102,6 +102,7 @@ function bindImport(shape: ModuleShape, stmt: ESTree.ImportDeclaration): void {
   if (stmt.importKind === 'type') {
     return;
   }
+  shape.runs ||= stmt.specifiers.length === 0;
   for (const spec of stmt.specifiers) {
     if (spec.type === 'ImportSpecifier' && spec.importKind !== 'type') {
       shape.imports.set(spec.local.name, {
