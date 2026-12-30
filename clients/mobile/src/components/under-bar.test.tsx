@@ -100,12 +100,12 @@ describe('a page under the bar', () => {
     vi.spyOn(console, 'error').mockReturnValue(undefined);
     broken.now = true;
     render(<KitProvider>{underBar({ children: <Fragile /> })}</KitProvider>);
-    const said = [screen.queryByText('crash.title'), screen.queryByText('x is undefined')];
+    expect(screen.getByText('crash.title')).toBeTruthy();
+    expect(screen.getByText('x is undefined')).toBeTruthy();
 
     broken.now = false;
     fireEvent.click(screen.getByText('error.retry'));
 
-    expect(said).not.toContain(null);
-    expect(screen.queryByText('drawn')).not.toBeNull();
+    expect(screen.getByText('drawn')).toBeTruthy();
   });
 });

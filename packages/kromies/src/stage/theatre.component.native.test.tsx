@@ -299,7 +299,7 @@ describe('Theatre in an app', () => {
 
     await waitFor(() => expect(picture()).toBe(1));
     expect(chip.close).toHaveBeenCalledOnce();
-    expect(logged.mock.calls.flat().map(String).join()).toContain('a frame could not be drawn');
+    expect(logged.mock.calls.flat().map(String).join()).toContain('no context');
   });
 
   it('goes back to the picture on a phone that is too slow', async () => {

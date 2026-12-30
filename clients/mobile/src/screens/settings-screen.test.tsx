@@ -63,6 +63,17 @@ afterEach(() => {
 });
 
 describe('the settings screen', () => {
+  it('sends crash reports only once the person turns it on', () => {
+    render(page());
+    const line = screen.getByRole('switch', { name: 'settings.crashReporting' });
+    expect(line.getAttribute('aria-checked')).toBe('false');
+
+    fireEvent.click(line);
+
+    expect(line.getAttribute('aria-checked')).toBe('true');
+    expect(localStorage.getItem('kroma.crashReports')).toBe('1');
+  });
+
   it('leads to the notification choices', () => {
     render(page());
 

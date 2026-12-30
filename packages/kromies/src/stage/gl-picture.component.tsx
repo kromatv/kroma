@@ -43,6 +43,9 @@ const NO_MORE = {
   broken: 'a frame could not be drawn',
 };
 
+const asError = (cause: unknown, said: string): Error =>
+  cause instanceof Error ? cause : new Error(said, { cause });
+
 interface Act {
   root: GlRoot | null;
   /** Whether it is time for it. */
@@ -62,7 +65,7 @@ function useOpening({ root, isOn, tell, onFail }: Act): void {
 function usePlay({ root, isOn, tell, onFail }: Act): void {
   useEffect(() => {
     const giveUp: GiveUp = (why, cause) =>
-      why === 'gone' ? tell({ root, stage: 'gone' }) : onFail(new Error(NO_MORE[why], { cause }));
+      why === 'gone' ? tell({ root, stage: 'gone' }) : onFail(asError(cause, NO_MORE[why]));
     return isOn ? root?.play(giveUp) : undefined;
   }, [root, isOn, tell, onFail]);
 }
@@ -93,7 +96,7 @@ function useView(tell: (news: Life) => void, onFail: Fail) {
       try {
         tell({ root: openRoot(gl), stage: 'set' });
       } catch (cause) {
-        onFail(new Error('the scene cannot start', { cause }));
+        onFail(asError(cause, 'the scene cannot start'));
       }
     };
     const soon = setTimeout(begin, SOON);

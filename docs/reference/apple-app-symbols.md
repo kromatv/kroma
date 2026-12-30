@@ -57,3 +57,9 @@ days: the dSYMs, and `main.jsbundle.map`.
 - **A JavaScript frame** now reads `name@1:4821093`, a place in the bytecode.
   `npx metro-symbolicate main.jsbundle.map < stack.txt` turns it into a file and
   a line. Before, it named a line of a bundle nobody had kept.
+- **The text of a JavaScript error** is never in Apple's report, which shows
+  only `RCTFatal` or `performVoidMethodInvocation` rethrowing it. It is in the
+  log of the person's server, on a line that starts with `a client crashed`, if
+  they turned on **Send crash reports to your server**: `keepCrashes`
+  (`clients/mobile/src/lib/crash/`) writes it on the phone before React Native
+  closes the app, and it is sent at the next start.

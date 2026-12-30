@@ -12,6 +12,8 @@ import { TimeFormatLine } from '#mobile/components/settings/time-format-line.com
 import { ValueRow } from '#mobile/components/settings/value-row.component';
 import { Screen } from '#mobile/components/ui';
 import { buildInfo } from '#mobile/lib/build-info';
+import { SENDS_CRASHES } from '#mobile/lib/crash/crash-log';
+import { useDeviceSwitch } from '#mobile/lib/device-switch.hook';
 import { useLeftBehind } from '#mobile/lib/downloads/left-behind.hook';
 import { useOnlyMyAudio } from '#mobile/lib/downloads/only-my-audio.hook';
 import { useI18n, useT } from '#mobile/lib/i18n';
@@ -161,6 +163,16 @@ function Storage() {
   );
 }
 
+function CrashReportsLine() {
+  const label = useT()('settings.crashReporting');
+  const { isOn, change } = useDeviceSwitch(SENDS_CRASHES);
+  return (
+    <SettingLine label={label}>
+      <Switch label={label} checked={isOn} onCheckedChange={change} />
+    </SettingLine>
+  );
+}
+
 function Server() {
   const t = useT();
   const { serverUrl } = useSession();
@@ -175,6 +187,7 @@ function Server() {
         label={t('about.serverVersion')}
         value={health.data ? `v${health.data.version}` : '…'}
       />
+      <CrashReportsLine />
     </ListRow.Group>
   );
 }

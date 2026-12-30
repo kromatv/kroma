@@ -1,8 +1,7 @@
 import type { CrashReport } from '@kromatv/client/diagnostics';
+import { crashReport } from '@kromatv/core';
 import { tvIdentity } from '#tv/shared/device/api-client';
 import { buildInfo } from '#tv/shared/device/client-build';
-
-const MESSAGE_FALLBACK = 'Unknown error';
 
 /** Assemble a [`CrashReport`] from a caught error, reusing the client's build
  * metadata and this device's hardware identity. Carries the stack, the React
@@ -13,16 +12,16 @@ export function buildCrashReport(
   platform: string,
   capturedAt: number,
 ): CrashReport {
-  const err = error instanceof Error ? error : new Error(String(error));
-  const build = buildInfo();
+  const { message, stack } = error instanceof Error ? error : new Error(String(error));
+  const { version, commit } = buildInfo();
   const identity = tvIdentity();
-  const stack = [err.stack ?? err.message, componentStack].filter(Boolean).join('\n\n');
-  return {
-    message: err.message || MESSAGE_FALLBACK,
-    stack,
-    platform,
-    capturedAt,
-    build: { version: build.version, commit: build.commit },
-    device: identity ? { model: identity.model, os: identity.os } : null,
-  };
+  return crashReport(
+    { message, stack: stack ?? message, componentStack },
+    {
+      platform,
+      capturedAt,
+      build: { version, commit },
+      device: identity ? { model: identity.model, os: identity.os } : null,
+    },
+  );
 }
