@@ -139,6 +139,8 @@ impl<'a> Writing<'a> {
     pub(super) fn end(mut self) -> Written {
         self.rows.push(self.side.coder.bytes.len());
         Written {
+            smaller: self.slice.smaller,
+            aim: self.slice.aim,
             body: self.side.coder.bytes,
             rows: self.rows,
         }

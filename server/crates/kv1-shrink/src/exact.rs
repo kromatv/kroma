@@ -11,7 +11,7 @@ mod turns;
 
 pub(crate) use turns::Turns;
 
-use crate::coarser::{Step, below, of_chroma, step};
+use crate::coarser::{Step, below, of_chroma, shift_for, step};
 use crate::levels::{Levels, Shapes, Which};
 use crate::picture::Both;
 use crate::sets::OfFilm;
@@ -42,9 +42,9 @@ pub(crate) struct Ways<'a> {
     pub(crate) film: &'a OfFilm,
     pub(crate) shapes: &'a Shapes,
     pub(crate) turns: &'a Turns,
-    /// How much coarser the levels of the luma become, and how much coarser than those
-    /// the ones of each plane of the chroma are in the film.
-    pub(crate) more: i32,
+    /// How much coarser the levels of the luma and those of the chroma become, and how much
+    /// coarser than the former the ones of each plane of the latter are in the film.
+    pub(crate) more: [i32; 2],
     pub(crate) shifts: [i32; 2],
     pub(crate) around: Around,
     /// The size, as an exponent, of the squares whose blocks tell together how coarse
@@ -55,17 +55,36 @@ pub(crate) struct Ways<'a> {
 }
 
 impl Ways<'_> {
-    /// How the levels of a plane of the chroma of `block` become those of the step they
-    /// come to have, or `None` where that is the one they have in the film.
-    pub(crate) fn chroma(&self, block: &Block, plane: usize) -> Option<Step> {
-        let [was, is] = [block.coarseness, block.aim].map(i32::from);
-        if was + self.more == is {
-            return None;
+    /// How many planes are drawn. The chroma is not where it stays as the film has it.
+    pub(crate) fn planes(&self) -> usize {
+        if self.more[1] == 0 { 1 } else { 3 }
+    }
+
+    /// How coarse the levels of a plane of `block` are, and how coarse they become.
+    fn coarseness(&self, block: &Block, plane: usize) -> [i32; 2] {
+        let both = [block.coarseness, block.aim].map(i32::from);
+        let depth = self.film.depth;
+        let Some(nth) = plane.checked_sub(1) else {
+            return both.map(|both| both + below(depth));
+        };
+        let shift = self.shifts[nth];
+        let shifts = [shift, shift_for(shift, self.more)];
+        [0, 1].map(|nth| of_chroma(both[nth], shifts[nth], depth) + below(depth))
+    }
+
+    /// Makes the levels of a plane that stays as it is fit the step they come to have, where
+    /// that is another one than in the film.
+    pub(crate) fn fit(
+        &self,
+        plane: usize,
+        (block, node): (&Block, &mut Node),
+        levels: &mut Levels,
+    ) {
+        let [was, is] = self.coarseness(block, plane);
+        if was != is && node.has[plane] {
+            let by = Step::new([was, is].map(step));
+            node.coarsen(plane, |level| by.of(level), levels);
         }
-        let (shift, depth) = (self.shifts[plane - 1], self.film.depth);
-        let both = [(was, shift), (is, shift - self.more)];
-        let both = both.map(|(luma, shift)| of_chroma(luma, shift, depth));
-        (both[0] != both[1]).then(|| Step::new(both.map(|both| step(both + below(depth)))))
     }
 }
 
@@ -82,33 +101,48 @@ impl Default for Exact {
 }
 
 impl Exact {
-    /// Ends the luma of a node of `block` in both pictures, and makes it smaller. A block
-    /// that is drawn from other pictures is there already.
+    /// Ends the planes of a node of `block` that are drawn in both pictures, and makes it
+    /// smaller. A block that is drawn from other pictures is there already.
     pub(crate) fn node(
         &mut self,
         ways: &Ways,
         (block, node): (&Block, &mut Node),
+        (levels, planes): (&mut Levels, &mut [Both; 3]),
+    ) {
+        let drawn = ways.planes();
+        for (plane, both) in planes[..drawn].iter_mut().enumerate() {
+            if block.is_alone || node.has[plane] {
+                self.plane((ways, plane), (block, node), (levels, both));
+            }
+        }
+        for plane in drawn..planes.len() {
+            ways.fit(plane, (block, node), levels);
+        }
+    }
+
+    fn plane(
+        &mut self,
+        (ways, plane): (&Ways, usize),
+        (block, node): (&Block, &mut Node),
         (levels, both): (&mut Levels, &mut Both),
     ) {
-        let has_levels = node.has[0];
-        if !has_levels && !block.is_alone {
+        let Some(piece) = Piece::of((ways, plane), (block, node), &both[0]) else {
             return;
-        }
-        let piece = Piece::of(ways, (block, node), &both[0]);
+        };
         if block.is_alone {
             self.draw((ways, &piece), (block, node), both);
         }
-        if has_levels {
-            self.add((ways, &piece, 0), (levels, node.levels[0]), both);
+        if node.has[plane] {
+            self.add((ways, &piece, 0), (levels, node.levels[plane]), both);
         }
         if ways.makes_up || block.is_alone {
-            let which = self.levels((ways, &piece), (levels, node.held(0)), both);
-            node.has_left(0, which);
+            let which = self.levels((ways, &piece), (levels, node.held(plane)), both);
+            node.has_left(plane, which);
         } else {
             let by = Step::new(piece.coarseness.map(step));
-            node.coarsen(0, |level| by.of(level), levels);
+            node.coarsen(plane, |level| by.of(level), levels);
         }
-        let which = node.held(0);
+        let which = node.held(plane);
         if !which.is_none() {
             self.add((ways, &piece, 1), (levels, which), both);
         }

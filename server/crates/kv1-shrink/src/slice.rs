@@ -7,7 +7,7 @@ pub(crate) use desk::{Desk, rewrite};
 
 use crate::code::States;
 use crate::levels::Shapes;
-use crate::sets::{Head, Kind, Way};
+use crate::sets::{Head, Kind, Smaller, Way};
 use crate::tree::{Around, Rules, Tree};
 
 /// A slice as it was, and what it is to become.
@@ -18,6 +18,8 @@ pub(crate) struct Slice<'a> {
     pub(crate) shapes: &'a Shapes,
     /// All it says, its head included.
     pub(crate) plain: &'a [u8],
+    /// What it is decoded by once it is smaller.
+    pub(crate) smaller: Smaller,
     /// How coarse its levels are to be where no block says otherwise.
     pub(crate) aim: i32,
 }
@@ -25,6 +27,8 @@ pub(crate) struct Slice<'a> {
 /// What a slice says once it is written again, and where each row that can be read
 /// apart ends in it.
 pub(crate) struct Written {
+    pub(crate) smaller: Smaller,
+    pub(crate) aim: i32,
     pub(crate) body: Vec<u8>,
     pub(crate) rows: Vec<usize>,
 }
@@ -75,6 +79,7 @@ impl<'a> Slice<'a> {
             pictures: &self.way.pictures,
             head: self.head,
             shapes: self.shapes,
+            offsets_left: self.head.offsets_left(self.smaller),
         }
     }
 
@@ -153,6 +158,7 @@ mod tests {
             head: &head,
             shapes: &Shapes::new(),
             plain: &plain,
+            smaller: Smaller::default(),
             aim: COARSENESS,
         };
         let mut desk = Desk::default();

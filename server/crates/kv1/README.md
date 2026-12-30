@@ -82,11 +82,11 @@ fn rest(film: &std::path::Path, at: u64) -> Result<Vec<u8>, Unread> {
 `Whole::smaller` is the same file for an H.264 or H.265 film that is to take less
 room. Each of its parts can then be made smaller on the way, with `Part::shrink`, or
 go as it is: a player reads both in one file. The picture is not decoded for it, which
-[KV1 shrink](../kv1-shrink/README.md) explains. One that goes as it is while those
+[KV1 shrink](../kv1-shrink/README.md) explains, and with how much effort. One that goes as it is while those
 before it are still being made can be `Part::set_aside`, which gives back its memory.
 
 ```rust
-use kv1::{Film, Room, Unread, Wanted, Whole};
+use kv1::{Effort, Film, Room, Unread, Wanted, Whole};
 
 fn smaller(film: &std::path::Path) -> Result<Option<Vec<u8>>, Unread> {
     let film = Film::open(film, &[(0, Wanted::Kept)])?;
@@ -96,7 +96,7 @@ fn smaller(film: &std::path::Path) -> Result<Option<Vec<u8>>, Unread> {
     let (mut parts, _) = whole.from(0)?;
     let (mut bytes, mut room) = (Vec::new(), Room::default());
     while let Some(mut part) = parts.read()? {
-        part.shrink(&mut room);
+        part.shrink(&mut room, Effort::More);
         bytes.extend(part.made());
     }
     bytes.extend(whole.end()?);

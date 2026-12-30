@@ -82,16 +82,14 @@ impl Draw<'_> {
                 size: part.size.map(|size| 4 * size),
             };
             let weights = self.weights.of(&motion);
-            for (nth, to) in self.kept.both.iter_mut().enumerate() {
-                let from = [0, 1].map(|list| {
-                    motion.is_from(list).then(|| From {
-                        plane: &self.others[list][motion.numbers[list] as usize].both[nth],
-                        vector: motion.vectors[list],
-                        weight: weights.map(|weights| weights[list]),
-                    })
-                });
-                self.table.mover.draw((to, place), from);
-            }
+            let from = [0, 1].map(|list| {
+                motion.is_from(list).then(|| From {
+                    planes: &self.others[list][motion.numbers[list] as usize].both,
+                    vector: motion.vectors[list],
+                    weight: weights.map(|weights| weights[list]),
+                })
+            });
+            self.table.mover.draw((&mut self.kept.both, place), from);
         }
         count == 1
     }

@@ -12,7 +12,7 @@ use std::ops::Range;
 /// The widest tree there is, and a sample round it.
 const WIDEST: usize = 64 + 2;
 
-/// What is added to the luma of a tree.
+/// What is added to a plane of a tree.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Offsets {
     #[default]
@@ -70,10 +70,15 @@ impl Place {
 }
 
 impl Adder {
-    /// Adds what `told` says to a plane whose trees have `1 << size` samples a side, of
-    /// `depth` bits each.
-    pub(crate) fn add(&mut self, plane: &mut Plane, told: &Told, (size, depth): (u32, i32)) {
-        if told.is_none() {
+    /// Adds what is `told` to the plane number `nth`, whose trees have `1 << size` samples
+    /// a side, of `depth` bits each.
+    pub(crate) fn add(
+        &mut self,
+        (nth, plane): (usize, &mut Plane),
+        told: &Told,
+        (size, depth): (u32, i32),
+    ) {
+        if told.is_none(nth) {
             return;
         }
         let side = 1 << size;
@@ -83,14 +88,14 @@ impl Adder {
         for down in (0..plane.size[1]).step_by(side) {
             let last = (down + side).min(plane.size[1]) - 1;
             keep(plane, last, &mut self.below);
-            self.row(plane, (down, side), (told, depth));
+            self.row((nth, plane), (down, side), (told, depth));
             std::mem::swap(&mut self.above, &mut self.below);
         }
     }
 
     fn row(
         &mut self,
-        plane: &mut Plane,
+        (nth, plane): (usize, &mut Plane),
         (down, side): (usize, usize),
         (told, depth): (&Told, i32),
     ) {
@@ -107,7 +112,7 @@ impl Adder {
                 is_cut,
             };
             let after = last_column(plane, place);
-            match told.of([across / side, row]) {
+            match told.of(nth, [across / side, row]) {
                 Offsets::None => {}
                 Offsets::Bands(from, by) => bands((plane, depth), place, (from, by)),
                 Offsets::Edges(way, by) => {

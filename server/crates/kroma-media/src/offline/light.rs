@@ -4,6 +4,7 @@
 
 mod crew;
 mod dial;
+mod line;
 mod pieces;
 mod sound;
 mod tempo;
@@ -18,8 +19,10 @@ use super::small::{Offer, SHORTEST, SOUND_BYTES_PER_SECOND, Small, Source};
 use crate::ffmpeg_gate::{self, Footprint};
 use crate::ffmpeg_run::{Broken, Terms, run_between_rests};
 use crate::hls::{Light, process};
+use line::Line;
 
 pub(super) use crew::Work;
+pub(super) use line::{Flow, Taker};
 pub(super) use pieces::cut;
 pub(super) use sound::Sound;
 
@@ -30,6 +33,7 @@ pub(super) struct Interest {
     film: PathBuf,
     given_up: AtomicBool,
     followers: Arc<()>,
+    line: Line,
 }
 
 impl Interest {
@@ -38,6 +42,7 @@ impl Interest {
             film,
             given_up: AtomicBool::new(false),
             followers: Arc::default(),
+            line: Line::default(),
         })
     }
 
@@ -46,9 +51,14 @@ impl Interest {
     }
 
     /// Counts whoever holds the answer among those who take the file.
-    pub(super) fn follow(&self) -> Arc<()> {
+    pub(super) fn follow(self: &Arc<Self>) -> Taker {
         self.renew();
-        self.followers.clone()
+        Taker::of(self.clone(), self.followers.clone())
+    }
+
+    /// How the phone takes it meanwhile, once that is known.
+    pub(super) fn flow(&self) -> Option<Flow> {
+        self.line.flow()
     }
 
     pub(super) fn give_up(&self, film: &Path) {

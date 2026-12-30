@@ -9,12 +9,12 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use kv1::{Aside, Part, Parts, Room, Whole};
+use kv1::{Aside, Effort, Part, Parts, Room, Whole};
 
-use super::pace::{Pace, Seen};
+use super::pace::{Pace, Seen, Weighed, megabits};
 use crate::ffmpeg_run::{Broken, Cancel};
 use crate::hls::progress;
-use crate::offline::light::is_held;
+use crate::offline::light::{Interest, is_held};
 use crate::offline::lock;
 use crate::{ffmpeg_gate, machine};
 
@@ -24,10 +24,11 @@ const MOST: usize = 8;
 const AHEAD: usize = 16;
 const NAP: Duration = Duration::from_millis(250);
 
-/// A film to be made for as long as it is not `gone`.
+/// A film to be made for as long as it is not `gone`, for the phone of `interest`.
 pub(super) struct Crew<'a> {
     whole: &'a Arc<Whole>,
     gone: Cancel<'a>,
+    interest: Option<Arc<Interest>>,
     hands: usize,
     pace: Mutex<Pace>,
 }
@@ -74,15 +75,21 @@ struct Clock {
 struct Task {
     part: Part,
     seen: Seen,
+    effort: Effort,
     place: SyncSender<Done>,
 }
 
 impl<'a> Crew<'a> {
-    pub(super) fn new(whole: &'a Arc<Whole>, gone: Cancel<'a>) -> Self {
+    pub(super) fn new(
+        whole: &'a Arc<Whole>,
+        interest: Option<Arc<Interest>>,
+        gone: Cancel<'a>,
+    ) -> Self {
         let hands = machine::cores().clamp(1, MOST);
         Self {
             whole,
             gone,
+            interest,
             hands,
             pace: Mutex::new(Pace::new(whole.seconds(), hands)),
         }
@@ -109,14 +116,22 @@ impl<'a> Crew<'a> {
         Ok(made)
     }
 
+    /// How long the film takes at most where the phone does not need longer to have it.
+    pub(super) fn within(&self) -> Duration {
+        lock(&self.pace).within()
+    }
+
     fn work(&self, turn: &Mutex<Turn>) {
         ffmpeg_gate::come_last();
         let mut room = Room::default();
         let next = || self.next(&mut lock(turn));
-        while let Some(Task { mut part, seen, place }) = next() {
+        while let Some(Task { mut part, seen, effort, place }) = next() {
             let begun = Instant::now();
-            let is_smaller = part.shrink(&mut room);
-            let _ = place.send(self.done((seen, is_smaller), part.made(), begun));
+            let is_smaller = part.shrink(&mut room, effort);
+            let (_, pictures) = part.weight();
+            let bytes = part.made();
+            self.learn((seen, Some(effort)), [pictures, bytes.len()].map(megabits), begun);
+            let _ = place.send(Done { bytes, seconds: seen.seconds, is_smaller });
         }
     }
 
@@ -128,15 +143,22 @@ impl<'a> Crew<'a> {
             turn.clock.rested += begun.elapsed();
             let part = self.read(turn)?;
             let seen = Seen::of(part.weight());
-            let is_taken = seen.is_film() && lock(&self.pace).takes(seen, turn.clock.time());
+            let effort = self.effort(seen, turn.clock.time());
             let line = turn.line.as_ref()?;
-            if is_taken {
+            if let Some(effort) = effort {
                 let (place, done) = sync_channel(1);
                 line.send(Ok(Place::Made(done))).ok()?;
-                return Some(Task { part, seen, place });
+                return Some(Task { part, seen, effort, place });
             }
             line.send(Ok(Place::Left(part.set_aside(), seen))).ok()?;
         }
+    }
+
+    // With how much effort a part is made smaller, so long after the first was begun.
+    fn effort(&self, seen: Seen, after: Duration) -> Option<Effort> {
+        let flow = self.interest.as_ref().and_then(|interest| interest.flow());
+        let is_film = seen.is_film();
+        is_film.then(|| lock(&self.pace).takes(seen, (after, flow)))?
     }
 
     /// The next part, or `None` once there is none left or none is wanted any more.
@@ -159,14 +181,12 @@ impl<'a> Crew<'a> {
         }
     }
 
-    fn done(&self, (seen, is_smaller): (Seen, bool), bytes: Vec<u8>, begun: Instant) -> Done {
-        if seen.is_film() {
-            lock(&self.pace).made((seen, is_smaller), begun.elapsed());
-        }
-        Done {
-            bytes,
-            seconds: seen.seconds,
-            is_smaller,
+    // How many megabits the pictures of the part hold once it is made, and all of it.
+    fn learn(&self, (part, effort): (Seen, Option<Effort>), now: [f64; 2], begun: Instant) {
+        let [pictures, megabits] = now;
+        let made = Weighed { part, effort, pictures, megabits };
+        if part.is_film() {
+            lock(&self.pace).made(&made, begun.elapsed());
         }
     }
 
@@ -182,7 +202,9 @@ impl<'a> Crew<'a> {
                     return Err(Broken::Cancelled);
                 }
                 let begun = Instant::now();
-                Ok(self.done((seen, false), aside.made()?, begun))
+                let bytes = aside.made()?;
+                self.learn((seen, None), [seen.megabits, megabits(bytes.len())], begun);
+                Ok(Done { bytes, seconds: seen.seconds, is_smaller: false })
             }
         }
     }
@@ -234,31 +256,4 @@ impl Made {
 }
 
 #[cfg(test)]
-mod tests {
-    use kv1::{Film, Wanted};
-
-    use super::*;
-    use crate::offline::tests::shrunk::{film, weight_of};
-
-    #[test]
-    fn a_machine_without_the_time_leaves_most_of_a_film_as_it_is() {
-        let dir = kroma_testing::temp_dir("offline-shrunk-crew");
-        let input = film(dir.path(), "film.mkv", ("bframes=2", "ac3"));
-        let opened = Film::open(&input, &[(0, Wanted::Kept)]).expect("a film read here");
-        let whole = Whole::smaller(opened, Vec::new()).expect("a film made smaller here");
-        let crew = Crew {
-            pace: Mutex::new(Pace::new(whole.seconds(), 0)),
-            ..Crew::new(&whole, &|| false)
-        };
-        let at = dir.path().join("film.mp4");
-
-        let made = crew.make(File::create(&at).unwrap(), dir.path()).unwrap();
-
-        assert_eq!(made.bytes, std::fs::metadata(&at).unwrap().len());
-        assert!((made.seconds - whole.seconds()).abs() < 0.1, "{}", made.seconds);
-        assert!(made.left > made.seconds * 0.6, "{} of {}", made.left, made.seconds);
-        let [small, large] = [&at, &input].map(|film| weight_of(film, "v:0"));
-        assert!(small < large && small * 10 > large * 6, "{small} of {large}");
-        assert_eq!(weight_of(&at, "a:0"), weight_of(&input, "a:0"));
-    }
-}
+mod tests;

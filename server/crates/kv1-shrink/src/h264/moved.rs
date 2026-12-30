@@ -42,9 +42,8 @@ fn held(samples: Eight) -> Eight {
 }
 
 impl Mover {
-    /// Draws `part` of a plane from one picture or two.
-    pub(crate) fn draw(&mut self, (to, part): (&mut Plane, Rect), from: [Option<From>; 2]) {
-        let [wide, high] = part.size;
+    /// Draws `part` of some planes as large as each other from those of one picture or two.
+    pub(crate) fn draw(&mut self, (to, part): (&mut [Plane], Rect), from: [Option<From>; 2]) {
         let mut from = from.into_iter().flatten();
         let Some(one) = from.next() else {
             return;
@@ -52,7 +51,22 @@ impl Mover {
         let other = from.next();
         let end = End::of(one.weight, other.map(|other| other.weight));
         let first = Way::new(&one, part);
-        let second = other.map(|other| Way::new(&other, part));
+        let second = other.map(|other| (Way::new(&other, part), other.planes));
+        for (nth, to) in to.iter_mut().enumerate() {
+            let first = first.of(&one.planes[nth]);
+            let second = second.map(|(second, planes)| second.of(&planes[nth]));
+            self.plane((to, part), (first, second), &end);
+        }
+    }
+
+    #[inline(always)]
+    fn plane(
+        &mut self,
+        (to, part): (&mut Plane, Rect),
+        (first, second): (Way, Option<Way>),
+        end: &End,
+    ) {
+        let [wide, high] = part.size;
         let mut strips = [[Eight::all(0); HIGHEST]; 2];
         for column in (0..wide).step_by(8) {
             first.strip(column, &mut strips[0][..high], &mut self.between);

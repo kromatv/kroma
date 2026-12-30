@@ -1,11 +1,13 @@
-use super::Tools;
+use super::By;
 use super::drawing::{Drawing, Others};
 use super::picture::{Read, Said};
+use crate::coarser::shift_for;
 use crate::draw::{Draw, Table};
-use crate::edges::Smoother;
+use crate::edges::{OfChroma, Smoother};
 use crate::leaf::{Leaf, Lending};
-use crate::leaning::{Leaning, Smooth};
+use crate::leaning::{Leaning, Smooth, Smoothing};
 use crate::picture::Kept;
+use crate::sets::{Head, Smaller, Way};
 use crate::shelf::{Drawn, Shelf};
 use crate::slice::{Desk, Written, rewrite};
 
@@ -26,11 +28,7 @@ impl Room {
 
     /// Makes a picture, which is `was`, smaller. It stays as it is where one it is drawn
     /// from is not there.
-    pub(super) fn shrink(
-        &mut self,
-        tools: &Tools,
-        (picture, was): (&Read, &[u8]),
-    ) -> Option<Vec<u8>> {
+    pub(super) fn shrink(&mut self, by: By, (picture, was): (&Read, &[u8])) -> Option<Vec<u8>> {
         self.shelf.keep_only(&picture.held());
         let mut wants = picture.wants().into_iter();
         if wants.any(|order| self.shelf.of(order).is_none()) {
@@ -41,42 +39,38 @@ impl Room {
         let mut kept = self.shelf.take(|| Kept::new(film));
         kept.motions.begin(picture.order, film.size);
         if picture.is_wanted {
-            let smaller = self.leaned_on(tools, picture, &mut kept)?;
+            let smaller = self.leaned_on(by, picture, &mut kept)?;
             self.shelf.hold(picture.order, kept);
             return Some(smaller);
         }
         self.lending.begin(film);
-        let smaller = picture.rewritten(|slice| self.slice(tools, (picture, slice), &mut kept));
+        let smaller = picture.rewritten(|slice| self.slice(by, (picture, slice), &mut kept));
         self.shelf.free(kept);
         smaller
     }
 
     /// Makes a picture smaller that others are drawn from.
-    fn leaned_on(&mut self, tools: &Tools, picture: &Read, kept: &mut Kept) -> Option<Vec<u8>> {
+    fn leaned_on(&mut self, by: By, picture: &Read, kept: &mut Kept) -> Option<Vec<u8>> {
         if !picture.is_smoothed_evenly() {
             return None;
         }
         let Said { head, way, .. } = picture.said()?;
         self.smooth.begin(&way.film);
-        let smaller = picture.rewritten(|slice| self.slice(tools, (picture, slice), kept))?;
-        let smoother = Smoother {
-            depth: way.film.depth,
-            more: head.smoothing.more,
-        };
-        let by = (!head.smoothing.is_off).then_some(smoother);
-        self.smooth.end(&way.film, kept, by);
-        Some(smaller)
+        let again = picture.rewritten(|slice| self.slice(by, (picture, slice), kept))?;
+        let smoothing = smoothing(head, (way, by.smaller(way)));
+        self.smooth.end(&way.film, kept, smoothing);
+        Some(again)
     }
 
-    /// Makes a slice of a picture smaller. Answers what it says and where its rows end.
+    /// Makes a slice of a picture smaller.
     fn slice(
         &mut self,
-        tools: &Tools,
+        by: By,
         (picture, said): (&Read, &Said),
         kept: &mut Kept,
-    ) -> Option<(i32, Written)> {
+    ) -> Option<Written> {
         let Said { head, plain, .. } = said;
-        let drawing = Drawing::new(tools, picture, said);
+        let drawing = Drawing::new(by, picture, said);
         let others = Others::new(&drawing, &self.shelf)?;
         kept.motions.follow(&others.lists)?;
         let draw = Draw {
@@ -87,22 +81,40 @@ impl Room {
             kept,
         };
         let slice = drawing.slice(plain);
-        let written = if picture.is_wanted {
+        if picture.is_wanted {
             let mut leaning = Leaning::new(draw, &mut self.smooth, head);
             rewrite(slice, &mut self.desk, &mut leaning)
         } else {
-            let mut leaf = Leaf::new(draw, &mut self.lending, head);
+            let mut leaf = Leaf::new(draw, &mut self.lending);
             rewrite(slice, &mut self.desk, &mut leaf)
-        };
-        Some((slice.aim, written?))
+        }
+    }
+}
+
+/// How the edges of a picture are smoothed that is decoded in `way`, and once it is
+/// `smaller`.
+fn smoothing(head: &Head, (way, smaller): (&Way, Smaller)) -> Smoothing {
+    let (depth, more) = (way.film.depth, head.smoothing.more);
+    let of_chroma = way.pictures.shifts.map(|shift| {
+        [shift, shift_for(shift, smaller.more)].map(|shift| OfChroma {
+            depth,
+            shift,
+            more: more[1],
+        })
+    });
+    Smoothing {
+        is_off: head.smoothing.is_off,
+        of_luma: Smoother { depth, more },
+        of_chroma: (!smaller.keeps_chroma()).then_some(of_chroma),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Effort;
+    use crate::run::Tools;
     use crate::run::picture::Unit;
-    use crate::sets::{Head, Way};
 
     #[test]
     fn a_picture_whose_slices_are_smoothed_in_different_ways_is_not_understood() {
@@ -124,7 +136,11 @@ mod tests {
             is_wanted: true,
         };
 
-        let smaller = Room::default().shrink(&Tools::new(), (&picture, &[]));
+        let by = By {
+            tools: &Tools::new(),
+            effort: Effort::More,
+        };
+        let smaller = Room::default().shrink(by, (&picture, &[]));
 
         assert!(smaller.is_none());
     }

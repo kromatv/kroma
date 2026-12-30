@@ -103,16 +103,18 @@ pub(super) fn make(
     let out = shelf::written(&store.root, key, pass);
     let _written = page_cache::release_while_writing(&out);
     let folder = shelf::work(&store.root, key);
-    let crew = Crew::new(&whole, gone);
+    let interest = store.interest_in(key);
+    let crew = Crew::new(&whole, interest.clone(), gone);
     let made = crew.make(File::create(&out)?, &folder)?;
+    let took = made.took.min(crew.within());
     let noted = Noted {
-        speed: whole.seconds() / made.took.as_secs_f64().max(f64::EPSILON),
+        speed: whole.seconds() / took.as_secs_f64().max(f64::EPSILON),
         share: made.bytes as f64 / std::fs::metadata(&recipe.input)?.len().max(1) as f64,
     };
-    let Noted { speed, share } = noted;
-    let left = made.left / made.seconds.max(f64::EPSILON);
-    info!(key, speed, share, left, "a film was made smaller");
     noted.write(&store.root);
+    let left = made.left / made.seconds.max(f64::EPSILON);
+    let line = interest.and_then(|interest| interest.flow()).map(|flow| flow.each_second);
+    info!(key, took = ?made.took, share = noted.share, left, line, "a film was made smaller");
     Ok((out, pass))
 }
 

@@ -72,11 +72,11 @@ fn offsets_are_added_as_the_standard_says() {
             let rows = if is_cut { TREE } else { SIZE[1] };
             let mut is = was.clone();
 
-            Adder::default().add(&mut is, &told, (TREE.ilog2(), depth));
+            Adder::default().add((first % 3, &mut is), &told, (TREE.ilog2(), depth));
 
             for nth in 0..SIZE[0] * SIZE[1] {
                 let at = [nth % SIZE[0], nth / SIZE[0]];
-                let offsets = told.of(at.map(|at| at / TREE));
+                let offsets = told.of(first % 3, at.map(|at| at / TREE));
                 let wanted = wanted(&was, at, (offsets, rows), depth);
                 assert_eq!(is.each[is.at(at)], wanted, "{offsets:?} at {at:?}");
             }
@@ -97,36 +97,57 @@ fn a_tree_says_its_offsets_or_takes_those_of_one_beside_it() {
         ..left
     };
 
-    told.learn(([0, 0], Around::default()), &[1, 1, 5, 4, 3, 2, 2]);
-    told.learn(([1, 0], left), &[0, 1, 0, 1, 0, 2, 9, 0, 1, 0, 31]);
-    let [first, second] = [[0, 0], [1, 0]].map(|at| told.of(at));
-    told.learn(
-        (
-            [0, 1],
-            Around {
-                left: false,
-                ..above
-            },
-        ),
-        &[1],
-    );
-    told.learn(([1, 1], above), &[0, 1]);
+    let luma = [true, false];
+    told.learn(([0, 0], Around::default()), (&[1, 1, 5, 4, 3, 2, 2], luma));
+    told.learn(([1, 0], left), (&[0, 1, 0, 1, 0, 2, 9, 0, 1, 0, 31], luma));
+    let [first, second] = [[0, 0], [1, 0]].map(|at| told.of(0, at));
+    let below = Around {
+        left: false,
+        ..above
+    };
+    told.learn(([0, 1], below), (&[1], luma));
+    told.learn(([1, 1], above), (&[0, 1], luma));
 
     assert_eq!(first, Offsets::Edges(2, [5, 4, -3, -2]));
     assert_eq!(second, Offsets::Bands(31, [1, 0, -2, 9]));
-    assert_eq!([[0, 1], [1, 1]].map(|at| told.of(at)), [first, second]);
+    assert_eq!([[0, 1], [1, 1]].map(|at| told.of(0, at)), [first, second]);
+    assert!(told.is_none(1) && told.is_none(2));
+}
+
+#[test]
+fn both_planes_of_the_chroma_lie_in_one_direction_and_have_offsets_of_their_own() {
+    let mut told = Told::default();
+    told.begin([2, 1]);
+    let nowhere = Around::default();
+    let edges = [1, 1, 5, 4, 3, 2, 3, 1, 0, 6, 7];
+    let bands = [0, 1, 0, 1, 0, 0, 0, 0, 30, 0, 2, 0, 0, 1, 4];
+
+    told.learn(([0, 0], nowhere), (&edges, [false, true]));
+    told.learn(([1, 0], nowhere), (&bands, [true, true]));
+
+    let of = |tree: usize| [0, 1, 2].map(|plane| told.of(plane, [tree, 0]));
+    let along = |by| Offsets::Edges(3, by);
+    assert_eq!(
+        of(0),
+        [Offsets::None, along([5, 4, -3, -2]), along([1, 0, -6, -7])]
+    );
+    let bands = [
+        Offsets::Bands(30, [1, 0, 0, 0]),
+        Offsets::Bands(4, [0, -2, 0, 0]),
+    ];
+    assert_eq!(of(1), [Offsets::None, bands[0], bands[1]]);
 }
 
 #[test]
 fn a_picture_whose_trees_say_nothing_stays_as_it_is() {
     let mut told = Told::default();
     told.begin([ACROSS, DOWN]);
-    told.learn(([0, 0], Around::default()), &[0]);
+    told.learn(([0, 0], Around::default()), (&[0], [true, false]));
     let was = noise(8);
     let mut is = was.clone();
 
-    Adder::default().add(&mut is, &told, (TREE.ilog2(), 8));
+    Adder::default().add((0, &mut is), &told, (TREE.ilog2(), 8));
 
-    assert!(told.is_none());
+    assert!(told.is_none(0));
     assert!(is.each == was.each);
 }

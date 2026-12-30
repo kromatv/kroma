@@ -1,9 +1,12 @@
 use super::held;
 use crate::lanes::Eight;
 use crate::moved::{From, Rect, Source};
+use crate::plane::Plane;
 
 /// The most rows a part has.
 pub(super) const HIGHEST: usize = 16;
+/// How many steps there are from one sample to the next, as an exponent.
+const STEPS: u32 = 2;
 /// How many rows a filter reaches before the first, and before and after them all.
 const BEFORE: usize = 2;
 const REACH: usize = 5;
@@ -18,6 +21,7 @@ impl Default for Between {
 }
 
 /// Eight columns of a part, and where they come from.
+#[derive(Clone, Copy)]
 pub(super) struct Way<'a>(Source<'a>);
 
 /// The sum of six samples in a row, by how far they are from the middle, 32 times as
@@ -50,7 +54,13 @@ fn twice(six: impl Fn(usize) -> Eight) -> Eight {
 impl<'a> Way<'a> {
     #[inline(always)]
     pub(super) fn new(from: &From<'a>, part: Rect) -> Self {
-        Self(Source::new(from, part))
+        Self(Source::new(from, part, STEPS))
+    }
+
+    /// The same for another plane as large as the first.
+    #[inline(always)]
+    pub(super) fn of(self, plane: &'a Plane) -> Self {
+        Self(self.0.of(plane))
     }
 
     /// Finds the rows of the eight columns from `column` on.

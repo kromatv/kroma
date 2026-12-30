@@ -9,8 +9,8 @@ this takes minutes, on a processor of any kind, and starts no program.
 | | |
 | --- | --- |
 | Read here | H.265, Main and Main 10, and H.264 up to High of eight bits, 4:2:0 |
-| Made here | the same, with 13 to 47 % of the bytes of an H.265 film and 38 to 64 % of those of an H.264 one, the fewest where the film has the most |
-| Left as it was | its size, its blocks, vectors and modes, its colors, the order of its pictures, HDR |
+| Made here | the same, with 12 to 52 % of the bytes of an H.265 film and 38 to 64 % of those of an H.264 one, the fewest where the film has the most |
+| Left as it was | its size, its blocks, vectors and modes, the order of its pictures, HDR |
 
 ## How it works
 
@@ -36,9 +36,13 @@ drawn from one shown after them. They hand little on. They are drawn, but only t
 blocks drawn from the samples beside them make up for what was lost before. The levels
 of the others are made coarser as they are.
 
-Only the luma becomes coarser. The levels of the chroma stay those of the film, which
-says by how much they are finer than those of the luma. Colors take few of its bytes
-and are where a loss is seen first, and nothing has to be drawn for them.
+How far this goes is an [`Effort`]. With less of it only the luma becomes coarser. The
+levels of the chroma stay those of the film, which says by how much they are finer than
+those of the luma, and nothing has to be drawn for them. With more of it the chroma of an
+H.265 film becomes coarser too, a little less than the luma, since a loss is seen there
+first. That is a quarter more work. It saves another 3 to 5 of 100 bytes of most films,
+and 17 of a film with grain in its colors. The colors of an H.264 film always stay as they
+are.
 
 The smaller pictures say of themselves how coarse they are by a set of their own,
 which is added to those the file holds. Smaller pictures and those of the film as
@@ -52,14 +56,14 @@ to the next, and answers as many. A [`Room`] is the memory it works in, kept fro
 run to the next. Each thread has its own, and they all share one shrinker.
 
 ```rust
-use kv1_shrink::{Room, Shrinker};
+use kv1_shrink::{Effort, Room, Shrinker};
 
 fn smaller(record: &[u8], runs: &[Vec<&[u8]>]) -> Option<(Vec<u8>, Vec<Vec<u8>>)> {
     let shrinker = Shrinker::of_h265(record)?;
     let mut room = Room::default();
     let mut pictures = Vec::new();
     for run in runs {
-        match shrinker.shrink(&mut room, run) {
+        match shrinker.shrink((&mut room, Effort::More), run) {
             Some(smaller) => pictures.extend(smaller),
             None => pictures.extend(run.iter().map(|picture| picture.to_vec())),
         }
@@ -102,6 +106,7 @@ it, which is not looked at. They stay as they are.
 By hand, both drawings of 1,100 small films of every kind were compared with those of
 a decoder, and so were those of the 72 streams made smaller here out of the 188 the
 JCT-VC publishes to test decoders: every sample was the same. At the same size its
-pictures are 0.6 to 0.9 dB behind those x265 makes from the film. The same was done
+pictures are 0.6 to 0.9 dB behind those x265 makes from the film, with the colors as they
+are. The same was done
 for 58 small films in H.264 and 19 streams of the JVT; there the pictures are 1.8 to
 2 dB behind those of x264.

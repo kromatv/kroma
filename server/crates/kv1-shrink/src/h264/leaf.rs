@@ -51,7 +51,7 @@ impl Lending {
 impl<'a> Leaf<'a> {
     pub(crate) fn new(draw: Draw<'a>, lending: &'a mut Lending, chroma: Chroma) -> Self {
         Self {
-            coarser: Coarser::new(8, chroma.shifts, chroma.more),
+            coarser: Coarser::new(8, chroma.shifts, [chroma.more, 0]),
             chroma,
             draw,
             lending,

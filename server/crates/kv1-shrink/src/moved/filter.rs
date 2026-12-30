@@ -1,11 +1,30 @@
 use super::{FINE, From, Rect, Source};
-use crate::lanes::{Eight, Four};
-use crate::plane::Rows;
+use crate::lanes::Eight;
+use crate::plane::{Plane, Rows};
 
 /// The most rows a part has.
 const HIGHEST: usize = 64;
-/// How many rows a filter reaches before the first and after the last.
-const REACH: usize = 7;
+/// The most rows a filter reaches beside the one it is for.
+const FARTHEST: usize = 7;
+
+/// How what lies between two samples of a plane is found.
+pub(crate) trait Filter {
+    /// How many samples it reaches beside the one it is for.
+    const REACH: usize;
+    /// How many steps there are from one sample to the next, as an exponent.
+    const STEPS: u32;
+
+    /// Filters rows of samples along themselves, each from the first it reaches on, for
+    /// as many steps as `by` says, and leaves out as many bits.
+    fn along(to: &mut [Eight], from: Rows<16>, by: (usize, i32));
+
+    /// Filters rows of samples along their columns.
+    fn down(to: &mut [Eight], rows: &[Eight], by: (usize, i32));
+
+    /// Filters rows of [`FINE`] bits, `woven` two by two, along their columns, for as
+    /// many `steps`.
+    fn under(to: &mut [Eight], woven: &[[Eight; 2]], steps: usize);
+}
 
 /// Eight columns of a part.
 pub(super) struct Strip {
@@ -15,25 +34,15 @@ pub(super) struct Strip {
 /// Eight columns before they are filtered along themselves, and the same rows woven two
 /// by two.
 pub(super) struct Between {
-    rows: [Eight; HIGHEST + REACH],
-    woven: [[Eight; 2]; HIGHEST + REACH - 1],
+    rows: [Eight; HIGHEST + FARTHEST],
+    woven: [[Eight; 2]; HIGHEST + FARTHEST - 1],
 }
 
 /// Where a part comes from, and how many bits its samples have.
+#[derive(Clone, Copy)]
 pub(super) struct Way<'a> {
     source: Source<'a>,
     depth: i32,
-}
-
-/// Calls a filter for as many quarters as `part` says.
-macro_rules! by_part {
-    ($part:expr, $filter:ident, ($($with:expr),*)) => {
-        match $part {
-            1 => $filter::<1>($($with),*),
-            2 => $filter::<2>($($with),*),
-            _ => $filter::<3>($($with),*),
-        }
-    };
 }
 
 impl Default for Strip {
@@ -47,19 +56,34 @@ impl Default for Strip {
 impl Default for Between {
     fn default() -> Self {
         Self {
-            rows: [Eight::all(0); HIGHEST + REACH],
-            woven: [[Eight::all(0); 2]; HIGHEST + REACH - 1],
+            rows: [Eight::all(0); HIGHEST + FARTHEST],
+            woven: [[Eight::all(0); 2]; HIGHEST + FARTHEST - 1],
         }
     }
 }
 
 impl<'a> Way<'a> {
     #[inline(always)]
-    pub(super) fn new(from: &From<'a>, part: Rect, depth: i32) -> Self {
+    pub(super) fn new<F: Filter>(from: &From<'a>, part: Rect, depth: i32) -> Self {
         Self {
-            source: Source::new(from, part),
+            source: Source::new(from, part, F::STEPS),
             depth,
         }
+    }
+
+    /// The same for another plane as large as the first.
+    #[inline(always)]
+    pub(super) fn of(self, plane: &'a Plane) -> Self {
+        Self {
+            source: self.source.of(plane),
+            ..self
+        }
+    }
+
+    /// The largest sample there is.
+    #[inline(always)]
+    pub(super) fn most(&self) -> Eight {
+        Eight::all((1 << self.depth) - 1)
     }
 
     /// Whether it moves by whole samples.
@@ -81,31 +105,31 @@ impl<'a> Way<'a> {
 
     /// Finds the first `high` rows of the eight columns from `column` on, of [`FINE`]
     /// bits.
-    pub(super) fn strip(
+    pub(super) fn strip<F: Filter>(
         &self,
-        column: usize,
-        high: usize,
+        (column, high): (usize, usize),
         (to, between): (&mut Strip, &mut Between),
     ) {
         let bits = self.depth - 8;
-        let above = REACH / 2 * self.source.stride;
+        let before = F::REACH / 2;
+        let above = before * self.source.stride;
         let to = &mut to.rows[..high];
-        let rows = &mut between.rows[..high + REACH];
+        let rows = &mut between.rows[..high + F::REACH];
         let [across, down] = self.source.parts;
         match (across, down) {
             (0, 0) => raise(to, self.rows(0, (column, high)), FINE - self.depth),
-            (_, 0) => {
-                let from = self.rows(REACH / 2, (column, high));
-                by_part!(across, along, (to, from, bits));
-            }
+            (_, 0) => F::along(to, self.rows(before, (column, high)), (across, bits)),
             (0, _) => {
-                raise(rows, self.rows(above, (column, high + REACH)), 0);
-                by_part!(down, down_plain, (to, rows, bits));
+                raise(rows, self.rows(above, (column, high + F::REACH)), 0);
+                F::down(to, rows, (down, bits));
             }
             _ => {
-                let from = self.rows(above + REACH / 2, (column, high + REACH));
-                by_part!(across, along, (&mut *rows, from, bits));
-                under(down, (rows, &mut between.woven), to);
+                let from = self.rows(above + before, (column, high + F::REACH));
+                F::along(rows, from, (across, bits));
+                for (woven, two) in between.woven.iter_mut().zip(rows.windows(2)) {
+                    *woven = two[0].woven(two[1]);
+                }
+                F::under(to, &between.woven, down);
             }
         }
     }
@@ -116,70 +140,5 @@ impl<'a> Way<'a> {
 fn raise(to: &mut [Eight], from: Rows<8>, bits: i32) {
     for (to, from) in to.iter_mut().zip(from) {
         *to = Eight::of(from).raised(bits);
-    }
-}
-
-/// Filters rows of eight samples along themselves, each from the first it reaches on.
-#[inline(always)]
-fn along<const PART: usize>(to: &mut [Eight], from: Rows<16>, bits: i32) {
-    for (to, from) in to.iter_mut().zip(from) {
-        *to = narrow::<PART>(|nth| Eight::at(from, nth), bits);
-    }
-}
-
-/// Filters rows of samples along their columns.
-#[inline(always)]
-fn down_plain<const PART: usize>(to: &mut [Eight], rows: &[Eight], bits: i32) {
-    for (to, rows) in to.iter_mut().zip(rows.windows(REACH + 1)) {
-        *to = narrow::<PART>(|nth| rows[nth], bits);
-    }
-}
-
-/// The sum of eight samples of at most ten bits each, by the filter of H.265 for `PART`
-/// quarters, without its lowest `bits`, of which there are two at most. The sum itself
-/// may have more than sixteen bits: what four fits into is held apart from the rest.
-#[inline(always)]
-fn narrow<const PART: usize>(sample: impl Fn(usize) -> Eight, bits: i32) -> Eight {
-    let (fours, rest) = if PART == 2 {
-        let pair = |nth: usize| sample(nth).plus(sample(7 - nth));
-        let [far, third, second, near] = [0, 1, 2, 3].map(pair);
-        let fours = near
-            .times(Eight::all(10))
-            .plus(third)
-            .minus(second.times(Eight::all(3)));
-        (fours, second.minus(far))
-    } else {
-        // -1 4 -10 58 17 -5 1 0, or the same from the other end.
-        let at = |nth: usize| sample(if PART == 1 { nth } else { 7 - nth });
-        let twice = at(3).minus(at(2));
-        let shared = twice.plus(twice).plus(at(4)).minus(at(5));
-        let fours = at(1)
-            .plus(at(3).times(Eight::all(12)))
-            .plus(at(4).times(Eight::all(3)))
-            .plus(shared);
-        (fours, shared.plus(at(6)).minus(at(0)))
-    };
-    fours.raised(2 - bits).plus(rest.lowered(bits))
-}
-
-/// Filters rows of [`FINE`] bits along their columns.
-#[inline(always)]
-fn under(part: usize, (rows, woven): (&[Eight], &mut [[Eight; 2]]), to: &mut [Eight]) {
-    const PAIRS: [[[i16; 2]; 4]; 4] = [
-        [[0, 0], [0, 64], [0, 0], [0, 0]],
-        [[-1, 4], [-10, 58], [17, -5], [1, 0]],
-        [[-1, 4], [-11, 40], [40, -11], [4, -1]],
-        [[0, 1], [-5, 17], [58, -10], [4, -1]],
-    ];
-    let taps = PAIRS[part].map(|[one, other]| Eight::all(one).woven(Eight::all(other))[0]);
-    for (woven, two) in woven.iter_mut().zip(rows.windows(2)) {
-        *woven = two[0].woven(two[1]);
-    }
-    for (to, woven) in to.iter_mut().zip(woven.windows(REACH)) {
-        let half = |half: usize| {
-            let sum = |nth: usize| woven[2 * nth][half].sums(taps[nth]);
-            sum(0).plus(sum(1)).plus(sum(2).plus(sum(3)))
-        };
-        *to = Four::without(half(0), half(1), 6);
     }
 }

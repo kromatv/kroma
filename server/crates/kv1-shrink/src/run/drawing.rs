@@ -1,9 +1,9 @@
-use super::Tools;
 use super::picture::{Read, Said};
+use super::{By, Tools};
 use crate::coarser::COARSEST;
 use crate::exact::Ways;
 use crate::picture::Kept;
-use crate::sets::{Head, Way};
+use crate::sets::{Head, Smaller, Way};
 use crate::shelf::Shelf;
 use crate::slice::Slice;
 use crate::tree::Around;
@@ -12,6 +12,7 @@ use crate::vectors::{Motions, Vectors};
 /// What a slice is drawn with.
 pub(super) struct Drawing<'a> {
     tools: &'a Tools,
+    smaller: Smaller,
     picture: &'a Read<'a>,
     head: &'a Head,
     way: &'a Way,
@@ -38,9 +39,10 @@ impl<'a> Others<'a> {
 }
 
 impl<'a> Drawing<'a> {
-    pub(super) fn new(tools: &'a Tools, picture: &'a Read<'a>, said: &'a Said<'a>) -> Self {
+    pub(super) fn new(by: By<'a>, picture: &'a Read<'a>, said: &'a Said<'a>) -> Self {
         Self {
-            tools,
+            tools: by.tools,
+            smaller: by.smaller(said.way),
             picture,
             head: &said.head,
             way: said.way,
@@ -54,7 +56,8 @@ impl<'a> Drawing<'a> {
             head: self.head,
             shapes: &self.tools.shapes,
             plain,
-            aim: (self.head.coarseness + self.way.more).min(COARSEST),
+            smaller: self.smaller,
+            aim: (self.head.coarseness + self.smaller.more[0]).min(COARSEST),
         }
     }
 
@@ -115,7 +118,7 @@ impl<'a> Drawing<'a> {
             film,
             shapes: &self.tools.shapes,
             turns: &self.tools.turns,
-            more: self.way.more,
+            more: self.smaller.more,
             shifts: self.head.shifts,
             around: Around::default(),
             together: self.way.together(),

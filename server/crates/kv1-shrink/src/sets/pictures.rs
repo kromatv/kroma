@@ -1,5 +1,6 @@
+use super::Smaller;
 use crate::bits::{Bits, Written, last_set};
-use crate::coarser::{MOST_SHIFT, more_for};
+use crate::coarser::{MORE_CHROMA, MOST_SHIFT, more_for, shift_for};
 
 /// How many sets of a kind a film may have.
 pub(super) const MOST: u32 = 64;
@@ -78,25 +79,30 @@ impl OfPictures {
         Some((number, set))
     }
 
-    /// How much coarser the levels of the luma can become while those of the chroma stay
-    /// as they are: slices tell both together, and the set how far apart they are. `None`
-    /// where that is not worth it.
-    pub(super) fn more(&self) -> Option<i32> {
-        more_for(self.shifts)
+    /// The ways smaller pictures can be decoded, by these numbers: with the chroma as it is,
+    /// and with a coarser one. Slices tell its levels with those of the luma, and the set how
+    /// far apart both are, so that is a limit to the luma too: `None` where it is not worth it.
+    pub(super) fn smaller(&self, numbers: [u32; 2]) -> [Option<Smaller>; 2] {
+        [0, 1].map(|nth| {
+            let of_chroma = [0, MORE_CHROMA][nth];
+            Some(Smaller {
+                number: numbers[nth],
+                more: [more_for(self.shifts, of_chroma)?, of_chroma],
+            })
+        })
     }
 
-    /// The same set as number `number`, for slices that tell every sign and whose luma
-    /// is `more` coarser.
-    pub(super) fn smaller(plain: &[u8], number: u32, more: i32) -> Option<Vec<u8>> {
+    /// The same set for smaller pictures, whose slices tell every sign.
+    pub(super) fn told_again(plain: &[u8], smaller: Smaller) -> Option<Vec<u8>> {
         let (_, set, marks) = read(plain)?;
         let bits = Bits::of(plain);
         let mut written = Written::default();
-        written.small(number);
+        written.small(smaller.number);
         written.copy(&bits, (marks.after_number, marks.hides_signs));
         written.bit(false);
         written.copy(&bits, (marks.hides_signs + 1, marks.shifts[0]));
         for shift in set.shifts {
-            written.signed(shift - more);
+            written.signed(shift_for(shift, smaller.more));
         }
         written.copy(&bits, (marks.shifts[1], marks.end));
         Some(written.end())

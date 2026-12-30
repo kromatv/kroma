@@ -1,8 +1,10 @@
 //! The edges between the blocks of a picture, which are smoothed once it is drawn, to
 //! the last bit: in the picture as the film has it, and in the one it becomes.
 
+mod chroma;
 mod smoothed;
 
+pub(crate) use chroma::OfChroma;
 pub(crate) use smoothed::Smoother;
 
 use crate::tree::Square;

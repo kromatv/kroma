@@ -57,7 +57,7 @@ impl OfPictures {
     /// How much coarser the levels of the luma can become while those of the chroma stay
     /// as they are, or `None` where that is not worth it.
     pub(super) fn more(&self) -> Option<i32> {
-        more_for(self.shifts)
+        more_for(self.shifts, 0)
     }
 
     /// The same set as number `number`, for slices whose luma is `more` coarser.
