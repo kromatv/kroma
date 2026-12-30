@@ -3,16 +3,20 @@ import { AccessibilityInfo } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { mouse } from '#ui/mouse.fixture';
 import { declared, layout, measuring, onScreen } from '#ui/testing';
-import { LIST, List } from './fold-rail.fixtures';
+import { LIST, List, type ListProps } from './fold-rail.fixtures';
 
 const SIZE = { open: 300, slice: 100, gap: 10, height: 200 };
 
-async function show(onOpen?: (film: string) => void) {
+const TEN = Array.from({ length: 10 }, (_, at) => `Film ${at}`);
+
+async function show(props: Pick<ListProps, 'films' | 'onOpen'> = {}) {
   const motion = vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-  const { container } = render(onScreen(<List {...SIZE} onOpen={onOpen} />));
+  const { container } = render(onScreen(<List {...SIZE} {...props} />));
   layout(measuring(container), { width: 500, height: SIZE.height });
   await motion.mock.results[0]?.value;
 }
+
+const drawn = () => screen.getAllByRole('button').map((film) => film.getAttribute('aria-label'));
 
 const control = (film: string) => screen.getByRole('button', { name: film });
 
@@ -66,7 +70,7 @@ describe('<FoldRail>', () => {
 
   it('opens a folded item at a press, in place of following it', async () => {
     const onOpen = vi.fn();
-    await show(onOpen);
+    await show({ onOpen });
 
     press('A Summer in Lisbon');
 
@@ -76,7 +80,7 @@ describe('<FoldRail>', () => {
 
   it('follows the open item at a press', async () => {
     const onOpen = vi.fn();
-    await show(onOpen);
+    await show({ onOpen });
 
     fireEvent.click(control('The Lighthouse'));
 
@@ -121,6 +125,25 @@ describe('<FoldRail>', () => {
     expect(Number(declared(shade, 'opacity'))).toBeCloseTo(0.5, 1);
     expect(declared(words, 'transform')).toContain('translateX');
     expect(declared(shade, 'transform')).toBeFalsy();
+  });
+
+  it('draws the items in view and the next two, and one more at each turn', async () => {
+    await show({ films: TEN });
+    const first = drawn();
+
+    fireEvent.focusIn(control('Film 1'));
+
+    expect(first).toEqual(TEN.slice(0, 5));
+    expect(drawn()).toEqual(TEN.slice(0, 6));
+  });
+
+  it('keeps an item once it is drawn', async () => {
+    await show({ films: TEN });
+    fireEvent.focusIn(control('Film 4'));
+
+    fireEvent.focusIn(control('Film 0'));
+
+    expect(drawn()).toEqual(TEN.slice(0, 9));
   });
 
   it('ends a long row at the edge of its page', async () => {

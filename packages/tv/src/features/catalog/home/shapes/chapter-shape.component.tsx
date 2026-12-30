@@ -15,7 +15,7 @@ const s = styles({
 /** A theme or a collection as a chapter of its own: its name across a picture from edge to edge, its titles at the foot. */
 export function ChapterShape({ section, onHold }: Readonly<ShapeProps>) {
   const [first] = section.items;
-  const { focused, ...within } = useFocusWithin();
+  const { focused, onFocus, onBlur } = useFocusWithin();
 
   return (
     <Band style={s.band}>
@@ -30,7 +30,13 @@ export function ChapterShape({ section, onHold }: Readonly<ShapeProps>) {
           </Text>
         ) : null}
       </Box>
-      <BandPosters section={section} onHold={onHold} count={POSTERS} within={within} />
+      <BandPosters
+        section={section}
+        onHold={onHold}
+        count={POSTERS}
+        onFocus={onFocus}
+        onBlur={onBlur}
+      />
     </Band>
   );
 }

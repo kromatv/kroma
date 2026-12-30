@@ -32,6 +32,19 @@ describe('useGrowingCount', () => {
     expect(result.current.isNearEnd(239)).toBe(true);
   });
 
+  it('starts with more than it adds, when told to', () => {
+    const { result, rerender } = renderHook(({ total }) => useGrowingCount(total, 1, 3), {
+      initialProps: { total: 10 },
+    });
+    act(() => result.current.grow());
+    const grown = result.current.count;
+
+    rerender({ total: 9 });
+
+    expect(grown).toBe(4);
+    expect(result.current.count).toBe(3);
+  });
+
   it('never overshoots the total', () => {
     const { result } = renderHook(() => useGrowingCount(150, 120));
     act(() => result.current.grow());

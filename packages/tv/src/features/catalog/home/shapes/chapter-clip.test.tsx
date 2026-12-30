@@ -1,3 +1,4 @@
+import { Focusable } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { act } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
@@ -24,17 +25,24 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 });
 
-async function chapter(flags: { previewClips: boolean }) {
-  const section = homeSection({ layout: 'collection', title: 'Heists', items: [HEAT] });
-  const { drawn } = homeOnScreen(<HomeSection section={section} onHold={vi.fn()} />, {
-    newLayouts: true,
-    ...flags,
-  });
-  host.render(drawn);
+async function goDown() {
   await act(async () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
   });
   await act(async () => void (await vi.advanceTimersByTimeAsync(LONG_ENOUGH_MS)));
+}
+
+async function chapter(flags: { previewClips: boolean }) {
+  const section = homeSection({ layout: 'collection', title: 'Heists', items: [HEAT] });
+  const { drawn } = homeOnScreen(
+    <>
+      <HomeSection section={section} onHold={vi.fn()} />
+      <Focusable label="Under it" onPress={vi.fn()} />
+    </>,
+    { newLayouts: true, ...flags },
+  );
+  host.render(drawn);
+  await goDown();
 }
 
 const clip = () => document.querySelector('video')?.getAttribute('src') ?? null;
@@ -44,6 +52,14 @@ describe('a themed section on a television', () => {
     await chapter({ previewClips: true });
 
     expect(clip()).toBe('film:m1');
+  });
+
+  it('shows its picture again once the focus is under it', async () => {
+    await chapter({ previewClips: true });
+
+    await goDown();
+
+    expect(clip()).toBeNull();
   });
 
   it('keeps its picture for a viewer who wants no clip', async () => {

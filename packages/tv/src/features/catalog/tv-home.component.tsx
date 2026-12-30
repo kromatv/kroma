@@ -30,7 +30,7 @@ import { RoomsRail } from '#tv/features/catalog/home/rooms-rail.component';
 import { FOCUS_REST } from '#tv/features/catalog/screen-style';
 import { useTitleMenu } from '#tv/features/catalog/title-menu.hook';
 
-const ROW_CHUNK = 3;
+const FIRST_ROWS = 3;
 
 const NAV_BOTTOM = 116;
 
@@ -97,7 +97,7 @@ export function TvHome() {
     count: rowCount,
     isNearEnd: nearLastRow,
     grow: growRows,
-  } = useGrowingCount(rows.length, ROW_CHUNK);
+  } = useGrowingCount(rows.length, 1, FIRST_ROWS);
   const isHeroDrawn = useDeferredValue(isAnswered, false);
 
   return (

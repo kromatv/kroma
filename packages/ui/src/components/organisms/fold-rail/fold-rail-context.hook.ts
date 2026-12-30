@@ -7,11 +7,13 @@ import { cornersOf, type Folds, placesAt } from './folds';
 interface FoldRailState {
   at: PageMotion['at'];
   folds: Folds;
-  page: number;
   turnTo: (page: number) => void;
 }
 
 export const [FoldRailContext, useFoldRail] = partContext<FoldRailState>('FoldRail.Root');
+
+/** The item that is open, apart from the rest of the row: a turn draws the two it changes. */
+export const [OpenItemContext, useOpenItem] = partContext<number>('FoldRail.Root');
 
 export const [ItemContext, useFoldRailItem] = partContext<{ index: number }>('FoldRail.Item');
 

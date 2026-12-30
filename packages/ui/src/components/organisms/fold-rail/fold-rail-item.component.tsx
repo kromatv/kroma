@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { FocusRing } from '#ui/components/atoms/focusable';
@@ -9,7 +9,14 @@ import { trackPages } from '#ui/lib/motion/page-track';
 import { useDeliberateHover } from '#ui/lib/pointer/deliberate-hover.hook';
 import { BEHIND_PRESS_AREA, PressArea } from '#ui/lib/pointer/press-area.component';
 import { canHover, type HoverEvent } from '#ui/lib/pointer/use-hover.hook';
-import { ItemContext, useFold, useFoldRail, useFoldRailItem } from './fold-rail-context.hook';
+import {
+  ItemContext,
+  useFold,
+  useFoldRail,
+  useFoldRailItem,
+  useOpenItem,
+} from './fold-rail-context.hook';
+import { drawnAhead } from './folds';
 
 const GONE_AT = 0.4;
 const FOLDED_FROM = 0.55;
@@ -47,11 +54,10 @@ interface FoldRailItemProps {
   children?: ReactNode;
 }
 
-/** One item. Its control answers a press while it is open. Before that, a press, a pointer or the focus opens it. */
-export function Item({ index, children }: Readonly<FoldRailItemProps>) {
-  const { folds, page, turnTo } = useFoldRail('Item');
+function PlacedItem({ index, children }: Readonly<FoldRailItemProps>) {
+  const { folds, turnTo } = useFoldRail('Item');
   const { item } = useFold(index);
-  const open = index === page;
+  const open = index === useOpenItem('Item');
 
   const place = useMemo(() => ({ index }), [index]);
 
@@ -68,6 +74,18 @@ export function Item({ index, children }: Readonly<FoldRailItemProps>) {
       </MovingView>
     </ItemContext>
   );
+}
+
+/** One item. Its control answers a press while it is open. Before that, a press, a pointer or the focus opens it.
+ *  It is drawn once the row comes near it, and stays. */
+export function Item({ index, children }: Readonly<FoldRailItemProps>) {
+  const { folds } = useFoldRail('Item');
+  const near = index <= useOpenItem('Item') + drawnAhead(folds);
+  const [drawn, setDrawn] = useState(near);
+  if (near && !drawn) {
+    setDrawn(true);
+  }
+  return drawn ? <PlacedItem index={index}>{children}</PlacedItem> : null;
 }
 
 interface FoldRailFrameProps {

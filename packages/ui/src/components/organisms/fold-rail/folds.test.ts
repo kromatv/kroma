@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cornersOf, type Folds, placesAt } from './folds';
+import { cornersOf, drawnAhead, type Folds, placesAt } from './folds';
 
 const ROW: Folds = { count: 4, open: 200, slice: 40, gap: 10, room: 350 };
 const LONG: Folds = { ...ROW, count: 11, room: 400 };
@@ -57,5 +57,14 @@ describe('the folds of a row', () => {
   it('turns only where the item beside it opens or the row ends', () => {
     expect(cornersOf(ROW, 0)).toEqual([-1, 0, -1, 0, 1, 3, 4]);
     expect(cornersOf(LONG, 5)).toEqual([-1, 0, 4, 5, 6, 10, 11]);
+  });
+
+  it.each([
+    [350, 5],
+    [340, 5],
+    [200, 2],
+    [120, 2],
+  ])('draws the folds that %i px hold beside the open item, and two more', (room, ahead) => {
+    expect(drawnAhead({ ...ROW, room })).toBe(ahead);
   });
 });

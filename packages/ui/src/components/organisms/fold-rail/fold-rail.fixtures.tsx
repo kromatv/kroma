@@ -16,6 +16,7 @@ const s = styles({
 });
 
 export interface ListProps {
+  films?: readonly string[];
   /** How wide the open film is, in px. */
   open?: number;
   /** How wide a folded one is, in px. */
@@ -25,8 +26,12 @@ export interface ListProps {
   onOpen?: (film: string) => void;
 }
 
-function Film({ index, onOpen }: Readonly<{ index: number; onOpen?: (film: string) => void }>) {
-  const film = LIST[index] ?? '';
+interface FilmProps extends Pick<ListProps, 'onOpen'> {
+  film: string;
+  index: number;
+}
+
+function Film({ film, index, onOpen }: Readonly<FilmProps>) {
   return (
     <Focusable label={film} onPress={() => onOpen?.(film)} style={s.film}>
       <FoldRail.Frame>
@@ -51,6 +56,7 @@ function Film({ index, onOpen }: Readonly<{ index: number; onOpen?: (film: strin
 
 /** A list whose open film shows its picture and its name, the others their poster. */
 export function List({
+  films = LIST,
   open = 440,
   slice = 170,
   gap = 12,
@@ -61,7 +67,7 @@ export function List({
 
   return (
     <FoldRail.Root
-      count={LIST.length}
+      count={films.length}
       page={page}
       onPageChange={setPage}
       open={open}
@@ -70,9 +76,9 @@ export function List({
       height={height}
       style={s.row}
     >
-      {LIST.map((film, index) => (
+      {films.map((film, index) => (
         <FoldRail.Item key={film} index={index}>
-          <Film index={index} onOpen={onOpen} />
+          <Film film={film} index={index} onOpen={onOpen} />
         </FoldRail.Item>
       ))}
     </FoldRail.Root>
