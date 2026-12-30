@@ -109,6 +109,26 @@ assert!(loudness.all < 0.0 && loudness.middle < loudness.all);
 # Ok::<(), &str>(())
 ```
 
+## What it sounds like
+
+A [`Listener`] gives each block as two speakers play it, for whatever looks for
+something in the sound: a left and a right sample after another, in 16 bits.
+
+```rust
+use kv1_sound::{Listener, Stream, dolby};
+# let track: &[&[u8]] = &include_bytes!("src/dolby/decoder/six-tones.ac3").chunks(896).collect::<Vec<_>>();
+# let stream = dolby::Stream::of(track[0]).map(Stream::Dolby).ok_or("not Dolby sound")?;
+
+let mut listener = Listener::new(&stream);
+let mut samples = 0;
+for block in track {
+    samples += listener.hear(block).len() / 2;
+}
+
+assert_eq!(samples, track.len() * stream.lasting() as usize);
+# Ok::<(), &str>(())
+```
+
 ## Damaged files
 
 A block that cannot be read is heard as silence that lasts as long as the block

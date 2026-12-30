@@ -1,4 +1,4 @@
-use kv1_sound::{Converter, Form, Making, Meter, Stream, dolby, dts, flac, opus, truehd};
+use kv1_sound::{Converter, Form, Listener, Making, Meter, Stream, dolby, dts, flac, opus, truehd};
 
 use crate::bytes::believed;
 use crate::film::Unread;
@@ -130,6 +130,11 @@ impl Sound {
     /// it is.
     pub(crate) fn meter(&self) -> Option<Meter> {
         self.stream.as_ref().map(Meter::new)
+    }
+
+    /// What plays it for two speakers, under the same condition as [`Self::meter`].
+    pub(crate) fn listener(&self) -> Option<Listener> {
+        self.stream.as_ref().map(Listener::new)
     }
 
     /// What makes another form of it, as the sound number `nth`, or `None` where it

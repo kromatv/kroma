@@ -93,6 +93,16 @@ fn a_film_tells_where_it_can_be_begun_and_how_long_it_is() {
     assert_eq!(film.seconds(), 6.0);
 }
 
+#[test]
+fn a_film_is_listened_to_from_the_picture_before_the_one_there() {
+    let (_dir, film) = film(&[]);
+    let film = film.expect("a film read here");
+
+    let read_from = [0.0, 1.9, 3.9, 4.0, 60.0].map(|from| film.picture_well_before(from));
+
+    assert_eq!(read_from, [0, 0, 0, 1, 1]);
+}
+
 fn pieces_twice(film: &Film) -> Vec<(Vec<u8>, Vec<u8>)> {
     let spans = film.spans(0, 1);
     let pieces = spans.iter().map(|span| {

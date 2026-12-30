@@ -14,6 +14,7 @@ pub mod gray;
 pub mod hls;
 pub mod indexes;
 pub mod input;
+pub mod listening;
 pub mod loudness;
 pub mod machine;
 pub mod offline;

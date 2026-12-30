@@ -1,6 +1,6 @@
 //! Audio-fingerprint intro/credits detection (Jellyfin "Intro Skipper" style).
 //!
-//! `ffmpeg` decodes a window of mono PCM and `rusty-chromaprint` turns it into a
+//! KV1 or `ffmpeg` decodes a window of PCM and `rusty-chromaprint` turns it into a
 //! Chromaprint fingerprint, which `season` aligns across a season's episodes.
 
 use std::ffi::OsString;
@@ -9,9 +9,12 @@ use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 use kroma_media::ffmpeg_gate::{behind_playback, Footprint};
-use kroma_media::ffmpeg_run::{run_read, Terms};
+use kroma_media::ffmpeg_run::{run_read, Cancel, Terms};
 use kroma_media::{input, page_cache};
 use rusty_chromaprint::{Configuration, Fingerprinter};
+use tracing::debug;
+
+mod by_kv1;
 
 /// Chromaprint config (preset_test1 ≈ standard fpcalc). Cheap to build.
 pub fn config() -> Configuration {
@@ -41,14 +44,26 @@ pub struct WindowFp {
     pub len_s: f64,
 }
 
-/// Decode `window` of mono PCM from `path` and fingerprint it. An end window
-/// keeps the last `secs` of what was decoded, so a file longer than its probed
-/// duration still yields its real ending. `stop` calls the decode off.
+/// Listens to `window` of `path` and fingerprints it: to its sound number `track`
+/// with KV1 where one is given, and with ffmpeg, which chooses one by itself, where
+/// none is or KV1 does not read the film. `stop` calls it off.
 pub fn fingerprint_window(
     path: &Path,
     window: Window,
-    stop: &dyn Fn() -> bool,
+    (track, stop): (Option<usize>, Cancel<'_>),
 ) -> Result<WindowFp> {
+    if let Some(track) = track {
+        match by_kv1::heard(path, window, (track, stop)) {
+            Ok(heard) => return Ok(heard),
+            Err(why) => debug!(input = %path.display(), why, "its sound is left to ffmpeg"),
+        }
+    }
+    by_ffmpeg(path, window, stop)
+}
+
+// An end window keeps the last `secs` of what was decoded, so a file longer than
+// its probed duration still yields its real ending.
+fn by_ffmpeg(path: &Path, window: Window, stop: Cancel<'_>) -> Result<WindowFp> {
     let sr = config().sample_rate();
     let args = decode_args(path, window.secs, window.from_end, sr);
     let mut samples = decode(path, args, stop)?;
@@ -71,7 +86,7 @@ pub fn fingerprint_window(
     })
 }
 
-fn decode(path: &Path, args: Vec<OsString>, stop: &dyn Fn() -> bool) -> Result<Vec<i16>> {
+fn decode(path: &Path, args: Vec<OsString>, stop: Cancel<'_>) -> Result<Vec<i16>> {
     let mut cmd = Command::new("ffmpeg");
     cmd.args(args);
     behind_playback(&mut cmd);
@@ -148,6 +163,8 @@ pub fn abs_ms(window_start_s: f64, secs: f32) -> u64 {
 
 #[cfg(test)]
 mod tests {
+    const BY_FFMPEG: (Option<usize>, Cancel<'static>) = (None, &|| false);
+
     fn args(secs: u32, from_end: bool) -> Vec<String> {
         decode_args(Path::new("/media/ep.mkv"), secs, from_end, 11025)
             .into_iter()
@@ -232,10 +249,10 @@ mod tests {
         let broken = dir.path().join("not-media.mkv");
         std::fs::write(&broken, b"this is not a container").unwrap();
 
-        assert!(fingerprint_window(&broken, window(30, false, 1800.0), &|| false).is_err());
-        assert!(fingerprint_window(&broken, window(30, true, 1800.0), &|| false).is_err());
+        assert!(fingerprint_window(&broken, window(30, false, 1800.0), BY_FFMPEG).is_err());
+        assert!(fingerprint_window(&broken, window(30, true, 1800.0), BY_FFMPEG).is_err());
         let absent = dir.path().join("absent.mkv");
-        assert!(fingerprint_window(&absent, window(30, false, 1800.0), &|| false).is_err());
+        assert!(fingerprint_window(&absent, window(30, false, 1800.0), BY_FFMPEG).is_err());
     }
 
     #[test]
@@ -244,12 +261,12 @@ mod tests {
         let media = dir.path().join("tone.wav");
         crate::test_support::write_test_wav(&media, 8.0, 1);
 
-        let intro = fingerprint_window(&media, window(4, false, 8.0), &|| false)
+        let intro = fingerprint_window(&media, window(4, false, 8.0), BY_FFMPEG)
             .expect("the first seconds decode");
         assert!(!intro.data.is_empty());
         assert_eq!(intro.window_start_s, 0.0);
 
-        let credits = fingerprint_window(&media, window(4, true, 8.0), &|| false)
+        let credits = fingerprint_window(&media, window(4, true, 8.0), BY_FFMPEG)
             .expect("the last seconds decode");
         assert!(!credits.data.is_empty());
         assert_eq!(credits.window_start_s, 4.0);
@@ -262,7 +279,7 @@ mod tests {
         let media = dir.path().join("nothing.wav");
         crate::test_support::write_test_wav(&media, 0.0, 1);
 
-        assert!(fingerprint_window(&media, window(4, false, 8.0), &|| false).is_err());
+        assert!(fingerprint_window(&media, window(4, false, 8.0), BY_FFMPEG).is_err());
     }
 
     #[test]
