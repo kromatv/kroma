@@ -50,6 +50,7 @@ pub async fn read_the_disk_after(first: FirstPass, state: state::SharedState, pl
     spawn_upgrade_tasks(state.clone());
     infra::image::hold_cut_renditions(state.config.data_dir.clone());
     services::pictures_beside::put_side_by_side(&state);
+    services::pictures_kept::keep_in_memory(&state);
     spawn_listings_ahead(state.clone());
     plan.deferred(&state);
 }

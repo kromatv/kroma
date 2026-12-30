@@ -2412,6 +2412,7 @@ dependencies = [
  "ring",
  "roxmltree",
  "rsa",
+ "rustix",
  "rusty-chromaprint",
  "semver",
  "serde",
