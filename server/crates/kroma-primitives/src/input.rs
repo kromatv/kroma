@@ -38,7 +38,12 @@ pub fn generated(graph: &str) -> [OsString; 6] {
 /// The arguments that make what the command is written the input, read as `format`.
 /// Nothing but that pipe is whitelisted.
 pub fn written_to_it(format: &str) -> [OsString; 6] {
-    only("pipe", format, "pipe:0")
+    written_to(0, format)
+}
+
+/// [`written_to_it`] by another pipe of the command than the first.
+pub fn written_to(pipe: i32, format: &str) -> [OsString; 6] {
+    only("pipe", format, &format!("pipe:{pipe}"))
 }
 
 fn only(protocol: &str, format: &str, input: &str) -> [OsString; 6] {
@@ -55,6 +60,7 @@ mod tests {
             written_to_it("mp4"),
             ["-protocol_whitelist", "pipe", "-f", "mp4", "-i", "pipe:0"]
         );
+        assert_eq!(written_to(7, "mp4")[5], "pipe:7");
     }
 
     #[test]

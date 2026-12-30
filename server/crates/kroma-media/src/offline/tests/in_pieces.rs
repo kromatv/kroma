@@ -88,7 +88,7 @@ fn ended(joiner: Command, gone: Cancel) -> Result<Duration, Broken> {
         folder: dir.path(),
         need: Footprint::LIGHT,
     };
-    work.done_by(joiner, gone)
+    work.done_by((joiner, None), gone)
 }
 
 #[test]

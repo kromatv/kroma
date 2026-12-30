@@ -1,3 +1,5 @@
+mod joined;
+
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -8,7 +10,7 @@ use super::audio::Audio;
 use super::light;
 use crate::VideoEngine;
 use crate::ffmpeg_gate::Footprint;
-use crate::hls::{Light, LightCodec, Pipeline};
+use crate::hls::{Light, Pipeline};
 use crate::input;
 
 const TRAILER: [&str; 7] = [
@@ -22,6 +24,16 @@ const TRAILER: [&str; 7] = [
 ];
 
 const SUBTITLE_CLOCK: &str = "1:240000";
+
+/// What a pass reads: the film after the options `before` it, and beside it another
+/// file for its lines and one for its picture where they are not read of the film.
+#[derive(Default)]
+struct Inputs {
+    before: Vec<OsString>,
+    film: Vec<OsString>,
+    lines: Vec<OsString>,
+    picture: Vec<OsString>,
+}
 
 /// What happens to the picture.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -96,33 +108,29 @@ impl Recipe {
             }
             Video::Copy { .. } | Video::Reencode(_) | Video::Light(_) => Vec::new(),
         };
-        self.reading(before, beside)
+        self.reading(Inputs {
+            before,
+            film: input::file(&self.input).to_vec(),
+            picture: beside,
+            ..Inputs::default()
+        })
     }
 
-    /// [`Self::args`] of a pass that is written its picture, made light already, on
-    /// the clock of the film.
-    pub(super) fn joining_args(&self) -> Vec<OsString> {
-        let hevc = self.light_codec() == Some(LightCodec::Hevc.name());
-        let copied = Self {
-            video: Video::Copy { hevc },
-            ..self.clone()
-        };
-        copied.reading(words(&["-copyts"]), input::written_to_it("mp4").to_vec())
-    }
-
-    // `before` goes before the film, and `beside` is an input of the picture's own.
-    fn reading(&self, before: Vec<OsString>, beside: Vec<OsString>) -> Vec<OsString> {
-        let subtitles = self.subtitle_files();
-        let picture = if beside.is_empty() { 0 } else { 1 + self.subtitle_files().count() };
+    fn reading(&self, inputs: Inputs) -> Vec<OsString> {
+        let mut read = 1 + self.subtitle_files().count();
+        let [lines, picture] = [&inputs.lines, &inputs.picture].map(|input| {
+            let nth = if input.is_empty() { 0 } else { read };
+            read += usize::from(!input.is_empty());
+            nth
+        });
         let mut args = words(&["-v", "error", "-nostdin"]);
-        args.extend(before);
-        args.extend(input::file(&self.input));
-        args.extend(subtitles.flat_map(|path| input::file_as(Some("webvtt"), path)));
-        args.extend(beside);
+        args.extend([inputs.before, inputs.film].concat());
+        args.extend(self.subtitle_files().flat_map(|path| input::file_as(Some("webvtt"), path)));
+        args.extend([inputs.lines, inputs.picture].concat());
         args.extend(["-map".into(), format!("{picture}:v:0").into()]);
         args.extend(self.picture().into_iter().map(OsString::from));
         args.extend(self.audio.args().into_iter().map(OsString::from));
-        args.extend(self.subtitle_tracks().into_iter().map(OsString::from));
+        args.extend(self.subtitle_tracks(lines).into_iter().map(OsString::from));
         args.extend(words(&TRAILER));
         args
     }
@@ -194,7 +202,8 @@ impl Recipe {
         })
     }
 
-    fn subtitle_tracks(&self) -> Vec<String> {
+    // Those of the film are read from its input `lines`.
+    fn subtitle_tracks(&self, lines: usize) -> Vec<String> {
         if self.subtitles.is_empty() {
             return Vec::new();
         }
@@ -203,7 +212,7 @@ impl Recipe {
         for (track, subtitle) in self.subtitles.iter().enumerate() {
             match subtitle {
                 Subtitle::Stream { index, .. } => {
-                    args.extend(["-map".to_owned(), format!("0:s:{index}?")])
+                    args.extend(["-map".to_owned(), format!("{lines}:s:{index}?")])
                 }
                 Subtitle::File { language, .. } => {
                     files += 1;
