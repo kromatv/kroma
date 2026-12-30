@@ -107,6 +107,7 @@ export { TopFade } from './lib/mask/top-fade.component';
 export { TopFadeBand } from './lib/mask/top-fade-band.component';
 export { ARROW, HAND } from './lib/pointer/cursor';
 export { DRAGS_AT_ONCE } from './lib/pointer/drag-start';
+export { PressArea } from './lib/pointer/press-area.component';
 // The one sanctioned way to ask for the DOM from shared code (null on a TV).
 export { webDocument, webWindow } from './lib/dom/dom';
 export { armEscapeGuard } from './lib/keys/escape-guard';

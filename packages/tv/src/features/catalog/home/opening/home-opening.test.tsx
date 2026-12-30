@@ -67,6 +67,15 @@ describe("the home's opening on a television", () => {
     expect(onPlay).toHaveBeenCalledWith(expect.objectContaining({ id: 'm2' }));
   });
 
+  it('turns to the title whose small picture is clicked', () => {
+    open([HEAT, RONIN]);
+    const [, ronin] = screen.getByRole('img', { name: '1 of 2' }).children;
+
+    fireEvent.click(ronin?.lastElementChild ?? document.body);
+
+    expect(position()).toBe('2 of 2');
+  });
+
   it('turns by itself while the remote rests on its buttons', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     open([HEAT, RONIN]);

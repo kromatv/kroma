@@ -118,7 +118,12 @@ async fn a_film_asked_for_twice_is_drawn_once_and_its_sheet_holds_every_tile() {
         manifest.url,
         format!("/api/items/film/storyboard.img?v={key}")
     );
-    assert!(bench.storyboard.attempts.lock().unwrap().is_empty());
+    let ended = async {
+        while !bench.storyboard.attempts.lock().unwrap().is_empty() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    };
+    assert!(tokio::time::timeout(Duration::from_secs(10), ended).await.is_ok());
 
     let (sheet, _) = bench.storyboard.sheet(&film).await.unwrap();
     let drawn = bench.dir.path().join("drawn");

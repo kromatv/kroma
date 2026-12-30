@@ -64,7 +64,7 @@ export function HomeOpening({ slides, maskInset, ...presses }: Readonly<HeroProp
         </Slideshow.Words>
         <Box style={s.foot}>
           <HeroActions entry={shown.entry} keys={keys} {...presses} />
-          <OpeningStrip slides={slides} index={keys.index} />
+          <OpeningStrip slides={slides} index={keys.index} onPick={keys.turnTo} />
         </Box>
       </ScrollMask>
     </Slideshow.Root>

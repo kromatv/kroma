@@ -1,6 +1,6 @@
 import { entryId, posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, Img, styles, tintGradient } from '@kromatv/ui/kit';
+import { Box, Img, PressArea, styles, tintGradient } from '@kromatv/ui/kit';
 import type { HeroSlide } from '#tv/features/catalog/home/hero-slides';
 
 const s = styles({
@@ -10,15 +10,18 @@ const s = styles({
   up: { opacity: 1 },
   bar: { h: 4, radius: 'pill', bg: 'white/30' },
   barUp: { bg: 'white' },
+  press: { fill: true },
 });
 
 interface OpeningStripProps {
   slides: readonly HeroSlide[];
   index: number;
+  onPick: (index: number) => void;
 }
 
-/** The titles the opening turns through, the one in view lit. Nothing for a single one. */
-export function OpeningStrip({ slides, index }: Readonly<OpeningStripProps>) {
+/** The titles the opening turns through, the one in view lit. Nothing for a single one. A pointer
+ * picks one; the remote turns through them from the buttons. */
+export function OpeningStrip({ slides, index, onPick }: Readonly<OpeningStripProps>) {
   const t = useT();
   if (slides.length < 2) {
     return null;
@@ -37,6 +40,7 @@ export function OpeningStrip({ slides, index }: Readonly<OpeningStripProps>) {
               <Img src={backdrop} background={tintGradient(posterColors(entryId(entry)))} fill />
             </Box>
             <Box style={[s.bar, up ? s.barUp : null]} />
+            <PressArea onPress={() => onPick(at)} style={s.press} />
           </Box>
         );
       })}
