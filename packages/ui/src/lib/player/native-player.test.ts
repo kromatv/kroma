@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 const rn = vi.hoisted(() => ({
-  os: 'android' as 'ios' | 'android' | 'tizen' | 'webos' | 'linux' | 'windows' | 'web',
+  os: 'android' as 'ios' | 'android' | 'tizen' | 'webos' | 'linux' | 'macos' | 'windows' | 'web',
 }));
 vi.mock('react-native', () => ({
   Platform: {
@@ -57,6 +57,7 @@ describe('the native player', () => {
   it.each([
     ['linux', 'Linux'],
     ['windows', 'Windows'],
+    ['macos', 'Mac'],
   ] as const)('names a %s computer by the player inside the app', (os, device) => {
     rn.os = os;
 
@@ -97,7 +98,7 @@ describe('the native player', () => {
 });
 
 describe('nativeFineRate', () => {
-  it.each(['ios', 'android', 'linux', 'windows'] as const)(
+  it.each(['ios', 'android', 'linux', 'macos', 'windows'] as const)(
     'trusts the %s player with a rate',
     (os) => {
       rn.os = os;

@@ -5,12 +5,13 @@ const GPU_MASK_PLATFORMS: ReadonlySet<string> = new Set([
   'tizen',
   'webos',
   'linux',
+  'macos',
   'windows',
 ]);
 
 /**
  * Whether a masked view draws its mask on the GPU here, so a page can mask what
- * scrolls inside it: tvOS, Tizen, webOS, Linux and Windows do, while Android would redraw the
+ * scrolls inside it: tvOS, Tizen, webOS, Linux, macOS and Windows do, while Android would redraw the
  * whole page through a bitmap.
  */
 export const GPU_MASKS = GPU_MASK_PLATFORMS.has(Platform.OS);

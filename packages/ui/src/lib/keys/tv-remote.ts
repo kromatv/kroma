@@ -18,12 +18,13 @@ const BACK_HANDLER_PLATFORMS: ReadonlySet<string> = new Set([
   'tizen',
   'webos',
   'linux',
+  'macos',
   'windows',
 ]);
 
 /**
  * Whether the remote's Back reaches JavaScript as `hardwareBackPress` on
- * `BackHandler`, as it does on Android, Tizen, webOS, Linux and Windows. tvOS reports it as the `menu`
+ * `BackHandler`, as it does on Android, Tizen, webOS, Linux, macOS and Windows. tvOS reports it as the `menu`
  * remote event instead, and builds its `BackHandler` on top of that event.
  */
 export function backThroughBackHandler(): boolean {

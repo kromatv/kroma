@@ -4,7 +4,7 @@ use std::time::Duration;
 use super::score::{mean, score, Picture};
 use super::{Desk, SHOT};
 use crate::ffmpeg_gate::{self, Footprint};
-use crate::ffmpeg_run::{run_timed, Broken, Terms};
+use crate::ffmpeg_run::{run_aside, Broken, Terms};
 use crate::{input, page_cache};
 
 const RATE: usize = 12;
@@ -45,7 +45,7 @@ fn frames(from: f64, desk: &Desk) -> Result<Vec<u8>, Broken> {
         need: Footprint::decoding(desk.film.video.as_ref()),
         stop: desk.stop,
     };
-    run_timed(cmd, &terms)?;
+    run_aside(cmd, &terms)?;
     let frames = std::fs::read(&raw)?;
     let _ = std::fs::remove_file(raw);
     Ok(frames)

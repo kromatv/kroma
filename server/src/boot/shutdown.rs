@@ -15,7 +15,10 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Notify;
 use tracing::{info, warn};
 
-const CONNECTIONS_DRAIN: Duration = Duration::from_secs(10);
+use super::answering::Answering;
+
+const ANSWERS_DRAIN: Duration = Duration::from_secs(10);
+const BODIES_DRAIN: Duration = Duration::from_secs(1);
 const JOBS_DRAIN: Duration = Duration::from_secs(15);
 const LOOK_EVERY: Duration = Duration::from_millis(200);
 
@@ -43,20 +46,23 @@ async fn terminated() {
 }
 
 /// Serves `app` on `listener` until `stop` resolves, then takes no other request
-/// and lets those in flight end, for ten seconds at most.
+/// and lets those in flight end: ten seconds at most for an answer to begin, one
+/// more for what is left of it. A film is sent at the pace of whoever watches
+/// it, and everybody else waits for the server to be back.
 pub async fn serve_until(
     listener: TcpListener,
     app: Router,
     stop: impl Future<Output = ()> + Send + 'static,
 ) -> anyhow::Result<()> {
-    let stopping = Arc::new(Notify::new());
+    let (answering, stopping) = (Answering::default(), Arc::new(Notify::new()));
     let asked = stopping.clone();
+    let app = answering.followed(app);
     let service = app.into_make_service_with_connect_info::<SocketAddr>();
     let server = axum::serve(answering_at_once(listener), service).with_graceful_shutdown(async move {
         stop.await;
         asked.notify_one();
     });
-    until_drained(server, &stopping)
+    until_drained(server, time_given(&stopping, &answering))
         .await
         .context("server error")
 }
@@ -71,19 +77,21 @@ fn answering_at_once(
 
 async fn until_drained(
     server: impl IntoFuture<Output = std::io::Result<()>>,
-    stopping: &Notify,
+    time_given: impl Future<Output = ()>,
 ) -> std::io::Result<()> {
-    let window = async {
-        stopping.notified().await;
-        tokio::time::sleep(CONNECTIONS_DRAIN).await;
-    };
     tokio::select! {
         served = server => served,
-        () = window => {
+        () = time_given => {
             info!("connections still open after the drain window; stopping anyway");
             Ok(())
         }
     }
+}
+
+async fn time_given(stopping: &Notify, answering: &Answering) {
+    stopping.notified().await;
+    answering.over(ANSWERS_DRAIN).await;
+    tokio::time::sleep(BODIES_DRAIN).await;
 }
 
 /// Cancels the running jobs, gives them time to end, then stops every module,

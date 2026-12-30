@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use super::{Desk, SHOT};
 use crate::ffmpeg_gate::{self, Footprint};
-use crate::ffmpeg_run::{run_timed, Broken, Terms};
+use crate::ffmpeg_run::{run_aside, Broken, Terms};
 use crate::{input, page_cache};
 
 const LONGEST: Duration = Duration::from_secs(120);
@@ -108,7 +108,7 @@ fn run(mut cmd: Command, desk: &Desk) -> Result<(), Broken> {
         need: Footprint::LIGHT,
         stop: desk.stop,
     };
-    run_timed(cmd, &terms).map(drop)
+    run_aside(cmd, &terms).map(drop)
 }
 
 fn frames(bytes: &[u8]) -> Vec<Frame> {

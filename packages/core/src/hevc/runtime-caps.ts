@@ -94,7 +94,7 @@ export const AVPLAY_HLS_CAPS: PlaybackCapabilities = {
   audio: AVPLAY_HLS_AUDIO,
 };
 
-const COMPUTERS: ReadonlySet<string> = new Set(['linux', 'windows']);
+const COMPUTERS: ReadonlySet<string> = new Set(['linux', 'macos', 'windows']);
 
 /** Whether the TV app runs on a computer there, with mpv inside, rather than on a television. */
 export function isComputer(os: string): boolean {

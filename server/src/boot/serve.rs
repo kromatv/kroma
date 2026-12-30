@@ -29,28 +29,16 @@ use super::wiring::enabled_in;
 use crate::api;
 use crate::api::host_events::{deliver, Subscriptions};
 
-/// Serve on `listener` until a shutdown signal, then stop the jobs and every
-/// module, which start once `read` is over: until then the disk is for whoever
-/// asks the server for a page. Takes ownership of all of them: nothing outlives
-/// this call.
-pub async fn run(
-    state: SharedState,
-    supervisor: Arc<Supervisor>,
-    (listener, read): (TcpListener, FirstPass),
-) -> anyhow::Result<()> {
-    let serving = Serving::ready(state, supervisor, read);
-    serving.until(listener, shutdown::signalled()).await
-}
-
 /// Opens the port at `addr`. Whoever calls from here on waits for the answer
-/// [`run`] gives, instead of being refused while the server starts.
+/// [`Serving::run`] gives, instead of being refused while the server starts.
 pub async fn listen(addr: SocketAddr) -> anyhow::Result<TcpListener> {
     TcpListener::bind(addr)
         .await
         .with_context(|| format!("failed to bind {addr}"))
 }
 
-struct Serving {
+/// A server that has all it answers with, and does not answer yet.
+pub struct Serving {
     state: SharedState,
     supervisor: Arc<Supervisor>,
     subscriptions: Arc<Subscriptions>,
@@ -60,10 +48,13 @@ struct Serving {
 }
 
 impl Serving {
+    /// Reads the certificates, the last thing on the disk an answer waits for:
+    /// whatever else reads it starts after this. The modules start once `read`
+    /// is over.
     // The delivery of events to the modules starts here rather than while
     // building the router: constructing a router must not spawn anything, and
     // this outlives it.
-    fn ready(state: SharedState, supervisor: Arc<Supervisor>, read: FirstPass) -> Self {
+    pub fn ready(state: SharedState, supervisor: Arc<Supervisor>, read: FirstPass) -> Self {
         let subscriptions = Arc::new(Subscriptions::default());
         deliver(state.clone(), supervisor.clone(), subscriptions.clone());
         let mut app = api::router(state.clone(), supervisor.clone());
@@ -79,6 +70,12 @@ impl Serving {
             https,
             read,
         }
+    }
+
+    /// Serve on `listener` until a shutdown signal, then stop the jobs and every
+    /// module. Nothing outlives this call.
+    pub async fn run(self, listener: TcpListener) -> anyhow::Result<()> {
+        self.until(listener, shutdown::signalled()).await
     }
 
     fn redirecting(&self) -> Option<Router> {

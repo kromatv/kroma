@@ -45,6 +45,7 @@ pub mod pipeline;
 pub mod presence;
 pub mod playback;
 pub mod pictures_beside;
+pub mod pictures_kept;
 pub mod player_files;
 pub mod progress;
 pub mod reco;

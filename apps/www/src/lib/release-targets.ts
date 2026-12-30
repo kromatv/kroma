@@ -29,8 +29,8 @@ import type { IconComponent } from '#site/components/download/icon';
  * The Steam Deck gets that same native app, an `.AppImage` that adds itself to
  * Steam. The other `.AppImage` is the desktop app.
  *
- * Windows has two apps while the native one takes the desktop app's place, and
- * the native one's name has dashes where the other has underscores.
+ * Windows and the Mac have two apps while the native one takes the desktop app's
+ * place, and the native one's name has dashes where the other has underscores.
  *
  * The Intel `.dmg` (`macos-intel`) stops at 0.1.39. Its row stays so the
  * archive still lists it for the Intel Macs; the download page offers it nowhere.
@@ -43,6 +43,7 @@ export const TARGET_IDS = [
   'steamdeck',
   'macos',
   'macos-intel',
+  'macos-native',
   'windows-exe',
   'windows-msi',
   'windows-native',
@@ -114,6 +115,13 @@ export const TARGETS: Readonly<Record<TargetId, Target>> = {
     ext: '.dmg',
     arch: 'Intel',
     asset: /^KROMA_.+_x64\.dmg$/,
+    icon: IconBrandApple,
+  },
+  'macos-native': {
+    label: 'macOS',
+    ext: '.dmg',
+    arch: 'Apple silicon',
+    asset: /^KROMA-\d.*-arm64\.dmg$/,
     icon: IconBrandApple,
   },
   'windows-exe': {

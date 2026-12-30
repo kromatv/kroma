@@ -69,7 +69,7 @@ describe('what a device is offered', () => {
     ['steam-deck', [...files('steamdeck'), '/docs/steam-deck']],
     ['iphone', [join.testflight, '/docs/mobile']],
     ['android', [join.playGroup, '/beta/android', ...files('android'), '/docs/mobile']],
-    ['macos', [...files('macos'), '/docs/desktop']],
+    ['macos', [...files('macos', 'macos-native'), '/docs/desktop']],
     ['windows', [...files('windows-exe', 'windows-msi', 'windows-native'), '/docs/desktop']],
     [
       'linux',

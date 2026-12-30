@@ -101,6 +101,7 @@ const NATIVE_CONTAINERS = {
   tizen: AVPLAY_CONTAINERS,
   webos: LG_CONTAINERS,
   linux: MPV_CONTAINERS,
+  macos: MPV_CONTAINERS,
   windows: MPV_CONTAINERS,
 } as const;
 

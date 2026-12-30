@@ -15,6 +15,7 @@ const LISTINGS: Readonly<Record<string, MakerListing>> = {
   webos: { since: 5, ultraHdOnly: true },
   linux: { ultraHdOnly: false },
   windows: { ultraHdOnly: false },
+  macos: { ultraHdOnly: false },
 };
 
 const ULTRA_HD_WIDTH = 3840;

@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::process::{Command, Stdio};
 
 use super::*;
-use crate::ffmpeg_run::run_between_rests;
+use crate::ffmpeg_run::{run_aside, run_between_rests};
 
 const MOMENT: Duration = Duration::from_millis(600);
 
@@ -58,4 +58,40 @@ fn a_pass_called_off_while_it_stands_still_ends() {
 
     assert_eq!(ran, Err(Broken::Cancelled));
     assert!(begun.elapsed() < Duration::from_secs(10));
+}
+
+#[test]
+fn work_nobody_waits_for_stands_still_while_somebody_waits_and_is_given_its_whole_time_after() {
+    let waited_for = ffmpeg_gate::acquire_awaited(Footprint::LIGHT, &|| false);
+    let begun = Instant::now();
+    let done = std::thread::spawn(move || {
+        std::thread::sleep(MOMENT * 3);
+        drop(waited_for);
+    });
+    let within = Terms {
+        within: MOMENT * 2,
+        ..terms(&|| false)
+    };
+
+    let took = run_aside(sleeping("0.6"), &within);
+
+    done.join().unwrap();
+    assert!(took.unwrap() < MOMENT * 2);
+    assert!(begun.elapsed() >= MOMENT * 4, "{:?}", begun.elapsed());
+}
+
+#[test]
+fn work_nobody_waits_for_stops_where_it_is_once_somebody_waits() {
+    let begun = Instant::now();
+    let asked = std::thread::spawn(|| {
+        std::thread::sleep(MOMENT / 2);
+        let waited_for = ffmpeg_gate::acquire_awaited(Footprint::LIGHT, &|| false);
+        std::thread::sleep(MOMENT * 3);
+        drop(waited_for);
+    });
+
+    let took = run_aside(sleeping("1"), &terms(&|| false)).unwrap();
+
+    asked.join().unwrap();
+    assert!(took + MOMENT * 2 < begun.elapsed(), "{took:?} of {:?}", begun.elapsed());
 }
