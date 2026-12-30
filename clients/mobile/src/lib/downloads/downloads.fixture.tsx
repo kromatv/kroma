@@ -63,6 +63,7 @@ export const network: { listener: ((state: { isConnected: boolean }) => void) | 
   listener: null,
 };
 vi.doMock('expo-network', () => ({
+  getNetworkStateAsync: () => Promise.resolve({ type: 'WIFI' }),
   addNetworkStateListener: (fn: (state: { isConnected: boolean }) => void) => {
     network.listener = fn;
     return {

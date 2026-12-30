@@ -61,5 +61,6 @@
   "offline.storageOther": "Used",
   "offline.timeLeft": "{time} left",
   "offline.unkeptHint": "Your server is out of reach, and this page was never opened on this phone. Your downloads still play.",
-  "offline.unkeptTitle": "Not on this phone yet"
+  "offline.unkeptTitle": "Not on this phone yet",
+  "offline.originalTakes": "The original takes about {time}, at the speed of your last download."
 }

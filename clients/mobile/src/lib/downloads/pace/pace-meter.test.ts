@@ -110,4 +110,26 @@ describe('the pace of the downloads', () => {
     expect(vi.getTimerCount()).toBe(1);
     second();
   });
+
+  it('averages a transfer from its first byte to its end, and starts again with the next', () => {
+    arrive('a', [50, 60, 60, 60, 60, 100]);
+    meter.rest();
+    const first = meter.average();
+    arrive('b', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    meter.rest();
+
+    expect(first).toBeCloseTo((50 * MB) / 6);
+    expect(meter.average()).toBeCloseTo((9 * MB) / 10);
+  });
+
+  it('has no average for a transfer under five seconds, nor for one the network cut', () => {
+    arrive('a', [0, 20, 40, 60]);
+    meter.rest();
+    const short = meter.average();
+    arrive('b', [0, 10, 20, 30, 40, 50, 60]);
+    meter.rest();
+    meter.lose();
+
+    expect([short, meter.average()]).toEqual([null, null]);
+  });
 });

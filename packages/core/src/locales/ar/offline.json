@@ -27,6 +27,7 @@
   "offline.inProgress": "قيد التنزيل",
   "offline.inProgressCount": "قيد التنزيل: {count}",
   "offline.keptImages": "ذاكرة الصور المؤقتة",
+  "offline.lightOffer": "يستطيع خادمك إرسال نسخة أصغر حجمًا إلى هذا الهاتف، بلغة صوت واحدة. يُعدّها أثناء التنزيل، ويتوقف مؤقتًا ما دام أحد يشاهد شيئًا.",
   "offline.measuring": "جارٍ حساب الوقت المتبقي",
   "offline.noticeEmptyHint": "تعذّر الوصول إلى خادمك، ولا توجد بعد تنزيلات لمشاهدتها دون اتصال.",
   "offline.noticeHint": "تعذّر الوصول إلى خادمك. يمكنك مشاهدة تنزيلاتك كالمعتاد.",
@@ -37,6 +38,7 @@
   "offline.onlyMyAudio": "لغة الصوت الخاصة بي فقط",
   "offline.onlyMyAudioHint": "تحتفظ التنزيلات بلغة الصوت المفضلة لديك فقط عندما يتوفر العنوان بها، وتستبعد الدبلجات الأخرى لتشغل مساحة أقل.",
   "offline.openDownloads": "عرض التنزيلات",
+  "offline.original": "النسخة الأصلية",
   "offline.otherAccounts": "تنزيلات حسابات أخرى",
   "offline.pause": "إيقاف مؤقت",
   "offline.paused": "متوقف مؤقتًا",
@@ -63,5 +65,6 @@
   "offline.storageOther": "مستخدم",
   "offline.timeLeft": "يتبقى {time}",
   "offline.unkeptHint": "تعذّر الوصول إلى خادمك، ولم تُفتح هذه الصفحة على هذا الهاتف من قبل. يمكنك مشاهدة تنزيلاتك كالمعتاد.",
-  "offline.unkeptTitle": "ليست على هذا الهاتف بعد"
+  "offline.unkeptTitle": "ليست على هذا الهاتف بعد",
+  "offline.originalTakes": "تستغرق النسخة الأصلية نحو {time} بسرعة آخر تنزيل."
 }

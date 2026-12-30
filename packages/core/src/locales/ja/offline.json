@@ -22,6 +22,7 @@
   "offline.inProgress": "ダウンロード中",
   "offline.inProgressCount": "{count}件をダウンロード中",
   "offline.keptImages": "画像キャッシュ",
+  "offline.lightOffer": "サーバーからこのスマートフォンに、音声を1言語に絞った軽量版を送信できます。ダウンロードと並行して作成し、誰かが視聴している間は一時停止します。",
   "offline.measuring": "残り時間を計算中",
   "offline.noticeEmptyHint": "サーバーに接続できません。オフラインで視聴できるダウンロードはまだありません。",
   "offline.noticeHint": "サーバーに接続できません。ダウンロードした作品は視聴できます。",
@@ -32,6 +33,7 @@
   "offline.onlyMyAudio": "優先する音声の言語のみ",
   "offline.onlyMyAudioHint": "作品に優先する音声の言語がある場合、ダウンロードにはその音声だけを残し、ほかの吹き替えは含めません。そのぶん容量を節約できます。",
   "offline.openDownloads": "ダウンロードを表示",
+  "offline.original": "オリジナル版",
   "offline.otherAccounts": "ほかのアカウントのダウンロード",
   "offline.pause": "一時停止",
   "offline.paused": "一時停止中",
@@ -58,5 +60,6 @@
   "offline.storageOther": "使用済み",
   "offline.timeLeft": "残り{time}",
   "offline.unkeptHint": "サーバーに接続できず、このページはこのスマートフォンで一度も開かれていません。ダウンロードした作品は視聴できます。",
-  "offline.unkeptTitle": "このスマートフォンにはまだありません"
+  "offline.unkeptTitle": "このスマートフォンにはまだありません",
+  "offline.originalTakes": "オリジナル版は、前回のダウンロードと同じ速度なら約{time}かかります。"
 }

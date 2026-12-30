@@ -20,6 +20,7 @@ interface Sample {
 const WINDOW_MS = 10_000;
 const SETTLED_MS = 2_000;
 const TICK_MS = 1_000;
+const TELLING_MS = 5_000;
 
 /** Measures the queue's transfers from the bytes they report. The rate is the
  * one of the last ten seconds, kept from one title to the next, and it is read
@@ -30,6 +31,8 @@ export class PaceMeter {
   private samples: Sample[] = [];
   private moved = 0;
   private kept: number | null = null;
+  private began: Sample | null = null;
+  private mean: number | null = null;
   private pace: Pace = { rate: null, carried: this.carried };
   private timer: ReturnType<typeof setInterval> | undefined;
 
@@ -53,20 +56,30 @@ export class PaceMeter {
     const before = this.carried[id]?.done ?? carried.done;
     this.moved += Math.max(0, carried.done - before);
     this.carried = { ...this.carried, [id]: carried };
-    this.samples.push({ at: Date.now(), moved: this.moved });
+    const now = { at: Date.now(), moved: this.moved };
+    this.samples.push(now);
+    this.began ??= now;
+  }
+
+  /** Bytes a second of the last transfer from its first byte to its end, the time
+   * the phone was locked included, or null when it was too short to tell. */
+  average(): number | null {
+    return this.mean;
   }
 
   /** The transfer ended or was paused: the time until the next bytes is not a
    * slow download. */
   rest(): void {
     this.kept = this.rate();
-    this.samples = [];
+    this.mean = this.sinceItBegan();
+    this.forgetSamples();
   }
 
   /** The network went: its speed says nothing of the one that comes back. */
   lose(): void {
     this.kept = null;
-    this.samples = [];
+    this.mean = null;
+    this.forgetSamples();
   }
 
   /** The title left the queue without its file. */
@@ -90,6 +103,19 @@ export class PaceMeter {
       listener();
     }
   };
+
+  private forgetSamples(): void {
+    this.samples = [];
+    this.began = null;
+  }
+
+  private sinceItBegan(): number | null {
+    const span = this.began ? Date.now() - this.began.at : 0;
+    if (!this.began || span < TELLING_MS) {
+      return null;
+    }
+    return ((this.moved - this.began.moved) * 1000) / span;
+  }
 
   private rate(): number | null {
     const now = Date.now();
