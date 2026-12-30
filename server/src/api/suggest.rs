@@ -152,19 +152,32 @@ fn cooling_down(id: &str) -> bool {
 }
 
 fn spawn_generation(state: SharedState, id: String, reads: &'static str) {
-    if cooling_down(&id) || !reserve(&mut in_flight().lock().unwrap(), &id) {
+    if cooling_down(&id) {
         return;
     }
-    tokio::task::spawn_blocking(move || in_the_slot_of(&id, || generate(&state, &id, reads)));
+    let Some(slot) = Slot::take(id) else {
+        return;
+    };
+    tokio::task::spawn_blocking(move || generate(&state, &slot.0, reads));
 }
 
-// A panic must not leak the in-flight reservation: it would then block every
-// future attempt for this seed until a restart.
-fn in_the_slot_of(id: &str, work: impl FnOnce()) {
-    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work));
-    in_flight().lock().unwrap().remove(id);
-    if outcome.is_err() {
-        tracing::error!(item = %id, "AI suggestion generation panicked");
+// The place of one seed among those generating, given back when dropped: by a
+// panic too, or by a runtime that stops before the generation has started.
+struct Slot(String);
+
+impl Slot {
+    fn take(id: String) -> Option<Self> {
+        let reserved = reserve(&mut in_flight().lock().unwrap(), &id);
+        reserved.then(|| Self(id))
+    }
+}
+
+impl Drop for Slot {
+    fn drop(&mut self) {
+        in_flight().lock().unwrap().remove(&self.0);
+        if std::thread::panicking() {
+            tracing::error!(item = %self.0, "AI suggestion generation panicked");
+        }
     }
 }
 
@@ -268,8 +281,27 @@ mod tests {
     fn a_generation_that_panics_gives_its_slot_back() {
         let id = "panicking";
         in_flight().lock().unwrap().insert(id.into());
+        let slot = Slot(id.into());
 
-        in_the_slot_of(id, || panic!("a generation that breaks"));
+        let outcome = std::panic::catch_unwind(move || {
+            let _held = slot;
+            panic!("a generation that breaks");
+        });
+
+        assert!(outcome.is_err());
+        assert!(!in_flight().lock().unwrap().contains(id));
+    }
+
+    #[test]
+    fn a_generation_whose_server_stops_before_it_starts_gives_its_slot_back() {
+        let t = test_app();
+        let id = "never-started";
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let stopped = runtime.handle().clone();
+        drop(runtime);
+        let _entered = stopped.enter();
+
+        spawn_generation(t.state.clone(), id.into(), "en");
 
         assert!(!in_flight().lock().unwrap().contains(id));
     }
