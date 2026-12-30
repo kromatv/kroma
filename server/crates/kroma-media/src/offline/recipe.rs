@@ -8,7 +8,7 @@ use super::audio::Audio;
 use super::light;
 use crate::VideoEngine;
 use crate::ffmpeg_gate::Footprint;
-use crate::hls::{Light, Pipeline};
+use crate::hls::{Light, LightCodec, Pipeline};
 use crate::input;
 
 const TRAILER: [&str; 7] = [
@@ -85,25 +85,41 @@ pub struct Recipe {
 impl Recipe {
     /// Every argument up to the output, which the caller appends.
     pub fn args(&self) -> Vec<OsString> {
-        let mut args = words(&["-v", "error", "-nostdin"]);
-        match &self.video {
-            Video::Reencode(pipeline) => {
-                args.extend(words(&pipeline.accel.input_args(pipeline.effort)));
+        let before = match &self.video {
+            Video::Reencode(pipeline) => words(&pipeline.accel.input_args(pipeline.effort)),
+            Video::Light(light) => light.input_args().into_iter().map(OsString::from).collect(),
+            Video::Copy { .. } | Video::Small(_) => Vec::new(),
+        };
+        let beside = match &self.video {
+            Video::Small(picture) => {
+                [&words(&["-seek_timestamp", "1"])[..], &input::file(picture)].concat()
             }
-            Video::Light(light) => args.extend(light.input_args().into_iter().map(OsString::from)),
-            Video::Copy { .. } | Video::Small(_) => {}
-        }
+            Video::Copy { .. } | Video::Reencode(_) | Video::Light(_) => Vec::new(),
+        };
+        self.reading(before, beside)
+    }
+
+    /// [`Self::args`] of a pass that is written its picture, made light already, on
+    /// the clock of the film.
+    pub(super) fn joining_args(&self) -> Vec<OsString> {
+        let hevc = self.light_codec() == Some(LightCodec::Hevc.name());
+        let copied = Self {
+            video: Video::Copy { hevc },
+            ..self.clone()
+        };
+        copied.reading(words(&["-copyts"]), input::written_to_it("mp4").to_vec())
+    }
+
+    // `before` goes before the film, and `beside` is an input of the picture's own.
+    fn reading(&self, before: Vec<OsString>, beside: Vec<OsString>) -> Vec<OsString> {
+        let subtitles = self.subtitle_files();
+        let picture = if beside.is_empty() { 0 } else { 1 + self.subtitle_files().count() };
+        let mut args = words(&["-v", "error", "-nostdin"]);
+        args.extend(before);
         args.extend(input::file(&self.input));
-        args.extend(
-            self.subtitle_files()
-                .flat_map(|path| input::file_as(Some("webvtt"), path)),
-        );
-        if let Video::Small(picture) = &self.video {
-            args.extend(words(&["-seek_timestamp", "1"]));
-            args.extend(input::file(picture));
-        }
-        args.push("-map".into());
-        args.push(self.picture_stream().into());
+        args.extend(subtitles.flat_map(|path| input::file_as(Some("webvtt"), path)));
+        args.extend(beside);
+        args.extend(["-map".into(), format!("{picture}:v:0").into()]);
         args.extend(self.picture().into_iter().map(OsString::from));
         args.extend(self.audio.args().into_iter().map(OsString::from));
         args.extend(self.subtitle_tracks().into_iter().map(OsString::from));
@@ -201,14 +217,6 @@ impl Recipe {
         args
     }
 
-    fn picture_stream(&self) -> String {
-        let input = match self.video {
-            Video::Small(_) => 1 + self.subtitle_files().count(),
-            Video::Copy { .. } | Video::Reencode(_) | Video::Light(_) => 0,
-        };
-        format!("{input}:v:0")
-    }
-
     fn picture(&self) -> Vec<String> {
         match &self.video {
             Video::Small(_) => ["-c:v", "copy"].map(str::to_owned).to_vec(),
@@ -220,7 +228,7 @@ impl Recipe {
                     .map(|w| (*w).to_owned())
                     .collect()
             }
-            Video::Light(light) => light.output_args(),
+            Video::Light(light) => light.output_args(None),
             Video::Reencode(pipeline) => {
                 let filter = pipeline.accel.video_filter(None, pipeline.effort);
                 let filter = filter.into_iter().flat_map(|f| ["-vf".to_owned(), f]);

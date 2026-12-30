@@ -157,6 +157,13 @@ impl Film {
         Stills::new(self, moments)
     }
 
+    /// When each picture a player can begin with is shown, in seconds, on the clock
+    /// of its file.
+    pub fn beginnings(&self) -> impl Iterator<Item = f64> {
+        let second = f64::from(self.picture.scale);
+        self.keys().iter().map(move |key| key.time as f64 / second)
+    }
+
     /// What a player reads before the film.
     pub(crate) fn init(&self) -> Vec<u8> {
         init(&self.given())

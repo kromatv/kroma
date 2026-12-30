@@ -159,9 +159,9 @@ impl Light {
         decoder.chain(accel.device().probe_input_args()).collect()
     }
 
-    /// The filter and the encoder.
-    pub(crate) fn output_args(&self) -> Vec<String> {
-        let mut args = vec!["-vf".to_owned(), self.filter()];
+    /// The filters, after `first` where there is one, and the encoder.
+    pub(crate) fn output_args(&self, first: Option<String>) -> Vec<String> {
+        let mut args = vec!["-vf".to_owned(), self.filter(first)];
         args.extend(encoder_args(self.pipeline.accel, self.codec));
         if self.reaches_the_encoder_in_memory() {
             args.extend(["-pix_fmt", "yuv420p"].map(str::to_owned));
@@ -172,7 +172,7 @@ impl Light {
         args
     }
 
-    fn filter(&self) -> String {
+    fn filter(&self, first: Option<String>) -> String {
         let Pipeline { accel, effort } = self.pipeline;
         let scaler = if self.is_read_by_the_cpu {
             devices::SOFTWARE
@@ -181,6 +181,7 @@ impl Light {
         };
         let upload = accel.device().upload().filter(|_| self.is_read_by_the_cpu);
         let steps = [
+            first,
             scaler.video_filter(Some(self.size), effort),
             upload.map(str::to_owned),
         ];
