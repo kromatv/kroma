@@ -18,7 +18,7 @@
   "settings.pinOnDesc": "打开此个人资料时需要输入 PIN 码。",
   "settings.playback": "播放",
   "settings.previewClips": "预览短片",
-  "settings.previewClipsDesc": "停留在作品上时，自动播放几秒片段。",
+  "settings.previewClipsDesc": "停留在作品上时，自动播放一段短片。",
   "settings.previewClipsOff": "关",
   "settings.previewClipsWithSound": "有声",
   "settings.previewClipsWithoutSound": "无声",

@@ -20,7 +20,7 @@
   "settings.pinOnDesc": "Ce profil demande son code PIN à l'ouverture.",
   "settings.playback": "Lecture",
   "settings.previewClips": "Extraits des titres",
-  "settings.previewClipsDesc": "Quand vous vous arrêtez sur un titre, quelques secondes se lancent.",
+  "settings.previewClipsDesc": "Quand vous vous arrêtez sur un titre, un extrait se lance.",
   "settings.previewClipsOff": "Désactivés",
   "settings.previewClipsWithSound": "Avec le son",
   "settings.previewClipsWithoutSound": "Sans le son",

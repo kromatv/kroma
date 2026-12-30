@@ -6,9 +6,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use kroma_media::ffmpeg_run::Broken;
-use kroma_media::preview::{self, Cut, Desk, Film, Format, Sheet};
+use kroma_media::preview::{self, Cut, Desk, Film, Format, Scene, Sheet};
 use kroma_media::storyboard::Plan;
-use kroma_media::tmp_file::with_tmp;
 use tempfile::TempDir;
 
 use crate::model::MediaItem;
@@ -18,6 +17,7 @@ mod voices;
 use voices::{chosen, voices};
 
 const MADE_FROM: &str = "from";
+const READY: &str = "ready";
 
 pub struct Previews {
     dir: PathBuf,
@@ -55,7 +55,7 @@ impl Previews {
     pub fn sound(&self, item: &MediaItem, language: Option<&str>) -> Option<PathBuf> {
         let voices = voices(item);
         let voice = chosen(&voices, language)?;
-        Some(self.voiced(&item.id, &voice.name()))
+        Some(self.path(&item.id, &sound(&voice.name())))
     }
 
     /// Whether `item_id`'s clips were made from the film `signature` names.
@@ -70,14 +70,16 @@ impl Previews {
         sheet: PathBuf,
     ) -> std::io::Result<Making<'a>> {
         std::fs::create_dir_all(&self.dir)?;
+        let scratch = tempfile::Builder::new()
+            .prefix(".making-")
+            .tempdir_in(&self.dir)?;
+        std::fs::create_dir(scratch.path().join(READY))?;
         Ok(Making {
             previews: self,
             item,
             film: film(item).ok_or(std::io::ErrorKind::NotFound)?,
             sheet,
-            scratch: tempfile::Builder::new()
-                .prefix(".making-")
-                .tempdir_in(&self.dir)?,
+            scratch,
         })
     }
 
@@ -103,11 +105,7 @@ impl Previews {
     }
 
     fn clip(&self, item_id: &str, format: Format) -> PathBuf {
-        self.path(item_id, &format!("{}.mp4", format.name))
-    }
-
-    fn voiced(&self, item_id: &str, language: &str) -> PathBuf {
-        self.path(item_id, &format!("{language}.m4a"))
+        self.path(item_id, &clip(format))
     }
 
     fn path(&self, item_id: &str, kind: &str) -> PathBuf {
@@ -116,7 +114,7 @@ impl Previews {
 }
 
 impl Making<'_> {
-    pub fn pick(&self, stop: &dyn Fn() -> bool) -> Result<Vec<f64>, Broken> {
+    pub fn pick(&self, stop: &dyn Fn() -> bool) -> Result<Vec<Scene>, Broken> {
         let sheet = Sheet {
             image: &self.sheet,
             plan: Plan::for_duration(self.film.duration.as_secs_f64()),
@@ -125,30 +123,36 @@ impl Making<'_> {
     }
 
     pub fn write(&self, cut: Cut, stop: &dyn Fn() -> bool) -> Result<(), Broken> {
-        let clip = self.previews.clip(&self.item.id, cut.format);
-        with_tmp(&clip, |tmp| {
-            preview::write(cut, &self.desk(stop), tmp)?;
-            Ok(std::fs::rename(tmp, &clip)?)
-        })
+        preview::write(cut, &self.desk(stop), &self.ready(&clip(cut.format)))
     }
 
-    /// Writes what is heard under the shots starting at `starts`, once for each
-    /// language of the film.
-    pub fn write_sounds(&self, starts: &[f64], stop: &dyn Fn() -> bool) -> Result<(), Broken> {
+    /// Writes what is heard under `scenes`, once for each language of the film.
+    pub fn write_sounds(&self, scenes: &[Scene], stop: &dyn Fn() -> bool) -> Result<(), Broken> {
         let voices = voices(self.item);
         let tracks: Vec<u32> = voices.iter().map(|voice| voice.track).collect();
-        for (track, sound) in preview::sounds(starts, &tracks, &self.desk(stop))? {
+        for (track, file) in preview::sounds(scenes, &tracks, &self.desk(stop))? {
             for voice in voices.iter().filter(|voice| voice.track == track) {
-                let kept = self.previews.voiced(&self.item.id, &voice.name());
-                std::fs::rename(&sound, kept)?;
+                std::fs::rename(&file, self.ready(&sound(&voice.name())))?;
             }
         }
         Ok(())
     }
 
-    /// Says what the clips were made from, once every one of them is written.
+    /// Puts the clips in place once every one of them is written, and says what they
+    /// were made from. Those they replace play until then, so nobody is sent the
+    /// picture of one clip with the sound of another.
     pub fn finish(self, signature: &str) -> std::io::Result<()> {
-        std::fs::write(self.previews.path(&self.item.id, MADE_FROM), signature)
+        let (previews, id) = (self.previews, &self.item.id);
+        for made in std::fs::read_dir(self.ready(""))? {
+            let made = made?;
+            let kind = made.file_name();
+            std::fs::rename(made.path(), previews.path(id, &kind.to_string_lossy()))?;
+        }
+        std::fs::write(previews.path(id, MADE_FROM), signature)
+    }
+
+    fn ready(&self, kind: &str) -> PathBuf {
+        self.scratch.path().join(READY).join(kind)
     }
 
     fn desk<'a>(&'a self, stop: &'a dyn Fn() -> bool) -> Desk<'a> {
@@ -158,6 +162,14 @@ impl Making<'_> {
             stop,
         }
     }
+}
+
+fn clip(format: Format) -> String {
+    format!("{}.mp4", format.name)
+}
+
+fn sound(language: &str) -> String {
+    format!("{language}.m4a")
 }
 
 /// Whether a clip can be made of `item`, which needs a film long enough and

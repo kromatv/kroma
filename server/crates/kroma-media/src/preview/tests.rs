@@ -115,8 +115,12 @@ fn read(file: &Path, entries: &str) -> String {
     String::from_utf8_lossy(&said.stdout).trim().to_owned()
 }
 
-fn cut(starts: &[f64], format: Format) -> Cut<'_> {
-    Cut { starts, format }
+fn cut(scenes: &[Scene], format: Format) -> Cut<'_> {
+    Cut { scenes, format }
+}
+
+fn scene(start: f64, lasts: f64) -> Scene {
+    Scene { start, lasts }
 }
 
 fn a_film(video: Option<VideoStream>, seconds: u64) -> Film {
@@ -128,18 +132,35 @@ fn a_film(video: Option<VideoStream>, seconds: u64) -> Film {
 }
 
 #[test]
-fn a_preview_is_fifteen_seconds_whose_index_comes_first() {
+fn a_preview_lasts_as_long_as_its_scenes_and_its_index_comes_first() {
     let studio = Studio::new();
     let film = studio.film("testsrc=size=320x180:rate=24:duration=60", 60);
     let out = studio.at("out.mp4");
-    let starts = [4.0, 12.0, 20.0, 31.5, 44.0];
+    let scenes = [scene(4.0, 9.0), scene(20.0, 11.5), scene(44.0, 14.0)];
 
-    write(cut(&starts, Format::H264), &studio.desk(&film), &out).unwrap();
+    write(cut(&scenes, Format::H264), &studio.desk(&film), &out).unwrap();
 
-    assert_eq!(read(&out, "stream=codec_name,nb_frames"), "h264,360");
+    assert_eq!(read(&out, "stream=codec_name,nb_frames"), "h264,828");
     let bytes = std::fs::read(&out).unwrap();
     let place = |name: &[u8]| bytes.windows(4).position(|four| four == name).unwrap();
     assert!(place(b"moov") < place(b"mdat"));
+}
+
+#[test]
+fn a_scene_whose_last_picture_outlasts_it_does_not_hold_the_next_one_back() {
+    let studio = Studio::new();
+    let film = studio.film("testsrc=size=160x90:rate=10:duration=20", 20);
+    let out = studio.at("out.mp4");
+    let scenes = [2.0, 7.0, 12.0].map(|start| scene(start, 1.01));
+
+    write(cut(&scenes, Format::H264), &studio.desk(&film), &out).unwrap();
+
+    let packets = read(&out, "packet=pts_time,flags");
+    let opens = packets.lines().filter_map(|packet| packet.strip_suffix(",K__"));
+    let at: Vec<String> = opens
+        .map(|at| format!("{:.2}", at.parse::<f64>().unwrap()))
+        .collect();
+    assert_eq!(at, ["0.00", "1.01", "2.02"], "{packets}");
 }
 
 #[test]
@@ -149,7 +170,7 @@ fn a_preview_holds_its_picture_and_nothing_else_of_the_film() {
     let out = studio.at("out.mp4");
     assert_eq!(read(&film.input, "stream=codec_type"), "video\nsubtitle\ndata");
 
-    write(cut(&[4.0, 12.0], Format::H264), &studio.desk(&film), &out).unwrap();
+    write(cut(&[scene(4.0, 2.0), scene(12.0, 1.0)], Format::H264), &studio.desk(&film), &out).unwrap();
 
     assert_eq!(read(&out, "stream=codec_type"), "video");
     assert_eq!(read(&out, "stream_tags=timecode:chapter=id"), "");
@@ -162,7 +183,7 @@ fn every_format_this_ffmpeg_lists_can_be_written() {
 
     for format in Format::offered() {
         let out = studio.at("out.mp4");
-        write(cut(&[2.0], *format), &studio.desk(&film), &out).unwrap();
+        write(cut(&[scene(2.0, 3.0)], *format), &studio.desk(&film), &out).unwrap();
         assert_eq!(
             read(&out, "stream=width,height,nb_frames"),
             "160,90,36",
@@ -174,7 +195,7 @@ fn every_format_this_ffmpeg_lists_can_be_written() {
 }
 
 #[test]
-fn five_shots_are_picked_in_the_order_of_the_film_and_none_twice() {
+fn four_scenes_are_picked_in_the_order_of_the_film_and_none_twice() {
     let studio = Studio::new();
     let film = studio.film("testsrc=size=160x90:rate=12:duration=400", 400);
     let plan = Plan::for_duration(400.0);
@@ -189,16 +210,19 @@ fn five_shots_are_picked_in_the_order_of_the_film_and_none_twice() {
     )
     .unwrap();
 
-    assert_eq!(picked.len(), SHOTS);
+    assert_eq!(picked.len(), SCENES);
+    let after = |two: &[Scene]| two[1].start > two[0].start + two[0].lasts;
+    assert!(picked.windows(2).all(after), "{picked:?}");
     assert!(
-        picked.windows(2).all(|two| two[1] - two[0] > 4.0),
+        picked[0].start > 20.0 && picked[3].start < 250.0,
         "{picked:?}"
     );
-    assert!(picked[0] > 20.0 && picked[4] < 250.0, "{picked:?}");
+    let whole: f64 = picked.iter().map(|scene| scene.lasts).sum();
+    assert!((36.0..=56.0).contains(&whole), "{picked:?}");
 }
 
 #[test]
-fn a_film_with_no_uncut_shot_gets_no_preview() {
+fn a_film_with_no_scene_long_enough_gets_no_preview() {
     let studio = Studio::new();
     let film = studio.film("testsrc=size=160x90:rate=12:duration=2", 400);
     let plan = Plan::for_duration(400.0);
@@ -215,7 +239,7 @@ fn a_film_with_no_uncut_shot_gets_no_preview() {
 
     assert_eq!(
         refused,
-        Broken::Failed("only 0 shots worth showing".to_owned())
+        Broken::Failed("only 0 scenes worth showing".to_owned())
     );
 }
 
@@ -254,21 +278,22 @@ fn work_called_off_leaves_no_preview() {
         ..studio.desk(&film)
     };
 
-    let stopped = write(cut(&[2.0], Format::H264), &desk, &out);
+    let stopped = write(cut(&[scene(2.0, 3.0)], Format::H264), &desk, &out);
 
     assert_eq!(stopped, Err(Broken::Cancelled));
     assert!(!out.exists());
 }
 
 #[test]
-fn work_started_again_keeps_the_shots_already_made() {
+fn work_started_again_keeps_the_scenes_already_made() {
     let studio = Studio::new();
     let film = studio.film("testsrc=size=160x90:rate=12:duration=10", 10);
     let out = studio.at("out.mp4");
-    write(cut(&[1.0, 5.0], Format::H264), &studio.desk(&film), &out).unwrap();
+    let scenes = [scene(1.0, 3.0), scene(5.0, 3.0)];
+    write(cut(&scenes, Format::H264), &studio.desk(&film), &out).unwrap();
     std::fs::remove_file(&film.input).unwrap();
 
-    write(cut(&[1.0, 5.0], Format::H264), &studio.desk(&film), &out).unwrap();
+    write(cut(&scenes, Format::H264), &studio.desk(&film), &out).unwrap();
 
     assert_eq!(read(&out, "stream=nb_frames"), "72");
 }

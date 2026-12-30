@@ -71,6 +71,26 @@ fn clips_are_known_by_the_film_they_were_made_from_until_they_are_invalidated() 
 }
 
 #[test]
+fn a_clip_plays_until_every_file_of_the_one_that_replaces_it_is_written() {
+    let (_dir, previews) = store();
+    let item = item(Some(7_200_000));
+    let kinds = ["h264.mp4", "en.m4a"];
+    let held = || kinds.map(|kind| std::fs::read(previews.path("m1", kind)).unwrap());
+    for kind in kinds {
+        std::fs::write(previews.path("m1", kind), b"old").unwrap();
+    }
+    let making = previews.making(&item, PathBuf::new()).unwrap();
+
+    for kind in kinds {
+        std::fs::write(making.ready(kind), b"new").unwrap();
+    }
+    let under_way = held();
+    making.finish("10:20").unwrap();
+
+    assert_eq!((under_way, held()), ([b"old"; 2].map(Vec::from), [b"new"; 2].map(Vec::from)));
+}
+
+#[test]
 fn the_clips_of_a_title_that_left_go_and_so_does_unfinished_work() {
     let (_dir, previews) = store();
     for file in ["m1.h264.mp4", "m1.from", "gone.h264.mp4", "gone.from"] {

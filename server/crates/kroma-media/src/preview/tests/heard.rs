@@ -1,11 +1,20 @@
 use super::*;
 
-const STARTS: [f64; 2] = [2.0, 9.0];
+const SCENES: [Scene; 2] = [
+    Scene {
+        start: 2.0,
+        lasts: 2.5,
+    },
+    Scene {
+        start: 9.0,
+        lasts: 3.5,
+    },
+];
 
 fn made(studio: &Studio, film: &Film, tracks: &[u32]) -> (Vec<u8>, Vec<(u32, Vec<u8>)>) {
     let (desk, out) = (studio.desk(film), studio.at("out.mp4"));
-    write(cut(&STARTS, Format::H264), &desk, &out).unwrap();
-    let sounds = sounds(&STARTS, tracks, &desk).unwrap();
+    write(cut(&SCENES, Format::H264), &desk, &out).unwrap();
+    let sounds = sounds(&SCENES, tracks, &desk).unwrap();
     let read = |file: &Path| std::fs::read(file).unwrap();
     (
         read(&out),
@@ -94,7 +103,7 @@ fn packets(file: &Path) -> Vec<String> {
 }
 
 #[test]
-fn every_shot_comes_right_after_its_sound() {
+fn every_scene_comes_right_after_its_sound() {
     let studio = Studio::new();
     let film = studio.film_heard(30);
     let (picture, sounds) = made(&studio, &film, &[0]);
@@ -138,7 +147,7 @@ fn a_film_with_no_sound_asks_for_none() {
     let studio = Studio::new();
     let film = a_film(None, 7200);
 
-    let made = sounds(&STARTS, &[], &studio.desk(&film));
+    let made = sounds(&SCENES, &[], &studio.desk(&film));
 
     assert_eq!(made, Ok(Vec::new()));
 }
@@ -152,7 +161,7 @@ fn sound_called_off_is_not_taken_for_one_that_cannot_be_read() {
         ..studio.desk(&film)
     };
 
-    assert_eq!(sounds(&STARTS, &[0, 1], &desk), Err(Broken::Cancelled));
+    assert_eq!(sounds(&SCENES, &[0, 1], &desk), Err(Broken::Cancelled));
 }
 
 #[test]

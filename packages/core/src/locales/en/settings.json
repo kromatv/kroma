@@ -20,7 +20,7 @@
   "settings.pinOnDesc": "This profile asks for its PIN when it opens.",
   "settings.playback": "Playback",
   "settings.previewClips": "Preview clips",
-  "settings.previewClipsDesc": "When you stop on a title, a few seconds of it play.",
+  "settings.previewClipsDesc": "When you stop on a title, a short clip of it plays.",
   "settings.previewClipsOff": "Off",
   "settings.previewClipsWithSound": "With sound",
   "settings.previewClipsWithoutSound": "Without sound",
