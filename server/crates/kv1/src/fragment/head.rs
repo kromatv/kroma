@@ -2,6 +2,8 @@ use super::Writer;
 use super::init::{PICTURE, SOUND};
 
 const BASE_IS_FRAGMENT: u32 = 0x02_0000;
+const WHICH_WAY: u32 = 0x02;
+const THE_OTHER_WAY: u32 = 2;
 const USUAL_DURATION: u32 = 0x08;
 const USUAL_FLAGS: u32 = 0x20;
 const PLACE: u32 = 0x001;
@@ -25,6 +27,7 @@ pub(crate) struct Shot {
 /// The pictures of a piece, in the order they are decoded, and when the one
 /// after them is.
 pub(crate) struct Pictures {
+    pub(crate) coded: Coded,
     pub(crate) each: Vec<Shot>,
     pub(crate) until: i64,
 }
@@ -44,6 +47,14 @@ pub(crate) struct Sounds {
 pub(crate) struct Lines {
     pub(crate) from: u64,
     pub(crate) each: Vec<(u32, u32)>,
+}
+
+/// Which of the ways a film tells its pictures may be coded in those of a piece are.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Coded {
+    #[default]
+    AsTheFilm,
+    Anew,
 }
 
 /// What a piece holds, in the order its data comes.
@@ -99,11 +110,22 @@ pub(crate) fn head_len(pictures: usize, sounds: &[usize], texts: &[usize]) -> us
     AROUND + PICTURE_RUN + 16 * pictures + runs(sounds, (SOUND_RUN, 4)) + runs(texts, (TEXT_RUN, 8))
 }
 
+fn picture_header(boxes: &mut Writer, coded: Coded) {
+    let (told, way) = match coded {
+        Coded::AsTheFilm => (0, None),
+        Coded::Anew => (WHICH_WAY, Some(THE_OTHER_WAY)),
+    };
+    boxes.full((b"tfhd", 0, BASE_IS_FRAGMENT | told), |boxes| {
+        boxes.u32(PICTURE);
+        way.into_iter().for_each(|way| boxes.u32(way));
+    });
+}
+
 fn picture_run(boxes: &mut Writer, pictures: &Pictures) -> usize {
     let each = &pictures.each;
     let mut place = 0;
     boxes.within(b"traf", |boxes| {
-        boxes.full((b"tfhd", 0, BASE_IS_FRAGMENT), |boxes| boxes.u32(PICTURE));
+        picture_header(boxes, pictures.coded);
         begins(boxes, each.first().map_or(0, |shot| shot.decoded as u64));
         let told = PLACE | EVERY_DURATION | EVERY_SIZE | EVERY_FLAGS | EVERY_SHIFT;
         boxes.full((b"trun", 1, told), |boxes| {

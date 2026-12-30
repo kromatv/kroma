@@ -78,12 +78,43 @@ impl Parts {
     }
 }
 
+/// A part whose sound is made, and whose pictures are what they are in the file.
+pub struct Ready {
+    pub(super) whole: Arc<Whole>,
+    // `None` for what comes before the film.
+    pub(super) read: Option<(usize, Piece)>,
+}
+
 impl Part {
+    /// Makes its sound.
+    pub fn ready(self) -> Ready {
+        let whole = self.whole;
+        let read = self.read.map(|mut read| {
+            read.convert(&whole);
+            (read.index, read.piece)
+        });
+        Ready { whole, read }
+    }
+
     /// The bytes of it.
     pub fn made(self) -> Vec<u8> {
+        self.ready().made()
+    }
+}
+
+impl Ready {
+    /// The bytes of the part.
+    pub fn made(self) -> Vec<u8> {
         match self.read {
-            Some(read) => read.made(&self.whole),
+            Some(read) => self.whole.written(read),
             None => self.whole.init.clone(),
+        }
+    }
+
+    // Leaves out the pictures shown before the one it begins with.
+    pub(super) fn begin_late(&mut self) {
+        if let Some((index, piece)) = &mut self.read {
+            piece.begin_late(self.whole.timing(*index));
         }
     }
 }
@@ -99,6 +130,7 @@ impl Whole {
         let begins = |sound: &Heard| (!sound.places.is_empty()).then_some(sound.from);
         let mark = Mark {
             len: made.len() as u32,
+            before: 0,
             heard: piece.sounds.iter().map(begins).collect(),
         };
         self.marks().note(index, mark);
@@ -107,11 +139,6 @@ impl Whole {
 }
 
 impl Read {
-    fn made(mut self, whole: &Whole) -> Vec<u8> {
-        self.convert(whole);
-        whole.written((self.index, self.piece))
-    }
-
     // Makes the sounds that are not in the file as they are in the film.
     pub(super) fn convert(&mut self, whole: &Whole) {
         let ends = self.index + 1 == whole.spans.len();

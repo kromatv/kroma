@@ -5,9 +5,10 @@ use std::sync::Arc;
 use kv1_shrink::{Effort, Room, Shrinker};
 
 use super::parts::Read;
-use super::{Part, Text, Whole};
+use super::{Part, Ready, Redrawn, Text, Ways, Whole};
 use crate::film::Film;
-use crate::piece::Heard;
+use crate::mp4::colors;
+use crate::piece::{Heard, Piece};
 use crate::track::{Codec, Track};
 
 impl Whole {
@@ -15,6 +16,23 @@ impl Whole {
     /// part, on the way into it. `None` where they are neither H.264 nor H.265, or may be
     /// coded in a way that is not known here. How long the file is comes out once it was made.
     pub fn smaller(film: Arc<Film>, texts: Vec<Text>) -> Option<Arc<Self>> {
+        Self::made_smaller((film, texts), None)
+    }
+
+    /// The same for an H.265 film some parts of which may be [drawn anew](super::Seam::redrawn)
+    /// by whoever drew `anew`, and in the same way.
+    pub fn smaller_or_redrawn(
+        film: Arc<Film>,
+        texts: Vec<Text>,
+        anew: &Redrawn,
+    ) -> Option<Arc<Self>> {
+        Self::made_smaller((film, texts), Some(anew))
+    }
+
+    fn made_smaller(
+        (film, texts): (Arc<Film>, Vec<Text>),
+        anew: Option<&Redrawn>,
+    ) -> Option<Arc<Self>> {
         let picture = film.picture();
         let shrinker = match picture.codec {
             _ if !picture.prefix.is_empty() => return None,
@@ -22,11 +40,22 @@ impl Whole {
             Codec::H265 => Shrinker::of_h265(&picture.config)?,
             _ => return None,
         };
-        let picture = Track {
-            config: shrinker.record().to_vec(),
-            ..picture.clone()
+        let ways = Ways {
+            picture: Track {
+                config: shrinker.record().to_vec(),
+                ..picture.clone()
+            },
+            anew: anew
+                .filter(|_| picture.codec == Codec::H265)
+                .map(|anew| in_the_same_colors(anew.track(), picture)),
+            shrinker: Some(shrinker),
         };
-        Some(Arc::new(Self::of(film, texts, (&picture, Some(shrinker)))))
+        Some(Arc::new(Self::of(film, texts, ways)))
+    }
+
+    /// Whether some of its parts may be drawn anew.
+    pub fn takes_redrawn(&self) -> bool {
+        self.anew.is_some()
     }
 
     /// Whether the pictures in the middle of the film say that they can be made
@@ -70,8 +99,9 @@ impl Part {
 
 /// A part whose pictures stay as they are, and take no memory until it is made.
 pub struct Aside {
-    whole: Arc<Whole>,
-    read: Option<(usize, Vec<Heard>)>,
+    pub(super) whole: Arc<Whole>,
+    // Where it is, and its sound.
+    pub(super) read: Option<(usize, Vec<Heard>)>,
 }
 
 impl Part {
@@ -96,15 +126,45 @@ impl Aside {
         places.map(|place| place.len()).sum()
     }
 
+    pub(super) fn index(&self) -> Option<usize> {
+        self.read.as_ref().map(|(index, _)| *index)
+    }
+
+    // The bytes of the part at `index` with its sound beside other pictures.
+    pub(super) fn made_of(self, (index, mut piece): (usize, Piece)) -> Vec<u8> {
+        piece.sounds = self.read.map_or_else(Vec::new, |(_, sounds)| sounds);
+        self.whole.written((index, piece))
+    }
+
+    /// The part with its pictures read again.
+    pub fn ready(self) -> io::Result<Ready> {
+        let whole = self.whole;
+        let read = self.read.map(|(index, sounds)| {
+            let mut piece = whole.film.piece(whole.spans[index])?;
+            piece.sounds = sounds;
+            io::Result::Ok((index, piece))
+        });
+        let read = read.transpose()?;
+        Ok(Ready { whole, read })
+    }
+
     /// The bytes of the part, as [`Part::made`] says them.
     pub fn made(self) -> io::Result<Vec<u8>> {
-        let whole = self.whole;
-        let Some((index, sounds)) = self.read else {
-            return Ok(whole.init.clone());
-        };
-        let mut piece = whole.film.piece(whole.spans[index])?;
-        piece.sounds = sounds;
-        Ok(whole.written((index, piece)))
+        Ok(self.ready()?.made())
+    }
+}
+
+// A film that does not tell its colors has those of every other one in high definition,
+// which a player may not guess of a smaller picture.
+fn in_the_same_colors(anew: &Track, film: &Track) -> Track {
+    const USUAL: &[u8] = b"\0\0\0\x13colrnclx\0\x01\0\x01\0\x01\0";
+    let colors = match colors(&anew.described) {
+        Some(_) => &[],
+        None => colors(&film.described).unwrap_or(USUAL),
+    };
+    Track {
+        described: [&anew.described, colors].concat(),
+        ..anew.clone()
     }
 }
 
@@ -119,14 +179,4 @@ fn unharmed(room: &mut Room, shrink: impl FnOnce(&mut Room) -> bool) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_part_that_comes_to_no_end_is_left_as_it_is() {
-        let mut room = Room::default();
-
-        assert!(unharmed(&mut room, |_| true));
-        assert!(!unharmed(&mut room, |_| panic!("on purpose")));
-    }
-}
+mod tests;

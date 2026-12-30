@@ -2,6 +2,7 @@ use super::*;
 
 fn mark(len: u32) -> Mark {
     Mark {
+        before: 0,
         len,
         heard: vec![Some(u64::from(len) * 10), None],
     }

@@ -2,7 +2,7 @@ use std::io;
 use std::sync::Arc;
 
 use crate::film::Film;
-use crate::fragment::{Given, Pictures, Runs, Shot, head, init};
+use crate::fragment::{Coded, Given, Pictures, Runs, Shot, head, init};
 use crate::standing::begin_anew;
 use crate::track::Key;
 
@@ -60,6 +60,7 @@ impl Stills {
     pub fn init(&self) -> Vec<u8> {
         init(&Given {
             picture: self.film.picture(),
+            anew: None,
             sounds: Vec::new(),
             texts: Vec::new(),
             lasting: None,
@@ -83,6 +84,7 @@ impl Stills {
             len: picture.len() as u32,
         };
         let pictures = Pictures {
+            coded: Coded::default(),
             each: vec![shot],
             until: from + second,
         };
