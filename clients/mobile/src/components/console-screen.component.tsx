@@ -2,8 +2,9 @@ import { activeTheme, color, styles, useStyleScope } from '@kromatv/ui/kit';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ComponentType, ReactNode } from 'react';
 import { RefreshControl } from 'react-native';
-import { ConsoleFailure } from '#mobile/components/console-failure.component';
+import { FailureBoundary } from '#mobile/components/failure-boundary.component';
 import { TitledPage, type TitledPageProps } from '#mobile/components/titled-page.component';
+import { Trouble } from '#mobile/components/trouble.component';
 import { useConsoleLayout } from '#mobile/lib/console-layout';
 import { usePull } from '#mobile/lib/pull.hook';
 import { spacing } from '#mobile/lib/theme';
@@ -29,7 +30,7 @@ export function ConsoleScreen({ children, title }: Readonly<ConsoleScreenProps>)
         <RefreshControl {...pull} tintColor={color('textMuted', activeTheme(scope.theme))} />
       }
     >
-      <ConsoleFailure>{children}</ConsoleFailure>
+      <FailureBoundary as={Trouble}>{children}</FailureBoundary>
     </TitledPage>
   );
 }

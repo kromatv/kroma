@@ -28,6 +28,7 @@ import { PhoneClipsProvider } from '#mobile/components/phone-clips.component';
 import { ZoomedSafeArea } from '#mobile/components/zoomed-safe-area.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { buzz } from '#mobile/lib/buzz';
+import { stayOpen } from '#mobile/lib/crash/stay-open';
 import { MenuSheet } from '#mobile/lib/menu-sheet.component';
 import { systemMenu } from '#mobile/lib/system-menu';
 import { BrandFilmProvider } from '#mobile/lib/brand-film';
@@ -61,8 +62,9 @@ import { useKeyboardEscape } from '../../modules/escape-key';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-function hideSplash(): void {
+function onShown(): void {
   SplashScreen.hideAsync().catch(() => undefined);
+  stayOpen();
 }
 
 // Stated before the first render: a swap after one repaints the whole tree. `phone` gives a field
@@ -144,7 +146,7 @@ function Shell() {
                       <RootStack theme={theme} orientation={upright} />
                       <SignedOutLinks />
                     </BottomSheetModalProvider>
-                    <BrandIntro onShown={hideSplash} />
+                    <BrandIntro onShown={onShown} />
                   </PhoneCast>
                 </PhoneClipsProvider>
               </DownloadsProvider>
