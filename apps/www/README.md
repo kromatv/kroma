@@ -386,7 +386,7 @@ server that has the other, and a tab left open asks for files that no server has
 `bun run ci kept-files` copies the hashed files of a build to a KV namespace,
 `KEPT_FILES`, before the deploy. A file stays there for one to two days after the last
 build that had it. The Worker answers from it when a file under `/assets/` is not in its own
-version ([`src/server/kept-files.ts`](./src/server/kept-files.ts)). A file that is in
+version ([`kept-files.ts`](../../packages/site-kit/src/kept-files.ts)). A file that is in
 neither gets a 404 with `no-store`: `public/_headers` lets a browser keep `/assets/*` for
 a year, and Cloudflare would put that on a 404 too.
 

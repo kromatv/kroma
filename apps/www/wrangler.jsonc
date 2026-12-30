@@ -26,10 +26,10 @@
     // hashed JS/CSS assets both land here.
     "directory": "./dist/client",
     // What is not in the build goes to the Worker. A hashed file of another version comes
-    // from KEPT_FILES (see src/server/kept-files.ts), and a stray path gets the prerendered
-    // 404 document in its language with a real 404 status (src/server/lost-page.ts). With
-    // "404-page" the asset router answered both by itself, and the 404 of a script carried
-    // the year-long cache of /assets/ in public/_headers.
+    // from KEPT_FILES (see README.md, While a new version goes out), and a stray path gets
+    // the prerendered 404 document in its language with a real 404 status
+    // (src/server/lost-page.ts). With "404-page" the asset router answered both by itself,
+    // and the 404 of a script carried the year-long cache of /assets/ in public/_headers.
     "not_found_handling": "none",
     // Serve `/download` itself rather than redirecting it to `/download/`.
     //

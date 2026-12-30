@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { $ } from 'bun';
 import { root } from '../root';
 import { keepFiles, KeptKeys, type KeptStore } from './kept-files';
+import { keptSite } from './kept-sites';
 
 const BINDING = 'KEPT_FILES';
 
@@ -35,13 +36,14 @@ function storeOf(site: string, build: string): KeptStore {
  * its servers to the new version, a page of one version asks for its files at a server that has
  * the other, and the Worker answers those from here.
  */
-export async function main([directory]: string[]): Promise<void> {
-  if (!directory) {
-    throw new Error('usage: bun run ci kept-files <site directory>');
-  }
+export async function main([directory = '']: string[]): Promise<void> {
+  const { build: folder, days } = keptSite(directory);
   const site = resolve(root, directory);
-  const build = join(site, 'dist/client');
+  const build = join(site, folder);
   const files = await Array.fromAsync(new Bun.Glob('assets/**/*').scan(build));
-  const copied = await keepFiles(files, storeOf(site, build), Math.floor(Date.now() / 1000));
+  const copied = await keepFiles(files, storeOf(site, build), {
+    now: Math.floor(Date.now() / 1000),
+    days,
+  });
   console.log(`${files.length} files in the build, ${copied.length} copied`);
 }

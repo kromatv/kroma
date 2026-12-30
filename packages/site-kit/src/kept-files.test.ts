@@ -1,5 +1,6 @@
+import { gzipSync } from 'node:zlib';
 import { expect, it, vi } from 'vitest';
-import { type KeptFiles, keptFile } from './kept-files.ts';
+import { type KeptFiles, keptFile } from './kept-files';
 
 type Found = Awaited<ReturnType<KeptFiles['getWithMetadata']>>;
 
@@ -25,11 +26,30 @@ it('answers with the file of another version, for good', async () => {
   expect(res.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
 });
 
+it('unpacks a file that was kept compressed', async () => {
+  const value = new Response(gzipSync('go()')).body;
+  const store = storeOf({
+    'assets/a-1.js': { value, metadata: { type: 'text/javascript', gzip: true } },
+  });
+
+  const res = await keptFile('/assets/a-1.js', store);
+
+  expect(await res.text()).toBe('go()');
+  expect(res.headers.has('content-encoding')).toBe(false);
+});
+
 it('never lets a browser keep the absence of a file', async () => {
   const res = await keptFile('/assets/a-1.js', storeOf({}));
 
   expect(res.status).toBe(404);
   expect(res.headers.get('cache-control')).toBe('no-store');
+});
+
+it('does not look for what no build writes', async () => {
+  const store = storeOf({});
+
+  expect((await keptFile('/join', store)).status).toBe(404);
+  expect(store.getWithMetadata).not.toHaveBeenCalled();
 });
 
 it.each([null, {}, { type: '' }])(

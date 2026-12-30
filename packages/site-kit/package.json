@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The spine the KROMA site apps share: the document shell and its head, the header and footer chrome, and the Cloudflare worker environment lookup.",
+  "description": "The spine the KROMA site apps share: the document shell and its head, the header and footer chrome, the Cloudflare worker environment lookup, and the files of another version of a site.",
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",
   "repository": {
@@ -13,6 +13,7 @@
   },
   "sideEffects": false,
   "exports": {
+    "./kept-files": "./src/kept-files.ts",
     "./site-document": "./src/site-document.component.tsx",
     "./site-header": "./src/site-header.component.tsx",
     "./site-footer": "./src/site-footer.component.tsx",
@@ -26,7 +27,8 @@
   },
   "dependencies": {
     "@kromatv/site-meta": "workspace:*",
-    "@kromatv/ui": "workspace:*"
+    "@kromatv/ui": "workspace:*",
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "@tanstack/react-router": ">=1.170",

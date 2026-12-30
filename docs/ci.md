@@ -749,7 +749,8 @@ page sat on 0.1.30 while main shipped 0.1.39.
 Before the deploy, `bun run ci kept-files apps/www` copies the hashed files of the build
 to a KV namespace. A deploy takes up to a minute to reach every Cloudflare server, and the
 Worker reads that store when a page asks for the files of the other version. The step may
-fail without holding the deploy back. See [`apps/www/README.md`](../apps/www/README.md#deploy).
+fail without holding the deploy back. `open.yml` does the same for `apps/open`, and
+`packages/ci-tools/src/site/kept-sites.ts` says how long each site keeps its files. See [`apps/www/README.md`](../apps/www/README.md#deploy).
 
 One thing still stands between a push and a visitor seeing it on /download:
 the page offers **stable only**. The data is there (`canary` from

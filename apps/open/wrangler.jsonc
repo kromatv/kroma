@@ -1,7 +1,12 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "kroma-open",
+  "main": "./worker.ts",
   "compatibility_date": "2026-07-01",
+  // The page is served without the script. It answers for what is not in the build.
   "assets": { "directory": "./dist" },
+  // The files of the builds of the last months, filled by `bun run ci kept-files apps/open`
+  // before each deploy (see README.md, While a new version goes out).
+  "kv_namespaces": [{ "binding": "KEPT_FILES", "id": "3cddf79f06304b64892747a240021254" }],
   "routes": [{ "pattern": "open.kroma.tv", "custom_domain": true }],
 }

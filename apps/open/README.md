@@ -46,6 +46,19 @@ They are in `public/.well-known`, served as JSON and never through a redirect.
   APK on GitHub, and Google's, for the app from Google Play. `bun run ci
   play-store app-links` fails when a key of Google's is missing.
 
+## While a new version goes out
+
+Cloudflare moves its servers to a new version one after the other, and each has
+the files of its own version only. The page of one version can then ask for its
+script at a server that has the other, and without it the page stays empty.
+
+`bun run ci kept-files` copies the files of a build to a KV namespace,
+`KEPT_FILES`, before the deploy, and the Worker (`worker.ts`) answers from it. A
+file stays there for 30 to 60 days after the last build that had it, because the
+version online must still be there when the next one goes out. What is in neither
+gets a 404 that no browser keeps. The code is shared by the sites:
+[`kept-files.ts`](../../packages/site-kit/src/kept-files.ts).
+
 ## Working on it
 
 ```bash
