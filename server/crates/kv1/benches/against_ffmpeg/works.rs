@@ -23,6 +23,10 @@ const PIECES: &str = "-i FILM -map 0:v -map 0:a -c copy \
 const FILE: &str = "-i FILM -map 0:v -map 0:a -c copy -movflags +faststart -f mp4 OUT/film.mp4";
 const AAC: &str = "-i FILM -map 0:v -map 0:a -c:v copy -c:a aac -ac 2 -b:a 192k \
      -f hls -hls_time 2 -hls_segment_type fmp4 -hls_list_size 0 OUT/index.m3u8";
+const LOUDNESS: &str = "-i FILM -filter_complex \
+     asplit=2[all][two];[all]ebur128=peak=true:framelog=verbose[out];\
+     [two]pan=mono|c0=FC,ebur128=framelog=verbose[middle] \
+     -map [out] -f null - -map [middle] -f null -";
 const LINES: &str = "-i FILM -map 0:s:0 -f webvtt OUT/one.vtt -map 0:s:1 -f webvtt OUT/two.vtt";
 const LINE: &str = "-i FILM -map 0:s:0 -f webvtt OUT/one.vtt";
 const NOTHING: &str = "";
@@ -44,7 +48,7 @@ const fn converted(said: &'static str, film: &'static str) -> Work {
     work(said, (film, ours::converted), AAC)
 }
 
-pub const WORKS: [Work; 14] = [
+pub const WORKS: [Work; 15] = [
     work(
         "The first piece of a film",
         ("eac3.mkv", ours::first),
@@ -63,6 +67,7 @@ pub const WORKS: [Work; 14] = [
     converted("Its TrueHD sound made AAC", "truehd.mkv"),
     converted("Its FLAC sound made AAC", "flac.mkv"),
     converted("Its Opus sound made AAC", "opus.mkv"),
+    work("How loud it is", ("eac3.mkv", ours::loudness), LOUDNESS),
     work(
         "All its lines of subtitles",
         ("subtitles.mkv", ours::lines),

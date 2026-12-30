@@ -38,6 +38,16 @@ impl Film {
             .collect()
     }
 
+    /// How long a part is for one who goes through all of the film, for what is held
+    /// of it at once to stay small.
+    pub(crate) fn seconds_of_a_part(&self) -> i64 {
+        seconds_of_a_part(self.size(), self.milliseconds(self.end()))
+    }
+
+    pub(crate) fn milliseconds(&self, time: i64) -> u64 {
+        time.max(0) as u64 * 1000 / u64::from(self.picture().scale)
+    }
+
     /// The piece of film `span` is, its sound as the file has it.
     pub(crate) fn piece(&self, span: Span) -> io::Result<Piece> {
         let mut read = vec![0; ROOM_FOR_HEADS];
@@ -122,5 +132,30 @@ impl Heard {
             places: places.collect(),
             made: Some(frames.bytes),
         }
+    }
+}
+
+fn seconds_of_a_part(bytes: u64, lasting: u64) -> i64 {
+    const BYTES: u64 = 4 << 20;
+    const SECONDS: (u64, u64) = (1, 8);
+    let a_second = (bytes.saturating_mul(1000) / lasting.max(1)).max(1);
+    (BYTES / a_second).clamp(SECONDS.0, SECONDS.1) as i64
+}
+
+#[cfg(test)]
+mod tests {
+    use super::seconds_of_a_part;
+
+    #[test]
+    fn a_part_is_four_megabytes_but_from_one_second_to_eight() {
+        const MIB: u64 = 1 << 20;
+        const MINUTE: u64 = 60_000;
+
+        assert_eq!(seconds_of_a_part(60 * MIB, MINUTE), 4);
+        assert_eq!(seconds_of_a_part(120 * MIB, MINUTE), 2);
+        assert_eq!(seconds_of_a_part(600 * MIB, MINUTE), 1);
+        assert_eq!(seconds_of_a_part(6 * MIB, MINUTE), 8);
+        assert_eq!(seconds_of_a_part(0, 0), 8);
+        assert_eq!(seconds_of_a_part(MIB, 0), 1);
     }
 }

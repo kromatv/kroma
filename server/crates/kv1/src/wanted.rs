@@ -1,4 +1,4 @@
-use kv1_sound::{Converter, Form, Making, Stream, dolby, dts, flac, opus, truehd};
+use kv1_sound::{Converter, Form, Making, Meter, Stream, dolby, dts, flac, opus, truehd};
 
 use crate::bytes::believed;
 use crate::film::Unread;
@@ -124,6 +124,12 @@ impl Sound {
         let past = begins(times, &self.track, self.step) - self.opening;
         let blocks = (past + step / 2).div_euclid(step).max(0);
         u64::try_from(self.opening + self.later + blocks * step).ok()
+    }
+
+    /// What tells how loud it is, where it is not one players are only ever given as
+    /// it is.
+    pub(crate) fn meter(&self) -> Option<Meter> {
+        self.stream.as_ref().map(Meter::new)
     }
 
     /// What makes another form of it, as the sound number `nth`, or `None` where it

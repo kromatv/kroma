@@ -89,6 +89,26 @@ let told = Making { speech: Some(-24.0), ..Making::from(Form::Cinema) };
 # assert_ne!(evened, told);
 ```
 
+## How loud a track is
+
+A [`Meter`] is given all the samples of a track in order, and tells how loud it is
+as EBU R 128 does: with the K weighting and the gates of ITU-R BS.1770, the range
+of EBU Tech 3342, and a peak looked for at four times the rate. Its tests are
+sounds in the manner of EBU Tech 3341 and 3342.
+
+```rust
+use kv1_sound::{Meter, Stream, dolby};
+# let track: &[&[u8]] = &include_bytes!("src/dolby/decoder/six-tones.ac3").chunks(896).cycle().take(42).collect::<Vec<_>>();
+# let stream = dolby::Stream::of(track[0]).map(Stream::Dolby).ok_or("not Dolby sound")?;
+
+let mut meter = Meter::new(&stream);
+meter.hear(track.iter().copied());
+let loudness = meter.loudness();
+
+assert!(loudness.all < 0.0 && loudness.middle < loudness.all);
+# Ok::<(), &str>(())
+```
+
 ## Damaged files
 
 A block that cannot be read is heard as silence that lasts as long as the block
