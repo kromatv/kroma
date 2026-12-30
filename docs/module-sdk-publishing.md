@@ -62,7 +62,7 @@ delivers both halves at one version.
 The closure a module links is `kroma`, `kroma-macros`, `kroma-module-sdk`,
 `kroma-module-runtime`, `kroma-module-host`, `kroma-module-manifest`,
 `kroma-module-macros`, `kroma-module-wire`, `kroma-media`, `kv1`, `kv1-sound`,
-`kv1-subtitles`, `kroma-sqlite`, `kroma-sqlite-guest`, `kroma-http`,
+`kv1-shrink`, `kv1-subtitles`, `kroma-sqlite`, `kroma-sqlite-guest`, `kroma-http`,
 `kroma-i18n`, `kroma-primitives`, `kroma-testing`.
 
 Four more ride along for `kroma audit`, which starts a module the way the

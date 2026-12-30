@@ -6,14 +6,18 @@ mod end;
 mod length;
 mod marks;
 mod parts;
+mod smaller;
 mod text;
 
 use std::io;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
+use kv1_shrink::Shrinker;
+
 use crate::film::Film;
 use crate::fragment::{Given, init};
 use crate::source::Span;
+use crate::track::Track as Picture;
 
 use end::{Entry, end, filler};
 use marks::Marks;
@@ -33,12 +37,28 @@ pub struct Whole {
     init: Vec<u8>,
     len: OnceLock<u64>,
     marks: Mutex<Marks>,
+    shrinker: Option<Shrinker>,
 }
 
 impl Whole {
     /// `learned` is what another one of the same film [learned](Self::learned), or
     /// nothing.
     pub fn new(film: Arc<Film>, texts: Vec<Text>, learned: &[u8]) -> Arc<Self> {
+        let picture = film.picture().clone();
+        let whole = Self::of(film, texts, (&picture, None));
+        whole.marks().read(learned);
+        let told = whole.expected().filter(|told| whole.fits_in(*told));
+        if let Some(len) = told.or_else(|| whole.made()) {
+            let _ = whole.len.set(len);
+        }
+        Arc::new(whole)
+    }
+
+    fn of(
+        film: Arc<Film>,
+        texts: Vec<Text>,
+        (picture, shrinker): (&Picture, Option<Shrinker>),
+    ) -> Self {
         let spans = film.spans(0, film.seconds_of_a_part());
         let lasting = film.milliseconds(film.end());
         let texts: Vec<Track> = texts
@@ -48,27 +68,24 @@ impl Whole {
         let given = Given {
             texts: texts.iter().map(|text| text.language).collect(),
             lasting: Some(lasting),
+            picture,
             ..film.given()
         };
         let init = init(&given);
-        let whole = Self {
+        Self {
             marks: Mutex::new(Marks::new(spans.len(), film.sounds().len())),
             len: OnceLock::new(),
             film,
             texts,
             spans,
             init,
-        };
-        whole.marks().read(learned);
-        let told = whole.expected().filter(|told| whole.fits_in(*told));
-        if let Some(len) = told.or_else(|| whole.made()) {
-            let _ = whole.len.set(len);
+            shrinker,
         }
-        Arc::new(whole)
     }
 
     /// How many bytes the file has. `None` for a film whose own file does not tell
-    /// what its tracks come to, until it was [counted](Self::count).
+    /// what its tracks come to, until it was [counted](Self::count), and for one that
+    /// is made [smaller](Self::smaller).
     pub fn bytes(&self) -> Option<u64> {
         self.len.get().copied()
     }
@@ -121,7 +138,7 @@ impl Whole {
     pub fn end(&self) -> io::Result<Vec<u8>> {
         let left = self
             .made()
-            .and_then(|made| filler(self.bytes()?.checked_sub(made)?));
+            .and_then(|made| filler(self.bytes().unwrap_or(made).checked_sub(made)?));
         match left {
             Some(filler) => Ok([filler, self.index()].concat()),
             None => Err(io::Error::other("the film is not as long as it says")),

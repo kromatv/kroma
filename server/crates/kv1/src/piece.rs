@@ -1,3 +1,5 @@
+mod smaller;
+
 use std::ops::Range;
 
 use crate::film::Film;
@@ -14,6 +16,8 @@ pub(crate) struct Piece {
     pub(crate) read: Vec<u8>,
     pub(crate) sounds: Vec<Heard>,
     pictures: Vec<Sample>,
+    // What the pictures are in, once they were made smaller.
+    shrunk: Option<Vec<u8>>,
     // When each is decoded, and when the one after the last would be.
     decoded: Vec<i64>,
     // What is shown first of each and all those after it, and when the piece ends.
@@ -57,6 +61,7 @@ impl Piece {
                 .map(|sound| Heard::at(of(sound)))
                 .collect(),
             pictures,
+            shrunk: None,
             read,
         }
     }
@@ -146,7 +151,7 @@ impl Piece {
             at = begins + picture.len;
             begins <= picture.at && picture.range().end <= self.read.len()
         };
-        head <= self.read.len() && self.pictures.iter().all(is_ahead)
+        self.shrunk.is_none() && head <= self.read.len() && self.pictures.iter().all(is_ahead)
     }
 
     /// Writes the fragment that holds `share` of the piece and `texts`, each of
@@ -162,7 +167,8 @@ impl Piece {
         written.extend(self.head(film, (sequence, share, &lines)));
         let shown = self.pictures.get(share.pictures.clone());
         let places = shown.unwrap_or_default().iter().map(Sample::range);
-        put(written, &film.picture().prefix, (&self.read, places));
+        let bytes = self.shrunk.as_ref().unwrap_or(&self.read);
+        put(written, &film.picture().prefix, (bytes, places));
         self.put_sounds(film, share, written);
         written.extend(texts.iter().flat_map(|(_, bytes)| bytes));
     }

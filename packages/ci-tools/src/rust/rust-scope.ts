@@ -5,7 +5,7 @@ export type TestPart = 'core' | 'media' | 'host';
 const PARTS: readonly TestPart[] = ['core', 'media', 'host'];
 
 /** The server's crates that read a film and repackage it. */
-export const MEDIA_CRATES = ['kroma-media', 'kv1', 'kv1-sound', 'kv1-subtitles'];
+export const MEDIA_CRATES = ['kroma-media', 'kv1', 'kv1-sound', 'kv1-shrink', 'kv1-subtitles'];
 
 /** The server's crates that build and run WebAssembly components. */
 export const HOST_CRATES = [

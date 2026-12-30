@@ -52,8 +52,9 @@ server/
     kroma-requests/     the request and monitoring workflows, no engine under them
     kroma-media/        ffprobe, the ffmpeg budget, HLS and its per-request program
                         (no db, no domain: the core and any module share it)
-    kv1/ kv1-sound/ kv1-subtitles/   a film cut up for a player in this process, its
-                        sound made AAC, its subtitles read; no ffmpeg, no async
+    kv1/ kv1-sound/ kv1-shrink/ kv1-subtitles/   a film cut up for a player in this
+                        process, its sound made AAC, its H.265 pictures made smaller,
+                        its subtitles read; no ffmpeg, no async
     kroma-db/           all SQL, one shared Pool                 (persistence, 7k LOC)
     kroma-sqlite/       the pool itself, the storage grant, a module's migrations
     kroma-sqlite-guest/ rusqlite's API for a component; the host runs each statement
@@ -85,7 +86,7 @@ kroma-server(bin) → kroma-engine → { kroma-db, kroma-requests, kroma-media, 
 kroma-server(bin) → kroma-module-supervisor → { kroma-wasm-host, kroma-egress, kroma-db }
 kroma-server(bin) → kroma-module-store → { kroma-module-supervisor, kroma-engine }
        kroma-db → kroma-sqlite, kroma-domain, kroma-primitives
-    kroma-media → kv1 → { kv1-sound, kv1-subtitles }
+    kroma-media → kv1 → { kv1-sound, kv1-shrink, kv1-subtitles }
 ```
 
 - **`kroma-domain`** depends only on serde, **never** axum/rusqlite/reqwest/process.

@@ -26,6 +26,7 @@ mod whole;
 pub use captions::{Caption, Captions};
 pub use film::{Film, Unread};
 pub use index::Index;
+pub use kv1_shrink::Room;
 pub use kv1_sound as sound;
 pub use kv1_sound::{Form, Levels, Loudness, Making};
 pub use kv1_subtitles as subtitles;

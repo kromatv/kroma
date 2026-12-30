@@ -2968,10 +2968,15 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "kroma-testing",
+ "kv1-shrink",
  "kv1-sound",
  "kv1-subtitles",
  "rustix",
 ]
+
+[[package]]
+name = "kv1-shrink"
+version = "0.1.0"
 
 [[package]]
 name = "kv1-sound"

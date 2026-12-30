@@ -1,0 +1,272 @@
+//! Pictures drawn from nothing but themselves, drawn to the last bit but for the
+//! smoothing of their edges: as the film has them, and as they become.
+
+mod drawn;
+mod piece;
+mod scale;
+mod turns;
+
+pub(crate) use turns::Turns;
+
+use crate::coarser::{below, coarser, of_chroma, step};
+use crate::drift::{Pair, border, near};
+use crate::follow::settle;
+use crate::levels::{Levels, Shapes, Which};
+use crate::picture::Kept;
+use crate::sets::OfFilm;
+use crate::tree::{Around, Block, Node, Tree};
+use drawn::{Edges, draw};
+use piece::{Piece, put};
+use scale::{Scale, quantised};
+
+/// The most samples a block has.
+const MOST: usize = 32 * 32;
+type Samples = [i16; MOST];
+
+/// Both pictures, plane by plane.
+pub(crate) struct Exact {
+    was: [Vec<i16>; 3],
+    is: [Vec<i16>; 3],
+    stride: usize,
+    /// Coefficients, which are nothing between two blocks.
+    coefficients: Samples,
+    /// What is drawn, and what is added to it.
+    drawn: [Samples; 2],
+    more: Samples,
+}
+
+/// What the trees of a slice are made smaller by.
+#[derive(Clone, Copy)]
+pub(crate) struct Ways<'a> {
+    pub(crate) film: &'a OfFilm,
+    pub(crate) shapes: &'a Shapes,
+    pub(crate) turns: &'a Turns,
+    /// How much coarser the levels of each plane of the chroma are.
+    pub(crate) shifts: [i32; 2],
+    pub(crate) around: Around,
+    /// The size, as an exponent, of the squares whose blocks tell together how coarse
+    /// they are.
+    pub(crate) together: u32,
+}
+
+impl Exact {
+    /// Room for pictures of `film`.
+    pub(crate) fn new(film: &OfFilm) -> Self {
+        let [across, down] = film.trees().map(|count| count << film.blocks[1]);
+        let planes =
+            || [across * down, across * down / 4, across * down / 4].map(|len| vec![0; len]);
+        Self {
+            was: planes(),
+            is: planes(),
+            stride: across,
+            coefficients: [0; MOST],
+            drawn: [[0; MOST]; 2],
+            more: [0; MOST],
+        }
+    }
+
+    /// Draws a tree as it was and makes it smaller.
+    pub(crate) fn tree(&mut self, ways: &Ways, tree: &mut Tree) {
+        let Tree {
+            blocks,
+            parts,
+            nodes,
+            levels,
+            ..
+        } = tree;
+        aim(blocks, ways.together);
+        for block in blocks {
+            let nodes = &mut nodes[block.nodes()];
+            for node in nodes.iter_mut().filter(|node| !node.is_split) {
+                self.node(ways, (block, node), levels);
+            }
+            settle(block, nodes, &parts[block.parts()]);
+        }
+    }
+
+    /// Takes how far apart both pictures are.
+    pub(crate) fn measure(&self, kept: &mut Kept) {
+        let pair = |plane: usize| Pair {
+            was: &self.was[plane],
+            is: &self.is[plane],
+            stride: self.stride >> usize::from(plane > 0),
+        };
+        kept.drift[0].measure::<1>(&pair(0), 0);
+        for plane in 1..3 {
+            kept.drift[1].measure::<2>(&pair(plane), plane - 1);
+        }
+    }
+
+    fn node(&mut self, ways: &Ways, (block, node): (&Block, &mut Node), levels: &mut Levels) {
+        for plane in 0..3 {
+            let Some(size) = node.size_of(plane) else {
+                continue;
+            };
+            let piece = self.piece(ways, (block, node), (plane, size));
+            self.predict(ways, &piece, (block, node));
+            if node.has[plane] {
+                self.add((ways, &piece, 0), (levels, node.levels[plane]));
+            }
+            let has_any = self.end_film(&piece, node.has[plane]);
+            let which = if has_any {
+                self.levels(ways, &piece, levels)
+            } else {
+                Which::default()
+            };
+            if !which.is_none() {
+                self.add((ways, &piece, 1), (levels, which));
+            }
+            self.end(&piece, !which.is_none());
+            node.has_left(plane, which);
+        }
+    }
+
+    fn piece<'a>(
+        &self,
+        ways: &Ways<'a>,
+        (block, node): (&Block, &Node),
+        (plane, size): (usize, u32),
+    ) -> Piece<'a> {
+        let is_luma = plane == 0;
+        let halved = usize::from(!is_luma);
+        let [across, down] = node.begins(plane).map(|begins| begins as usize >> halved);
+        let both = [block.coarseness, block.aim].map(i32::from);
+        let depth = ways.film.depth;
+        let coarseness = both.map(|both| match plane {
+            0 => both,
+            _ => of_chroma(both, ways.shifts[plane - 1], depth),
+        });
+        Piece {
+            plane,
+            size,
+            at: down * (self.stride >> halved) + across,
+            stride: self.stride >> halved,
+            shape: ways
+                .shapes
+                .of(size, is_luma, block.order(is_luma, (size, node.square.at))),
+            coarseness: coarseness.map(|coarseness| coarseness + below(depth)),
+            depth,
+            is_plain: node.is_plain[plane],
+            is_in_sines: is_luma && size == 2,
+        }
+    }
+
+    fn predict(&mut self, ways: &Ways, piece: &Piece, (block, node): (&Block, &Node)) {
+        let is_luma = piece.plane == 0;
+        let halved = u32::from(!is_luma);
+        let square = (node.begins(piece.plane), 1 << (piece.size + halved));
+        let near = near(ways.film, ways.around, square);
+        let edges = Edges {
+            mode: block.mode(is_luma, node.square.at),
+            size: piece.size,
+            is_luma,
+            depth: piece.depth,
+            straightens: ways.film.straightens,
+        };
+        let middle = 1 << (piece.depth - 1);
+        for (planes, drawn) in [&self.was, &self.is].into_iter().zip(&mut self.drawn) {
+            let plane = (&planes[piece.plane][..], piece.stride, piece.at);
+            let border = border::<1>(near, plane, (piece.side(), halved, middle));
+            draw(&edges, border, drawn);
+        }
+    }
+
+    /// Finds what levels `which` add, as the film has them or as they become.
+    fn add(
+        &mut self,
+        (ways, piece, nth): (&Ways, &Piece, usize),
+        (levels, which): (&Levels, Which),
+    ) {
+        let side = piece.side();
+        let scale = Scale::new(piece.coarseness[nth], piece.depth, piece.size);
+        for group in levels.groups(which) {
+            let block = (&mut self.coefficients[..], side);
+            levels.spread((piece.shape, *group), block, |level| scale.of(level));
+        }
+        if piece.is_plain {
+            scale::plain(
+                &self.coefficients[..side * side],
+                piece.depth,
+                &mut self.more,
+            );
+        } else {
+            let turn = ways.turns.of(piece.size, piece.is_in_sines);
+            turn.back(&self.coefficients, piece.depth, &mut self.more);
+        }
+        for group in levels.groups(which) {
+            levels.spread((piece.shape, *group), (&mut self.coefficients, side), |_| 0);
+        }
+    }
+
+    /// Draws a block as the film has it, keeps how far it is from what it is drawn
+    /// from as it becomes, and answers whether that is enough for any level.
+    fn end_film(&mut self, piece: &Piece, has_levels: bool) -> bool {
+        let side = piece.side();
+        put(
+            (&mut self.was[piece.plane], piece),
+            &self.drawn[0],
+            has_levels.then_some(&self.more),
+        );
+        let mut farthest = 0;
+        for row in 0..side {
+            let was = &self.was[piece.plane][piece.at + row * piece.stride..][..side];
+            let drawn = &self.drawn[1][row * side..][..side];
+            let more = &mut self.more[row * side..][..side];
+            for ((more, was), drawn) in more.iter_mut().zip(was).zip(drawn) {
+                *more = was - drawn;
+                farthest = farthest.max(more.abs());
+            }
+        }
+        f32::from(farthest) * side as f32 > step(piece.coarseness[1]) * 0.5
+    }
+
+    fn levels(&mut self, ways: &Ways, piece: &Piece, levels: &mut Levels) -> Which {
+        let side = piece.side();
+        let mut found = [0; MOST];
+        if piece.is_plain {
+            found[..side * side].copy_from_slice(&self.more[..side * side]);
+        } else {
+            ways.turns
+                .of(piece.size, piece.is_in_sines)
+                .there(&self.more, &mut found);
+        }
+        let mark = levels.mark();
+        if quantised(&mut found[..side * side], step(piece.coarseness[1])) {
+            for number in (0..piece.shape.count()).rev() {
+                let (column, row) = piece.shape.group(number as u8);
+                levels.gather(
+                    (piece.shape, number),
+                    &found[4 * (row * side + column)..],
+                    side,
+                );
+            }
+        }
+        levels.since(mark)
+    }
+
+    fn end(&mut self, piece: &Piece, has_levels: bool) {
+        put(
+            (&mut self.is[piece.plane], piece),
+            &self.drawn[1],
+            has_levels.then_some(&self.more),
+        );
+    }
+}
+
+/// Says how coarse the levels of `blocks` become: those that tell it together come to
+/// what the last of them is, since any may have levels once it is smaller.
+fn aim(blocks: &mut [Block], together: u32) {
+    let square = |block: &Block| block.square.at.map(|at| at >> together);
+    let mut after = None;
+    for block in blocks.iter_mut().rev() {
+        let here = square(block);
+        let aim = after
+            .filter(|(square, _)| *square == here)
+            .map(|(_, aim)| aim);
+        block.aim = aim.unwrap_or_else(|| coarser(block.coarseness.into()) as i8);
+        after = Some((here, block.aim));
+    }
+}
+
+#[cfg(test)]
+mod tests;

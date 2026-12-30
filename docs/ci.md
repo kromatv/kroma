@@ -245,10 +245,10 @@ inherits its dependencies from there, and `server/Cargo.lock` reaches them all.
 The work splits into four parallel `Rust (...)` jobs
 (`CARGO_PROFILE_DEV_DEBUG=0` keeps debug info out of their caches).
 `Rust (server clippy)` lints it, `Rust (server)` runs its tests (`--part core`),
-`Rust (media)` runs the tests of the four crates that read a film and repackage
-it (`--part media`): `kroma-media`, `kv1`, `kv1-sound` and `kv1-subtitles`. `Rust
-(module host)` runs the tests of the four crates that build and run WebAssembly
-components (`--part host`): the supervisor, the wasm host, the audit host and the
+`Rust (media)` runs the tests of the five crates that read a film and repackage
+it (`--part media`): `kroma-media`, `kv1`, `kv1-sound`, `kv1-shrink` and
+`kv1-subtitles`. `Rust (module host)` runs the tests of the four crates that build
+and run WebAssembly components (`--part host`): the supervisor, the wasm host, the audit host and the
 test runner. Cargo runs one test binary after another, and the films took three of
 the six minutes the server's tests ran for. The last two jobs run only when one
 of their crates is reached, which leaves both out of a change to the engine or

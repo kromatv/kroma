@@ -6,6 +6,7 @@ mod faithful;
 mod listening;
 mod loudness;
 mod opening;
+mod smaller;
 mod stills;
 mod support;
 mod unindexed;
