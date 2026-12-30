@@ -85,7 +85,7 @@ fn uneven(nth: usize) -> f64 {
 fn a_fast_machine_makes_every_part_smaller_but_the_first_ones() {
     let went = on(120.0).takes(|_| 24.0);
 
-    let (first, others) = went.efforts.split_at(11);
+    let (first, others) = went.efforts.split_at(40);
     assert!(first.iter().all(Option::is_none) && others.iter().all(Option::is_some));
     assert!(went.made < 240.0, "{}", went.made);
 }
@@ -167,6 +167,24 @@ fn more_effort_is_for_the_films_it_saves_much_of() {
     let [little, much] = [0.51, 0.75].map(share_of_more);
 
     assert!(little < 0.15 && much > 0.6, "{little} and {much}");
+}
+
+#[test]
+fn what_more_effort_saves_of_a_film_is_found_with_the_first_part() {
+    let went = on(45.0).takes(uneven);
+
+    let mut taken = went.efforts.iter().flatten();
+    assert_eq!(taken.next(), Some(&Effort::More));
+}
+
+#[test]
+fn the_phone_does_not_wait_where_a_few_heavy_parts_follow_each_other() {
+    let heavy_at_times = |nth: usize| if nth % 50 < 5 { 150.0 } else { 16.0 };
+
+    let went = on(16.0).over(40.0).takes(heavy_at_times);
+
+    let carrying = went.share * 29_400.0 / 40.0;
+    assert!(went.had < carrying * 1.06, "{} for {carrying}", went.had);
 }
 
 #[test]

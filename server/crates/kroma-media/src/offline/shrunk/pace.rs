@@ -17,9 +17,13 @@ const WITHIN: [f64; 2] = [30.0, 270.0];
 const AT_LEAST: f64 = 0.5;
 /// So many megabits go as they are at first, which shows at once how fast the phone takes
 /// them, and at most such a share of the film.
-const AT_FIRST: f64 = 256.0;
+const AT_FIRST: f64 = 1024.0;
 const FIRST_SHARE: f64 = 0.04;
-/// One part in so many is made with more effort, to know what that saves of this film.
+/// The film is made in so much of the time the phone needs to take it, for the phone to
+/// find more of it at any time.
+const AHEAD: f64 = 0.85;
+/// The first part and then one in so many is made with more effort, to know what that saves
+/// of this film.
 const TRIED: usize = 16;
 /// How many megabits a unit of work saves at least, however much time there is.
 const WORTH_IT: f64 = 0.01;
@@ -205,8 +209,9 @@ impl Pace {
     }
 
     fn tried(&mut self, effort: Effort) -> Effort {
+        let is_tried = self.taken.is_multiple_of(TRIED);
         self.taken += 1;
-        if self.taken.is_multiple_of(TRIED) { Effort::More } else { effort }
+        if is_tried { Effort::More } else { effort }
     }
 
     fn saves(&self) -> Saves {
@@ -240,7 +245,7 @@ impl Pace {
         flow.map_or(left_of(1.0), |flow| {
             let beside = self.film * self.beside.each();
             let to_carry = self.coming + rest.megabits + beside - flow.sent;
-            left_of(AT_LEAST).max(to_carry / flow.each_second)
+            left_of(AT_LEAST).max(AHEAD * to_carry / flow.each_second)
         })
     }
 

@@ -36,12 +36,19 @@ drawn from one shown after them. They hand little on. They are drawn, but only t
 blocks drawn from the samples beside them make up for what was lost before. The levels
 of the others are made coarser as they are.
 
-How far this goes is an [`Effort`]. With less of it only the luma becomes coarser. The
+How much coarser the levels become depends on how fine they are, run by run. Those of most
+films become ten steps coarser, where each six double the distance from one level to the
+next, and those of a film with levels to spare up to eighteen: all then look about as good on
+a phone. The levels of a picture less wide than a phone stay a little finer, since it is shown
+enlarged.
+
+How much work goes into that is an [`Effort`]. With less of it only the luma becomes coarser. The
 levels of the chroma stay those of the film, which says by how much they are finer than
 those of the luma, and nothing has to be drawn for them. With more of it the chroma of an
 H.265 film becomes coarser too, a little less than the luma, since a loss is seen there
-first. That is a quarter more work. It saves another 3 to 5 of 100 bytes of most films,
-and 17 of a film with grain in its colors. The colors of an H.264 film always stay as they
+first, and only then does either go further than ten steps. That is a quarter more work. It
+saves another 3 to 5 of 100 bytes of most films, 10 to 23 of a film coded finely, and 17 of
+one with grain in its colors. The colors of an H.264 film always stay as they
 are.
 
 The smaller pictures say of themselves how coarse they are by a set of their own,
