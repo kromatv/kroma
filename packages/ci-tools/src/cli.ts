@@ -26,6 +26,7 @@ const COMMANDS = {
   sdk: async (args: string[]) => (await import('./sdk/sdk-command')).main(args),
   npm: async (args: string[]) => (await import('./npm/npm-command')).main(args),
   embeds: async () => (await import('./lanes/embeds-command')).main(),
+  'kept-files': async (args: string[]) => (await import('./site/kept-files-command')).main(args),
   schema: async (args: string[]) => (await import('./schema/schema-command')).main(args),
 };
 

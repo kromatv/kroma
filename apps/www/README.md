@@ -369,12 +369,30 @@ domains on deploy.
 ```bash
 bun run --filter '@kromatv/site' deploy
 # or, if dist/ is already built:
+bun run ci kept-files apps/www
 cd apps/www && bunx wrangler deploy -c dist/server/wrangler.json
 ```
 
 The `-c` is load-bearing: the build rewrites the config to `dist/server/` with
 `main` pointed at the built worker, so a bare `wrangler deploy` would ship the
 unbuilt `worker.ts`.
+
+### While a new version goes out
+
+Cloudflare takes up to a minute to move all its servers to a new version, and a server
+only has the files of its own. A page of one version then asks for its scripts at a
+server that has the other, and a tab left open asks for files that no server has any more.
+
+`bun run ci kept-files` copies the hashed files of a build to a KV namespace,
+`KEPT_FILES`, before the deploy. A file stays there for one to two days after the last
+build that had it. The Worker answers from it when a file under `/assets/` is not in its own
+version ([`src/server/kept-files.ts`](./src/server/kept-files.ts)). A file that is in
+neither gets a 404 with `no-store`: `public/_headers` lets a browser keep `/assets/*` for
+a year, and Cloudflare would put that on a 404 too.
+
+A page whose script still fails to load shows
+[`broken-page.component.tsx`](./src/components/broken-page.component.tsx), with a button
+to load it again.
 
 ## Layout
 
@@ -405,7 +423,7 @@ apps/www/
 │  ├─ server/          what the worker answers under /api/*
 │  ├─ router.tsx       the router the prerender and the worker share
 │  └─ styles.css       imports @kromatv/ui/css + site-only @utility/@theme
-├─ worker.ts           the /api/* worker entry
+├─ worker.ts           the worker entry: /api/*, films, kept files, lost pages
 ├─ vite.config.ts      TanStack Start (static prerender) + MDX pipeline
 └─ wrangler.jsonc      static assets + the /api/* worker (kroma.tv)
 ```

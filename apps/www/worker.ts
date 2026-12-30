@@ -1,4 +1,7 @@
+import { PRERENDER_HEADER } from './src/lib/prerender';
 import { rollingReleases } from './src/server/downloads';
+import { FILES, type KeptFiles, keptFile } from './src/server/kept-files';
+import { type Assets, lostPage } from './src/server/lost-page';
 import { inParts } from './src/server/parts';
 import serverEntry from '@tanstack/react-start/server-entry';
 import { paraglideMiddleware } from './src/paraglide/server.js';
@@ -21,12 +24,12 @@ import {
 } from './src/server/canary/github.ts';
 
 interface Env extends CanaryEnv {
-  ASSETS: { fetch: (request: Request) => Promise<Response> };
+  ASSETS: Assets;
+  KEPT_FILES: KeptFiles;
 }
 
-// Everything that is not the API is a page. In production Cloudflare answers
-// those from the prerendered assets before this script wakes, so this runs in
-// `vite dev` and for a miss.
+// Renders a page for the build, which writes it down, and in `vite dev`. In production
+// Cloudflare answers with the page that was written, before this script wakes.
 // Through paraglide's middleware, which resolves the locale and holds it for
 // the request. The ORIGINAL request goes to the handler, not the middleware's
 // delocalized one: TanStack Router delocalizes on its own, and handing it the
@@ -36,8 +39,22 @@ const renderPage = (request: Request): Promise<Response> =>
 
 const FILMS = '/reel/';
 
-const renderRest = async (request: Request, pathname: string, { ASSETS }: Env) =>
-  pathname.startsWith(FILMS) ? inParts(request, await ASSETS.fetch(request)) : renderPage(request);
+async function renderRest(
+  request: Request,
+  pathname: string,
+  { ASSETS, KEPT_FILES }: Env,
+): Promise<Response> {
+  if (pathname.startsWith(FILMS)) {
+    return inParts(request, await ASSETS.fetch(request));
+  }
+  if (pathname.startsWith(FILES)) {
+    return keptFile(pathname, KEPT_FILES);
+  }
+  if (request.headers.has(PRERENDER_HEADER)) {
+    return renderPage(request);
+  }
+  return (await lostPage(request, ASSETS)) ?? renderPage(request);
+}
 
 type ExecCtx = { waitUntil(p: Promise<unknown>): void };
 
@@ -141,8 +158,9 @@ async function download(env: Env, runId: number, target: string): Promise<Respon
 /**
  * The canary channel, served from the site's own origin.
  *
- * Only `/api/*` and the films reach this script (`run_worker_first` in wrangler.jsonc);
- * every page is a prerendered asset Cloudflare serves without running anything.
+ * Only `/api/*`, the films (`run_worker_first` in wrangler.jsonc) and what the built site
+ * does not have reach this script; every page is a prerendered asset Cloudflare serves
+ * without running anything.
  * It exists because a run artifact is the one document a public repository
  * still refuses to serve anonymously, so the token has to live somewhere.
  */

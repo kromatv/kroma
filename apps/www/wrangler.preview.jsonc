@@ -10,7 +10,8 @@
 // kroma.tv / www.kroma.tv) lives in wrangler.jsonc.
 //
 // The asset options mirror wrangler.jsonc deliberately: a preview whose routing differs
-// from production is a preview of something else.
+// from production is a preview of something else. "404-page" stands in for the Worker, which
+// a preview does not have.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "kroma-site-preview",

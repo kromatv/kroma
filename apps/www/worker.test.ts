@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { PRERENDER_HEADER } from './src/lib/prerender.ts';
 import worker from './worker.ts';
 
 vi.mock('@tanstack/react-start/server-entry', () => ({
@@ -9,9 +10,22 @@ vi.mock('./src/paraglide/server.js', () => ({
 }));
 
 const ctx = { waitUntil: () => undefined };
+const BUILT: Record<string, string> = { '/404': 'nothing here', '/reel/films-960.mp4': 'a film' };
 const env = {
   GITHUB_TOKEN: 'token',
-  ASSETS: { fetch: () => Promise.resolve(new Response('a film')) },
+  ASSETS: {
+    fetch: ({ url }: Request) => {
+      const file = BUILT[new URL(url).pathname];
+      return Promise.resolve(new Response(file, { status: file ? 200 : 404 }));
+    },
+  },
+  KEPT_FILES: {
+    getWithMetadata: (key: string) =>
+      Promise.resolve({
+        value: key === 'assets/old-1.js' ? new Response('an old part').body : null,
+        metadata: { type: 'text/javascript' },
+      }),
+  },
 };
 const get = (path: string, method = 'GET') =>
   worker.fetch(new Request(`https://kroma.tv${path}`, { method }), env, ctx);
@@ -59,11 +73,37 @@ function github({ run = CANARY_RUN, artifacts = [TIZEN_ARTIFACT], location }: An
 }
 
 describe('the site worker', () => {
-  it('hands anything that is not the API to the page handler', async () => {
-    const res = await get('/download/archive');
+  it('draws the page the build asks for', async () => {
+    const request = new Request('https://kroma.tv/download/archive', {
+      headers: { [PRERENDER_HEADER]: '1' },
+    });
+
+    const res = await worker.fetch(request, env, ctx);
 
     expect(res.status).toBe(200);
     expect(await res.text()).toBe('a page');
+  });
+
+  it('draws the page itself while the site is not built', async () => {
+    const bare = { ...env, ASSETS: { fetch: async () => new Response(null, { status: 404 }) } };
+
+    const res = await worker.fetch(new Request('https://kroma.tv/download'), bare, ctx);
+
+    expect(await res.text()).toBe('a page');
+  });
+
+  it('answers an address that leads nowhere with the page that says so', async () => {
+    const res = await get('/nothing/here');
+
+    expect(res.status).toBe(404);
+    expect(await res.text()).toBe('nothing here');
+  });
+
+  it('serves the file of another version of the site', async () => {
+    const res = await get('/assets/old-1.js');
+
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('an old part');
   });
 
   it('sends a film in the parts the browser asks for', async () => {

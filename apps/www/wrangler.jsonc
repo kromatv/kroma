@@ -2,9 +2,9 @@
 //
 // TanStack Start prerenders every page to HTML at build time, so Cloudflare
 // serves the built files straight from the edge with no script to run and
-// nothing to keep warm. `main` exists for `/api/*` and the films (see run_worker_first):
-// the canary channel needs a GitHub token, and a run artifact is the one
-// document a public repository still refuses to serve anonymously.
+// nothing to keep warm. `main` exists for `/api/*` and the films (see run_worker_first),
+// and for what the build does not have: the canary channel needs a GitHub token, and a run
+// artifact is the one document a public repository still refuses to serve anonymously.
 // This file is the SOURCE config. The Vite plugin reads it and writes the one
 // that ships to dist/server/wrangler.json, with `main` pointing at the built
 // worker rather than at worker.ts. Deploy from this directory:
@@ -25,12 +25,12 @@
     // TanStack Start's client build output. The prerendered page HTML and the
     // hashed JS/CSS assets both land here.
     "directory": "./dist/client",
-    // A stray path gets the prerendered 404 document with a real 404 status, not the app
-    // shell with a 200. Cloudflare serves the NEAREST 404.html walking up the path, so
-    // /fr/anything gets the French one (see src/routes/404.tsx for why that document has
-    // to be a route). The SPA fallback was a soft 404: it answered every unknown URL with
-    // the home page's HTML and a 200, which is duplicate content at unlimited addresses.
-    "not_found_handling": "404-page",
+    // What is not in the build goes to the Worker. A hashed file of another version comes
+    // from KEPT_FILES (see src/server/kept-files.ts), and a stray path gets the prerendered
+    // 404 document in its language with a real 404 status (src/server/lost-page.ts). With
+    // "404-page" the asset router answered both by itself, and the 404 of a script carried
+    // the year-long cache of /assets/ in public/_headers.
+    "not_found_handling": "none",
     // Serve `/download` itself rather than redirecting it to `/download/`.
     //
     // The default (`auto-trailing-slash`) picks the slashed spelling for a page stored
@@ -39,12 +39,16 @@
     // rel="canonical">` disowns. `seo()` builds canonicals from `localizePath`, which is
     // slashless, so this is the mode that agrees with what the HTML advertises.
     "html_handling": "drop-trailing-slash",
-    // Everything else is an asset and never wakes the script. Without this the
-    // asset router would answer /api/* with the prerendered 404 document, and send a film
-    // whole to a browser that asked for a part of it (see src/server/parts.ts).
+    // Everything else is an asset and never wakes the script. Without this the asset router
+    // would send a film whole to a browser that asked for a part of it (see
+    // src/server/parts.ts).
     "run_worker_first": ["/api/*", "/reel/*"],
     "binding": "ASSETS",
   },
+  // The files of the builds of the last two days. `bun run ci kept-files apps/www` fills it
+  // before each deploy: Cloudflare takes about a minute to move every server to a new
+  // version, and until then a page of one version asks for its files at a server of the other.
+  "kv_namespaces": [{ "binding": "KEPT_FILES", "id": "780e98ffb40a4a7ebb798ecf924745d7" }],
   // Served at https://kroma.tv/ and https://www.kroma.tv/. Requires the kroma.tv
   // zone on this Cloudflare account; wrangler provisions the custom domains + DNS
   // records on deploy. (The demo is demo.kroma.tv: see apps/demo.)
