@@ -5,7 +5,7 @@ import type { Trailer, TrailerList } from '@kromatv/client/trailers';
 import type { ActionOutcome, ContributedAction } from '@kromatv/client/ui';
 import { Focusable } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen, press, steer, wearsRing } from '@kromatv/ui/testing';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { TvClientProvider, TvNavProvider } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
@@ -77,7 +77,7 @@ const PINS = async () => ({ actions: [PIN] });
 interface Mount {
   remote?: boolean;
   onReport?: () => void;
-  trailers?: TrailerList;
+  trailers?: TrailerList | Promise<TrailerList>;
   actions?: () => Promise<{ actions: ContributedAction[] }>;
   run?: Mock<(...args: unknown[]) => Promise<ActionOutcome>>;
 }
@@ -232,15 +232,20 @@ describe('the More round', () => {
   });
 
   it('gives Up the trailer that comes once the menu is open', async () => {
-    mount({ remote: true, trailers: { playable: true, trailers: [TRAILER] } });
+    const late = { arrive: (_list: TrailerList): void => undefined };
+    const trailers = new Promise<TrailerList>((resolve) => {
+      late.arrive = resolve;
+    });
+    mount({ remote: true, trailers });
     open('More');
-    const rows = screen.getAllByRole('menuitem').map((row) => row.getAttribute('aria-label'));
-    const trailer = await screen.findByRole('menuitem', { name: 'Trailer' });
+    const first = screen.getByRole('menuitem', { name: 'Mark as watched' });
+    await waitFor(() => expect(wearsRing(first)).toBe(true));
 
+    late.arrive({ playable: true, trailers: [TRAILER] });
+    const trailer = await screen.findByRole('menuitem', { name: 'Trailer' });
     await steer('ArrowUp');
 
-    expect(rows).not.toContain('Trailer');
-    expect(wearsRing(trailer)).toBe(true);
+    await waitFor(() => expect(wearsRing(trailer)).toBe(true));
   });
 
   it('marks the title watched', () => {
