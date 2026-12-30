@@ -30,11 +30,6 @@ pub fn comes_to_pause(pid: u32) -> bool {
     })
 }
 
-/// Whether the program `pid` is there and has not ended.
-pub fn is_alive(pid: u32) -> bool {
-    !matches!(state(pid).first(), None | Some(b'Z'))
-}
-
 fn state(pid: u32) -> Vec<u8> {
     let said = Command::new("ps")
         .args(["-o", "state=", "-p"])

@@ -33,6 +33,8 @@ mod credential;
 mod engine;
 mod json_error;
 mod meter;
+#[cfg(test)]
+mod test_support;
 
 pub use credential::Credential;
 pub use engine::VideoEngine;

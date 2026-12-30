@@ -230,7 +230,7 @@ async fn a_film_that_holds_more_than_it_says_breaks_once_and_is_told_anew() {
 #[tokio::test]
 async fn a_film_with_no_index_is_gone_through_and_sent() {
     let dir = kroma_testing::temp_dir("offline-sent-unindexed");
-    let source = kroma_testing::unindexed(&film(dir.path(), "film.mkv", &DOLBY));
+    let source = crate::test_support::unindexed(&film(dir.path(), "film.mkv", &DOLBY));
     let prepared = Prepared::open(dir.path().join("offline"));
     let wanted = keeping(&source, Sound::Copied);
 

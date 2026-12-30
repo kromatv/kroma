@@ -44,7 +44,7 @@ mod signals {
         unsafe { program.pre_exec(move || keep_open(&pipe)) };
     }
 
-    fn keep_open(pipe: &PipeReader) -> io::Result<()> {
+    pub fn keep_open(pipe: &PipeReader) -> io::Result<()> {
         // SAFETY: fcntl takes three integers here and reads no memory of ours.
         let kept = unsafe { libc::fcntl(pipe.as_raw_fd(), libc::F_SETFD, 0) } == 0;
         kept.then_some(()).ok_or_else(io::Error::last_os_error)

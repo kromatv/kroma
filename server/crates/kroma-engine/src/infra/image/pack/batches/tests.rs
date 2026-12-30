@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use super::super::super::images_dir;
 use super::super::super::test_support::{put_image, scoped_dir};
 use super::super::{drop_copies, put_beside_others, GAP, LARGEST_CUT, LARGEST_ORIGINAL};
 use super::batches_within;
@@ -68,6 +69,18 @@ fn a_picture_too_large_to_lie_beside_the_others_is_in_no_batch() {
     put(dir.path(), ORIGINAL, LARGEST_ORIGINAL + 1);
 
     assert!(batches_within(dir.path(), u64::MAX, 9).is_empty());
+}
+
+#[test]
+fn a_folder_that_can_keep_no_such_file_has_no_batch_and_a_batch_gives_nothing_there() {
+    let (dir, refused) = (scoped_dir(), scoped_dir());
+    put(dir.path(), CUT, 20);
+    std::fs::write(images_dir(refused.path()), b"a file in its place").unwrap();
+
+    let batches = batches_within(dir.path(), 1_000, 9);
+
+    assert_eq!(batches[0].fetch(refused.path()), 0);
+    assert!(batches_within(refused.path(), 1_000, 9).is_empty());
 }
 
 #[test]

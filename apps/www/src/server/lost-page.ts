@@ -6,8 +6,8 @@ export interface Assets {
 }
 
 function pageFor(pathname: string): string {
-  const [, first = ''] = pathname.split('/');
-  return first !== BASE_LOCALE && LOCALES.includes(first) ? `/${first}/404` : '/404';
+  const locale = LOCALES.find((one) => `${pathname}/`.startsWith(`/${one}/`));
+  return locale && locale !== BASE_LOCALE ? `/${locale}/404` : '/404';
 }
 
 /** The page of an address that leads nowhere, in the language of that address. Nothing on a site
