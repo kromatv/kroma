@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { Button } from '#ui/components/atoms/button';
+import type { FocusHandle } from '#ui/components/atoms/focusable';
 import {
   Key,
   type KeyboardSize,
@@ -18,6 +20,7 @@ import { useTDefault } from '#ui/services/i18n';
 interface UrlKeyboardProps {
   value: string;
   onValueChange: (next: string) => void;
+  /** The submit key, and Enter once a real keyboard has typed. */
   onSubmit?: () => void;
   submitLabel?: string;
   /** Letter order. Defaults to the alphabetical TV grid. */
@@ -40,7 +43,12 @@ function UrlKeyboard({
   physicalKeyboard = false,
   size = 'sm',
 }: Readonly<UrlKeyboardProps>) {
-  usePhysicalTyping(value, onValueChange, physicalKeyboard);
+  const submit = useRef<FocusHandle>(null);
+  const onTyped = (next: string) => {
+    submit.current?.focus();
+    onValueChange(next);
+  };
+  usePhysicalTyping({ value, onValueChange: onTyped, onSubmit, physicalKeyboard });
 
   const m = keyMetrics(size);
   const s = {
@@ -96,7 +104,13 @@ function UrlKeyboard({
         />
         <Key size={size} label="." onPress={press} style={s.key} textStyle={s.keyText} />
         {onSubmit ? (
-          <Button variant="primary" onPress={onSubmit} label={submitLabel} style={s.submit} />
+          <Button
+            variant="primary"
+            focusHandle={submit}
+            onPress={onSubmit}
+            label={submitLabel}
+            style={s.submit}
+          />
         ) : null}
       </FocusRegion>
     </FocusColumn>

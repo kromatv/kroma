@@ -65,6 +65,25 @@ describe('the search screen under the remote', () => {
     expect(right.slice(7)).toEqual(['I', 'J', 'Blade Runner', 'Brazil', 'Brazil']);
   });
 
+  it('goes to the first result on Enter after typing on a real keyboard', async () => {
+    mount({ remote: true, search: TWO_FILMS, physicalKeyboard: true });
+    await remote('b');
+    await screen.findByRole('button', { name: 'Blade Runner' });
+
+    await remote('Enter');
+
+    expect(focused()).toBe('Blade Runner');
+  });
+
+  it('stays on the keys on Enter while nothing is found', async () => {
+    mount({ remote: true, physicalKeyboard: true });
+    await remote('b');
+
+    await remote('Enter');
+
+    expect(focused()).toBe('A');
+  });
+
   it('leaves the screen on Back', async () => {
     const { nav } = mount({ remote: true });
     act(() => nav().go('search'));

@@ -80,6 +80,7 @@ interface MountOptions {
   voiceSearch?: VoiceSearchBackend | null;
   searchShell?: SearchShell | null;
   remote?: boolean;
+  physicalKeyboard?: boolean;
 }
 
 function searchClient({ search, discover }: Pick<MountOptions, 'search' | 'discover'>) {
@@ -106,11 +107,17 @@ interface SearchTreeProps {
   client: KromaClient;
   connection: Connection;
   onReady: (nav: TvNav) => void;
+  physicalKeyboard?: boolean;
 }
 
-function NavTree({ client, connection, onReady }: Readonly<SearchTreeProps>) {
+function NavTree({
+  client,
+  connection,
+  onReady,
+  physicalKeyboard = false,
+}: Readonly<SearchTreeProps>) {
   return (
-    <EnvProvider platform="TV" overrides={{ physicalKeyboard: false }}>
+    <EnvProvider platform="TV" overrides={{ physicalKeyboard }}>
       <ConnectionProvider value={connection}>
         <TvClientProvider client={client}>
           <TvNavProvider screens={stubScreens()}>
@@ -140,6 +147,7 @@ export function mount(options: MountOptions = {}) {
             <NavTree
               client={client}
               connection={connection}
+              physicalKeyboard={options.physicalKeyboard}
               onReady={(n) => {
                 nav = n;
               }}

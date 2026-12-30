@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
-import { declared } from '#ui/testing';
+import { press } from '#ui/remote-keys.fixture';
+import { declared, wearsRing } from '#ui/testing';
 import { SearchKeyboard } from './search-keyboard';
 import { UrlKeyboard } from './url-keyboard';
 
@@ -105,6 +106,30 @@ describe('UrlKeyboard', () => {
     );
     fireEvent.click(screen.getByLabelText('Connect'));
     expect(onSubmit).toHaveBeenCalled();
+  });
+
+  it('goes to the submit key as a real keyboard types, and submits on its Enter', () => {
+    const onSubmit = vi.fn();
+    const onValueChange = vi.fn();
+    render(
+      <FocusScope>
+        <UrlKeyboard
+          value="kroma"
+          onValueChange={onValueChange}
+          onSubmit={onSubmit}
+          submitLabel="Connect"
+          physicalKeyboard
+        />
+      </FocusScope>,
+    );
+
+    press('.');
+    const lit = wearsRing(screen.getByLabelText('Connect'));
+    press('Enter');
+
+    expect(lit).toBe(true);
+    expect(onSubmit).toHaveBeenCalledOnce();
+    expect(onValueChange.mock.calls).toEqual([['kroma.']]);
   });
 
   it('drops the submit button when there is nowhere to submit to', () => {

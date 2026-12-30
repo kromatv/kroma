@@ -21,19 +21,12 @@ function isTyped({ key, altKey, ctrlKey, metaKey }: TVKeyEvent): boolean {
   return !modified && (key === 'Backspace' || key.length === 1);
 }
 
-/** Gives what a keyboard typed to whoever is collecting text. */
-export function typeKey(remote: Remote, key: string): void {
-  for (const handle of remote.typists) {
-    handle(key);
-  }
-}
-
 /** A key going down on the host: a step of the ring, or a letter typed. */
 export function hostKeyDown(remote: Remote, event: TVKeyEvent, perf: PerfSampler | null): void {
   const pad = PAD[event.code];
   if (!pad) {
     if (isTyped(event)) {
-      typeKey(remote, event.key);
+      remote.typists.type(event.key);
     }
     return;
   }
