@@ -229,7 +229,6 @@
     "packages/ui/src/components/organisms/chart/chart-scale.ts": 2,
     "packages/ui/src/components/organisms/dialog/confirm-dialog/confirm.tsx": 1,
     "packages/ui/src/components/organisms/drawer/drawer-slide.tsx": 1,
-    "packages/ui/src/components/organisms/keyboard/use-physical-typing.hook.ts": 1,
     "packages/ui/src/components/organisms/keyboard/use-physical-typing.test.ts": 1,
     "packages/ui/src/components/organisms/player/hooks/use-resume-notice.test.ts": 1,
     "packages/ui/src/components/organisms/player/lib/nav.ts": 1,
