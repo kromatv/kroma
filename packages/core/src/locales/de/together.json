@@ -19,6 +19,8 @@
   "together.full": "Die Gruppe ist voll.",
   "together.invite": "Einladen",
   "together.inviteFailed": "Die Einladungen konnten nicht gesendet werden. Versuche es erneut.",
+  "together.inviteUpTo": "Lade bis zu {count} Personen ein.",
+  "together.inviteUpTo_one": "Lade {count} Person ein.",
   "together.leave": "Verlassen",
   "together.linkFailed": "Der Link konnte nicht erstellt werden. Versuche es erneut.",
   "together.messageFailed": "Die Nachricht konnte nicht gesendet werden. Versuche es erneut.",
@@ -34,6 +36,7 @@
   "together.nobody": "Sonst kann niemand diesen Titel ansehen.",
   "together.now": "Jetzt gemeinsam schauen",
   "together.people": "Personen zum Einladen",
+  "together.peopleFailed": "Die Personen konnten nicht geladen werden.",
   "together.react": "Reagieren",
   "together.reactFailed": "Die Reaktion konnte nicht gesendet werden.",
   "together.reacted": "{name} hat reagiert: {reaction}",
@@ -44,6 +47,7 @@
   "together.reactionName.star": "Stern",
   "together.reactionName.wow": "Wow",
   "together.roomGone": "Das gemeinsame Schauen ist beendet.",
+  "together.search": "Person suchen",
   "together.send": "Senden",
   "together.shareLink": "Link teilen",
   "together.start": "Starten",
@@ -59,5 +63,7 @@
   "together.whoWatches.one": "{name} schaut zu",
   "together.whoWatches.two": "{first} und {second} schauen zu",
   "together.willCatchUp": "{name} holt gleich auf",
+  "together.willInvite": "{count} Personen werden eingeladen.",
+  "together.willInvite_one": "{count} Person wird eingeladen.",
   "together.write": "Nachricht schreiben"
 }

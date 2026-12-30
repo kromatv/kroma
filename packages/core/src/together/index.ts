@@ -56,7 +56,7 @@ export {
   roomWatched,
 } from './room-entry';
 export { roomPositionMs } from './room-position';
-export { isRoomFull } from './room-size';
+export { isRoomFull, roomPlaces } from './room-size';
 export type {
   RoomFrameListener,
   RoomLeftOut,

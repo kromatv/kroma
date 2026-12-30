@@ -1,6 +1,7 @@
 import { createQueryClient } from '@kromatv/client/query';
 import type { Room } from '@kromatv/client/together';
 import { I18nProvider } from '@kromatv/ui';
+import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent } from '@testing-library/react';
@@ -12,6 +13,8 @@ import { testPlatform } from '#app/shared/platform/app-platform.fixture';
 type Answer = () => Response | Promise<Response>;
 
 const inputHost = createInputTestHost();
+
+const KEYBOARD = { entry: { physicalKeyboard: true } };
 
 const SERVER = 'http://kroma.test';
 
@@ -69,7 +72,9 @@ export function onTitlePage(ui: ReactNode) {
   inputHost.render(
     <AppPlatformContext value={platform}>
       <QueryClientProvider client={cache}>
-        <I18nProvider locale="en">{ui}</I18nProvider>
+        <I18nProvider locale="en">
+          <KitProvider config={KEYBOARD}>{ui}</KitProvider>
+        </I18nProvider>
       </QueryClientProvider>
     </AppPlatformContext>,
   );

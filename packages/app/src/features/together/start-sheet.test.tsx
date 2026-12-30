@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   onTitlePage,
@@ -30,6 +30,9 @@ const stopped = (positionMs: number) => ({
 const listing = (people: unknown) => ({ 'GET /together/people': () => Response.json(people) });
 
 const row = (name: string) => screen.getByRole('checkbox', { name });
+
+const search = (name: string) =>
+  fireEvent.change(screen.getByLabelText('Find a person'), { target: { value: name } });
 
 const open = () => onTitlePage(<StartSheet item={DUNE} title="Dune" onClose={() => {}} />);
 
@@ -72,6 +75,88 @@ describe('the sheet that starts watching together', () => {
 
     expect(picked).toBe('true');
     expect(row('Ana').getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('says which episode will play', async () => {
+    stubServer(listing(PEOPLE));
+    const episode = film('e1', 'Haikyu!!', { season: 1, episode: 4, episodeTitle: 'The view' });
+
+    onTitlePage(<StartSheet item={episode} title="Haikyu!!" onClose={() => {}} />);
+
+    expect(await screen.findByText('S01E04 · The view')).toBeTruthy();
+  });
+
+  it('says how many people will be invited as they are picked', async () => {
+    stubServer(listing(PEOPLE));
+    open();
+    await screen.findByText('Invite up to 7 people.');
+
+    press(row('Ana'));
+    press(row('Ben'));
+
+    expect(screen.getByText('2 people will be invited.')).toBeTruthy();
+  });
+
+  it('asks for the people again when they could not be loaded', async () => {
+    const people = vi
+      .fn(() => Response.json(PEOPLE))
+      .mockReturnValueOnce(Response.json({ error: 'down' }, { status: 500 }));
+    stubServer({ 'GET /together/people': people });
+    open();
+    await screen.findByText("Couldn't load the people you can invite.");
+
+    press(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('checkbox', { name: 'Ana' })).toBeTruthy();
+  });
+
+  it('says neither that nobody can watch nor how many may be invited while the people load', async () => {
+    stubServer({ 'GET /together/people': () => new Promise<Response>(() => {}) });
+
+    open();
+
+    expect(await screen.findByRole('button', { name: 'Start' })).toBeTruthy();
+    expect(screen.queryByText('Nobody else can watch this title.')).toBeNull();
+    expect(screen.queryByText('Invite up to 7 people.')).toBeNull();
+  });
+
+  it('finds a person by name in a long list, and keeps who was picked before', async () => {
+    const posted = stubServer({
+      ...listing(crowd(17)),
+      'GET /progress/m1': () => Response.json(null),
+      'POST /together/rooms': startedRoom('m1'),
+    });
+    open();
+    press(await screen.findByRole('checkbox', { name: 'Person 3' }));
+
+    search('person 16');
+    press(row('Person 16'));
+    press(screen.getByRole('button', { name: 'Start' }));
+
+    expect(screen.queryByRole('checkbox', { name: 'Person 3' })).toBeNull();
+    await waitFor(() =>
+      expect(posted()).toEqual([{ itemId: 'm1', invite: ['u-3', 'u-16'], positionMs: 0 }]),
+    );
+  });
+
+  it('says that nobody has the name searched', async () => {
+    stubServer(listing(crowd(17)));
+    open();
+    await screen.findByRole('checkbox', { name: 'Person 3' });
+
+    search('zzz');
+
+    expect(screen.queryAllByRole('checkbox')).toEqual([]);
+    expect(screen.getByText('No results')).toBeTruthy();
+  });
+
+  it('offers no search over a list read at a glance', async () => {
+    stubServer(listing(crowd(16)));
+
+    open();
+
+    expect(await screen.findByRole('checkbox', { name: 'Person 15' })).toBeTruthy();
+    expect(screen.queryByLabelText('Find a person')).toBeNull();
   });
 
   it('says nobody else can watch when the list is empty', async () => {
