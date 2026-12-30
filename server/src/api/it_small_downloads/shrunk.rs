@@ -1,4 +1,5 @@
 use axum::http::StatusCode;
+use kroma_testing::alone;
 use serde_json::json;
 
 use super::{codecs, prepared_for, settled_for};
@@ -9,6 +10,8 @@ use crate::services::jobs::now_ms;
 
 const QUERY: &str = "size=small&video=hevc,h264";
 const SECONDS: i64 = 125;
+const MADE: &str =
+    "api::it_small_downloads::shrunk::an_h265_film_is_offered_and_made_smaller_at_once";
 
 fn film() -> Vec<u8> {
     let dir = kroma_testing::temp_dir("shrunk-download-film");
@@ -47,6 +50,10 @@ fn playable(t: &TestApp) -> (String, u64) {
 
 #[tokio::test]
 async fn an_h265_film_is_offered_and_made_smaller_at_once() {
+    if let Some(mut test) = alone(MADE) {
+        assert!(test.status().expect("run the test").success());
+        return;
+    }
     let t = test_app();
     flags::choose(&t.state, Flag::LightDownloads, &Audience::Everyone);
     let (item, bytes) = playable(&t);
