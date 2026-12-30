@@ -1,15 +1,18 @@
 # @kromatv/site-kit
 
 The spine the KROMA site apps share: the document shell and its head, the header
-and footer chrome, and the Cloudflare worker environment lookup.
+and footer chrome, the Cloudflare worker environment lookup, and the files of
+another version of a site while a deploy spreads.
 
-Consumed by `apps/modules` (the module registry) and `apps/packages` (the release
-listing). `apps/www` is a separate design and does not use it.
+The chrome is for `apps/modules` (the module registry) and `apps/packages` (the
+release listing). `apps/www` and `apps/open` have a design of their own and take
+`kept-files` alone.
 
 ## What belongs here
 
-Chrome that every site app draws the same way, and nothing else. A site's own
-pages, its routes, its data loading and its copy stay in the app.
+Chrome that every site app draws the same way, and what their Workers do the same
+way, and nothing else. A site's own pages, its routes, its data loading and its
+copy stay in the app.
 
 This package is not a second design system. If an arrangement here would be
 useful to the TV, the phone or the web client, it belongs in
@@ -38,5 +41,5 @@ properties. Colours, radii and type come from token names
 (`bg="surface1"`, `color="textDim"`, `variant="h1"`), never from raw values.
 `CONVENTIONS.md` has the rule and the reason.
 
-`apps/www` does use Tailwind. It shares no code with this package, and that is
-why it can.
+`apps/www` and `apps/open` do use Tailwind. They draw nothing from this package,
+and that is why they can.

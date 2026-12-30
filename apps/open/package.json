@@ -19,10 +19,11 @@
     "build": "vite build",
     "preview": "vite preview --port 3600",
     "typecheck": "bun check",
-    "deploy": "bun run build && wrangler deploy"
+    "deploy": "bun run build && bun run --cwd ../.. ci kept-files apps/open && wrangler deploy"
   },
   "dependencies": {
     "@kromatv/i18n": "workspace:*",
+    "@kromatv/site-kit": "workspace:*",
     "@kromatv/site-meta": "workspace:*",
     "@kromatv/ui": "workspace:*",
     "react": "19.3.1",

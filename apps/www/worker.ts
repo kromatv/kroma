@@ -1,6 +1,6 @@
+import { FILES, type KeptFiles, keptFile } from '@kromatv/site-kit/kept-files';
 import { PRERENDER_HEADER } from './src/lib/prerender';
 import { rollingReleases } from './src/server/downloads';
-import { FILES, type KeptFiles, keptFile } from './src/server/kept-files';
 import { type Assets, lostPage } from './src/server/lost-page';
 import { inParts } from './src/server/parts';
 import serverEntry from '@tanstack/react-start/server-entry';

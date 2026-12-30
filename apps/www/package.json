@@ -27,6 +27,7 @@
     "@kromatv/i18n": "workspace:*",
     "@kromatv/kromies": "workspace:*",
     "@kromatv/registry": "workspace:*",
+    "@kromatv/site-kit": "workspace:*",
     "@kromatv/site-meta": "workspace:*",
     "@kromatv/ui": "workspace:*",
     "@react-three/fiber": "^9.8.2",

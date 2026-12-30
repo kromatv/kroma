@@ -10,6 +10,7 @@ on:
     paths:
       - 'apps/open/**'
       - 'packages/i18n/**'
+      - 'packages/site-kit/src/kept-files.ts'
       - 'packages/site-meta/**'
       - 'packages/ui/src/core/tokens/**'
       - '.bun-version'
@@ -60,6 +61,13 @@ jobs:
           else
             echo "has_token=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Keep the files of this version within reach of the others
+        if: steps.guard.outputs.has_token == 'true'
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bun run ci kept-files apps/open
 
       - name: Deploy the page (open.kroma.tv)
         if: steps.guard.outputs.has_token == 'true'
