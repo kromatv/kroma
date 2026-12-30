@@ -11,12 +11,11 @@ export type Told = 'season' | 'episode';
 
 /** The episodes of every season of a series, the one on screen, and what the remote does to it: the
  *  one the series goes on with, until the remote comes to another. */
-export function useEpisodeFeed({ detail, upNext }: Pick<ShowDetailState, 'detail' | 'upNext'>) {
+export function useEpisodeFeed(page: Pick<ShowDetailState, 'seasons' | 'upNext'>) {
   const [reached, setReached] = useState<string>();
   const [told, setTold] = useState<Told>('episode');
-  const all = detail?.seasons ?? [];
-  const lines = feedLines(all);
-  const at = lineAt(lines, reached ?? upNext?.item.id);
+  const lines = feedLines(page.seasons);
+  const at = lineAt(lines, reached ?? page.upNext?.item.id);
   const settled = useSettledValue(at, REST_MS);
 
   const onEpisode = ({ id }: MediaItem) => {
@@ -27,7 +26,7 @@ export function useEpisodeFeed({ detail, upNext }: Pick<ShowDetailState, 'detail
     setTold('season');
     startTransition(() => setReached(openingOf(lines, number)));
   };
-  const seasons = heldSeasons(all);
+  const seasons = heldSeasons(page.seasons);
   return { lines, seasons, at, told, ...tellingLine(lines, settled, at), onEpisode, onSeason };
 }
 

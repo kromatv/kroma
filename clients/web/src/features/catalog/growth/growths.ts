@@ -50,7 +50,7 @@ export interface Growths {
 interface Follow {
   place: Place;
   way: Growth['way'];
-  tile: TitleTile | null;
+  tile: TitleTile | null | undefined;
   frame: AnchorRect;
 }
 
@@ -101,7 +101,7 @@ export function createGrowths(frameNow: () => AnchorRect): Growths {
   };
 
   const goBack = (place: Place) => {
-    const tile = drawn ? null : (tiles.get(visitOf(place)) ?? null);
+    const tile = drawn ? null : tiles.get(visitOf(place));
     const growth = follow({ place, way: 'back', tile, frame: frameNow() });
     return growth && scrollY < growth.frame.height / 2 ? growth : null;
   };

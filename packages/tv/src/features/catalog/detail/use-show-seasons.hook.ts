@@ -6,6 +6,7 @@ import { useAnswer } from '#tv/shared/use-answer.hook';
 /** A series as far as the server has answered, and the season on screen. */
 export interface ShowSeasonsState {
   detail: ShowDetail | null;
+  seasons: Season[];
   error: string | null;
   season: Season | null;
   pickSeason: (number: number) => void;
@@ -23,5 +24,5 @@ export function useShowSeasons(showId: ShowId, opening?: number | null): ShowSea
   const seasons = detail?.seasons ?? [];
   const chosen = picked?.showId === showId ? picked.number : opening;
   const season = seasons.find(({ number }) => number === chosen) ?? seasons[0] ?? null;
-  return { detail, error, season, pickSeason };
+  return { detail, seasons, error, season, pickSeason };
 }

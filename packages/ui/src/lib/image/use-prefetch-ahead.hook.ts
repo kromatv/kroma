@@ -16,7 +16,9 @@ export function usePrefetchAhead(uris: readonly (string | null)[]): void {
     createPrefetchQueue({
       prefetch: backend.prefetch ?? prefetchImage,
       concurrency: CONCURRENCY,
-      schedule: (run) => void whenIdle(run, IDLE_MS),
+      schedule: (run) => {
+        whenIdle(run, IDLE_MS);
+      },
     }),
   );
 

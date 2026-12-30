@@ -38,9 +38,12 @@ describe('one account’s kept reads', () => {
     expect(await vaultOf(BUILD).read()).toEqual([FILMS, SHOWS]);
   });
 
-  it('passes over an answer the app closed in the middle of', async () => {
+  it.each([
+    ['this build', MARK],
+    ['another', ''],
+  ])('passes over an answer %s was closed in the middle of', async (_, mark) => {
     const torn = { ...queryLine(SHOWS), body: '["s' };
-    disk.files.set(LOG, writeLines([queryLine(FILMS), torn]));
+    disk.files.set(LOG, mark + writeLines([queryLine(FILMS), torn]));
 
     expect(await vaultOf(BUILD).read()).toEqual([FILMS]);
   });
