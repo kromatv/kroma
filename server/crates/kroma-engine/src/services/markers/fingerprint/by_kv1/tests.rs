@@ -18,7 +18,7 @@ fn episode() -> Episode {
     let sound = folder.path().join("episode.wav");
     episode_wav(&sound, &[melody(7, LASTING_S as f32)]);
     Episode {
-        path: with_a_picture(&sound),
+        path: with_a_picture(&sound, LASTING_S),
         _folder: folder,
     }
 }

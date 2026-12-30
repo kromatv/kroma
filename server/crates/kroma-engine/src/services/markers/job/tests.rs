@@ -179,8 +179,10 @@ fn kv1_and_ffmpeg_hear_the_same_theme_in_the_episodes_each_of_them_reads() {
     flags::choose(&state, Flag::Kv1, &Audience::Everyone);
     let season = seed_season(&state, dir.path());
     for (n, episode) in (1..).zip(&season.episodes).skip(1) {
-        let film = with_a_picture(Path::new(episode.abs_path.as_deref().unwrap()));
-        put_at(&state, n, (&film, episode.duration_ms.unwrap()));
+        let sound = Path::new(episode.abs_path.as_deref().unwrap());
+        let lasting_ms = episode.duration_ms.unwrap();
+        let film = with_a_picture(sound, lasting_ms as f64 / 1000.0);
+        put_at(&state, n, (&film, lasting_ms));
     }
 
     let written = detect_season(&JobContext::for_test(state.clone()), &season_of(&state));
