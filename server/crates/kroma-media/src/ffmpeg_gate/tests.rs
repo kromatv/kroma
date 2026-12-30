@@ -171,14 +171,14 @@ fn a_gate_admits_until_its_slots_are_taken_and_again_once_one_comes_back() {
     let mut gate = inner(1, 0);
     let mut admitted = || {
         let roomy = host(16_384, 8_192, Swap::Calm);
-        gate.admit(Footprint::LIGHT, roomy, Instant::now())
+        gate.admit((Seat::Budget, Footprint::LIGHT), roomy, Instant::now())
     };
 
     assert!(admitted());
     assert!(!admitted());
 
     assert_eq!((gate.in_use, gate.committed), (1, Footprint::LIGHT.bytes()));
-    gate.give_back(Footprint::LIGHT);
+    gate.give_back((Seat::Budget, Footprint::LIGHT));
     assert_eq!((gate.in_use, gate.committed), (0, 0));
 }
 
@@ -186,11 +186,38 @@ fn a_gate_admits_until_its_slots_are_taken_and_again_once_one_comes_back() {
 fn a_pass_waits_for_its_slot_until_it_is_cancelled() {
     let gate = Gate::of(1);
 
-    let first = gate.wait(Footprint::LIGHT, &|| false);
-    let second = gate.wait(Footprint::LIGHT, &|| true);
+    let first = gate.wait((Seat::Budget, Footprint::LIGHT), &|| false);
+    let second = gate.wait((Seat::Budget, Footprint::LIGHT), &|| true);
 
     assert_eq!((first, second), (true, false));
     assert_eq!(gate.inner.lock().unwrap().in_use, 1);
+}
+
+#[test]
+fn a_pass_someone_waits_for_starts_on_a_busy_box_and_leaves_the_rest_one_at_a_time() {
+    let mut gate = inner(3, 0);
+    gate.in_use = 3;
+    let now = Instant::now();
+    let roomy = host(16_384, 8_192, Swap::Calm);
+    let awaited = (Seat::Awaited, Footprint::LIGHT);
+
+    assert!(gate.admit(awaited, roomy, now));
+    assert_eq!((gate.in_use, gate.effective(now)), (3, 1));
+    assert_eq!(gate.committed, Footprint::LIGHT.bytes());
+
+    gate.give_back(awaited);
+    assert_eq!((gate.in_use, gate.effective(now)), (3, 3));
+    assert_eq!(gate.committed, 0);
+}
+
+#[test]
+fn a_pass_someone_waits_for_still_needs_the_memory() {
+    let mut gate = inner(3, 0);
+
+    let short = host(3776, 440, Swap::Calm);
+    let admitted = gate.admit((Seat::Awaited, tile_4k()), short, Instant::now());
+
+    assert!(!admitted);
 }
 
 #[test]

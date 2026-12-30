@@ -76,6 +76,7 @@ fn run_meters(path: &Path, meter_args: &[String]) -> Result<String> {
     cmd.args(input::file(path));
     cmd.args(meter_args);
     cmd.stdout(Stdio::null()).stderr(Stdio::piped());
+    kroma_media::ffmpeg_gate::behind_playback(&mut cmd);
     let out = {
         let _permit = kroma_media::ffmpeg_gate::acquire(Footprint::LIGHT);
         let _released = kroma_media::page_cache::release_while_reading(path);

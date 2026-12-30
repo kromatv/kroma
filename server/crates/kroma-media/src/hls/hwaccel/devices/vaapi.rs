@@ -21,6 +21,10 @@ impl Device for Vaapi {
         &["-qp", "23"]
     }
 
+    fn bitrate_args(&self) -> &'static [&'static str] {
+        &["-compression_level", "7"]
+    }
+
     fn decode(&self) -> Decode {
         Decode::Device(vec![
             "-hwaccel",

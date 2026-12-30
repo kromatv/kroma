@@ -64,13 +64,15 @@ pub(super) fn weight(light: &Light, film: Duration, audio_tracks: u64) -> u64 {
 }
 
 /// Runs the pass that makes a light download, for as long as it is not `gone`,
-/// and answers how long it worked.
+/// and answers how long it worked. It yields the disk and keeps its share of the
+/// processor: it stands still while anybody watches, and a phone waits for it.
 pub(super) fn run(
     mut cmd: Command,
     need: Footprint,
     gone: &dyn Fn() -> bool,
 ) -> Result<Duration, Broken> {
     process::tie(&mut cmd);
+    ffmpeg_gate::behind_the_disk(&mut cmd);
     let terms = Terms {
         within: LONGEST,
         need,

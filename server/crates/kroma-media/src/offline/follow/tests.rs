@@ -1,9 +1,11 @@
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::Body;
 use futures_util::StreamExt;
 
+use super::super::light::Interest;
 use super::super::recipe::{Recipe, Video};
 use super::super::store::Job;
 use super::super::{shelf, Audio, Prepared, Readiness};
@@ -23,6 +25,10 @@ struct Writing {
 
 impl Writing {
     fn start(dir: &Path) -> Self {
+        Self::making(dir, None)
+    }
+
+    fn making(dir: &Path, light: Option<Arc<Interest>>) -> Self {
         let input = dir.join("in.mkv");
         std::fs::write(&input, b"source").unwrap();
         let prepared = Prepared::open(dir.join("offline"));
@@ -39,7 +45,7 @@ impl Writing {
         let running = Job::Running {
             duration_ms: None,
             pass: None,
-            light: None,
+            light,
         };
         super::lock(&prepared.0.jobs).insert(key.clone(), running);
         let pass = prepared.0.begin_pass(&key);
@@ -64,8 +70,12 @@ impl Writing {
     }
 
     async fn body(&self) -> Body {
-        let follow = self.prepared.follow(self.recipe.clone()).await.unwrap();
-        follow.into_body(Unmetered)
+        loop {
+            if let Some(follow) = self.prepared.follow(self.recipe.clone()).await {
+                return follow.into_body(Unmetered);
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
     }
 }
 
@@ -125,6 +135,19 @@ async fn a_followed_download_keeps_the_tail_back_until_the_file_is_made() {
     assert!(early_failure.is_none() && late_failure.is_none());
     assert_eq!(early.len(), WRITTEN - (4 << 20));
     assert_eq!([early, late].concat(), writing.bytes);
+}
+
+#[tokio::test]
+async fn a_light_download_keeps_a_shorter_tail_back() {
+    let dir = kroma_testing::temp_dir("offline-follow-light");
+    let light = Interest::in_film(dir.path().join("in.mkv"));
+    let writing = Writing::making(dir.path(), Some(light));
+
+    let body = writing.body().await;
+    let (early, failure, _) = taken_within(body, Duration::from_millis(600)).await;
+
+    assert!(failure.is_none());
+    assert_eq!(early.len(), WRITTEN - (1 << 20));
 }
 
 #[tokio::test]

@@ -44,7 +44,8 @@ pub(in super::super) trait Device: Sync {
     /// The args that follow `-c:v <encoder>`.
     fn rate_control(&self, effort: Effort) -> &'static [&'static str];
 
-    /// What it needs beside `-b:v` to hold a picture to a bitrate.
+    /// What it needs beside `-b:v` to hold a picture to a bitrate, at the speed
+    /// of someone who waits for it.
     fn bitrate_args(&self) -> &'static [&'static str] {
         &[]
     }

@@ -24,7 +24,7 @@ fn an_intel_chip_reads_fits_and_encodes_the_film_in_its_own_memory() {
     assert_eq!(
         line(&light.output_args()),
         "-vf scale_vaapi=w=1280:h=720:force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 \
-         -c:v hevc_vaapi -b:v 1300000 -maxrate 2600000 -bufsize 5200000 -g 120 -tag:v hvc1"
+         -c:v hevc_vaapi -compression_level 7 -b:v 1300000 -maxrate 2600000 -bufsize 5200000 -g 120 -tag:v hvc1"
     );
 }
 
@@ -109,17 +109,35 @@ fn an_encoder_with_no_h265_is_not_asked_for_any() {
 }
 
 #[test]
-fn a_chip_has_h265_when_it_encodes_a_test_picture_in_it() {
-    let encodes = run_capturing(test_encode(VAAPI), VALIDATE_TIMEOUT).is_ok();
+fn a_chip_has_h265_when_it_makes_ten_seconds_of_it_in_two() {
+    let encodes = run_capturing(trial(VAAPI), TRIAL_TIME).is_ok();
 
     assert_eq!(encodes_hevc(VAAPI), encodes);
     assert_eq!(makes(VAAPI, LightCodec::Hevc), encodes);
 }
 
 #[test]
-fn the_h265_test_encode_goes_to_the_chip_at_the_bitrate_of_a_film() {
+fn the_h265_trial_is_ten_seconds_of_a_moving_picture() {
+    let mut cmd = Command::new("ffmpeg");
+    cmd.args(["-v", "error", "-nostdin"])
+        .args(input::generated(TRIAL_SOURCE))
+        .args(["-frames:v", TRIAL_FRAMES, "-f", "framemd5", "-"]);
+
+    let printed = String::from_utf8(cmd.output().unwrap().stdout).unwrap();
+    let pictures: Vec<&str> = printed
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .filter_map(|line| line.rsplit(' ').next())
+        .collect();
+
+    assert_eq!(pictures.len(), 240);
+    assert!(pictures.windows(2).all(|pair| pair[0] != pair[1]));
+}
+
+#[test]
+fn the_h265_trial_goes_to_the_chip_at_the_bitrate_of_a_film() {
     let of = |accel| {
-        let cmd = test_encode(accel);
+        let cmd = trial(accel);
         let args: Vec<String> = cmd
             .get_args()
             .map(|arg| arg.to_string_lossy().into())
@@ -131,12 +149,15 @@ fn the_h265_test_encode_goes_to_the_chip_at_the_bitrate_of_a_film() {
     let nvidia = of(NVENC);
 
     assert!(
-        intel.contains("-frames:v 3 -vf format=nv12,hwupload -c:v hevc_vaapi -b:v 1300000"),
+        intel.contains(
+            "-frames:v 240 -vf format=nv12,hwupload \
+             -c:v hevc_vaapi -compression_level 7 -b:v 1300000"
+        ),
         "{intel}"
     );
     assert!(intel.contains("-vaapi_device"), "{intel}");
     assert!(
-        nvidia.contains("-frames:v 3 -c:v hevc_nvenc -preset p4 -rc vbr -b:v 1300000"),
+        nvidia.contains("-frames:v 240 -c:v hevc_nvenc -preset p4 -rc vbr -b:v 1300000"),
         "{nvidia}"
     );
 }

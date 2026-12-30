@@ -203,6 +203,7 @@ pub fn scan_tail(path: &Path, window_start_s: f64, need: Footprint) -> Result<Ve
 fn run_scan(args: Vec<OsString>, need: Footprint, path: &Path) -> Result<Vec<FrameStats>> {
     let mut cmd = Command::new("ffmpeg");
     cmd.args(args).stdout(Stdio::piped()).stderr(Stdio::null());
+    kroma_media::ffmpeg_gate::behind_playback(&mut cmd);
     let out = {
         let _permit = kroma_media::ffmpeg_gate::acquire(need);
         let _released = kroma_media::page_cache::release_while_reading(path);

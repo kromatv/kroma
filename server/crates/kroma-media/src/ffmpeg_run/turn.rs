@@ -11,8 +11,11 @@ use crate::hls::process;
 
 const LOOK_AGAIN: Duration = Duration::from_millis(250);
 
+type Acquire = fn(Footprint, &dyn Fn() -> bool) -> Option<Permit>;
+
 pub(super) struct Turn<'a> {
     pub(super) terms: &'a Terms<'a>,
+    acquire: Acquire,
     wants_rest: &'a dyn Fn() -> bool,
     permit: Option<Permit>,
     rested: Duration,
@@ -20,15 +23,20 @@ pub(super) struct Turn<'a> {
 
 impl<'a> Turn<'a> {
     pub(super) fn kept(terms: &'a Terms) -> Self {
-        Self::given_up(terms, &|| false)
-    }
-
-    pub(super) fn given_up(terms: &'a Terms, wants_rest: &'a dyn Fn() -> bool) -> Self {
         Self {
             terms,
-            wants_rest,
+            acquire: ffmpeg_gate::acquire_cancellable,
+            wants_rest: &|| false,
             permit: None,
             rested: Duration::ZERO,
+        }
+    }
+
+    pub(super) fn awaited(terms: &'a Terms, wants_rest: &'a dyn Fn() -> bool) -> Self {
+        Self {
+            acquire: ffmpeg_gate::acquire_awaited,
+            wants_rest,
+            ..Self::kept(terms)
         }
     }
 
@@ -61,7 +69,7 @@ impl<'a> Turn<'a> {
             }
             sleep(LOOK_AGAIN);
         }
-        self.permit = ffmpeg_gate::acquire_cancellable(need, self.terms.stop);
+        self.permit = (self.acquire)(need, self.terms.stop);
     }
 }
 

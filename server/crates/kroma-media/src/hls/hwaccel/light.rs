@@ -4,9 +4,9 @@
 use std::collections::HashMap;
 use std::process::Command;
 use std::sync::{Mutex, OnceLock, PoisonError};
+use std::time::Duration;
 
 use super::device::Scale;
-use super::probe::{TEST_SOURCE, VALIDATE_TIMEOUT};
 use super::{HwAccel, Pipeline, devices};
 use crate::ffmpeg_run::run_capturing;
 use crate::input;
@@ -16,6 +16,10 @@ const PEAK: u64 = 2;
 const BUFFER: u64 = 4;
 const FULL_HD_PIXELS: u64 = 1920 * 1088;
 const FRAMES_BETWEEN_KEYFRAMES: &str = "120";
+const TRIAL_SOURCE: &str =
+    "testsrc2=s=1280x720:r=24,trim=end_frame=12,format=nv12,loop=loop=-1:size=12";
+const TRIAL_FRAMES: &str = "240";
+const TRIAL_TIME: Duration = Duration::from_secs(2);
 
 /// What a light picture is encoded in, the lightest first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -78,8 +82,9 @@ pub struct Light {
 
 impl Light {
     /// How this host makes a `source` picture light for a client that `plays`
-    /// what it is asked about, or None where no chip here can. The first call
-    /// makes the chip encode a test frame.
+    /// what it is asked about, or None where no chip here can. H.265 is chosen
+    /// only on a chip that makes ten seconds of it in two, which the first call
+    /// finds out: many older ones make H.264 twice as fast.
     pub fn choose(source: (u32, u32), plays: impl Fn(&str) -> bool) -> Option<Self> {
         Self::chosen(
             Pipeline::choose(Some(source), Some(fitted(source))),
@@ -240,13 +245,13 @@ fn encodes_hevc(accel: HwAccel) -> bool {
     let Some(encoder) = accel.device().hevc_encoder() else {
         return false;
     };
-    let tested = run_capturing(test_encode(accel), VALIDATE_TIMEOUT);
+    let tested = run_capturing(trial(accel), TRIAL_TIME);
     let refused = tested.err();
     tracing::info!(encoder, ?refused, "whether films are made light in H.265");
     refused.is_none()
 }
 
-fn test_encode(accel: HwAccel) -> Command {
+fn trial(accel: HwAccel) -> Command {
     let device = accel.device();
     let upload = device
         .upload()
@@ -255,8 +260,8 @@ fn test_encode(accel: HwAccel) -> Command {
     let mut cmd = Command::new("ffmpeg");
     cmd.args(["-v", "error", "-nostdin"])
         .args(device.probe_input_args())
-        .args(input::generated(TEST_SOURCE))
-        .args(["-frames:v", "3"])
+        .args(input::generated(TRIAL_SOURCE))
+        .args(["-frames:v", TRIAL_FRAMES])
         .args(upload)
         .args(encoder_args(accel, LightCodec::Hevc))
         .args(["-f", "null", "-"]);

@@ -17,10 +17,10 @@ use super::super::naming::contains;
 use super::devices::{BY_TRUST, SOFTWARE};
 use super::HwAccel;
 
-pub(super) const VALIDATE_TIMEOUT: Duration = Duration::from_secs(20);
+const VALIDATE_TIMEOUT: Duration = Duration::from_secs(20);
 // Three frames of nothing: enough to open the device, allocate its surfaces and
 // get a packet back, which is every step that fails when a driver is missing.
-pub(super) const TEST_SOURCE: &str = "color=c=black:s=320x240:r=25";
+const TEST_SOURCE: &str = "color=c=black:s=320x240:r=25";
 
 /// The pipeline the host settled on, and the sentence explaining it. The reason
 /// is the whole point: "software" with no explanation is the shape a missing
