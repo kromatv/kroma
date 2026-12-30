@@ -127,3 +127,65 @@ fn profile(bits: &mut Bits, layers: u32) {
         bits.skip(PROFILE * usize::from(has_profile) + LEVEL * usize::from(has_level));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bits::Written;
+
+    const NUMBER: u32 = 3;
+
+    /// A film of ten bits, whose record says of each of two layers under the whole
+    /// whether it has a profile and a level of its own.
+    fn told(layers: [[bool; 2]; 2]) -> Vec<u8> {
+        let mut says = Written::default();
+        says.number(0, 4);
+        says.number(2, 3);
+        says.bit(true);
+        says.number(2, 8);
+        says.number(0, 32);
+        says.number(0, 32);
+        says.number(0, 24);
+        layers.into_iter().flatten().for_each(|has| says.bit(has));
+        says.number(0, 12);
+        for [has_profile, has_level] in layers {
+            says.number(u32::MAX, if has_profile { 32 } else { 0 });
+            says.number(u32::MAX, if has_profile { 32 } else { 0 });
+            says.number(u32::MAX, if has_profile { 24 } else { 0 });
+            says.number(u32::MAX, if has_level { 8 } else { 0 });
+        }
+        for number in [NUMBER, 1, 1920, 1080] {
+            says.small(number);
+        }
+        says.bit(false);
+        for number in [2, 2, 4] {
+            says.small(number);
+        }
+        says.bit(true);
+        for number in [4, 2, 1, 4, 2, 1, 4, 2, 1, 0, 3, 0, 3, 1, 1] {
+            says.small(number);
+        }
+        says.number(0b0110, 4);
+        says.small(0);
+        says.number(0b011, 3);
+        says.end()
+    }
+
+    #[test]
+    fn a_film_is_read_after_what_is_said_of_each_of_its_layers() {
+        for layers in [
+            [[false; 2]; 2],
+            [[true, false], [false, true]],
+            [[true; 2]; 2],
+        ] {
+            let (number, film) = OfFilm::read(&told(layers)).expect("a film known here");
+
+            assert_eq!(number, NUMBER);
+            assert_eq!((film.size, film.depth), ([1920, 1080], 10));
+            assert_eq!((film.order_width, film.blocks), (8, [3, 6]));
+            assert_eq!((film.transforms, film.splits), ([2, 5], [1, 1]));
+            assert!(film.cuts_unevenly && film.has_offsets);
+            assert!(film.lends_vectors && film.straightens);
+        }
+    }
+}

@@ -29,7 +29,8 @@ fn both_kinds_of_eight_say_the_same() {
         };
     }
 
-    same!(plus minus plus_held minus_held or times times_high share on_side_of evens with_evens);
+    same!(plus minus plus_held minus_held or times times_high share most least);
+    same!(on_side_of evens with_evens);
 }
 
 #[test]
@@ -59,6 +60,8 @@ fn both_kinds_tell_alike_what_there_is() {
         assert_eq!(fast.is_nothing(), plain.is_nothing());
         assert_eq!(fast.size().each(), plain.size().each());
         assert_eq!(fast.halved().each(), plain.halved().each());
+        assert_eq!(fast.without(5).each(), plain.without(5).each());
+        assert_eq!(fast.turned_round().each(), plain.turned_round().each());
     });
 }
 
@@ -68,10 +71,12 @@ fn both_kinds_add_pairs_alike() {
         let one = one.map(|one| one / 2);
         let fast = sse::Eight::of(&one)
             .sums(sse::Eight::of(&by))
-            .plus(sse::Four::all(8));
+            .plus(sse::Four::all(8))
+            .minus(sse::Four::all(-5));
         let plain = plain::Eight::of(&one)
             .sums(plain::Eight::of(&by))
-            .plus(plain::Four::all(8));
+            .plus(plain::Four::all(8))
+            .minus(plain::Four::all(-5));
 
         assert_eq!(fast.without(fast, 4).each(), plain.without(plain, 4).each());
     });
@@ -79,10 +84,6 @@ fn both_kinds_add_pairs_alike() {
     assert_eq!(
         sse::Eight::of_four(&[1, -2, 3, -4]).each(),
         plain::Eight::of_four(&[1, -2, 3, -4]).each()
-    );
-    assert_eq!(
-        sse::Eight::pairs([3, -4]).each(),
-        plain::Eight::pairs([3, -4]).each()
     );
 }
 
@@ -95,4 +96,17 @@ fn a_part_is_rounded_to_the_nearest() {
         let plain = plain::Eight::of(&one).part(plain::Eight::of(&parts)).each();
         assert_eq!(fast, plain);
     });
+}
+
+#[test]
+fn a_row_of_a_small_block_leaves_what_lies_after_it() {
+    let one = ALL[0];
+    let row = |side: usize| {
+        let mut all = [7; 10];
+        super::Eight::of_side(side, &one, 0).put_side(side, &mut all, 1);
+        all
+    };
+
+    assert_eq!(row(4), [7, 0, 1, -1, 2, 7, 7, 7, 7, 7]);
+    assert_eq!(row(8), [7, 0, 1, -1, 2, -300, 512, 32767, -32768, 7]);
 }

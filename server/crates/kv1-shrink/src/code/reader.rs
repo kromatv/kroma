@@ -3,6 +3,7 @@ use crate::levels::{Levels, Shape, Which, read};
 
 /// How far above its lowest bit the nine bits lie that are compared with the range.
 const ABOVE: u32 = 54;
+const WIDEST: u32 = 510;
 
 /// The arithmetic code of a slice as it is being read. The lowest bit that is set in
 /// `value` says where what was taken from `rest` ends.
@@ -30,14 +31,17 @@ static INVERSE: [u64; 256] = {
 };
 
 impl<'a> Code<'a> {
+    /// The code `bytes` begin with, or one that never ends where none begins so.
     pub(crate) fn of(bytes: &'a [u8]) -> Self {
-        let mut code = Self {
-            value: 1 << 62,
-            range: 510,
-            rest: bytes,
-        };
-        (code.value, code.rest) = filled(code.value, bytes);
-        code
+        let (value, rest) = filled(1 << 62, bytes);
+        if value >= u64::from(WIDEST) << ABOVE {
+            return Self::of(&[]);
+        }
+        Self {
+            value,
+            range: WIDEST,
+            rest,
+        }
     }
 
     /// The bytes after those the code took, once it came to its end.
@@ -55,18 +59,22 @@ impl<'a> Code<'a> {
     /// The next flag, whose state is the one at `at` of `states`.
     #[inline(always)]
     pub(crate) fn flag(&mut self, states: &mut States, at: u8) -> bool {
-        let (state, rare) = states.rare(at, self.range);
-        let likely = self.range - rare;
+        let rare = states.rare(at, self.range);
+        let likely = self.range - rare.range;
         let edge = u64::from(likely) << ABOVE;
         let is_rare = self.value >= edge;
-        let range = if is_rare { rare } else { likely };
+        let longer = likely >> 8 ^ 1;
+        let (range, shift) = if is_rare {
+            (rare.range, rare.shift)
+        } else {
+            (likely, longer)
+        };
         self.value -= if is_rare { edge } else { 0 };
-        states.learn(at, (state, is_rare));
-        let shift = states.shift(range);
+        states.learn(at, (rare.state, is_rare));
         self.range = range << shift;
         self.value <<= shift;
         self.fill();
-        (state & 1 == 1) != is_rare
+        (rare.state & 1 == 1) != is_rare
     }
 
     /// The next `width` bits no state foresees, 16 at most.

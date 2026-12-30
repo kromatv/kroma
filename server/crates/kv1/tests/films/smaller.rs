@@ -117,3 +117,25 @@ fn a_part_of_a_film_that_is_kept_is_never_made_smaller() {
     assert!(!part.shrink(&mut Room::default()));
     assert!(!whole.can_be_smaller().expect("read"));
 }
+
+#[test]
+fn a_part_whose_pictures_are_damaged_stays_as_it_is() {
+    let made = film_in_h265("film.mp4", "bframes=4");
+    let mut bytes = std::fs::read(&made.at).expect("a film");
+    let middle = bytes.len() / 2;
+    bytes[middle..middle + 2000].fill(0);
+    std::fs::write(&made.at, bytes).expect("write it");
+    let whole = smaller(&made);
+    let (mut parts, _) = whole.from(0).expect("the parts");
+    let mut room = Room::default();
+    let mut are_smaller = Vec::new();
+
+    while let Some(mut part) = parts.read().expect("read") {
+        let before = part.weight().1;
+        let is_smaller = part.shrink(&mut room);
+        assert_eq!(part.weight().1 < before, is_smaller);
+        are_smaller.push(is_smaller);
+    }
+
+    assert!(are_smaller.contains(&true) && are_smaller.contains(&false));
+}

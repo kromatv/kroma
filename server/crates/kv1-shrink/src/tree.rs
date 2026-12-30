@@ -22,3 +22,6 @@ pub(crate) struct Around {
     pub(crate) above_right: bool,
     pub(crate) above_left: bool,
 }
+
+#[cfg(test)]
+mod tests;

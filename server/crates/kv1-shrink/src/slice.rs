@@ -218,3 +218,66 @@ fn states(slice: &Slice) -> [States; 2] {
     };
     [slice.head.coarseness, slice.aim].map(|coarseness| States::new(kind, coarseness))
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use super::*;
+    use crate::sets::{OfFilm, OfPictures};
+    use crate::units::AFTER;
+
+    const ROWS: usize = 3;
+    const COARSENESS: i32 = 30;
+    const IS_SKIPPED: u8 = 6;
+
+    fn way() -> Way {
+        let film = OfFilm {
+            size: [64, 64 * ROWS as i32],
+            depth: 10,
+            blocks: [6; 2],
+            ..OfFilm::default()
+        };
+        let pictures = OfPictures {
+            has_rows_apart: true,
+            ..OfPictures::default()
+        };
+        Way {
+            film: Arc::new(film),
+            pictures: Arc::new(pictures),
+            smaller: 0,
+        }
+    }
+
+    #[test]
+    fn each_row_of_one_tree_begins_as_its_slice_did() {
+        let way = way();
+        let mut head = Head::default();
+        head.kind = Kind::One;
+        head.coarseness = COARSENESS;
+        head.drawn.lenders = 1;
+        let rows = (1..=ROWS).map(|row| {
+            let mut writer = Writer::new(States::new(1, COARSENESS));
+            writer.flag(IS_SKIPPED + u8::from(row > 1), true);
+            (row..ROWS).take(1).for_each(|_| writer.end_if(false));
+            writer.end_if(true);
+            writer.bytes
+        });
+        let body = rows.collect::<Vec<_>>().concat();
+        let plain = [&body[..], &[0; AFTER]].concat();
+        let slice = Slice {
+            way: &way,
+            head: &head,
+            shapes: &Shapes::new(),
+            plain: &plain,
+            aim: COARSENESS,
+        };
+        let mut desk = Desk::default();
+        desk.begin(ROWS);
+
+        let written = rewrite(slice, &mut desk, |_, _| ()).expect("a slice");
+
+        assert_eq!(written.body, body);
+        assert_eq!(written.rows.len(), ROWS);
+    }
+}

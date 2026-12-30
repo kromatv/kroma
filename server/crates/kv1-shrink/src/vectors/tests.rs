@@ -1,5 +1,5 @@
 use super::*;
-use crate::tree::Square;
+use crate::tree::{Cut, Square};
 
 const SIZE: [i32; 2] = [64, 64];
 
@@ -181,4 +181,92 @@ fn motions_kept_for_another_picture_are_forgotten() {
     assert_eq!(kept, Some([1, 2]));
     assert!(outside.is_none());
     assert!(motions.at([12, 15]).is_none());
+}
+
+#[test]
+fn a_motion_is_found_wherever_a_later_part_or_picture_looks() {
+    let mut motions = Motions::default();
+    motions.begin(1, SIZE);
+
+    motions.keep([12, 4], [32, 40], motion([1, 2], 0));
+
+    let is_kept = |at: [i32; 2]| motions.at(at).is_some();
+    let lent = [[16, 16], [32, 16], [16, 32], [32, 32]];
+    assert!((12..44).all(|across| is_kept([across, 43])));
+    assert!((4..44).all(|down| is_kept([43, down])));
+    assert!(lent.into_iter().all(is_kept));
+    assert!(
+        ![[11, 43], [44, 43], [43, 3], [43, 44]]
+            .into_iter()
+            .any(is_kept)
+    );
+}
+
+#[test]
+fn a_tree_that_is_none_of_those_round_it_lends_nothing() {
+    let mut lab = Lab::new();
+    lab.motions.keep([0, 32], [16, 16], motion([12, -4], 0));
+    let mut vectors = lab.vectors(None);
+    vectors.is_one_slice = false;
+    vectors.sizes[1] = 4;
+    vectors.tree = [1, 1];
+
+    assert!(vectors.near(&lab.motions, [15, 47]).is_none());
+}
+
+#[test]
+fn a_vector_is_borrowed_from_the_list_that_reaches_the_other_way() {
+    let mut lab = Lab::new();
+    lab.drawn.lender = Some((0, 0));
+    let place = Place {
+        at: [16, 16],
+        size: [16, 16],
+    };
+    let lent = |lists: u8, is_forward: bool| {
+        let mut lender = Motions::default();
+        lender.begin(7, SIZE);
+        lender.lists = [vec![6], vec![6]];
+        let both = Motion {
+            vectors: [[8, 8], [40, 40]],
+            lists,
+            ..Motion::default()
+        };
+        lender.keep([32, 32], [16, 16], both);
+        let mut vectors = lab.vectors(Some(&lender));
+        vectors.is_forward = is_forward;
+        vectors.lent(place, (0, 0)).expect("a vector")[0]
+    };
+
+    assert_eq!(lent(1, false), 8);
+    assert_eq!(lent(2, true), 40);
+    assert_eq!(lent(3, true), 8);
+    assert_eq!(lent(3, false), 40);
+}
+
+#[test]
+fn the_parts_of_a_small_block_that_borrow_together_take_the_same_vectors() {
+    let mut lab = Lab::new();
+    lab.motions.keep([0, 16], [16, 16], motion([12, -4], 0));
+    let mut block = Block::default();
+    block.square = Square {
+        at: [16, 16],
+        size: 3,
+        depth: 0,
+    };
+    block.cut = Cut::Down;
+    let mut halves = [part([16, 16], [4, 8]), part([20, 16], [4, 8])];
+    halves.iter_mut().for_each(|half| half.taken = Some(0));
+
+    let take = |together: u32| {
+        let mut vectors = lab.vectors(None);
+        vectors.sizes[0] = together;
+        [0, 1].map(|nth| {
+            vectors
+                .of(&lab.motions, &block, (nth, &halves[nth]))
+                .vectors[0]
+        })
+    };
+
+    assert_eq!(take(3), [[12, -4]; 2]);
+    assert_eq!(take(2), [[12, -4], [0, 0]]);
 }

@@ -142,7 +142,7 @@ impl Levels {
         &self,
         (shape, group): (&Shape, Group),
         (block, side): (&mut [i16], usize),
-        step: impl Fn(i16) -> i16,
+        mut step: impl FnMut(i16) -> i16,
     ) {
         let (column, row) = shape.group(group.number);
         let begins = 4 * (row * side + column);
@@ -174,10 +174,8 @@ impl Levels {
             mask: mask as u16,
             from: self.len as u32,
         });
-        if let Some(room) = self.each.get_mut(self.len..self.len + PLACES) {
-            room.copy_from_slice(levels);
-            self.len += count as usize;
-        }
+        self.each[self.len..self.len + PLACES].copy_from_slice(levels);
+        self.len += count as usize;
     }
 
     #[inline(always)]

@@ -32,13 +32,17 @@ impl Said {
         at: u8,
         is_set: bool,
     ) {
-        let (state, rare) = states.rare(at, self.range);
-        let likely = self.range - rare;
-        let is_rare = (state & 1 == 1) != is_set;
+        let rare = states.rare(at, self.range);
+        let likely = self.range - rare.range;
+        let is_rare = (rare.state & 1 == 1) != is_set;
         self.low += u64::from(if is_rare { likely } else { 0 });
-        let range = if is_rare { rare } else { likely };
-        states.learn(at, (state, is_rare));
-        let shift = states.shift(range);
+        let longer = likely >> 8 ^ 1;
+        let (range, shift) = if is_rare {
+            (rare.range, rare.shift)
+        } else {
+            (likely, longer)
+        };
+        states.learn(at, (rare.state, is_rare));
         self.range = range << shift;
         self.low <<= shift;
         self.held += shift as i32;

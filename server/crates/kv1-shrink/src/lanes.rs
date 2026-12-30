@@ -15,27 +15,47 @@ impl Eight {
     #[inline(always)]
     pub(crate) fn at(all: &[i16], at: usize) -> Self {
         debug_assert!(at + 8 <= all.len());
-        match all.get(at..at + 8).and_then(<[i16]>::first_chunk) {
-            Some(eight) => Self::of(eight),
-            None => Self::all(0),
-        }
+        let eight = all.get(at..at + 8).and_then(<[i16]>::first_chunk);
+        Self::of(eight.unwrap_or(&[0; 8]))
     }
 
     /// The four numbers of `all` from `at` on, before four that are nothing.
     #[inline(always)]
     pub(crate) fn four_at(all: &[i16], at: usize) -> Self {
         debug_assert!(at + 4 <= all.len());
-        match all.get(at..at + 4).and_then(<[i16]>::first_chunk) {
-            Some(four) => Self::of_four(four),
-            None => Self::all(0),
-        }
+        let four = all.get(at..at + 4).and_then(<[i16]>::first_chunk);
+        Self::of_four(four.unwrap_or(&[0; 4]))
     }
 
     #[inline(always)]
     pub(crate) fn put(self, all: &mut [i16], at: usize) {
-        debug_assert!(at + 8 <= all.len());
-        if let Some(eight) = all.get_mut(at..at + 8).and_then(<[i16]>::first_chunk_mut) {
-            *eight = self.each();
+        all[at..at + 8].copy_from_slice(&self.each());
+    }
+
+    /// The first four put into `all` from `at` on.
+    #[inline(always)]
+    pub(crate) fn put_four(self, all: &mut [i16], at: usize) {
+        all[at..at + 4].copy_from_slice(&self.each()[..4]);
+    }
+
+    /// The numbers of a row of a block of `side` samples from `at` on, eight or, where
+    /// it has no more, four.
+    #[inline(always)]
+    pub(crate) fn of_side(side: usize, all: &[i16], at: usize) -> Self {
+        if side == 4 {
+            Self::four_at(all, at)
+        } else {
+            Self::at(all, at)
+        }
+    }
+
+    /// Puts as many into `all`.
+    #[inline(always)]
+    pub(crate) fn put_side(self, side: usize, all: &mut [i16], at: usize) {
+        if side == 4 {
+            self.put_four(all, at);
+        } else {
+            self.put(all, at);
         }
     }
 

@@ -2,14 +2,17 @@ use super::Spot;
 use crate::coarser::Steps;
 use crate::drift::{Coefficients, back, there};
 use crate::lanes::Eight;
-use crate::levels::{Levels, Shape, Which};
+use crate::levels::{Group, Levels, Shape, Which};
 
 const FARTHEST: i32 = 32000;
 
 /// Coefficients as the film has them, and how many groups of levels they come from.
+/// Those that are too large for their room are there without the
+/// [whole levels](wholes) in them.
 struct Low {
     was: Coefficients,
     count: usize,
+    is_far: bool,
 }
 
 impl Spot<'_> {
@@ -30,9 +33,12 @@ impl Spot<'_> {
         }
         let place = (&mut *self.plane, self.stride, self.at);
         let mut drift = there::<STEP>((place.0, place.1, place.2), self.side);
-        let (is, has_any) = settled(&low.was[..row * row], &mut drift, steps);
+        let (mut is, has_any) = settled(&low.was[..row * row], &mut drift, steps);
         back::<STEP>(&drift, place, self.side);
-        if has_any {
+        if low.is_far {
+            add_wholes((shape, steps), (&mut is, row), (levels, which));
+        }
+        if has_any || low.is_far {
             gather(shape, (&is, row), (levels, mark));
         }
     }
@@ -45,6 +51,7 @@ fn low((shape, steps): (&Shape, &Steps), row: usize, (levels, which): (&mut Leve
     let mut low = Low {
         was: [0; 64],
         count: 0,
+        is_far: false,
     };
     for nth in 0..which.len() {
         let group = levels.group(which, nth);
@@ -53,11 +60,49 @@ fn low((shape, steps): (&Shape, &Steps), row: usize, (levels, which): (&mut Leve
             levels.coarsen(group, |level| steps.alone.of(level));
             continue;
         }
-        let was = |level: i16| steps.coefficient(level).clamp(-FARTHEST, FARTHEST) as i16;
+        let is_far = &mut low.is_far;
+        let was = |level: i16| {
+            let coefficient = steps.coefficient(level);
+            let wholes = wholes(steps, coefficient);
+            *is_far |= wholes != 0;
+            (coefficient - wholes * i32::from(steps.is)) as i16
+        };
         levels.spread((shape, group), (&mut low.was, row), was);
         low.count += 1;
     }
     low
+}
+
+/// How many coarser levels are in a coefficient, but for one it is too large for.
+fn wholes(steps: &Steps, coefficient: i32) -> i32 {
+    if coefficient.abs() > FARTHEST {
+        coefficient / i32::from(steps.is)
+    } else {
+        0
+    }
+}
+
+/// Adds to the coarser levels those that were left out of the coefficients.
+#[cold]
+#[inline(never)]
+fn add_wholes(
+    (shape, steps): (&Shape, &Steps),
+    (is, row): (&mut Coefficients, usize),
+    (levels, which): (&Levels, Which),
+) {
+    let is_low = |group: &&Group| {
+        let (column, down) = shape.group(group.number);
+        column.max(down) < row / 4
+    };
+    let mut left_out = [0; 64];
+    for group in levels.groups(which).iter().filter(is_low) {
+        levels.spread((shape, *group), (&mut left_out, row), |level| {
+            wholes(steps, steps.coefficient(level)) as i16
+        });
+    }
+    for (is, left_out) in is.iter_mut().zip(left_out) {
+        *is += left_out;
+    }
 }
 
 /// Keeps the levels of the low frequencies among those kept since `mark`.

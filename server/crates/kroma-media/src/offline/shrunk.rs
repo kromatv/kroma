@@ -117,11 +117,8 @@ fn film(recipe: &Recipe) -> Result<Arc<Film>, kv1::Unread> {
     let input = &recipe.input;
     let is_read = |track: &(usize, Wanted)| indexes::open(input, std::slice::from_ref(track)).is_ok();
     indexes::open(input, &wanted).or_else(|_| {
-        for track in &mut wanted {
-            if !is_read(track) {
-                track.1 = Wanted::Kept;
-            }
-        }
+        let unread = wanted.iter_mut().filter(|track| !is_read(track));
+        unread.for_each(|track| track.1 = Wanted::Kept);
         indexes::open(input, &wanted)
     })
 }

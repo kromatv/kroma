@@ -89,6 +89,20 @@ mod tests {
     }
 
     #[test]
+    fn a_set_of_the_film_is_told_by_how_it_differs_from_the_one_before_it() {
+        let sets = [set(&[(-4, true)]), set(&[(-9, true)])];
+        let mut written = Written::default();
+        written.bit(true);
+        written.bit(false);
+        written.small(0);
+        [true, true].into_iter().for_each(|bit| written.bit(bit));
+
+        let read = leans(&mut Bits::of(&written.end()), &sets, false);
+
+        assert_eq!(read, set(&[(-8, true), (1, true)]));
+    }
+
+    #[test]
     fn a_set_is_told_by_how_it_differs_from_another() {
         let sets = [set(&[(-4, true), (4, true)]), set(&[(-9, true)])];
         let mut written = Written::default();

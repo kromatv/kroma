@@ -1,5 +1,6 @@
 use super::Samples;
 use crate::drift::{BORDER, CORNER, angle, line};
+use crate::lanes::Eight;
 
 const SMOOTH: u8 = 0;
 const EVEN: u8 = 1;
@@ -23,19 +24,19 @@ pub(super) struct Edges {
 }
 
 /// Draws a block from its `border`, to the last bit.
-pub(super) fn draw(edges: &Edges, mut border: Border, drawn: &mut Samples) {
+pub(super) fn draw(edges: &Edges, border: &mut Border, drawn: &mut Samples) {
     let side = 1 << edges.size;
     let softens = edges.is_luma && side < WIDEST;
     if edges.is_soft() {
-        soften(edges, side, &mut border);
+        soften(edges, side, border);
     }
     match edges.mode {
-        SMOOTH => smooth(&border, edges.size, drawn),
-        EVEN => even(&border, (edges.size, softens), drawn),
+        SMOOTH => smooth(border, edges.size, drawn),
+        EVEN => even(border, (edges.size, softens), drawn),
         mode => {
-            aslant((&border, mode), side, drawn);
+            aslant((border, mode), side, drawn);
             if softens && matches!(mode, ACROSS | DOWN) {
-                bend((&border, mode), (side, (1 << edges.depth) - 1), drawn);
+                bend((border, mode), (side, (1 << edges.depth) - 1), drawn);
             }
         }
     }
@@ -68,26 +69,40 @@ fn soften(edges: &Edges, side: usize, border: &mut Border) {
         }
         return;
     }
-    let mut before = border[ends[0]];
-    for at in ends[0] + 1..ends[2] {
-        let here = border[at];
-        border[at] = (before + 2 * here + border[at + 1] + 2) >> 2;
-        before = here;
+    let was = *border;
+    let two = Eight::all(2);
+    for at in (ends[0] + 1..ends[2]).step_by(8) {
+        let [before, here, after] = [at - 1, at, at + 1].map(|at| Eight::at(&was, at));
+        let sum = before.plus(here).plus(here).plus(after);
+        sum.plus(two).without(2).put(border, at);
     }
+    border[ends[2]] = was[ends[2]];
 }
+
+/// From 1 on, along the widest block there is.
+const ALONG: [i16; WIDEST] = {
+    let mut along = [0; WIDEST];
+    let mut at = 0;
+    while at < WIDEST {
+        along[at] = at as i16 + 1;
+        at += 1;
+    }
+    along
+};
 
 fn smooth(border: &Border, size: u32, drawn: &mut Samples) {
     let side = 1 << size;
-    let above = &border[CORNER + 1..=CORNER + side];
-    let at = |at: usize| i32::from(border[at]);
-    let (right, below) = (at(CORNER + 1 + side), at(CORNER - 1 - side));
-    for (down, row) in drawn[..side * side].chunks_exact_mut(side).enumerate() {
-        let left = at(CORNER - 1 - down);
-        let under = (down as i32 + 1) * below + side as i32;
-        let share = (side - 1 - down) as i32;
-        for ((place, above), across) in row.iter_mut().zip(above).zip(1..) {
-            let between = (side as i32 - across) * left + across * right;
-            *place = ((between + share * i32::from(*above) + under) >> (size + 1)) as i16;
+    let [whole, right] = [side as i16, border[CORNER + 1 + side]].map(Eight::all);
+    let below = border[CORNER - 1 - side];
+    for down in 0..side {
+        let left = Eight::all(border[CORNER - 1 - down]);
+        let share = Eight::all((side - 1 - down) as i16);
+        let under = Eight::all(ALONG[down].wrapping_mul(below).wrapping_add(side as i16));
+        for at in (0..side).step_by(8) {
+            let (along, above) = (Eight::at(&ALONG, at), Eight::at(border, CORNER + 1 + at));
+            let across = whole.minus(along).times(left).plus(along.times(right));
+            let sum = across.plus(share.times(above)).plus(under);
+            sum.without(size as i32 + 1).put(drawn, down * side + at);
         }
     }
 }
@@ -111,22 +126,52 @@ fn even(border: &Border, (size, softens): (u32, bool), drawn: &mut Samples) {
 
 /// Follows an angle from one side of the border.
 fn aslant((border, mode): (&Border, u8), side: usize, drawn: &mut Samples) {
+    const ROOM: usize = 3 * WIDEST + 10;
     let angle = angle(mode);
-    let line = line::<{ 3 * WIDEST + 2 }>((border, mode), side, WIDEST);
-    let is_from_above = mode >= 18;
+    let line = line::<ROOM>((border, mode), side, WIDEST);
+    let half = Eight::all(16);
     for down in 0..side {
-        let at = (down as i32 + 1) * angle;
-        let share = (at & 31) as i16;
-        let two = &line[(WIDEST as i32 + 1 + (at >> 5)) as usize..][..side + 1];
-        let mut row = [0; WIDEST];
-        for ((place, near), next) in row.iter_mut().zip(two).zip(&two[1..]) {
-            *place = ((32 - share) * near + share * next + 16) >> 5;
+        let far = (down as i32 + 1) * angle;
+        let share = far as i16 & 31;
+        let shares = [32 - share, share].map(Eight::all);
+        let begins = (WIDEST as i32 + 1 + (far >> 5)) as usize;
+        for at in (0..side).step_by(8) {
+            let [near, next] =
+                [0, 1].map(|nth| Eight::at(&line, begins + at + nth).times(shares[nth]));
+            near.plus(next)
+                .plus(half)
+                .without(5)
+                .put(drawn, down * side + at);
         }
-        if is_from_above {
-            drawn[down * side..][..side].copy_from_slice(&row[..side]);
-        } else {
-            let places = drawn[down..side * side].iter_mut().step_by(side);
-            places.zip(row).for_each(|(place, sample)| *place = sample);
+    }
+    if mode < 18 {
+        turn_over(drawn, side);
+    }
+}
+
+/// Makes the rows of a block its columns.
+fn turn_over(drawn: &mut Samples, side: usize) {
+    if side == 4 {
+        let rows = [0, 4, 8, 12].map(|at| Eight::four_at(drawn, at));
+        for (row, four) in Eight::turned_four(rows).into_iter().enumerate() {
+            four.put(drawn, 4 * row);
+        }
+        return;
+    }
+    for nth in 0..(side / 8) * (side / 8) {
+        let (across, down) = (nth % (side / 8) * 8, nth / (side / 8) * 8);
+        if across < down {
+            continue;
+        }
+        let both = [down * side + across, across * side + down];
+        let turned = both.map(|begins| {
+            let rows = std::array::from_fn(|row| Eight::at(drawn, begins + row * side));
+            Eight::turned(rows)
+        });
+        for (rows, begins) in turned.into_iter().zip([both[1], both[0]]) {
+            for (row, eight) in rows.into_iter().enumerate() {
+                eight.put(drawn, begins + row * side);
+            }
         }
     }
 }

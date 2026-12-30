@@ -81,9 +81,6 @@ impl Spot<'_> {
         (shape, steps, manner): (&Shape, &Steps, Manner),
         (levels, which): (&mut Levels, Which),
     ) {
-        if which.is_none() {
-            return;
-        }
         let mut was = [0; 16];
         levels.spread((shape, levels.group(which, 0)), (&mut was, 4), |level| {
             level
