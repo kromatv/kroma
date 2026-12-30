@@ -51,16 +51,11 @@ beforeEach(() => {
 describe('the new page of a series', () => {
   const cast = [{ name: 'Adam Scott', character: 'Mark', profileUrl: null }];
 
-  it('says which episode comes next, and who plays in it before the episodes', async () => {
+  it('says which episode comes next, then lists the episodes before who plays in it', async () => {
     await open({ cast, seasons: [seasonOf(1), seasonOf(2)] });
 
     expect(screen.getByText('Up next · Season 1, episode 1')).toBeTruthy();
-    expect(names('heading').slice(0, 4)).toEqual([
-      'Severance',
-      'Cast and crew',
-      'Episodes',
-      'Season 1',
-    ]);
+    expect(names('heading')).toEqual(['Severance', 'Episodes', 'Season 1', 'Cast and crew']);
   });
 
   it('says no time of an end, which is for a film', async () => {
@@ -115,7 +110,30 @@ describe('the new page of a series', () => {
     expect(document.querySelectorAll('img[src*="banner-show"]')).toHaveLength(0);
   });
 
-  it('goes past a long list to the series like it', async () => {
+  it('goes past a long list to who plays in it', async () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    await open({ cast, seasons: [seasonOf(1), seasonOf(2)] }, [SILO]);
+
+    await press('Cast and crew');
+
+    expect(scrolled).toHaveBeenCalledOnce();
+    expect(document.activeElement?.textContent).toContain('Adam Scott');
+  });
+
+  it('keeps the next season back from a viewer who went past the list, until they return', async () => {
+    const sights = watchSights();
+    await open({ cast, seasons: [seasonOf(1), seasonOf(2)] });
+
+    await sights.reach(40);
+    const passed = seasons();
+    await sights.reach();
+
+    expect(passed).toEqual(['Season 1']);
+    expect(seasons()).toEqual(['Season 1', 'Season 2']);
+  });
+
+  it('goes past a long list to the series like it when nobody is named', async () => {
     const scrolled = vi.fn();
     Element.prototype.scrollIntoView = scrolled;
     await open({ seasons: [seasonOf(1), seasonOf(2)] }, [SILO]);

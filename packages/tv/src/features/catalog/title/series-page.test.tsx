@@ -103,33 +103,42 @@ describe('the new page of a series on a television', () => {
     expect(focused()).toBe('Play S2E3');
   });
 
-  it('walks down to the people, then to the episode to go on with', async () => {
+  it('walks down to the episode to go on with, then to those after it', async () => {
     await openSeries();
 
-    const walked = await walk(['ArrowDown', 'ArrowDown', 'ArrowDown']);
+    const walked = await walk(['ArrowDown', 'ArrowDown']);
 
-    expect(walked).toEqual([
-      'Juliette, Rebecca Ferguson',
-      'Episode 2.3, Episode 3 · 1h00',
-      'Episode 2.4, Episode 4 · 1h00',
-    ]);
+    expect(walked).toEqual(['Episode 2.3, Episode 3 · 1h00', 'Episode 2.4, Episode 4 · 1h00']);
+  });
+
+  it('walks down from the last episode to the people', async () => {
+    await openSeries({ next: episode(2, 10) });
+
+    const walked = await walk(['ArrowDown', 'ArrowDown']);
+
+    expect(walked.at(-1)).toBe('Juliette, Rebecca Ferguson');
+  });
+
+  it('leads past a long list to the people from what is told beside it', async () => {
+    await openSeries();
+
+    const walked = await walk(['ArrowDown', 'ArrowRight', 'ArrowDown']);
+
+    expect(walked.at(-1)).toBe('Juliette, Rebecca Ferguson');
   });
 
   it('goes on from the last episode of a season to the first of the next', async () => {
     await openSeries({ next: episode(1, 2) });
 
-    const walked = await walk(['ArrowDown', 'ArrowDown', 'ArrowDown']);
+    const walked = await walk(['ArrowDown', 'ArrowDown']);
 
-    expect(walked.slice(1)).toEqual([
-      'Episode 1.2, Episode 2 · 1h00',
-      'Episode 2.1, Episode 1 · 1h00',
-    ]);
+    expect(walked).toEqual(['Episode 1.2, Episode 2 · 1h00', 'Episode 2.1, Episode 1 · 1h00']);
     expect(screen.getByText('10 episodes')).toBeTruthy();
   });
 
   it('tells of the season under the remote, and leads to its first episode', async () => {
     await openSeries();
-    await walk(['ArrowDown', 'ArrowDown']);
+    await walk(['ArrowDown']);
 
     const seasons = await walk(['ArrowLeft', 'ArrowUp']);
 
@@ -141,7 +150,7 @@ describe('the new page of a series on a television', () => {
   it('is one list with no seasons beside it for a series of one season', async () => {
     await openSeries({ detail: { ...DETAIL, seasons: [season(1, 2)] }, next: episode(1, 1) });
 
-    await walk(['ArrowDown', 'ArrowDown', 'ArrowLeft']);
+    await walk(['ArrowDown', 'ArrowLeft']);
 
     expect(focused()).toBe('Episode 1.1, Episode 1 · 1h00');
     expect(screen.queryByText('Season 1')).toBeNull();
@@ -157,7 +166,7 @@ describe('the new page of a series on a television', () => {
 
   it('says how much is left of an episode under way, and lets it be marked as seen', async () => {
     await openSeries({ positionMs: HOUR / 2 });
-    await walk(['ArrowDown', 'ArrowDown']);
+    await walk(['ArrowDown']);
 
     expect(focused()).toBe('Episode 2.3, Episode 3 · 30min left');
     await pick('Mark as watched');

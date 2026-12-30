@@ -455,12 +455,13 @@ at a time across the page, its name and its facts moving faster than its picture
 it, from a small picture or a mark for each title. It never turns by itself.
 
 **BROWSE-141** (SHIPPED) - With the beta, a series shows the episode the viewer goes on with, named
-by its season and its number in words, then who plays in it, then its episodes.
+by its season and its number in words, then its episodes, then who plays in it, then what is like it.
 
 **BROWSE-142** (SHIPPED) - With the beta, the episodes of every season are one list: the next season
 follows the last episode of the one before as the viewer scrolls. The posters of the seasons, or
 their names beside the list on a television, lead to each one. On a phone and on the web, a season
-says how many of its episodes the server holds, and carries the one button that asks for the others.
+says how many of its episodes the server holds, and carries the one button that asks for the others,
+and a button leads past the list of a series of several seasons, to who plays in it.
 
 ## Moving between pages on a television, as a beta
 
