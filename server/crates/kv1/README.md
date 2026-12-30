@@ -79,9 +79,9 @@ fn rest(film: &std::path::Path, at: u64) -> Result<Vec<u8>, Unread> {
 
 ### With a smaller picture
 
-`Whole::smaller` is the same file for an H.265 film that is to take less room. Each
-of its parts can then be made smaller on the way, with `Part::shrink`, or go as it
-is: a player reads both in one file. The picture is not decoded for it, which
+`Whole::smaller` is the same file for an H.264 or H.265 film that is to take less
+room. Each of its parts can then be made smaller on the way, with `Part::shrink`, or
+go as it is: a player reads both in one file. The picture is not decoded for it, which
 [KV1 shrink](../kv1-shrink/README.md) explains. One that goes as it is while those
 before it are still being made can be `Part::set_aside`, which gives back its memory.
 
@@ -103,7 +103,7 @@ fn smaller(film: &std::path::Path) -> Result<Option<Vec<u8>>, Unread> {
     Ok(Some(bytes))
 }
 # let made = kroma_testing::temp_dir("readme");
-# assert!(smaller(&kroma_testing::clip(made.path()))?.is_none());
+# assert!(smaller(&kroma_testing::clip(made.path()))?.is_some());
 # Ok::<(), Unread>(())
 ```
 

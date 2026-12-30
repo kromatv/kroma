@@ -1,5 +1,6 @@
 use super::{Held, Place, Row, Slice, Written, states};
-use crate::code::{Coder, Reader, States, Writer};
+use crate::code::{Reader, States, Writer};
+use crate::levels::LevelCoder;
 use crate::tree::{Beside, Tree, Walk};
 
 /// A slice that is read.
@@ -26,7 +27,7 @@ struct Side<C> {
     coarseness: i32,
 }
 
-impl<C: Coder> Side<C> {
+impl<C: LevelCoder> Side<C> {
     fn new(slice: &Slice, (coder, first): (C, States), coarseness: i32) -> Self {
         let film = &slice.way.film;
         let mut side = Self {

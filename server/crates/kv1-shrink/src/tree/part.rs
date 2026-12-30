@@ -1,5 +1,5 @@
 use super::{Part, Walk};
-use crate::code::Coder;
+use crate::levels::LevelCoder;
 use crate::sets::Kind;
 
 const IS_TAKEN: u8 = 20;
@@ -15,7 +15,7 @@ const IS_SECOND: u8 = 35;
 const SMALLEST: u8 = 8 + 4;
 const BOTH: u8 = 3;
 
-impl<C: Coder> Walk<'_, C> {
+impl<C: LevelCoder> Walk<'_, C> {
     /// Goes over the part number `at` of the tree, whose block was split `depth` times.
     #[inline(always)]
     pub(super) fn part(&mut self, at: usize, depth: u8) {

@@ -1,6 +1,6 @@
 use super::{Around, Beside, Rules, Tree, Walk};
-use crate::code::{Coder, Reader, States, Writer};
-use crate::levels::Shapes;
+use crate::code::{Reader, States, Writer};
+use crate::levels::{LevelCoder, Shapes};
 use crate::sets::{Head, Kind, OfFilm, OfPictures};
 use crate::units::AFTER;
 
@@ -46,7 +46,7 @@ impl Lab {
         }
     }
 
-    fn go(&self, coder: &mut impl Coder, trees: &mut [Tree]) {
+    fn go(&self, coder: &mut impl LevelCoder, trees: &mut [Tree]) {
         let mut beside = Beside::new(ACROSS << 6, 6);
         beside.begin(COARSENESS);
         let rules = Rules {

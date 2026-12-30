@@ -1,5 +1,4 @@
 use super::{Coder, States};
-use crate::levels::{Levels, Shape, Which, read};
 
 /// How far above its lowest bit the nine bits lie that are compared with the range.
 const ABOVE: u32 = 54;
@@ -58,7 +57,8 @@ impl<'a> Code<'a> {
 
     /// The next flag, whose state is the one at `at` of `states`.
     #[inline(always)]
-    pub(crate) fn flag(&mut self, states: &mut States, at: u8) -> bool {
+    pub(crate) fn flag(&mut self, states: &mut States, at: impl Into<usize>) -> bool {
+        let at = at.into();
         let rare = states.rare(at, self.range);
         let likely = self.range - rare.range;
         let edge = u64::from(likely) << ABOVE;
@@ -151,7 +151,7 @@ impl Coder for Reader<'_> {
     const READS: bool = true;
 
     #[inline(always)]
-    fn flag(&mut self, at: u8, _: bool) -> bool {
+    fn flag(&mut self, at: impl Into<usize>, _: bool) -> bool {
         self.code.flag(&mut self.states, at)
     }
 
@@ -160,7 +160,8 @@ impl Coder for Reader<'_> {
         self.code.plain(width)
     }
 
-    fn levels(&mut self, shape: &Shape, levels: &mut Levels, _: Which) -> Which {
-        read(self, shape, levels)
+    #[inline(always)]
+    fn ends(&mut self, _: bool) -> bool {
+        self.code.ends()
     }
 }

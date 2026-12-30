@@ -12,14 +12,16 @@ use crate::track::{Codec, Track};
 
 impl Whole {
     /// The film as a file whose pictures [can be made smaller](Part::shrink), part by
-    /// part, on the way into it. `None` where they are not H.265, or may be coded in a
-    /// way that is not known here. How long the file is comes out once it was made.
+    /// part, on the way into it. `None` where they are neither H.264 nor H.265, or may be
+    /// coded in a way that is not known here. How long the file is comes out once it was made.
     pub fn smaller(film: Arc<Film>, texts: Vec<Text>) -> Option<Arc<Self>> {
         let picture = film.picture();
-        if picture.codec != Codec::H265 || !picture.prefix.is_empty() {
-            return None;
-        }
-        let shrinker = Shrinker::new(&picture.config)?;
+        let shrinker = match picture.codec {
+            _ if !picture.prefix.is_empty() => return None,
+            Codec::H264 => Shrinker::of_h264(&picture.config)?,
+            Codec::H265 => Shrinker::of_h265(&picture.config)?,
+            _ => return None,
+        };
         let picture = Track {
             config: shrinker.record().to_vec(),
             ..picture.clone()

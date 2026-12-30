@@ -1,12 +1,14 @@
 //! The luma of blocks drawn from other pictures, to the last bit.
 
 mod filter;
+mod source;
 mod weighed;
 
 use crate::lanes::Eight;
 use crate::plane::{Plane, RowsMut};
 use crate::sets::Weight;
 use filter::{Between, Strip, Way};
+pub(crate) use source::Source;
 use weighed::Weighed;
 
 /// How many bits a sample has while it is worked on.

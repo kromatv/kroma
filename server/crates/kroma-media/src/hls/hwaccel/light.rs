@@ -41,6 +41,11 @@ const H264: Facts = Facts {
 impl LightCodec {
     const BY_WEIGHT: [Self; 2] = [Self::Hevc, Self::H264];
 
+    /// The one a probe calls `name`.
+    pub(crate) fn named(name: &str) -> Option<Self> {
+        Self::BY_WEIGHT.into_iter().find(|codec| codec.name() == name)
+    }
+
     /// Its name, as a client lists what it decodes.
     pub fn name(self) -> &'static str {
         self.facts().name

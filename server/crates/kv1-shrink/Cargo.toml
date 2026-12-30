@@ -3,7 +3,7 @@ name = "kv1-shrink"
 version = "0.1.0"
 edition = "2024"
 rust-version.workspace = true
-description = "The picture of an H.265 film made smaller without being decoded: its levels are read, made coarser and written again"
+description = "The picture of an H.264 or H.265 film made smaller without being decoded: its levels are read, made coarser and written again"
 license.workspace = true
 
 [dependencies]

@@ -2,8 +2,9 @@ use std::ops::{Range, RangeInclusive};
 
 use super::orders::Orders;
 use crate::sets::{Head, Kind, Lean, Sets, Way};
+use crate::shelf::Drawn;
 use crate::slice::Written;
-use crate::units::{HEAD, plain, stuff, units};
+use crate::units::{HEAD, plain, push, stuff, units};
 
 /// The kinds of units that are slices.
 const SLICES: Range<u8> = 0..32;
@@ -54,24 +55,6 @@ pub(super) fn kind(unit: &[u8]) -> Option<u8> {
     unit.first().map(|head| head >> 1 & 0x3F)
 }
 
-/// Reads what comes before the trees of `pictures`. `None` where any is not known
-/// here.
-pub(super) fn read<'a>(sets: &'a Sets, pictures: &[&'a [u8]]) -> Option<Vec<Read<'a>>> {
-    let mut orders = Orders::new();
-    let read = pictures.iter();
-    let read = read.map(|picture| Read::new(sets, picture, &mut orders));
-    let mut read: Vec<Read> = read.collect::<Option<_>>()?;
-    for at in 0..read.len() {
-        for wanted in read[at].wants() {
-            let mut before = read[..at].iter_mut().rev();
-            if let Some(picture) = before.find(|picture| picture.order == wanted) {
-                picture.is_wanted = true;
-            }
-        }
-    }
-    Some(read)
-}
-
 impl<'a> Unit<'a> {
     fn new(sets: &'a Sets, bytes: &'a [u8]) -> Option<Self> {
         let kind = kind(bytes)?;
@@ -89,25 +72,6 @@ impl<'a> Unit<'a> {
 }
 
 impl<'a> Read<'a> {
-    fn new(sets: &'a Sets, picture: &'a [u8], orders: &mut Orders) -> Option<Self> {
-        let width = sets.width();
-        let units = units(width, picture)?.into_iter();
-        let units = units.map(|unit| Unit::new(sets, unit));
-        let units: Vec<Unit> = units.collect::<Option<_>>()?;
-        let mut slices = units.iter().filter(|unit| unit.said.is_some());
-        let first = slices.next()?;
-        let Said { head, way, .. } = first.said.as_ref()?;
-        let order = orders.next(first.bytes, (head, way))?;
-        units.iter().for_each(|unit| orders.pass(kind(unit.bytes)));
-        let read = Self {
-            width,
-            units,
-            order,
-            is_wanted: false,
-        };
-        read.is_even().then_some(read)
-    }
-
     /// The picture with each slice written again by `slice`, which answers how coarse
     /// its levels are too.
     pub(super) fn rewritten(
@@ -173,19 +137,44 @@ impl<'a> Read<'a> {
         heads.all(|smoothing| Some(smoothing) == first)
     }
 
-    /// The places of those it is drawn from.
-    pub(super) fn wants(&self) -> Vec<i32> {
-        self.places(|lean| lean.is_drawn_from)
-    }
-
     fn places(&self, is_one: impl Fn(&Lean) -> bool) -> Vec<i32> {
         let leans = self.leans().iter().filter(|lean| is_one(lean));
         leans.map(|lean| self.order + lean.after).collect()
     }
 }
 
-fn push(picture: &mut Vec<u8>, width: usize, unit: &[u8]) {
-    let len = (unit.len() as u32).to_be_bytes();
-    picture.extend_from_slice(&len[len.len() - width..]);
-    picture.extend_from_slice(unit);
+impl<'a> Drawn<'a> for Read<'a> {
+    type Sets = Sets;
+    type Orders = Orders;
+
+    fn new(sets: &'a Sets, picture: &'a [u8], orders: &mut Orders) -> Option<Self> {
+        let width = sets.width();
+        let units = units(width, picture)?.into_iter();
+        let units = units.map(|unit| Unit::new(sets, unit));
+        let units: Vec<Unit> = units.collect::<Option<_>>()?;
+        let mut slices = units.iter().filter(|unit| unit.said.is_some());
+        let first = slices.next()?;
+        let Said { head, way, .. } = first.said.as_ref()?;
+        let order = orders.next(first.bytes, (head, way))?;
+        units.iter().for_each(|unit| orders.pass(kind(unit.bytes)));
+        let read = Self {
+            width,
+            units,
+            order,
+            is_wanted: false,
+        };
+        read.is_even().then_some(read)
+    }
+
+    fn order(&self) -> i32 {
+        self.order
+    }
+
+    fn wants(&self) -> Vec<i32> {
+        self.places(|lean| lean.is_drawn_from)
+    }
+
+    fn is_wanted(&mut self) {
+        self.is_wanted = true;
+    }
 }

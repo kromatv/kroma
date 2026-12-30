@@ -8,7 +8,7 @@ mod slice;
 
 use std::sync::Arc;
 
-use crate::bits::Bits;
+use crate::known::{Known, Listed, free, units_of, write_unit};
 use crate::units::{HEAD, plain, stuff};
 
 pub(crate) use drawn::{Drawn, Weight};
@@ -43,13 +43,8 @@ impl Way {
 /// How films are decoded, by its number.
 type Film = (u32, Arc<OfFilm>);
 
-/// Every way the pictures of a film are decoded, by its number.
-#[derive(Debug, Default)]
-pub(crate) struct Sets {
-    width: usize,
-    ways: Vec<(u32, Way)>,
-    units: Vec<Vec<u8>>,
-}
+/// Every way the pictures of a film are decoded.
+pub(crate) type Sets = Known<Way>;
 
 /// What a file says of a track of H.265: how many bytes tell the length of a unit,
 /// and the units its pictures are decoded by.
@@ -82,24 +77,16 @@ impl<'a> Record<'a> {
             written.push(*kind);
             written.extend((units.len() as u16).to_be_bytes());
             for unit in units {
-                written.extend((unit.len() as u16).to_be_bytes());
-                written.extend_from_slice(unit);
+                write_unit(&mut written, unit);
             }
         }
         written
     }
 }
 
-fn listed(list: &[u8]) -> Option<(Vec<&[u8]>, &[u8])> {
-    let (count, mut rest) = list.split_first_chunk()?;
-    let mut units = Vec::new();
-    for _ in 0..u16::from_be_bytes(*count) {
-        let (len, after) = rest.split_first_chunk()?;
-        let (unit, after) = after.split_at_checked(u16::from_be_bytes(*len).into())?;
-        units.push(unit);
-        rest = after;
-    }
-    Some((units, rest))
+fn listed(list: &[u8]) -> Option<Listed<'_>> {
+    let (count, rest) = list.split_first_chunk()?;
+    units_of(u16::from_be_bytes(*count).into(), rest)
 }
 
 impl Sets {
@@ -110,11 +97,7 @@ impl Sets {
         let mut read = Record::read(record)?;
         let units = read.lists.iter().flat_map(|(_, units)| units);
         let units: Vec<&[u8]> = units.copied().collect();
-        let mut sets = Self {
-            width: read.width,
-            units: units.iter().map(|unit| unit.to_vec()).collect(),
-            ways: Vec::new(),
-        };
+        let mut sets = Self::new(read.width, units.iter().copied());
         let smaller = sets.learn_all(&units)?;
         let mut lists = read.lists.iter_mut();
         let pictures = lists.find(|(kind, _)| kind & 0x3F == OF_PICTURES)?;
@@ -131,21 +114,14 @@ impl Sets {
         });
         let films: Vec<Film> = films.collect::<Option<_>>()?;
         let told: Vec<Vec<u8>> = of_kind(units, OF_PICTURES).collect();
-        let numbers = told.iter();
-        let numbers = numbers.map(|unit| Bits::of(unit).small(pictures::MOST));
-        let used: Vec<u32> = numbers.collect();
-        if (1..used.len()).any(|at| used[..at].contains(&used[at])) {
-            return None;
-        }
-        let free = (0..pictures::MOST).rev();
-        let mut free = free.filter(|number| !used.contains(number));
-        told.iter()
-            .map(|unit| self.learn(unit, &films, free.next()?))
+        let free = free(&told, (0..pictures::MOST).rev())?;
+        let told = told.iter().zip(free);
+        told.map(|(unit, free)| self.learn_one(unit, &films, free))
             .collect()
     }
 
     // Answers the unit that says how the smaller pictures are decoded.
-    fn learn(&mut self, plain: &[u8], films: &[Film], smaller: u32) -> Option<Vec<u8>> {
+    fn learn_one(&mut self, plain: &[u8], films: &[Film], smaller: u32) -> Option<Vec<u8>> {
         let (number, pictures) = OfPictures::read(plain)?;
         let (_, film) = films.iter().find(|(number, _)| *number == pictures.film)?;
         let more = pictures.more()?;
@@ -157,24 +133,8 @@ impl Sets {
             smaller,
             more,
         };
-        self.ways.push((number, way));
+        self.learn(number, way);
         Some(unit)
-    }
-
-    /// How many bytes tell the length of a unit.
-    pub(crate) fn width(&self) -> usize {
-        self.width
-    }
-
-    /// The way number `number`.
-    pub(crate) fn way(&self, number: u32) -> Option<&Way> {
-        let mut ways = self.ways.iter();
-        ways.find(|(of, _)| *of == number).map(|(_, way)| way)
-    }
-
-    /// Whether `unit`, which came along with a picture, says nothing new.
-    pub(crate) fn holds(&self, unit: &[u8]) -> bool {
-        self.units.iter().any(|held| held == unit)
     }
 }
 

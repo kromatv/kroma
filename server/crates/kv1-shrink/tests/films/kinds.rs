@@ -1,23 +1,8 @@
 use crate::support::{MOVING, film, units_of};
 
-/// How close to the film the worst of its pictures may come, in decibels.
-const FARTHEST: f64 = 28.0;
-/// How much of that may be lost from the first picture to the last.
-const LOST: f64 = 2.0;
-
-/// Makes `picture`, coded in `format` as `told`, smaller: every picture is still
-/// shown, and none strays from the film.
+/// Makes `picture`, coded in `format` by x265 as `told`, smaller.
 fn stays_close((picture, format): (&str, &str), told: &str) {
-    let made = film(picture, format, told);
-
-    let smaller = made.smaller().expect("a film known here");
-
-    let close = made.closeness(&smaller);
-    let farthest = close.iter().copied().fold(f64::MAX, f64::min);
-    let share = smaller.bytes() as f64 / made.bytes() as f64;
-    assert!(share < 0.82, "{told}: {share:.2} of it is left");
-    assert!(farthest > FARTHEST, "{told}: {farthest:.1} dB");
-    assert!(close[0] - farthest < LOST, "{told}: {close:.1?}");
+    film(picture, format, told).stays_close(told);
 }
 
 const TEN_BITS: (&str, &str) = (MOVING, "yuv420p10le");
@@ -50,7 +35,7 @@ fn a_film_whose_blocks_are_cut_in_every_way() {
 fn a_film_of_several_slices_a_picture() {
     let made = film(MOVING, "yuv420p10le", "slices=3");
     let slices = units_of(&made.pictures[0]).into_iter();
-    let slices = slices.filter(|unit| crate::support::kind(unit) < 32);
+    let slices = slices.filter(|unit| made.codec.is_slice(unit));
 
     assert!(slices.count() > 1);
     stays_close(TEN_BITS, "slices=3");

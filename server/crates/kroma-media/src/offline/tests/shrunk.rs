@@ -7,15 +7,20 @@ const LONG_ENOUGH: u64 = 130;
 
 /// A film in H.265, coded as `told`, with sound in `sound` and lines beside it.
 pub(in crate::offline) fn film(dir: &Path, name: &str, (told, sound): (&str, &str)) -> PathBuf {
-    let path = dir.join(name);
     let told = format!("log-level=none:keyint=12:{told}");
+    let coded = ["-c:v", "libx265", "-x265-params", &told, "-pix_fmt", "yuv420p10le"];
+    coded_film(dir, name, (&coded, sound))
+}
+
+fn coded_film(dir: &Path, name: &str, (coded, sound): (&[&str], &str)) -> PathBuf {
+    let path = dir.join(name);
     let card = format!("testsrc2=size=128x72:rate=4:duration={LONG_ENOUGH},noise=alls=9:allf=t");
     let status = std::process::Command::new("ffmpeg")
         .args(["-v", "error", "-nostdin", "-y"])
         .args(input::generated(&card))
         .args(input::generated(&format!("sine=frequency=440:duration={LONG_ENOUGH}")))
-        .args(["-c:v", "libx265", "-preset", "ultrafast", "-crf", "20"])
-        .args(["-x265-params", &told, "-pix_fmt", "yuv420p10le", "-c:a", sound])
+        .args(coded)
+        .args(["-preset", "ultrafast", "-crf", "20", "-c:a", sound])
         .arg(&path)
         .status()
         .expect("run ffmpeg");
@@ -90,6 +95,30 @@ async fn an_h265_film_is_made_smaller_and_the_server_learns_how_long_that_takes(
     assert_eq!(wanted.weight(), Some(whole / 2));
     assert!(after.takes.is_some_and(|takes| takes < Duration::from_secs(LONG_ENOUGH)));
     assert!(after.bytes.abs_diff(std::fs::metadata(&path).unwrap().len()) < whole / 100);
+}
+
+#[tokio::test]
+async fn an_h264_film_is_made_smaller_and_stays_in_it() {
+    let dir = kroma_testing::temp_dir("offline-shrunk-h264");
+    let coded = ["-c:v", "libx264", "-x264-params", "keyint=12:cabac=1", "-pix_fmt", "yuv420p"];
+    let input = coded_film(dir.path(), "film.mkv", (&coded, "ac3"));
+    let prepared = Prepared::open(dir.path().join("offline"));
+    let mut source = source(&input);
+    source.video.as_mut().expect("a picture").codec = "h264".to_owned();
+    let shrunk = prepared.small().shrunk(&source).expect("a film made smaller here");
+    let wanted = Recipe {
+        duration_ms: Some(LONG_ENOUGH * 1000),
+        audio: Audio::Tracks(vec![(0, Sound::Copied)]),
+        ..recipe(&input, Video::Shrunk(shrunk))
+    };
+
+    let path = file_of(&prepared, &wanted).await;
+
+    assert_eq!(codecs_of(&path), "h264 ac3");
+    assert_eq!(wanted.light_codec(), Some("h264"));
+    assert!(!has(&wanted.args(), &["-tag:v", "hvc1"]));
+    let [small, large] = [&path, &input].map(|film| weight_of(film, "v:0"));
+    assert!(small * 10 < large * 8, "{small} of {large}");
 }
 
 #[tokio::test]
@@ -191,7 +220,7 @@ async fn a_film_that_turns_out_not_to_be_known_goes_as_it_is() {
 }
 
 #[test]
-fn only_long_films_in_h265_that_are_neither_large_nor_heavy_are_made_smaller() {
+fn only_long_films_in_h264_or_h265_that_are_neither_large_nor_heavy_are_made_smaller() {
     let dir = kroma_testing::temp_dir("offline-shrunk-refused");
     let input = film(dir.path(), "film.mkv", ("bframes=2", "ac3"));
     std::fs::write(dir.path().join("notes.mkv"), "no film").unwrap();
@@ -205,7 +234,7 @@ fn only_long_films_in_h265_that_are_neither_large_nor_heavy_are_made_smaller() {
     };
 
     assert!(is_taken(&|_, _| ()));
-    assert!(!is_taken(&|_, video| video.codec = "h264".to_owned()));
+    assert!(!is_taken(&|_, video| video.codec = "av1".to_owned()));
     assert!(!is_taken(&|_, video| (video.width, video.height) = (Some(3840), Some(1600))));
     assert!(!is_taken(&|source, _| source.duration = Duration::from_secs(60)));
     for name in ["gone.mkv", "notes.mkv"] {

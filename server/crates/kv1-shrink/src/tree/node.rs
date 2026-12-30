@@ -1,5 +1,5 @@
 use super::{Block, Cut, Node, Walk};
-use crate::code::Coder;
+use crate::levels::LevelCoder;
 
 const COARSENESS: u8 = 9;
 const IS_SPLIT: u8 = 37;
@@ -10,7 +10,7 @@ const IS_PLAIN: u8 = 47;
 /// How many values the coarseness of samples of eight bits has.
 const COARSEST: i32 = 52;
 
-impl<C: Coder> Walk<'_, C> {
+impl<C: LevelCoder> Walk<'_, C> {
     /// Goes over the node `begins` is the beginning of and over those it is split
     /// into.
     pub(super) fn node(&mut self, block: &Block, begins: Node) {

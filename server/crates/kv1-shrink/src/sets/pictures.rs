@@ -1,10 +1,8 @@
-use crate::bits::{Bits, Written};
-use crate::coarser::MORE;
+use crate::bits::{Bits, Written, last_set};
+use crate::coarser::{MOST_SHIFT, more_for};
 
 /// How many sets of a kind a film may have.
 pub(super) const MOST: u32 = 64;
-/// How much coarser or finer than told the levels of the chroma may be.
-pub(super) const MOST_SHIFT: i32 = 12;
 
 /// What some pictures of a film are decoded by.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -84,10 +82,7 @@ impl OfPictures {
     /// as they are: slices tell both together, and the set how far apart they are. `None`
     /// where that is not worth it.
     pub(super) fn more(&self) -> Option<i32> {
-        const LEAST: i32 = 6;
-        let room = self.shifts.map(|shift| shift + MOST_SHIFT);
-        let more = MORE.min(room[0]).min(room[1]);
-        (more >= LEAST).then_some(more)
+        more_for(self.shifts)
     }
 
     /// The same set as number `number`, for slices that tell every sign and whose luma
@@ -162,12 +157,4 @@ fn read(plain: &[u8]) -> Option<(u32, OfPictures, Marks)> {
         end: last_set(plain)?,
     };
     (!bits.is_lost()).then_some((number, set, marks))
-}
-
-// The place of the last bit that is set, which ends what is said.
-fn last_set(plain: &[u8]) -> Option<usize> {
-    let zeros = plain.iter().rev().map(|byte| byte.trailing_zeros());
-    let mut after = 0;
-    let is_last = zeros.inspect(|zeros| after += zeros).any(|zeros| zeros < 8);
-    is_last.then(|| 8 * plain.len() - after as usize - 1)
 }

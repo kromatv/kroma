@@ -1,4 +1,4 @@
-//! H.265 films made smaller by this process while a phone takes them. Their
+//! H.264 and H.265 films made smaller by this process while a phone takes them. Their
 //! pictures are not decoded for it, so it takes minutes on a machine whose video
 //! chip needs the length of the film. A film that would take too long is made
 //! smaller where that saves the most, and stays as it is elsewhere.
@@ -24,6 +24,7 @@ use super::store::Store;
 use super::{here, shelf};
 use crate::ffmpeg_gate;
 use crate::ffmpeg_run::{Broken, Cancel};
+use crate::hls::LightCodec;
 use crate::{indexes, page_cache};
 use crew::Crew;
 pub(super) use known::Known;
@@ -35,12 +36,24 @@ const MOST_BYTES_PER_SECOND: u64 = 1_500_000;
 /// A download whose pictures are made smaller, and about how many bytes it weighs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Shrunk {
+    codec: LightCodec,
     bytes: u64,
 }
 
 impl Shrunk {
-    /// What the picture is in.
-    pub const CODEC: &str = "hevc";
+    /// What the picture is in, that of the film.
+    pub fn codec(&self) -> LightCodec {
+        self.codec
+    }
+
+    /// Its picture is ready for a file. Apple's decoders refuse H.265 without the tag.
+    pub(super) fn output_args(&self) -> Vec<String> {
+        let args: &[&str] = match self.codec {
+            LightCodec::H264 => &["-c:v", "copy"],
+            LightCodec::Hevc => &["-c:v", "copy", "-tag:v", "hvc1"],
+        };
+        args.iter().map(|arg| (*arg).to_owned()).collect()
+    }
 
     /// About how many bytes it weighs.
     pub fn weight(&self) -> u64 {
@@ -54,15 +67,14 @@ impl Small {
     /// have to be.
     pub fn shrunk(&self, source: &Source) -> Option<Shrunk> {
         let video = source.video.as_ref()?;
+        let codec = LightCodec::named(&video.codec)?;
         let pixels = u64::from(video.width?) * u64::from(video.height?);
         let bytes = std::fs::metadata(&source.input).ok()?.len();
         let is_heavy = bytes / source.duration.as_secs().max(1) > MOST_BYTES_PER_SECOND;
-        let may_be = video.codec == Shrunk::CODEC
-            && pixels <= MOST_PIXELS
-            && source.duration >= SHORTEST
-            && !is_heavy;
+        let may_be = pixels <= MOST_PIXELS && source.duration >= SHORTEST && !is_heavy;
         let share = Noted::read(&self.0.root).unwrap_or(Noted::FIRST).share;
         (may_be && self.0.shrinkable.knows(&source.input)).then_some(Shrunk {
+            codec,
             bytes: (bytes as f64 * share) as u64,
         })
     }

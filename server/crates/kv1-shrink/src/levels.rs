@@ -5,11 +5,31 @@ mod read;
 mod shape;
 mod write;
 
-pub(crate) use read::read;
+use read::read;
 pub(crate) use shape::{Order, Shape, Shapes};
-pub(crate) use write::write;
+use write::write;
 
+use crate::code::{Coder, Reader, Writer};
 use crate::lanes::Eight;
+
+/// Goes over the levels of blocks too, to read them or to write them.
+pub(crate) trait LevelCoder: Coder {
+    /// The levels of a block of the given shape, those `which` among `levels`.
+    fn levels(&mut self, shape: &Shape, levels: &mut Levels, which: Which) -> Which;
+}
+
+impl LevelCoder for Reader<'_> {
+    fn levels(&mut self, shape: &Shape, levels: &mut Levels, _: Which) -> Which {
+        read(self, shape, levels)
+    }
+}
+
+impl LevelCoder for Writer {
+    fn levels(&mut self, shape: &Shape, levels: &mut Levels, which: Which) -> Which {
+        write(self, shape, (levels, which));
+        which
+    }
+}
 
 /// How many places a group has.
 pub(crate) const PLACES: usize = 16;
