@@ -17,14 +17,14 @@ pub(crate) struct Drawn {
     pub(crate) swaps_states: bool,
     /// The list and the number in it of the picture vectors are taken from.
     pub(crate) lender: Option<(usize, usize)>,
-    /// How much the luma of each picture of the lists weighs.
+    /// How much each plane of each picture of the lists weighs.
     pub(crate) weights: Option<Weights>,
     /// How many vectors there are to borrow from.
     pub(crate) lenders: usize,
 }
 
 /// The weights of the pictures of both lists.
-type Weights = [Vec<Weight>; 2];
+type Weights = [Vec<[Weight; 3]>; 2];
 
 /// How much a plane of a picture weighs: `by` of `1 << parts`, and what is added to
 /// samples of eight bits.
@@ -42,6 +42,20 @@ impl Weight {
             parts,
             by: 1 << parts,
             more: 0,
+        }
+    }
+
+    /// That of a plane of the chroma, of which is told how much more it weighs than this. What
+    /// is added to it is told from what keeps its middle where it was.
+    fn told(self, bits: &mut Bits) -> Self {
+        const FARTHEST: i32 = 129;
+        const MIDDLE: i32 = 128;
+        let by = self.by + bits.signed(FARTHEST);
+        let more = MIDDLE + bits.signed(4 * MIDDLE + 1) - ((MIDDLE * by) >> self.parts);
+        Self {
+            by,
+            more: more.clamp(-MIDDLE, MIDDLE - 1),
+            ..self
         }
     }
 
@@ -114,7 +128,7 @@ fn weights(bits: &mut Bits, counts: [usize; 2]) -> Weights {
     let luma = bits.small(8) as i32;
     let chroma = luma + bits.signed(8);
     bits.lose_if(!(0..8).contains(&chroma));
-    let parts = luma.min(7);
+    let parts = [luma.min(7), chroma.clamp(0, 7)];
     counts.map(|count| {
         let told = [(); 2].map(|()| (0..count).map(|_| bits.is_set()).collect::<Vec<bool>>());
         let [lumas, chromas] = told;
@@ -123,21 +137,26 @@ fn weights(bits: &mut Bits, counts: [usize; 2]) -> Weights {
     })
 }
 
-/// How much the luma of a picture weighs. What is told of its chroma is passed over.
-fn each_weight(bits: &mut Bits, parts: i32, (has_luma, has_chroma): (bool, bool)) -> Weight {
+/// How much each plane of a picture weighs.
+fn each_weight(
+    bits: &mut Bits,
+    parts: [i32; 2],
+    (has_luma, has_chroma): (bool, bool),
+) -> [Weight; 3] {
     const FARTHEST: i32 = 129;
-    const FARTHEST_CHROMA: i32 = 513;
-    let mut weight = Weight::of(parts);
+    let [mut luma, chroma] = parts.map(Weight::of);
     if has_luma {
-        weight.by += bits.signed(FARTHEST);
-        weight.more = bits.signed(FARTHEST);
+        luma.by += bits.signed(FARTHEST);
+        luma.more = bits.signed(FARTHEST);
     }
-    for farthest in [FARTHEST, FARTHEST_CHROMA].into_iter().cycle().take(4) {
+    let [second, third] = [(); 2].map(|()| {
         if has_chroma {
-            bits.signed(farthest);
+            chroma.told(bits)
+        } else {
+            chroma
         }
-    }
-    weight
+    });
+    [luma, second, third]
 }
 
 #[cfg(test)]
@@ -237,12 +256,10 @@ mod tests {
         let (drawn, is_lost) = read(say(16), &pictures, (false, 2));
 
         let [first, second] = drawn.weights.expect("weights");
-        let heavier = Weight {
-            parts: 5,
-            by: 48,
-            more: 0,
-        };
-        assert_eq!(first, [Weight::of(5), heavier]);
+        let weighing = |parts: i32, by: i32, more: i32| Weight { parts, by, more };
+        let of_chroma = [weighing(6, 80, -32), weighing(6, 32, 73)];
+        assert_eq!(first[0], [Weight::of(5), of_chroma[0], of_chroma[1]]);
+        assert_eq!(first[1], [weighing(5, 48, 0), Weight::of(6), Weight::of(6)]);
         assert!(second.is_empty());
         assert!(!is_lost);
     }

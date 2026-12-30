@@ -1,9 +1,8 @@
 use super::leans::leans;
 use super::pictures::Smoothing;
-use super::{Drawn, Lean, OfFilm, Way};
+use super::{Drawn, Lean, OfFilm, Smaller, Way};
 use crate::bits::{Bits, Written, width};
-use crate::coarser::MOST_SHIFT;
-use crate::coarser::{COARSEST, below};
+use crate::coarser::{COARSEST, MOST_SHIFT, below, shift_for};
 
 /// What a slice is drawn from.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -128,7 +127,7 @@ impl Head {
     }
 
     fn read_end(&mut self, bits: &mut Bits, way: &Way) {
-        let Way { pictures, more, .. } = way;
+        let pictures = &way.pictures;
         let before = bits.at();
         self.coarseness = pictures.coarseness + bits.signed(80);
         bits.lose_if(!(-below(way.film.depth)..=COARSEST).contains(&self.coarseness));
@@ -137,7 +136,9 @@ impl Head {
         if pictures.has_shifts_by_slice {
             for shift in &mut self.shifts {
                 *shift += bits.signed(13);
-                bits.lose_if(*shift - more < -MOST_SHIFT);
+                let mut smaller = way.smaller.iter();
+                let is_low = |smaller: &Smaller| shift_for(*shift, smaller.more) < -MOST_SHIFT;
+                bits.lose_if(smaller.any(is_low));
             }
         }
         self.read_smoothing(bits, way);
@@ -164,27 +165,34 @@ impl Head {
         self.marks.rows = bits.at();
     }
 
-    /// What is said of this head before the trees of a slice decoded in `way` with
-    /// levels `coarseness` coarse, whose rows of trees take `rows` bytes each, and what
-    /// it is told after its rows.
+    /// Whether the luma and the chroma are smoothed by offsets once the slice is `smaller`.
+    pub(crate) fn offsets_left(&self, smaller: Smaller) -> [bool; 2] {
+        [false, self.offsets[1] && smaller.keeps_chroma()]
+    }
+
+    /// What is said of this head before the trees of a `smaller` slice with levels
+    /// `coarseness` coarse, whose rows of trees take `rows` bytes each, where the film's was
+    /// decoded in `way`.
     pub(crate) fn told_again(
         &self,
-        plain: &[u8],
-        (way, coarseness): (&Way, i32),
+        (plain, way): (&[u8], &Way),
+        (smaller, coarseness): (Smaller, i32),
         rows: &[usize],
     ) -> Vec<u8> {
+        let offsets = self.offsets_left(smaller);
         let bits = Bits::of(plain);
         let mut written = Written::default();
         written.copy(&bits, (0, self.marks.set[0]));
-        written.small(way.smaller);
+        written.small(smaller.number);
         written.copy(&bits, (self.marks.set[1], self.marks.offsets[0]));
         if way.film.has_offsets {
-            written.bit(false);
-            written.bit(self.offsets[1]);
+            offsets
+                .into_iter()
+                .for_each(|is_there| written.bit(is_there));
         }
         written.copy(&bits, (self.marks.offsets[1], self.marks.coarseness[0]));
         written.signed(coarseness - way.pictures.coarseness);
-        let is_smooth = !self.smoothing.is_off || self.offsets[1];
+        let is_smooth = !self.smoothing.is_off || offsets.contains(&true);
         let ends = [self.marks.across, self.marks.rows][usize::from(is_smooth)];
         written.copy(&bits, (self.marks.coarseness[1], ends));
         if way.pictures.has_rows_apart {

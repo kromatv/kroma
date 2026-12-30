@@ -63,9 +63,12 @@ pub(crate) fn write_unit(record: &mut Vec<u8>, unit: &[u8]) {
     record.extend_from_slice(unit);
 }
 
-/// A number for each of the sets that are `told`, the first of `all` that none of them has.
-/// `None` where two of them have the same, or too few are left.
-pub(crate) fn free(told: &[Vec<u8>], all: impl Iterator<Item = u32>) -> Option<Vec<u32>> {
+/// So many numbers for each of the sets that are `told`, the first of `all` that none of them
+/// has. `None` where two of them have the same, or too few are left.
+pub(crate) fn free<const EACH: usize>(
+    told: &[Vec<u8>],
+    all: impl Iterator<Item = u32>,
+) -> Option<Vec<[u32; EACH]>> {
     let used = told.iter();
     let used: Vec<u32> = used.map(|says| Bits::of(says).small(u32::MAX)).collect();
     if (1..used.len()).any(|at| used[..at].contains(&used[at])) {
@@ -73,9 +76,10 @@ pub(crate) fn free(told: &[Vec<u8>], all: impl Iterator<Item = u32>) -> Option<V
     }
     let free: Vec<u32> = all
         .filter(|number| !used.contains(number))
-        .take(told.len())
+        .take(told.len() * EACH)
         .collect();
-    (free.len() == told.len()).then_some(free)
+    let free = free.as_chunks().0;
+    (free.len() == told.len()).then(|| free.to_vec())
 }
 
 #[cfg(test)]
@@ -89,13 +93,14 @@ mod tests {
     fn a_free_number_is_found_for_each_set() {
         let told = [vec![FIRST; 9], vec![SECOND; 9]];
 
-        assert_eq!(free(&told, 0..4), Some(vec![2, 3]));
-        assert_eq!(free(&told, (0..4).rev()), Some(vec![3, 2]));
-        assert_eq!(free(&told, 0..3), None);
+        assert_eq!(free(&told, 0..4), Some(vec![[2], [3]]));
+        assert_eq!(free(&told, (0..6).rev()), Some(vec![[5, 4], [3, 2]]));
+        assert_eq!(free::<1>(&told, 0..3), None);
+        assert_eq!(free::<2>(&told, 0..5), None);
     }
 
     #[test]
     fn two_sets_of_one_number_are_refused() {
-        assert_eq!(free(&[vec![FIRST; 9], vec![FIRST; 9]], 0..4), None);
+        assert_eq!(free::<1>(&[vec![FIRST; 9], vec![FIRST; 9]], 0..4), None);
     }
 }

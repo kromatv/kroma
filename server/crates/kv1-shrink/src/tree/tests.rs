@@ -14,6 +14,7 @@ struct Lab {
     pictures: OfPictures,
     head: Head,
     shapes: Shapes,
+    offsets_left: [bool; 2],
 }
 
 impl Lab {
@@ -43,6 +44,7 @@ impl Lab {
             pictures,
             head,
             shapes: Shapes::new(),
+            offsets_left: [false, true],
         }
     }
 
@@ -54,6 +56,7 @@ impl Lab {
             pictures: &self.pictures,
             head: &self.head,
             shapes: &self.shapes,
+            offsets_left: self.offsets_left,
         };
         for (nth, tree) in trees.iter_mut().enumerate() {
             let at = [nth % ACROSS, nth / ACROSS];
@@ -119,7 +122,8 @@ fn whatever_bytes_say_of_trees_is_written_so_that_the_same_is_read() {
             lab.head.drawn.foresees_second = seed == 3;
 
             let trees = lab.read(&any_bytes(seed));
-            lab.head.offsets[0] = false;
+            lab.offsets_left = [false, seed % 2 == 1];
+            lab.head.offsets = lab.offsets_left;
             let once = lab.written(trees);
             let twice = lab.written(lab.read(&once));
 
@@ -133,7 +137,7 @@ fn whatever_bytes_say_of_trees_is_written_so_that_the_same_is_read() {
 fn trees_whose_coarseness_is_told_once_are_said_in_one_way_only() {
     let mut lab = Lab::new(4, Kind::Both);
     lab.pictures.varies = None;
-    lab.head.offsets[0] = false;
+    lab.head.offsets = lab.offsets_left;
     let bytes = any_bytes(5);
 
     let again = lab.written(lab.read(&bytes));

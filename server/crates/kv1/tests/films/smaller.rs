@@ -5,7 +5,7 @@ use std::process::Command;
 use std::sync::Arc;
 
 use crate::support::{Made, PICTURE, SOUND, film, film_in_h265, is_the_same, packets};
-use kv1::{Film, Part, Room, Wanted, Whole};
+use kv1::{Effort, Film, Part, Room, Wanted, Whole};
 
 fn opened(made: &Made) -> Arc<Film> {
     Film::open(&made.at, &[(0, Wanted::Kept)]).expect("a film read here")
@@ -21,13 +21,14 @@ fn written(made: &Made, whole: &Arc<Whole>, is_taken: impl Fn(usize) -> bool) ->
     let (mut parts, _) = whole.from(0).expect("the parts");
     let (mut bytes, mut seconds) = (Vec::new(), 0.0);
     let mut room = Room::default();
+    let effort = |nth: usize| if nth % 4 < 2 { Effort::Less } else { Effort::More };
     for nth in 0.. {
         let Some(mut part) = parts.read().expect("read") else {
             break;
         };
         let (lasts, weighs) = part.weight();
         if is_taken(nth) && weighs > 0 {
-            assert!(part.shrink(&mut room), "part {nth}");
+            assert!(part.shrink(&mut room, effort(nth)), "part {nth}");
             assert!(part.weight().1 < weighs);
         }
         seconds += lasts;
@@ -136,7 +137,7 @@ fn a_part_of_a_film_that_is_kept_is_never_made_smaller() {
     let (mut parts, _) = whole.from(0).expect("the parts");
     let mut part = parts.read().expect("read").expect("a part");
 
-    assert!(!part.shrink(&mut Room::default()));
+    assert!(!part.shrink(&mut Room::default(), Effort::More));
     assert!(!whole.can_be_smaller().expect("read"));
 }
 
@@ -154,7 +155,7 @@ fn a_part_whose_pictures_are_damaged_stays_as_it_is() {
 
     while let Some(mut part) = parts.read().expect("read") {
         let before = part.weight().1;
-        let is_smaller = part.shrink(&mut room);
+        let is_smaller = part.shrink(&mut room, Effort::More);
         assert_eq!(part.weight().1 < before, is_smaller);
         are_smaller.push(is_smaller);
     }

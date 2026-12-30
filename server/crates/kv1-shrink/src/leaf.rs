@@ -6,9 +6,9 @@ use crate::coarser::{Coarser, Step};
 use crate::draw::Draw;
 use crate::edges::Learn;
 use crate::exact::Ways;
-use crate::left::{fit_chroma, settle};
+use crate::left::settle;
 use crate::levels::Levels;
-use crate::sets::{Head, OfFilm};
+use crate::sets::OfFilm;
 use crate::slice::{Change, Place};
 use crate::tree::{Block, Node, Part, Square, Tree};
 use crate::vectors::{Motion, Motions};
@@ -57,18 +57,23 @@ impl Lending {
     }
 }
 
+/// Makes the levels of blocks coarser that are not drawn.
+struct Undrawn<'a> {
+    ways: Ways<'a>,
+    coarser: Coarser,
+}
+
 /// Makes the trees of a slice smaller.
 pub(crate) struct Leaf<'a> {
     draw: Draw<'a>,
     lending: &'a mut Lending,
-    coarser: Coarser,
+    undrawn: Undrawn<'a>,
 }
 
 impl<'a> Leaf<'a> {
-    pub(crate) fn new(draw: Draw<'a>, lending: &'a mut Lending, head: &Head) -> Self {
-        let Ways { film, more, .. } = draw.ways;
+    pub(crate) fn new(draw: Draw<'a>, lending: &'a mut Lending) -> Self {
         Self {
-            coarser: Coarser::new(film.depth, head.shifts, more),
+            undrawn: Undrawn::new(draw.ways),
             draw,
             lending,
         }
@@ -104,11 +109,7 @@ impl Change for Leaf<'_> {
                     .block((block, parts, nodes), levels, &mut Unsmoothed);
             } else {
                 self.draw.follow(block, parts);
-                coarsen(
-                    (block, parts, nodes),
-                    levels,
-                    (&self.coarser, &self.draw.ways),
-                );
+                self.undrawn.coarsen((block, parts, nodes), levels);
             }
         }
     }
@@ -123,26 +124,44 @@ impl Learn for Unsmoothed {
     fn part(&mut self, _: ([i16; 2], [u8; 2]), _: Motion, _: &Motions) {}
 }
 
-fn unless_gone(level: i16, by: &Step) -> i16 {
-    if by.of(level) == 0 { 0 } else { level }
+impl<'a> Undrawn<'a> {
+    fn new(ways: Ways<'a>) -> Self {
+        let more = match ways.planes() {
+            1 => [ways.more[0]; 2],
+            _ => ways.more,
+        };
+        Self {
+            coarser: Coarser::new(ways.film.depth, ways.shifts, more),
+            ways,
+        }
+    }
+
+    /// Makes the levels of a block coarser as they are. Where those of the chroma stay so,
+    /// the ones that would be gone go all the same.
+    fn coarsen(
+        &self,
+        (block, parts, nodes): (&mut Block, &[Part], &mut [Node]),
+        levels: &mut Levels,
+    ) {
+        if !block.has_levels {
+            return;
+        }
+        let steps = self.coarser.of(block.coarseness);
+        let coarser = self.ways.planes();
+        for node in nodes.iter_mut().filter(|node| !node.is_split) {
+            for (plane, step) in steps.iter().enumerate() {
+                if plane < coarser {
+                    node.coarsen(plane, |level| step.of(level), levels);
+                } else {
+                    self.ways.fit(plane, (block, node), levels);
+                    node.coarsen(plane, |level| unless_gone(level, step), levels);
+                }
+            }
+        }
+        settle(block, nodes, parts);
+    }
 }
 
-/// Makes the levels of a block coarser as they are. Those of the chroma stay so, but
-/// for the ones that would be gone.
-fn coarsen(
-    (block, parts, nodes): (&mut Block, &[Part], &mut [Node]),
-    levels: &mut Levels,
-    (by, ways): (&Coarser, &Ways),
-) {
-    if !block.has_levels {
-        return;
-    }
-    let [luma, chromas @ ..] = by.of(block.coarseness);
-    fit_chroma(ways, (block, nodes), levels);
-    for node in nodes.iter_mut().filter(|node| !node.is_split) {
-        node.coarsen(0, |level| luma.of(level), levels);
-        node.coarsen(1, |level| unless_gone(level, &chromas[0]), levels);
-        node.coarsen(2, |level| unless_gone(level, &chromas[1]), levels);
-    }
-    settle(block, nodes, parts);
+fn unless_gone(level: i16, by: &Step) -> i16 {
+    if by.of(level) == 0 { 0 } else { level }
 }

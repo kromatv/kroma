@@ -9,13 +9,17 @@ const HAS_ANY: u8 = 1;
 const BANDS: u32 = 1;
 
 impl<C: LevelCoder> Walk<'_, C> {
-    /// Goes over the offsets a tree is smoothed by. Those of the luma are not written
-    /// again.
+    /// Goes over the offsets a tree is smoothed by, or those that are left of them.
     #[inline(always)]
     pub(super) fn offsets(&mut self, around: Around) {
-        let [luma, chroma] = self.rules.head.offsets;
-        if chroma || luma && C::READS {
-            self.told_offsets(around, [luma && C::READS, chroma]);
+        let left = self.rules.offsets_left;
+        let told = if C::READS {
+            self.rules.head.offsets
+        } else {
+            left
+        };
+        if told.contains(&true) {
+            self.told_offsets(around, told);
         }
     }
 

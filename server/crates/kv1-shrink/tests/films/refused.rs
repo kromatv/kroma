@@ -1,4 +1,4 @@
-use kv1_shrink::Room;
+use kv1_shrink::{Effort, Room};
 
 use crate::support::{Codec, Film, MOVING, film, film_of_h264, units_of};
 
@@ -67,7 +67,7 @@ fn a_run_begins_with_a_picture_that_needs_none_before_it() {
         let shrinker = made.shrinker().expect("a film known here");
         let pictures = made.pictures();
 
-        let from_the_second = shrinker.shrink(&mut Room::default(), &pictures[1..]);
+        let from_the_second = shrinker.shrink((&mut Room::default(), Effort::More), &pictures[1..]);
 
         assert!(from_the_second.is_none());
         assert!(!shrinker.knows(&pictures[1..]));
@@ -97,8 +97,11 @@ fn a_picture_cut_short_is_not_made_smaller() {
         let picture = with_another_slice(&made, |unit| unit[..unit.len() / 2].to_vec());
         let whole = &made.pictures[0];
 
-        let smaller = shrinker.shrink(&mut Room::default(), &[&picture]);
-        let short_of_a_unit = shrinker.shrink(&mut Room::default(), &[&whole[..whole.len() - 1]]);
+        let smaller = shrinker.shrink((&mut Room::default(), Effort::More), &[&picture]);
+        let short_of_a_unit = shrinker.shrink(
+            (&mut Room::default(), Effort::More),
+            &[&whole[..whole.len() - 1]],
+        );
 
         assert!(smaller.is_none());
         assert!(short_of_a_unit.is_none());
@@ -111,7 +114,7 @@ fn a_picture_decoded_by_sets_the_file_does_not_name_is_left_as_it_is() {
     let other = film(MOVING, "yuv420p10le", "ctu=16");
     let shrinker = made.shrinker().expect("a film known here");
 
-    let smaller = shrinker.shrink(&mut Room::default(), &other.pictures());
+    let smaller = shrinker.shrink((&mut Room::default(), Effort::More), &other.pictures());
 
     assert!(smaller.is_none());
 }
@@ -141,7 +144,11 @@ fn a_slice_that_never_ends_is_not_made_smaller() {
             let endless =
                 with_another_slice(&made, |unit| [&unit[..HEAD], &[filling; 4000]].concat());
 
-            assert!(shrinker.shrink(&mut Room::default(), &[&endless]).is_none());
+            assert!(
+                shrinker
+                    .shrink((&mut Room::default(), Effort::More), &[&endless])
+                    .is_none()
+            );
         }
     }
 }
@@ -178,13 +185,13 @@ fn slices_of_one_picture_that_are_drawn_from_others_are_left_as_they_are() {
 
     assert!(
         shrinker
-            .shrink(&mut Room::default(), &pictures[..5])
+            .shrink((&mut Room::default(), Effort::More), &pictures[..5])
             .is_some()
     );
     assert!(shrinker.knows(&pictures[..7]));
     assert!(
         shrinker
-            .shrink(&mut Room::default(), &pictures[..7])
+            .shrink((&mut Room::default(), Effort::More), &pictures[..7])
             .is_none()
     );
 }

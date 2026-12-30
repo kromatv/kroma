@@ -3,7 +3,7 @@
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-use kv1_shrink::{Room, Shrinker};
+use kv1_shrink::{Effort, Room, Shrinker};
 
 pub use codec::Codec;
 use codec::sets_of;
@@ -116,10 +116,14 @@ impl Film {
         self.pictures.iter().map(Vec::as_slice).collect()
     }
 
-    /// The film made smaller, or `None` where it is to be left as it is.
+    /// The film made as small as it becomes, or `None` where it is to be left as it is.
     pub fn smaller(&self) -> Option<Self> {
+        self.smaller_with(Effort::More)
+    }
+
+    pub fn smaller_with(&self, effort: Effort) -> Option<Self> {
         let shrinker = self.shrinker()?;
-        let pictures = shrinker.shrink(&mut Room::default(), &self.pictures())?;
+        let pictures = shrinker.shrink((&mut Room::default(), effort), &self.pictures())?;
         Some(Self {
             codec: self.codec,
             record: shrinker.record().to_vec(),
@@ -159,6 +163,15 @@ impl Film {
         shown.chunks(SAMPLES).map(<[u8]>::to_vec).collect()
     }
 
+    /// The colors of each picture as it is shown, of eight bits.
+    fn colors(&self) -> Vec<Vec<u8>> {
+        let shown = self.shown_in("yuv420p");
+        let pictures = shown.chunks(SAMPLES * 3 / 2);
+        pictures
+            .map(|picture| picture[SAMPLES..].to_vec())
+            .collect()
+    }
+
     /// How far the mean of each color of the last picture is from that of `other`.
     pub fn colors_apart(&self, other: &Self) -> [f64; 2] {
         let [last, others] = [self, other].map(|film| {
@@ -172,26 +185,39 @@ impl Film {
 
     /// Makes the film smaller: every picture is still shown, and none strays from it.
     pub fn stays_close(&self, told: &str) {
-        const LOST: f64 = 2.0;
-        let smaller = self.smaller().expect("a film known here");
+        for effort in [Effort::Less, Effort::More] {
+            let smaller = self.smaller_with(effort).expect("a film known here");
+            self.is_close_to(&smaller, &format!("{told}, {effort:?}"));
+        }
+    }
 
-        let close = self.closeness(&smaller);
-        let farthest = close.iter().copied().fold(f64::MAX, f64::min);
+    fn is_close_to(&self, smaller: &Self, told: &str) {
+        const LOST: f64 = 2.0;
+        const FARTHEST_OF_COLORS: f64 = 31.0;
         let share = smaller.bytes() as f64 / self.bytes() as f64;
         assert!(share < 0.82, "{told}: {share:.2} of it is left");
+        let close = self.closeness(smaller);
+        let farthest = least(&close);
         assert!(farthest > self.codec.farthest(), "{told}: {farthest:.1} dB");
         assert!(close[0] - farthest < LOST, "{told}: {close:.1?}");
+        let colors = least(&closeness(&self.colors(), &smaller.colors()));
+        assert!(colors > FARTHEST_OF_COLORS, "{told}: {colors:.1} dB");
     }
 
-    /// How close each picture shown is to that of `other`, in decibels.
+    /// How close the luma of each picture shown is to that of `other`, in decibels.
     pub fn closeness(&self, other: &Self) -> Vec<f64> {
-        let (all, others) = (self.shown(), other.shown());
-        assert_eq!(all.len(), others.len(), "as many pictures are shown");
-        all.iter()
-            .zip(&others)
-            .map(|(one, other)| decibels(one, other))
-            .collect()
+        closeness(&self.shown(), &other.shown())
     }
+}
+
+fn least(of: &[f64]) -> f64 {
+    of.iter().copied().fold(f64::MAX, f64::min)
+}
+
+fn closeness(all: &[Vec<u8>], others: &[Vec<u8>]) -> Vec<f64> {
+    assert_eq!(all.len(), others.len(), "as many pictures are shown");
+    let both = all.iter().zip(others);
+    both.map(|(one, other)| decibels(one, other)).collect()
 }
 
 fn decibels(one: &[u8], other: &[u8]) -> f64 {

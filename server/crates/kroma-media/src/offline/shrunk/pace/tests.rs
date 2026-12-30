@@ -1,0 +1,178 @@
+use super::*;
+
+const FILM: f64 = 6000.0;
+const PART: f64 = 6.0;
+const HANDS: usize = 4;
+const MORE: Option<Effort> = Some(Effort::More);
+
+/// A machine whose hands make `speed` units of work a second each, what the efforts save
+/// there, and how many megabits the connection of the phone carries a second.
+#[derive(Clone, Copy)]
+struct Trip {
+    speed: f64,
+    saves: Saves,
+    line: Option<f64>,
+}
+
+/// How long the film took to be made, when the phone had all of it, how much of its weight
+/// was left, and what became of each part.
+#[derive(Default)]
+struct Went {
+    made: f64,
+    had: f64,
+    share: f64,
+    efforts: Vec<Option<Effort>>,
+}
+
+fn part(megabits: f64) -> Seen {
+    Seen { seconds: PART, megabits }
+}
+
+fn on(speed: f64) -> Trip {
+    Trip { speed, saves: Saves { less: 0.5, more: 0.58 }, line: None }
+}
+
+impl Trip {
+    fn over(self, line: f64) -> Self {
+        Self { line: Some(line), ..self }
+    }
+
+    fn with(self, less: f64, more: f64) -> Self {
+        Self { saves: Saves { less, more }, ..self }
+    }
+
+    fn takes(self, megabits: impl Fn(usize) -> f64) -> Went {
+        let parts: Vec<_> = (0..(FILM / PART) as usize).map(|nth| part(megabits(nth))).collect();
+        let whole: f64 = parts.iter().map(|part| part.megabits).sum();
+        let mut pace = Pace::new(FILM, HANDS);
+        let mut free = [0.0_f64; HANDS];
+        let mut went = Went::default();
+        let mut kept = 0.0;
+        for part in parts {
+            let hand = (0..HANDS).min_by(|a, b| f64::total_cmp(&free[*a], &free[*b])).unwrap();
+            let after = free[hand];
+            let effort = pace.takes(part, (Duration::from_secs_f64(after), self.flow(kept, went.had - after)));
+            let took = effort.map_or(0.02, |effort| part.work(effort) / self.speed);
+            let now = part.megabits * (1.0 - self.saves.of(effort));
+            let weighed = Weighed { part, effort, pictures: now, megabits: now };
+            pace.made(&weighed, Duration::from_secs_f64(took));
+            free[hand] += took;
+            kept += now;
+            went.made = went.made.max(free[hand]);
+            went.had = went.had.max(free[hand]) + self.line.map_or(0.0, |line| now / line);
+            went.efforts.push(effort);
+        }
+        went.share = kept / whole;
+        went
+    }
+
+    // Of `kept` megabits, what the phone still needs `behind` seconds for did not go out.
+    fn flow(&self, kept: f64, behind: f64) -> Option<Flow> {
+        let line = self.line.filter(|_| kept > 0.0)?;
+        Some(Flow { sent: (kept - behind.max(0.0) * line).max(0.0), each_second: line })
+    }
+}
+
+fn share_of(efforts: &[Option<Effort>], is_meant: impl Fn(Option<Effort>) -> bool) -> f64 {
+    efforts.iter().filter(|effort| is_meant(**effort)).count() as f64 / efforts.len() as f64
+}
+
+fn uneven(nth: usize) -> f64 {
+    20.0 + (nth * 7 % 11) as f64
+}
+
+#[test]
+fn a_fast_machine_makes_every_part_smaller_but_the_first_ones() {
+    let went = on(120.0).takes(|_| 24.0);
+
+    let (first, others) = went.efforts.split_at(11);
+    assert!(first.iter().all(Option::is_none) && others.iter().all(Option::is_some));
+    assert!(went.made < 240.0, "{}", went.made);
+}
+
+#[test]
+fn a_slow_machine_is_done_in_time_all_the_same() {
+    for speed in [16.0, 27.0, 45.0] {
+        let went = on(speed).takes(uneven);
+
+        assert!((200.0..255.0).contains(&went.made), "{speed}: {}", went.made);
+        assert!(went.share < 1.0 - speed / 200.0, "{speed}: {}", went.share);
+    }
+}
+
+#[test]
+fn the_heaviest_parts_are_those_made_smaller() {
+    let is_heavy = |nth: usize| nth.is_multiple_of(3);
+
+    let went = on(30.0).takes(|nth| if is_heavy(nth) { 60.0 } else { 8.0 });
+
+    let after = went.efforts.iter().enumerate().skip(50);
+    let (heavy, others): (Vec<_>, Vec<_>) = after.partition(|(nth, _)| is_heavy(*nth));
+    let share = |of: Vec<(usize, &Option<Effort>)>| {
+        let efforts: Vec<_> = of.into_iter().map(|(_, effort)| *effort).collect();
+        share_of(&efforts, |effort| effort.is_some())
+    };
+    let (heavy, others) = (share(heavy), share(others));
+    assert!(heavy > 0.7 && others < 0.1, "{heavy} and {others}");
+}
+
+#[test]
+fn a_slow_connection_gets_the_film_as_small_as_it_becomes() {
+    let without = on(45.0).takes(uneven);
+
+    let went = on(45.0).over(16.0).takes(uneven);
+
+    assert!(share_of(&went.efforts, |effort| effort == MORE) > 0.95);
+    assert!(went.made > without.made * 1.5, "{} and {}", went.made, without.made);
+    assert!(went.share < without.share * 0.75, "{} and {}", went.share, without.share);
+}
+
+#[test]
+fn a_film_is_made_for_as_long_as_the_connection_needs_to_carry_it() {
+    for line in [45.0, 80.0, 120.0] {
+        let went = on(45.0).over(line).takes(uneven);
+
+        let waited = went.had - went.made;
+        assert!(waited < went.had * 0.05, "{line}: made in {}, had in {}", went.made, went.had);
+        assert!(went.had < 24_900.0 / line, "{line}: {}", went.had);
+    }
+}
+
+#[test]
+fn a_fast_connection_waits_half_as_long_and_no_less() {
+    let without = on(45.0).takes(uneven);
+
+    let went = on(45.0).over(4000.0).takes(uneven);
+
+    assert!((110.0..135.0).contains(&went.had), "{}", went.had);
+    assert!(went.share > without.share && went.share < 0.9, "{}", went.share);
+}
+
+#[test]
+fn a_film_no_effort_makes_smaller_is_soon_left_as_it_is() {
+    let went = on(45.0).with(0.0, 0.0).over(80.0).takes(uneven);
+
+    assert_eq!(went.share, 1.0);
+    assert!(share_of(&went.efforts, |effort| effort.is_some()) < 0.2);
+}
+
+#[test]
+fn more_effort_is_for_the_films_it_saves_much_of() {
+    let share_of_more = |more: f64| {
+        let went = on(45.0).with(0.5, more).takes(|nth| 3.0 * uneven(nth));
+        let taken: Vec<_> = went.efforts.into_iter().filter(Option::is_some).collect();
+        share_of(&taken, |effort| effort == MORE)
+    };
+
+    let [little, much] = [0.51, 0.75].map(share_of_more);
+
+    assert!(little < 0.15 && much > 0.6, "{little} and {much}");
+}
+
+#[test]
+fn a_part_without_film_weighs_nothing() {
+    let nothing = Seen::of((0.0, 0));
+
+    assert!(!nothing.is_film());
+    assert_eq!(Seen::of((2.0, 500_000)), Seen { seconds: 2.0, megabits: 4.0 });
+}

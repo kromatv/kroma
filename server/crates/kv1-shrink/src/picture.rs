@@ -4,23 +4,27 @@ use crate::plane::Plane;
 use crate::sets::OfFilm;
 use crate::vectors::Motions;
 
-/// The luma of a picture as the film has it, and as it becomes. The chroma is the same in
-/// both, and is never drawn.
+/// A plane of a picture as the film has it, and as it becomes.
 pub(crate) type Both = [Plane; 2];
 
 /// How a picture moved, and its samples.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Kept {
     pub(crate) motions: Motions,
-    pub(crate) both: Both,
+    /// The luma, and both planes of the chroma.
+    pub(crate) planes: [Both; 3],
 }
 
 impl Kept {
     /// Room for a picture of `film`.
     pub(crate) fn new(film: &OfFilm) -> Self {
-        let size = film.size.map(|size| size as usize);
+        let size = |plane: usize| {
+            film.size
+                .map(|size| size as usize >> usize::from(plane > 0))
+        };
+        let both = |plane: usize| [(); 2].map(|()| Plane::new(size(plane)));
         Self {
-            both: [Plane::new(size), Plane::new(size)],
+            planes: [0, 1, 2].map(both),
             motions: Motions::default(),
         }
     }

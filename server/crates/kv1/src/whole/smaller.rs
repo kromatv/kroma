@@ -2,7 +2,7 @@ use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
-use kv1_shrink::{Room, Shrinker};
+use kv1_shrink::{Effort, Room, Shrinker};
 
 use super::parts::Read;
 use super::{Part, Text, Whole};
@@ -49,13 +49,13 @@ impl Whole {
 }
 
 impl Part {
-    /// Makes its pictures smaller, in a `room` the next one can be made in. Answers
-    /// whether they are: a part that is not understood to its end stays as it is.
-    pub fn shrink(&mut self, room: &mut Room) -> bool {
+    /// Makes its pictures smaller with so much effort, in a `room` the next one can be made
+    /// in. Answers whether they are: a part that is not understood to its end stays as it is.
+    pub fn shrink(&mut self, room: &mut Room, effort: Effort) -> bool {
         let Some((read, shrinker)) = self.read.as_mut().zip(self.whole.shrinker.as_ref()) else {
             return false;
         };
-        unharmed(room, |room| read.piece.shrink(shrinker, room))
+        unharmed(room, |room| read.piece.shrink(shrinker, (room, effort)))
     }
 
     /// How many seconds of film it is, and how many bytes its pictures have.

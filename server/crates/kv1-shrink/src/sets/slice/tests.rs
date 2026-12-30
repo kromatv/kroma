@@ -60,8 +60,7 @@ fn telling_all() -> Way {
     Way {
         film: Arc::new(film),
         pictures: Arc::new(pictures),
-        smaller: 5,
-        more: 10,
+        smaller: [[10, 0], [10, 8]].map(|more| Smaller { number: 5, more }),
     }
 }
 
@@ -92,11 +91,11 @@ fn telling(long: u32, is_off: bool) -> Vec<u8> {
 fn a_slice_that_tells_all_there_is_tells_it_again_but_for_what_means_nothing() {
     let way = telling_all();
 
-    for is_off in [false, true] {
+    for (is_off, smaller) in [false, true].into_iter().zip(way.smaller) {
         let plain = telling(0, is_off);
         let read = |plain: &[u8]| Head::read(DRAWN_FROM_ONE, plain, |_| Some(&way));
         let (head, _) = read(&plain).expect("a head known here");
-        let again = head.told_again(&plain, (&way, 40), &[9]);
+        let again = head.told_again((&plain, &way), (smaller, 40), &[9]);
         let (smaller, _) = read(&again).expect("a head known here");
 
         assert_eq!((head.order, head.kind), (Some(77), Kind::One));
@@ -113,7 +112,7 @@ fn a_slice_whose_chroma_could_not_stay_as_it_is_is_not_read() {
     let mut way = telling_all();
 
     let read = [14, 15].map(|more| {
-        way.more = more;
+        way.smaller[0].more = [more, 0];
         Head::read(DRAWN_FROM_ONE, &telling(0, true), |_| Some(&way)).is_some()
     });
 

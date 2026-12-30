@@ -1,13 +1,18 @@
-//! The luma of blocks drawn from other pictures, to the last bit.
+//! Blocks drawn from other pictures, to the last bit.
 
+mod chroma;
 mod filter;
+mod luma;
 mod source;
 mod weighed;
 
 use crate::lanes::Eight;
 use crate::plane::{Plane, RowsMut};
 use crate::sets::Weight;
+pub(crate) use chroma::Chroma;
+pub(crate) use filter::Filter;
 use filter::{Between, Strip, Way};
+pub(crate) use luma::Luma;
 pub(crate) use source::Source;
 use weighed::Weighed;
 
@@ -21,10 +26,20 @@ pub(crate) struct Rect {
     pub(crate) size: [usize; 2],
 }
 
-/// A plane a part is drawn from, how far away, and how much it weighs.
+impl Rect {
+    /// The same part of a plane of the chroma, of which there is half across and down.
+    pub(crate) fn halved(self) -> Self {
+        Self {
+            at: self.at.map(|at| at / 2),
+            size: self.size.map(|size| size / 2),
+        }
+    }
+}
+
+/// The planes a part is drawn from, how far away, and how much they weigh.
 #[derive(Clone, Copy)]
 pub(crate) struct From<'a> {
-    pub(crate) plane: &'a Plane,
+    pub(crate) planes: &'a [Plane],
     pub(crate) vector: [i16; 2],
     pub(crate) weight: Option<Weight>,
 }
@@ -59,10 +74,11 @@ fn held(samples: Eight, most: Eight) -> Eight {
 }
 
 impl Mover {
-    /// Draws `part` of a plane whose samples have `depth` bits from one picture or two.
-    pub(crate) fn draw(
+    /// Draws `part` of some planes as large as each other, whose samples have `depth` bits,
+    /// from those of one picture or two.
+    pub(crate) fn draw<F: Filter>(
         &mut self,
-        (to, part): (&mut Plane, Rect),
+        (to, part): (&mut [Plane], Rect),
         from: [Option<From>; 2],
         depth: i32,
     ) {
@@ -71,22 +87,38 @@ impl Mover {
             return;
         };
         let other = from.next();
-        let first = Way::new(&one, part, depth);
+        let first = Way::new::<F>(&one, part, depth);
         if other.is_none() && one.weight.is_none() && first.is_whole() {
-            return copy(&first, (to, part));
+            for (to, plane) in to.iter_mut().zip(one.planes) {
+                copy(&first.of(plane), (to, part));
+            }
+            return;
         }
-        let second = other.map(|other| Way::new(&other, part, depth));
+        let second = other.map(|other| (Way::new::<F>(&other, part, depth), other.planes));
         let end = End::of(one.weight, other.map(|other| other.weight), depth);
-        let most = Eight::all((1 << depth) - 1);
+        for (nth, to) in to.iter_mut().enumerate() {
+            let first = first.of(&one.planes[nth]);
+            let second = second.map(|(second, planes)| second.of(&planes[nth]));
+            self.plane::<F>((to, part), (&first, second.as_ref()), &end);
+        }
+    }
+
+    #[inline(always)]
+    fn plane<F: Filter>(
+        &mut self,
+        (to, part): (&mut Plane, Rect),
+        (first, second): (&Way, Option<&Way>),
+        end: &End,
+    ) {
         let high = part.size[1];
         for column in (0..part.size[0]).step_by(8) {
-            first.strip(column, high, (&mut self.strips[0], &mut self.between));
-            if let Some(second) = &second {
-                second.strip(column, high, (&mut self.strips[1], &mut self.between));
+            first.strip::<F>((column, high), (&mut self.strips[0], &mut self.between));
+            if let Some(second) = second {
+                second.strip::<F>((column, high), (&mut self.strips[1], &mut self.between));
             }
             let begins = to.at([part.at[0] + column, part.at[1]]);
             let rows = RowsMut::new(&mut to.each, (begins, to.stride), high);
-            end.put(&self.strips, rows, most);
+            end.put(&self.strips, rows, first.most());
         }
     }
 }

@@ -41,6 +41,15 @@ pub struct Room {
     h265: run::Room,
 }
 
+/// How much work goes into a run of pictures.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Effort {
+    /// The colors stay as the film has them.
+    Less,
+    /// Those of an H.265 film become smaller too, which is a quarter more work.
+    More,
+}
+
 enum Way {
     H264(h264::Shrinker),
     H265(Sets, Box<Tools>),
@@ -82,10 +91,17 @@ impl Shrinker {
     /// Makes `pictures` smaller, which follow each other in the file from one a player
     /// can begin with on. `None` where any of them is not understood to its end, and
     /// all are to be left as they are.
-    pub fn shrink(&self, room: &mut Room, pictures: &[&[u8]]) -> Option<Vec<Vec<u8>>> {
+    pub fn shrink(
+        &self,
+        (room, effort): (&mut Room, Effort),
+        pictures: &[&[u8]],
+    ) -> Option<Vec<Vec<u8>>> {
         match &self.way {
             Way::H264(shrinker) => shrinker.shrink(&mut room.h264, pictures),
-            Way::H265(sets, tools) => run::shrink((sets, tools), &mut room.h265, pictures),
+            Way::H265(sets, tools) => {
+                let by = run::By { tools, effort };
+                run::shrink((sets, by), &mut room.h265, pictures)
+            }
         }
     }
 }

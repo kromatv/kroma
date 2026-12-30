@@ -20,16 +20,28 @@ pub(crate) use slice::{Head, Kind};
 const OF_FILM: u8 = 33;
 const OF_PICTURES: u8 = 34;
 
-/// One way the pictures of a film are decoded, and the number of the one in which the
-/// smaller ones are.
+/// One way the pictures of a film are decoded, and those in which the smaller ones are.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Way {
     pub(crate) film: Arc<OfFilm>,
     pub(crate) pictures: Arc<OfPictures>,
-    pub(crate) smaller: u32,
-    /// How much coarser the levels of the luma are in them. Those of the chroma stay as
-    /// they are.
-    pub(crate) more: i32,
+    /// With the chroma as the film has it, and with a coarser one.
+    pub(crate) smaller: [Smaller; 2],
+}
+
+/// A way smaller pictures are decoded.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Smaller {
+    pub(crate) number: u32,
+    /// How much coarser the levels of the luma are, and those of the chroma.
+    pub(crate) more: [i32; 2],
+}
+
+impl Smaller {
+    /// Whether the chroma stays as the film has it.
+    pub(crate) fn keeps_chroma(self) -> bool {
+        self.more[1] == 0
+    }
 }
 
 impl Way {
@@ -116,25 +128,28 @@ impl Sets {
         let told: Vec<Vec<u8>> = of_kind(units, OF_PICTURES).collect();
         let free = free(&told, (0..pictures::MOST).rev())?;
         let told = told.iter().zip(free);
-        told.map(|(unit, free)| self.learn_one(unit, &films, free))
-            .collect()
+        let units = told.map(|(unit, free)| self.learn_one(unit, &films, free));
+        Some(units.collect::<Option<Vec<_>>>()?.concat())
     }
 
-    // Answers the unit that says how the smaller pictures are decoded.
-    fn learn_one(&mut self, plain: &[u8], films: &[Film], smaller: u32) -> Option<Vec<u8>> {
+    // Answers the units that say how the smaller pictures are decoded.
+    fn learn_one(&mut self, plain: &[u8], films: &[Film], free: [u32; 2]) -> Option<[Vec<u8>; 2]> {
         let (number, pictures) = OfPictures::read(plain)?;
         let (_, film) = films.iter().find(|(number, _)| *number == pictures.film)?;
-        let more = pictures.more()?;
-        let mut unit = vec![OF_PICTURES << 1, 1];
-        stuff(&OfPictures::smaller(plain, smaller, more)?, &[], &mut unit);
+        let [first, second] = pictures.smaller(free);
+        let smaller = [first?, second?];
+        let [first, second] = smaller.map(|smaller| {
+            let mut unit = vec![OF_PICTURES << 1, 1];
+            stuff(&OfPictures::told_again(plain, smaller)?, &[], &mut unit);
+            Some(unit)
+        });
         let way = Way {
             film: film.clone(),
             pictures: Arc::new(pictures),
             smaller,
-            more,
         };
         self.learn(number, way);
-        Some(unit)
+        Some([first?, second?])
     }
 }
 

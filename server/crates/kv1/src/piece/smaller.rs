@@ -1,4 +1,4 @@
-use kv1_shrink::{Room, Shrinker};
+use kv1_shrink::{Effort, Room, Shrinker};
 
 use super::Piece;
 use crate::track::Sample;
@@ -18,9 +18,9 @@ impl Piece {
     }
 
     /// Makes its pictures smaller, all or none. Answers whether they are.
-    pub(crate) fn shrink(&mut self, shrinker: &Shrinker, room: &mut Room) -> bool {
+    pub(crate) fn shrink(&mut self, shrinker: &Shrinker, by: (&mut Room, Effort)) -> bool {
         let pictures = self.each_picture();
-        let Some(smaller) = pictures.and_then(|pictures| shrinker.shrink(room, &pictures)) else {
+        let Some(smaller) = pictures.and_then(|pictures| shrinker.shrink(by, &pictures)) else {
             return false;
         };
         let mut at = 0;

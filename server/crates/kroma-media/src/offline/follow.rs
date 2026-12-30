@@ -6,7 +6,7 @@ use axum::body::{Body, Bytes};
 use tokio::fs::File;
 use tokio::io::AsyncReadExt;
 
-use super::light::is_held;
+use super::light::{Taker, is_held};
 use super::recipe::Recipe;
 use super::store::{Job, Store};
 use super::{lock, shelf};
@@ -30,7 +30,7 @@ pub struct Follow {
     sent: u64,
     held_back: u64,
     made: bool,
-    _counted: Option<Arc<()>>,
+    taker: Option<Taker>,
 }
 
 pub(super) enum Pass {
@@ -65,6 +65,7 @@ impl Follow {
     }
 
     async fn next_chunk(&mut self) -> io::Result<Option<Bytes>> {
+        self.taker.iter_mut().for_each(Taker::asks);
         loop {
             let end = self.readable_end().await?;
             if self.sent < end {
@@ -73,6 +74,7 @@ impl Follow {
             if self.made {
                 return Ok(None);
             }
+            self.taker.iter().for_each(Taker::waits);
             tokio::time::sleep(NAP).await;
         }
     }
@@ -98,6 +100,7 @@ impl Follow {
         let mut chunk = Vec::with_capacity(usize::try_from(want).unwrap_or(0));
         (&mut self.file).take(want).read_to_end(&mut chunk).await?;
         self.sent += chunk.len() as u64;
+        self.taker.iter_mut().for_each(|taker| taker.handed(chunk.len()));
         let read = (!chunk.is_empty()).then(|| Bytes::from(chunk));
         read.ok_or_else(|| io::ErrorKind::UnexpectedEof.into())
     }
@@ -130,7 +133,7 @@ impl Store {
                 None => HELD_BACK,
             },
             made: false,
-            _counted: light.as_ref().map(|interest| interest.follow()),
+            taker: light.as_ref().map(|interest| interest.follow()),
         })
     }
 

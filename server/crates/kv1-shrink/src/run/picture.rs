@@ -36,14 +36,17 @@ pub(super) struct Said<'a> {
 }
 
 impl Said<'_> {
-    /// The `unit` of a slice once it is `written` with levels `aim` coarse.
-    fn again(&self, unit: &[u8], aim: i32, written: &Written) -> Vec<u8> {
+    /// The `unit` of a slice once it is `written`.
+    fn again(&self, unit: &[u8], written: &Written) -> Vec<u8> {
         let mut body = Vec::with_capacity(written.body.len() + written.body.len() / 64);
         let ends = stuff(&written.body, &written.rows, &mut body);
         let begins = std::iter::once(0).chain(ends.iter().copied());
         let rows = ends.iter().zip(begins).map(|(end, begin)| end - begin);
         let rows: Vec<usize> = rows.collect();
-        let head = self.head.told_again(&self.plain, (self.way, aim), &rows);
+        let was = (&self.plain[..], self.way);
+        let head = self
+            .head
+            .told_again(was, (written.smaller, written.aim), &rows);
         let mut again = unit[..HEAD].to_vec();
         stuff(&head, &[], &mut again);
         again.extend_from_slice(&body);
@@ -72,11 +75,10 @@ impl<'a> Unit<'a> {
 }
 
 impl<'a> Read<'a> {
-    /// The picture with each slice written again by `slice`, which answers how coarse
-    /// its levels are too.
+    /// The picture with each slice written again by `slice`.
     pub(super) fn rewritten(
         &self,
-        mut slice: impl FnMut(&Said) -> Option<(i32, Written)>,
+        mut slice: impl FnMut(&Said) -> Option<Written>,
     ) -> Option<Vec<u8>> {
         let mut again = Vec::new();
         for unit in &self.units {
@@ -84,12 +86,8 @@ impl<'a> Read<'a> {
                 push(&mut again, self.width, unit.bytes);
                 continue;
             };
-            let (aim, written) = slice(said)?;
-            push(
-                &mut again,
-                self.width,
-                &said.again(unit.bytes, aim, &written),
-            );
+            let written = slice(said)?;
+            push(&mut again, self.width, &said.again(unit.bytes, &written));
         }
         Some(again)
     }

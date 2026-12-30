@@ -3,6 +3,9 @@
 /// How much coarser the levels of a film become where that is possible: each six double
 /// the step from one to the next.
 pub(crate) const MORE: i32 = 10;
+/// How much coarser those of the chroma become, where they do. A loss in the colors is seen
+/// first.
+pub(crate) const MORE_CHROMA: i32 = 5;
 /// How coarse levels are at most.
 pub(crate) const COARSEST: i32 = 51;
 
@@ -20,11 +23,17 @@ pub(crate) fn coarser(coarseness: i8, more: i32) -> i8 {
 /// How much finer or coarser than told the levels of the chroma may be at most.
 pub(crate) const MOST_SHIFT: i32 = 12;
 
-/// How much coarser the levels of the luma can become while those of the chroma, which are
-/// `shifts` coarser than told, stay as they are. `None` where that is not worth it.
-pub(crate) fn more_for(shifts: [i32; 2]) -> Option<i32> {
+/// How much coarser the levels of the chroma are to be told to be than those of the luma,
+/// which are `more` coarser, where they were told to be `shift` coarser.
+pub(crate) fn shift_for(shift: i32, [more, more_chroma]: [i32; 2]) -> i32 {
+    shift - more + more_chroma
+}
+
+/// How much coarser the levels of the luma can become where those of the chroma, which are
+/// `shifts` coarser than told, become `more_chroma` coarser. `None` where that is not worth it.
+pub(crate) fn more_for(shifts: [i32; 2], more_chroma: i32) -> Option<i32> {
     const LEAST: i32 = 6;
-    let room = shifts.map(|shift| shift + MOST_SHIFT);
+    let room = shifts.map(|shift| shift + more_chroma + MOST_SHIFT);
     let more = MORE.min(room[0]).min(room[1]);
     (more >= LEAST).then_some(more)
 }
@@ -95,13 +104,16 @@ impl Step {
 }
 
 impl Coarser {
-    /// For levels that become `more` coarser, in slices where those of the chroma are
-    /// `shifts` coarser than told.
-    pub(crate) fn new(depth: i32, shifts: [i32; 2], more: i32) -> Self {
+    /// For levels of the luma and of the chroma that become `more` coarser, in slices where
+    /// those of the chroma are `shifts` coarser than told.
+    pub(crate) fn new(depth: i32, shifts: [i32; 2], more: [i32; 2]) -> Self {
         let below = below(depth);
         let steps = |coarseness: i32| {
-            let both = [coarseness, (coarseness + more).min(COARSEST)];
-            let chroma = |shift: i32| both.map(|both| of_chroma(both, shift, depth));
+            let both = [coarseness, (coarseness + more[0]).min(COARSEST)];
+            let chroma = |shift: i32| {
+                let shifts = [shift, shift_for(shift, more)];
+                [0, 1].map(|nth| of_chroma(both[nth], shifts[nth], depth))
+            };
             [both, chroma(shifts[0]), chroma(shifts[1])]
                 .map(|both| Step::new(both.map(|both| step(both + below))))
         };
@@ -148,7 +160,7 @@ mod tests {
 
     #[test]
     fn a_level_becomes_the_nearest_or_the_one_below() {
-        let coarser = Coarser::new(10, [0, 0], MORE);
+        let coarser = Coarser::new(10, [0, 0], [MORE, 0]);
         let [luma, ..] = coarser.of(20);
 
         assert_eq!(

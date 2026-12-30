@@ -10,7 +10,7 @@ pub(super) const CORNER: usize = 2 * WIDEST;
 /// How many samples a border has, and room to read eight from any of them.
 pub(super) const BORDER: usize = 2 * CORNER + 8;
 
-/// Which samples round a square of the luma were drawn before it, and how many of
+/// Which samples round a square were drawn before it, and how many of
 /// them at the right of those above it and below those at its left.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Near {

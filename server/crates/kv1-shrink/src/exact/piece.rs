@@ -2,15 +2,17 @@ use super::border::{BORDER, Near, border, near};
 use super::drawn::Edges;
 use super::scale::Scale;
 use super::{Samples, Ways};
-use crate::coarser::{EVEN, UP, UP_ALONE, below, step};
+use crate::coarser::{EVEN, UP, UP_ALONE, step};
 use crate::lanes::Eight;
 use crate::levels::{Group, Levels, Shape, Which};
 use crate::picture::Both;
 use crate::plane::{Plane, Rows, RowsMut};
 use crate::tree::{Block, Node};
 
-/// What the luma of a node is.
+/// What a plane of a node is.
 pub(crate) struct Piece<'a> {
+    /// Which plane it is of.
+    plane: usize,
     /// Its size, as an exponent.
     pub(crate) size: u32,
     pub(super) at: usize,
@@ -29,24 +31,29 @@ pub(crate) struct Piece<'a> {
 }
 
 impl<'a> Piece<'a> {
-    pub(super) fn of(ways: &Ways<'a>, (block, node): (&Block, &Node), samples: &Plane) -> Self {
-        let size = u32::from(node.square.size);
-        let depth = ways.film.depth;
-        let both = [block.coarseness, block.aim];
-        let coarseness = both.map(|both| i32::from(both) + below(depth));
-        let order = block.order(true, (size, node.square.at));
-        Self {
+    /// `None` where the node holds nothing of the plane.
+    pub(super) fn of(
+        (ways, plane): (&Ways<'a>, usize),
+        (block, node): (&Block, &Node),
+        samples: &Plane,
+    ) -> Option<Self> {
+        let size = node.size_of(plane)?;
+        let is_luma = plane == 0;
+        let coarseness = ways.coarseness(block, plane);
+        let order = block.order(is_luma, (size, node.square.at));
+        Some(Self {
+            plane,
             size,
-            at: samples.at(node.square.at.map(|at| at as usize)),
+            at: samples.at(begins(node, plane).map(|at| at as usize)),
             stride: samples.stride,
-            shape: ways.shapes.of(size, true, order),
+            shape: ways.shapes.of(size, is_luma, order),
             coarseness,
             step: step(coarseness[1]),
             up: if block.is_alone { UP_ALONE } else { UP },
-            depth,
-            is_plain: node.is_plain[0],
-            is_in_sines: size == 2 && block.is_alone,
-        }
+            depth: ways.film.depth,
+            is_plain: node.is_plain[plane],
+            is_in_sines: is_luma && size == 2 && block.is_alone,
+        })
     }
 
     #[inline(always)]
@@ -100,6 +107,16 @@ impl<'a> Piece<'a> {
     }
 }
 
+/// Where a plane of a node begins in it. The smallest squares of the luma have one of the
+/// chroma together, from where the first of them begins on.
+fn begins(node: &Node, plane: usize) -> [i16; 2] {
+    if plane == 0 {
+        node.square.at
+    } else {
+        node.square.at.map(|at| at / 8 * 4)
+    }
+}
+
 /// What a piece is drawn from, and how.
 pub(super) struct Round {
     near: Near,
@@ -108,11 +125,23 @@ pub(super) struct Round {
 
 impl Round {
     pub(super) fn of(ways: &Ways, piece: &Piece, (block, node): (&Block, &Node)) -> Self {
-        let square = (node.square.at.map(i32::from), 1 << piece.size);
+        let is_luma = piece.plane == 0;
+        let of_luma = u32::from(!is_luma);
+        let begins = begins(node, piece.plane).map(|at| i32::from(at) << of_luma);
+        let near = near(
+            ways.film,
+            ways.around,
+            (begins, 1 << (piece.size + of_luma)),
+        );
         Self {
-            near: near(ways.film, ways.around, square),
+            near: Near {
+                right: near.right >> of_luma,
+                below: near.below >> of_luma,
+                ..near
+            },
             edges: Edges {
-                mode: block.mode(true, node.square.at),
+                mode: block.mode(is_luma, node.square.at),
+                softens: is_luma,
                 size: piece.size,
                 depth: piece.depth,
                 straightens: ways.film.straightens,

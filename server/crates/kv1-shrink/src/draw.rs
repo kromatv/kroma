@@ -1,11 +1,13 @@
 //! The trees of a picture, drawn as the film has them and made smaller.
 
+use std::ops::Range;
+
 use crate::coarser::coarser;
 use crate::edges::Learn;
 use crate::exact::{Exact, Ways};
-use crate::left::{fit_chroma, settle};
+use crate::left::settle;
 use crate::levels::Levels;
-use crate::moved::{From, Mover, Rect};
+use crate::moved::{Chroma, Filter, From, Luma, Mover, Rect};
 use crate::picture::Kept;
 use crate::sets::Weight;
 use crate::slice::Place;
@@ -46,7 +48,7 @@ impl Draw<'_> {
 
     /// Says how coarse the levels of the blocks of a tree become.
     pub(crate) fn aim(&self, blocks: &mut [Block]) {
-        aim(blocks, self.ways.together, self.ways.more);
+        aim(blocks, self.ways.together, self.ways.more[0]);
     }
 
     /// Draws a tree and makes it smaller. `edges` learn of each part and each node of it.
@@ -71,11 +73,10 @@ impl Draw<'_> {
             edges.square(block.square, false, [false; 2]);
             return;
         }
-        fit_chroma(&self.ways, (block, nodes), levels);
         for node in nodes.iter_mut().filter(|node| !node.is_split) {
             let had = node.has[0];
-            let both = (&mut *levels, &mut self.kept.both);
-            self.table.exact.node(&self.ways, (block, node), both);
+            let samples = (&mut *levels, &mut self.kept.planes);
+            self.table.exact.node(&self.ways, (block, node), samples);
             let has = [had, node.has[0]];
             edges.square(node.square, block.is_alone, has);
         }
@@ -101,26 +102,42 @@ impl Draw<'_> {
             at: part.at.map(|at| at as usize),
             size: part.size.map(usize::from),
         };
-        let weights = self.weights(motion);
-        let depth = self.ways.film.depth;
-        for (nth, to) in self.kept.both.iter_mut().enumerate() {
-            let from = [0, 1].map(|list| {
-                motion.is_from(list).then(|| From {
-                    plane: &self.others[list][motion.numbers[list] as usize].both[nth],
-                    vector: motion.vectors[list],
-                    weight: weights.map(|weights| weights[list]),
-                })
-            });
-            self.table.mover.draw((to, place), from, depth);
+        self.planes::<Luma>(0..1, place, motion);
+        if self.ways.planes() == 1 {
+            return;
+        }
+        if self.vectors.drawn.weights.is_none() {
+            return self.planes::<Chroma>(1..3, place.halved(), motion);
+        }
+        for plane in 1..3 {
+            self.planes::<Chroma>(plane..plane + 1, place.halved(), motion);
         }
     }
 
-    /// How much what a part is drawn from weighs, where that is not even.
-    fn weights(&self, motion: Motion) -> Option<[Weight; 2]> {
+    /// Draws a part of some planes, which weigh as much as each other.
+    fn planes<F: Filter>(&mut self, which: Range<usize>, place: Rect, motion: Motion) {
+        let weights = self.weights(which.start, motion);
+        let depth = self.ways.film.depth;
+        let from = [0, 1].map(|list| {
+            motion.is_from(list).then(|| {
+                let planes = &self.others[list][motion.numbers[list] as usize].planes;
+                From {
+                    planes: planes[which.clone()].as_flattened(),
+                    vector: motion.vectors[list],
+                    weight: weights.map(|weights| weights[list]),
+                }
+            })
+        });
+        let to = self.kept.planes[which].as_flattened_mut();
+        self.table.mover.draw::<F>((to, place), from, depth);
+    }
+
+    /// How much a plane of what a part is drawn from weighs, where that is not even.
+    fn weights(&self, plane: usize, motion: Motion) -> Option<[Weight; 2]> {
         let weights = self.vectors.drawn.weights.as_ref()?;
         let weight = |list: usize| {
             let is_from = motion.is_from(list);
-            is_from.then(|| weights[list][motion.numbers[list] as usize])
+            is_from.then(|| weights[list][motion.numbers[list] as usize][plane])
         };
         let both = [weight(0), weight(1)];
         if both.into_iter().flatten().all(Weight::is_even) {

@@ -112,7 +112,7 @@ impl Sets {
         is_even.then_some(())?;
         let free = free(told, 0..pictures::MOST)?;
         let told = told.iter().zip(free);
-        told.map(|(says, free)| self.learn_one(says, &films, free))
+        told.map(|(says, [free])| self.learn_one(says, &films, free))
             .collect()
     }
 

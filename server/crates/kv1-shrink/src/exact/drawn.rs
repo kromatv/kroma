@@ -19,6 +19,8 @@ pub(super) struct Edges {
     pub(super) size: u32,
     /// How many bits a sample has.
     pub(super) depth: i32,
+    /// Whether what it is drawn from is softened, as is that of the luma.
+    pub(super) softens: bool,
     /// Whether an even border of a large block is taken for straight lines.
     pub(super) straightens: bool,
 }
@@ -26,7 +28,7 @@ pub(super) struct Edges {
 /// Draws a block from its `border`, to the last bit.
 pub(super) fn draw(edges: &Edges, border: &mut Border, drawn: &mut Samples) {
     let side = 1 << edges.size;
-    let softens = side < WIDEST;
+    let softens = edges.softens && side < WIDEST;
     soften(edges, border);
     match edges.mode {
         SMOOTH => smooth(border, edges.size, drawn),
@@ -44,7 +46,7 @@ impl Edges {
     /// Whether what is round the block is softened first.
     fn is_soft(&self) -> bool {
         const LEAST: [u8; 3] = [7, 1, 0];
-        if self.mode == EVEN || self.size == 2 {
+        if !self.softens || self.mode == EVEN || self.size == 2 {
             return false;
         }
         let from_straight = self.mode.abs_diff(ACROSS).min(self.mode.abs_diff(DOWN));

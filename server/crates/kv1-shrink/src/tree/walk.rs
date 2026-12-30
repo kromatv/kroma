@@ -12,6 +12,8 @@ pub(crate) struct Rules<'a> {
     pub(crate) pictures: &'a OfPictures,
     pub(crate) head: &'a Head,
     pub(crate) shapes: &'a Shapes,
+    /// Whether the offsets of the luma, and those of the chroma, are written again.
+    pub(crate) offsets_left: [bool; 2],
 }
 
 /// Goes over all that is written of a tree.
