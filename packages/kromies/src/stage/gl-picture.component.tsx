@@ -38,6 +38,11 @@ function next(life: Life, news: Life): Life {
 
 type Fail = (why: Error) => void;
 
+const NO_MORE = {
+  slow: 'this phone is too slow to draw it',
+  broken: 'a frame could not be drawn',
+};
+
 interface Act {
   root: GlRoot | null;
   /** Whether it is time for it. */
@@ -56,10 +61,8 @@ function useOpening({ root, isOn, tell, onFail }: Act): void {
 
 function usePlay({ root, isOn, tell, onFail }: Act): void {
   useEffect(() => {
-    const giveUp: GiveUp = (why) =>
-      why === 'gone'
-        ? tell({ root, stage: 'gone' })
-        : onFail(new Error('this phone is too slow to draw it'));
+    const giveUp: GiveUp = (why, cause) =>
+      why === 'gone' ? tell({ root, stage: 'gone' }) : onFail(new Error(NO_MORE[why], { cause }));
     return isOn ? root?.play(giveUp) : undefined;
   }, [root, isOn, tell, onFail]);
 }

@@ -16,8 +16,9 @@ const LEAP = 0.1;
 /** Whether what is drawn is on the screen, or the phone took the view back. */
 export type Sight = 'open' | 'gone';
 
-/** Told why the drawing ended: the phone is too slow for it, or took the view away. */
-export type GiveUp = (why: 'slow' | 'gone') => void;
+/** Told why the drawing ended: the phone is too slow for it, took the view away, or could not draw
+ *  a frame, with what it said then. */
+export type GiveUp = (why: 'slow' | 'gone' | 'broken', cause?: unknown) => void;
 
 interface Show {
   /** Asks for the picture as it is so many seconds later. */
@@ -64,25 +65,28 @@ function isToAsk({ isAsked, waiting }: Pace): boolean {
   return !isAsked && waiting >= BETWEEN;
 }
 
+function eachFrame(onFrame: (now: number) => void, onBroken: (cause: unknown) => void): () => void {
+  const next = (now: number) => {
+    frame = requestAnimationFrame(next);
+    try {
+      onFrame(now);
+    } catch (cause) {
+      stop();
+      onBroken(cause);
+    }
+  };
+  let frame = requestAnimationFrame(next);
+  const stop = () => cancelAnimationFrame(frame);
+  return stop;
+}
+
 /** Draws frame after frame, until it is told to stop. What an app asks of OpenGL waits in a line
  *  with no end, so a phone that is too slow would show each frame later than the one before it, and
  *  hang. Here it draws half as many, and then none. */
 export function play({ draw, drawn, giveUp }: Show): () => void {
   let pace: Pace = { last: 0, step: WHOLE, isAsked: false, waiting: BETWEEN };
-  let frame = 0;
 
-  const stop = () => cancelAnimationFrame(frame);
-  const hear = (sight: Sight) => {
-    const end = endOf(pace, sight);
-    if (end) {
-      stop();
-      giveUp(end);
-      return;
-    }
-    pace = answered(pace);
-  };
-  const next = (now: number) => {
-    frame = requestAnimationFrame(next);
+  const show = (now: number) => {
     if (!isDue(pace, now)) {
       return;
     }
@@ -93,6 +97,15 @@ export function play({ draw, drawn, giveUp }: Show): () => void {
       void drawn().then(hear);
     }
   };
-  frame = requestAnimationFrame(next);
+  const stop = eachFrame(show, (cause) => giveUp('broken', cause));
+  const hear = (sight: Sight) => {
+    const end = endOf(pace, sight);
+    if (end) {
+      stop();
+      giveUp(end);
+      return;
+    }
+    pace = answered(pace);
+  };
   return stop;
 }
