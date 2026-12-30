@@ -1,5 +1,6 @@
 use super::Samples;
-use crate::drift::{BORDER, CORNER, angle, line};
+use super::angles::{angle, line};
+use super::border::{BORDER, CORNER};
 use crate::lanes::Eight;
 
 const SMOOTH: u8 = 0;
@@ -16,7 +17,6 @@ pub(super) struct Edges {
     pub(super) mode: u8,
     /// Its size, as an exponent.
     pub(super) size: u32,
-    pub(super) is_luma: bool,
     /// How many bits a sample has.
     pub(super) depth: i32,
     /// Whether an even border of a large block is taken for straight lines.
@@ -26,7 +26,7 @@ pub(super) struct Edges {
 /// Draws a block from its `border`, to the last bit.
 pub(super) fn draw(edges: &Edges, border: &mut Border, drawn: &mut Samples) {
     let side = 1 << edges.size;
-    let softens = edges.is_luma && side < WIDEST;
+    let softens = side < WIDEST;
     soften(edges, border);
     match edges.mode {
         SMOOTH => smooth(border, edges.size, drawn),
@@ -44,7 +44,7 @@ impl Edges {
     /// Whether what is round the block is softened first.
     fn is_soft(&self) -> bool {
         const LEAST: [u8; 3] = [7, 1, 0];
-        if !self.is_luma || self.mode == EVEN || self.size == 2 {
+        if self.mode == EVEN || self.size == 2 {
             return false;
         }
         let from_straight = self.mode.abs_diff(ACROSS).min(self.mode.abs_diff(DOWN));
@@ -53,7 +53,7 @@ impl Edges {
 }
 
 /// Softens the `border` of a block where what is drawn from it is to be softer.
-pub(super) fn soften(edges: &Edges, border: &mut Border) {
+fn soften(edges: &Edges, border: &mut Border) {
     if !edges.is_soft() {
         return;
     }

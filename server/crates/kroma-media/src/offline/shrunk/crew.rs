@@ -20,7 +20,7 @@ use crate::{ffmpeg_gate, machine};
 
 const MOST: usize = 8;
 /// How many parts wait to be written at most, for each thread.
-const AHEAD: usize = 2;
+const AHEAD: usize = 6;
 const NAP: Duration = Duration::from_millis(250);
 
 /// A film to be made for as long as it is not `gone`.

@@ -6,8 +6,6 @@ mod picture;
 mod room;
 mod shelf;
 
-pub(crate) use shelf::Shelf;
-
 use crate::exact::Turns;
 use crate::levels::Shapes;
 use crate::sets::Sets;
@@ -43,7 +41,7 @@ pub(crate) fn shrink(
 ) -> Option<Vec<Vec<u8>>> {
     let read: Vec<Read> = read(sets, pictures)?;
     room.begin();
-    let pictures = read.iter();
+    let pictures = read.iter().zip(pictures.iter().copied());
     pictures
         .map(|picture| room.shrink(tools, picture))
         .collect()

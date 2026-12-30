@@ -39,8 +39,6 @@ pub(crate) struct Shape {
     pub(crate) places: [(u8, u8); PLACES],
     numbers: Vec<u8>,
     place_numbers: [u8; PLACES],
-    /// The numbers of the four groups of the lowest frequencies, the last first.
-    pub(crate) lowest: Vec<usize>,
 }
 
 /// Where a group is in its block.
@@ -95,7 +93,6 @@ impl Shape {
             is_deep: IS_DEEP[kind],
             is_deeper: IS_DEEPER[kind],
             is_level: is_level((size, is_luma, order), &places),
-            lowest: lowest(&groups),
             groups: groups.into_iter().map(|at| At::new(at, side)).collect(),
             place_numbers: std::array::from_fn(|at| self::numbers(&places, 4)[at]),
             places: std::array::from_fn(|at| places[at]),
@@ -163,14 +160,6 @@ fn numbers(ordered: &[(u8, u8)], side: usize) -> Vec<u8> {
         numbers[usize::from(*row) * side + usize::from(*column)] = number as u8;
     }
     numbers
-}
-
-/// The numbers of the groups of the first eight rows and columns, the last first.
-fn lowest(groups: &[(u8, u8)]) -> Vec<usize> {
-    let numbers = (0..groups.len()).rev();
-    numbers
-        .filter(|at| groups[*at].0 < 2 && groups[*at].1 < 2)
-        .collect()
 }
 
 /// The state that foresees the first places of the groups of a block, among those of

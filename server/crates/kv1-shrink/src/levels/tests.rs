@@ -130,22 +130,6 @@ fn a_group_whose_levels_all_come_to_nothing_is_not_kept() {
 }
 
 #[test]
-fn groups_are_put_in_the_order_they_are_written_in() {
-    let mut levels = Levels::new();
-    for number in [2, 0, 3, 1] {
-        levels.keep(number, 1, &[number as i16 + 1; PLACES]);
-    }
-
-    levels.sort_since(1);
-
-    let numbers = levels.groups(levels.since(0)).iter();
-    assert_eq!(
-        numbers.map(|group| group.number).collect::<Vec<_>>(),
-        [2, 3, 1, 0]
-    );
-}
-
-#[test]
 fn a_level_larger_than_any_may_be_is_read_to_its_end() {
     const AFTER_IT: u32 = 0xA5;
     let shapes = Shapes::new();

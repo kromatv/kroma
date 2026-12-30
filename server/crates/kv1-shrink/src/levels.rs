@@ -212,11 +212,6 @@ impl Levels {
         let from = group.from as usize;
         &self.each[from..from + usize::from(group.count)]
     }
-
-    /// Puts the groups kept since `mark` in the order they are written in.
-    pub(crate) fn sort_since(&mut self, mark: usize) {
-        self.groups[mark..].sort_unstable_by_key(|group| std::cmp::Reverse(group.number));
-    }
 }
 
 #[cfg(test)]

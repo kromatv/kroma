@@ -9,24 +9,30 @@ const HAS_ANY: u8 = 1;
 const BANDS: u32 = 1;
 
 impl<C: Coder> Walk<'_, C> {
-    /// Goes over the offsets a tree is smoothed by, which are left as they are.
+    /// Goes over the offsets a tree is smoothed by. Those of the luma are not written
+    /// again.
     #[inline(always)]
     pub(super) fn offsets(&mut self, around: Around) {
-        if self.rules.head.offsets != [false; 2] {
-            self.told_offsets(around);
+        let [luma, chroma] = self.rules.head.offsets;
+        if chroma || luma && C::READS {
+            self.told_offsets(around, [luma && C::READS, chroma]);
         }
     }
 
-    fn told_offsets(&mut self, around: Around) {
+    fn told_offsets(&mut self, around: Around, [luma, chroma]: [bool; 2]) {
         for is_there in [around.left, around.above] {
             if is_there && self.offset_flag(IS_TAKEN) == 1 {
                 return;
             }
         }
-        let [luma, chroma] = self.rules.head.offsets;
         if luma {
             let kind = self.kind_of_offsets();
             self.offsets_of(kind, true);
+        }
+        if C::READS {
+            self.tree.of_chroma = self.tree.offsets.len();
+        } else {
+            self.tree.next.offset = self.tree.of_chroma;
         }
         if chroma {
             let kind = self.kind_of_offsets();

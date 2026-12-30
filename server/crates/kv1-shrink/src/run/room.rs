@@ -1,20 +1,22 @@
+use super::Tools;
 use super::drawing::{Drawing, Others};
 use super::picture::{Read, Said};
-use super::{Shelf, Tools};
-use crate::coarser::{Coarser, coarser};
-use crate::exact::Exact;
-use crate::follow::{Follow, coarsen};
+use super::shelf::Shelf;
+use crate::draw::{Draw, Table};
+use crate::edges::Smoother;
+use crate::leaf::{Drawn, Leaf};
+use crate::leaning::{Leaning, Smooth};
 use crate::picture::Kept;
-use crate::sets::Kind;
-use crate::slice::{Desk, Slice, Written, rewrite};
-use crate::units::{HEAD, stuff};
+use crate::slice::{Desk, Written, rewrite};
 
 /// What a run is worked on with, which the next one takes over.
 #[derive(Default)]
 pub struct Room {
     desk: Desk,
     shelf: Shelf,
-    exact: Option<Exact>,
+    table: Table,
+    smooth: Smooth,
+    drawn: Drawn,
 }
 
 impl Room {
@@ -22,139 +24,108 @@ impl Room {
         self.shelf.begin();
     }
 
-    /// Makes a picture smaller.
-    pub(super) fn shrink(&mut self, tools: &Tools, picture: &Read) -> Option<Vec<u8>> {
+    /// Makes a picture, which is `was`, smaller. It stays as it is where one it is drawn
+    /// from is not there.
+    pub(super) fn shrink(
+        &mut self,
+        tools: &Tools,
+        (picture, was): (&Read, &[u8]),
+    ) -> Option<Vec<u8>> {
         self.shelf.keep_only(&picture.held());
-        let mut kept = None;
-        let mut smaller = Vec::new();
-        for unit in &picture.units {
-            let Some(said) = &unit.said else {
-                push(&mut smaller, picture.width, unit.bytes);
-                continue;
-            };
-            if said.head.is_first {
-                kept = self.begun(picture, said);
-            }
-            let drawing = Drawing {
-                tools,
-                order: picture.order,
-                head: &said.head,
-                way: said.way,
-            };
-            let told = self.slice(&drawing, (unit.bytes, &said.plain), kept.as_mut())?;
-            push(&mut smaller, picture.width, &told);
+        let mut wants = picture.wants().into_iter();
+        if wants.any(|order| self.shelf.of(order).is_none()) {
+            return Some(was.to_vec());
         }
-        if let Some(kept) = kept {
-            self.hold(picture, kept);
+        let film = &picture.said()?.way.film;
+        self.desk.begin(film.trees().into_iter().product());
+        let mut kept = self.shelf.take(film);
+        kept.motions.begin(picture.order, film.size);
+        if picture.is_wanted {
+            let smaller = self.leaned_on(tools, picture, &mut kept)?;
+            self.shelf.hold(picture.order, kept);
+            return Some(smaller);
         }
+        self.drawn.begin(film);
+        let smaller = picture.rewritten(|slice| self.slice(tools, (picture, slice), &mut kept));
+        self.shelf.free(kept);
+        smaller
+    }
+
+    /// Makes a picture smaller that others are drawn from.
+    fn leaned_on(&mut self, tools: &Tools, picture: &Read, kept: &mut Kept) -> Option<Vec<u8>> {
+        if !picture.is_smoothed_evenly() {
+            return None;
+        }
+        let Said { head, way, .. } = picture.said()?;
+        self.smooth.begin(&way.film);
+        let smaller = picture.rewritten(|slice| self.slice(tools, (picture, slice), kept))?;
+        let smoother = Smoother {
+            depth: way.film.depth,
+            more: head.smoothing.more,
+        };
+        let by = (!head.smoothing.is_off).then_some(smoother);
+        self.smooth.end(&way.film, kept, by);
         Some(smaller)
     }
 
-    // What is kept of a picture that others are drawn from.
-    fn begun(&mut self, picture: &Read, Said { way, .. }: &Said) -> Option<Kept> {
-        let [across, down] = way.film.trees();
-        self.desk.begin(across * down);
-        picture.is_wanted.then(|| {
-            let mut kept = self.shelf.take(&way.film);
-            kept.motions.begin(picture.order, way.film.size);
-            kept
-        })
-    }
-
-    fn hold(&mut self, picture: &Read, mut kept: Kept) {
-        if let Some(exact) = self.exact.as_ref().filter(|_| picture.is_alone()) {
-            exact.measure(&mut kept);
-        }
-        kept.end();
-        self.shelf.hold(picture.order, kept);
-    }
-
-    // The unit a slice becomes.
+    /// Makes a slice of a picture smaller. Answers what it says and where its rows end.
     fn slice(
         &mut self,
-        drawing: &Drawing,
-        (unit, plain): (&[u8], &[u8]),
-        kept: Option<&mut Kept>,
-    ) -> Option<Vec<u8>> {
-        let slice = Slice {
-            way: drawing.way,
-            head: drawing.head,
-            shapes: &drawing.tools.shapes,
-            plain,
-            aim: coarser(drawing.head.coarseness),
+        tools: &Tools,
+        (picture, said): (&Read, &Said),
+        kept: &mut Kept,
+    ) -> Option<(i32, Written)> {
+        let Said { head, plain, .. } = said;
+        let drawing = Drawing::new(tools, picture, said);
+        let others = Others::new(&drawing, &self.shelf)?;
+        kept.motions.follow(&others.lists)?;
+        let draw = Draw {
+            table: &mut self.table,
+            ways: drawing.ways(),
+            vectors: drawing.vectors(&others),
+            others: &others.kept,
+            kept,
         };
-        let is_alone = drawing.head.kind == Kind::Alone;
-        let written = match kept {
-            _ if is_alone => self.exactly(drawing, slice),
-            Some(kept) => self.follow(drawing, slice, kept),
-            None => self.coarsen(drawing, slice),
+        let slice = drawing.slice(plain);
+        let written = if picture.is_wanted {
+            let mut leaning = Leaning::new(draw, &mut self.smooth, head);
+            rewrite(slice, &mut self.desk, &mut leaning)
+        } else {
+            let mut leaf = Leaf::new(draw, &mut self.drawn, head);
+            rewrite(slice, &mut self.desk, &mut leaf)
         };
-        Some(told(unit, slice, &written?))
-    }
-
-    fn coarsen(&mut self, drawing: &Drawing, slice: Slice) -> Option<Written> {
-        let coarser = Coarser::new(&drawing.way.film, drawing.head.shifts);
-        let means = drawing.means(&coarser);
-        rewrite(slice, &mut self.desk, |tree, _| coarsen(means, tree))
-    }
-
-    fn follow(&mut self, drawing: &Drawing, slice: Slice, kept: &mut Kept) -> Option<Written> {
-        let coarser = Coarser::new(&drawing.way.film, drawing.head.shifts);
-        let means = drawing.means(&coarser);
-        let lists = drawing.lists();
-        if drawing.head.is_first {
-            kept.motions.lists.clone_from(&lists);
-        } else if kept.motions.lists != lists {
-            return None;
-        }
-        let of = |order: &i32| self.shelf.of(*order);
-        let others = Others {
-            kept: lists
-                .each_ref()
-                .map(|list| list.iter().filter_map(of).collect()),
-            lists,
-        };
-        let film = &drawing.way.film;
-        let exact = self.exact.get_or_insert_with(|| Exact::new(film));
-        rewrite(slice, &mut self.desk, |tree, place| {
-            Follow {
-                exact,
-                ways: drawing.ways(place.1),
-                means,
-                vectors: drawing.vectors(&others, place),
-                others: &others.kept,
-                kept,
-            }
-            .tree(tree);
-        })
-    }
-
-    fn exactly(&mut self, drawing: &Drawing, slice: Slice) -> Option<Written> {
-        let film = &drawing.way.film;
-        let exact = self.exact.get_or_insert_with(|| Exact::new(film));
-        rewrite(slice, &mut self.desk, |tree, (_, around)| {
-            exact.tree(&drawing.ways(around), tree);
-        })
+        Some((slice.aim, written?))
     }
 }
 
-/// The unit a slice becomes.
-fn told(unit: &[u8], slice: Slice, written: &Written) -> Vec<u8> {
-    let mut body = Vec::with_capacity(written.body.len() + written.body.len() / 64);
-    let ends = stuff(&written.body, &written.rows, &mut body);
-    let begins = std::iter::once(0).chain(ends.iter().copied());
-    let rows = ends.iter().zip(begins).map(|(end, begin)| end - begin);
-    let rows: Vec<usize> = rows.collect();
-    let aim = (slice.way, slice.aim);
-    let head = slice.head.told_again(slice.plain, aim, &rows);
-    let mut told = unit[..HEAD].to_vec();
-    stuff(&head, &[], &mut told);
-    told.extend_from_slice(&body);
-    told
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::run::picture::Unit;
+    use crate::sets::{Head, Way};
 
-fn push(picture: &mut Vec<u8>, width: usize, unit: &[u8]) {
-    let len = (unit.len() as u32).to_be_bytes();
-    picture.extend_from_slice(&len[len.len() - width..]);
-    picture.extend_from_slice(unit);
+    #[test]
+    fn a_picture_whose_slices_are_smoothed_in_different_ways_is_not_understood() {
+        let way = Way::default();
+        let unit = |is_off: bool| {
+            let mut head = Head::default();
+            head.smoothing.is_off = is_off;
+            let said = Some(Said {
+                head,
+                way: &way,
+                plain: Vec::new(),
+            });
+            Unit { bytes: &[], said }
+        };
+        let picture = Read {
+            width: 4,
+            units: vec![unit(false), unit(true)],
+            order: 0,
+            is_wanted: true,
+        };
+
+        let smaller = Room::default().shrink(&Tools::new(), (&picture, &[]));
+
+        assert!(smaller.is_none());
+    }
 }

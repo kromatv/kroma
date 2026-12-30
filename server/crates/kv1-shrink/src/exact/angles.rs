@@ -17,14 +17,14 @@ const BACK: [i32; 15] = [
 /// How far `mode` goes along a side of the border from one row to the next, in
 /// thirty-seconds of a sample.
 #[inline(always)]
-pub(crate) fn angle(mode: u8) -> i32 {
+pub(super) fn angle(mode: u8) -> i32 {
     ANGLES[usize::from(mode) - 2]
 }
 
 /// The side of the border of a block of `side` samples an angle begins at, whose corner
 /// comes to lie at `corner`, and before it what of the other side the angle reaches.
 #[inline(always)]
-pub(crate) fn line<const LEN: usize>(
+pub(super) fn line<const LEN: usize>(
     (border, mode): (&[i16; BORDER], u8),
     side: usize,
     corner: usize,

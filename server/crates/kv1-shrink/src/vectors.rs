@@ -62,6 +62,12 @@ impl Place {
 }
 
 impl Vectors<'_> {
+    /// Goes on with the tree at `at`, which has so many `around` it.
+    pub(crate) fn go_to(&mut self, (at, around): ([usize; 2], Around)) {
+        self.around = around;
+        self.tree = at.map(|at| at as i32);
+    }
+
     /// Where the part number `nth` of `block` comes from.
     pub(crate) fn of(
         &self,

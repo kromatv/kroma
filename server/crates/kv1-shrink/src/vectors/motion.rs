@@ -45,6 +45,14 @@ impl Motions {
         }
     }
 
+    /// Has the picture drawn from `lists`. `None` where a slice before said others.
+    pub(crate) fn follow(&mut self, lists: &[Vec<i32>; 2]) -> Option<()> {
+        if self.lists.iter().all(Vec::is_empty) {
+            self.lists.clone_from(lists);
+        }
+        (self.lists == *lists).then_some(())
+    }
+
     // Nothing is ever kept round the picture.
     #[inline(always)]
     fn place(&self, [across, down]: [i32; 2]) -> usize {
@@ -55,6 +63,23 @@ impl Motions {
     pub(crate) fn at(&self, at: [i32; 2]) -> Option<Motion> {
         let motion = *self.each.get(self.place(at))?;
         (motion.stamp == self.stamp).then_some(motion)
+    }
+
+    /// Whether two motions of this picture do not go to the same places, a sample or
+    /// more apart.
+    pub(crate) fn are_apart(&self, one: Motion, other: Motion) -> bool {
+        let to = |motion: Motion| {
+            let lists = (0..2).filter(move |list| motion.is_from(*list));
+            lists.map(move |list| {
+                let picture = self.lists[list][motion.numbers[list] as usize];
+                (picture, motion.vectors[list])
+            })
+        };
+        let mut ones = to(one);
+        let mut others = to(other);
+        let [a, b] = [ones.next(), ones.next()];
+        let [c, d] = [others.next(), others.next()];
+        (are_far(a, c) || are_far(b, d)) && (are_far(a, d) || are_far(b, c))
     }
 
     /// Keeps `motion` for the part that begins at `at`: along its last row and column,
@@ -81,5 +106,20 @@ impl Motions {
                 lent.for_each(|kept| *kept = motion);
             }
         }
+    }
+}
+
+type To = Option<(i32, [i16; 2])>;
+
+/// Whether two pictures one is drawn from are not the same, or a sample or more is
+/// between where they are drawn from.
+fn are_far(one: To, other: To) -> bool {
+    const SAMPLE: u16 = 4;
+    match (one, other) {
+        (Some((picture, vector)), Some((of, to))) => {
+            picture != of || (0..2).any(|side| vector[side].abs_diff(to[side]) >= SAMPLE)
+        }
+        (None, None) => false,
+        _ => true,
     }
 }

@@ -2,7 +2,8 @@ use std::ops::{Range, RangeInclusive};
 
 use super::orders::Orders;
 use crate::sets::{Head, Kind, Lean, Sets, Way};
-use crate::units::{HEAD, plain, units};
+use crate::slice::Written;
+use crate::units::{HEAD, plain, stuff, units};
 
 /// The kinds of units that are slices.
 const SLICES: Range<u8> = 0..32;
@@ -31,6 +32,22 @@ pub(super) struct Said<'a> {
     pub(super) way: &'a Way,
     /// All it says, its head included.
     pub(super) plain: Vec<u8>,
+}
+
+impl Said<'_> {
+    /// The `unit` of a slice once it is `written` with levels `aim` coarse.
+    fn again(&self, unit: &[u8], aim: i32, written: &Written) -> Vec<u8> {
+        let mut body = Vec::with_capacity(written.body.len() + written.body.len() / 64);
+        let ends = stuff(&written.body, &written.rows, &mut body);
+        let begins = std::iter::once(0).chain(ends.iter().copied());
+        let rows = ends.iter().zip(begins).map(|(end, begin)| end - begin);
+        let rows: Vec<usize> = rows.collect();
+        let head = self.head.told_again(&self.plain, (self.way, aim), &rows);
+        let mut again = unit[..HEAD].to_vec();
+        stuff(&head, &[], &mut again);
+        again.extend_from_slice(&body);
+        again
+    }
 }
 
 pub(super) fn kind(unit: &[u8]) -> Option<u8> {
@@ -91,6 +108,28 @@ impl<'a> Read<'a> {
         read.is_even().then_some(read)
     }
 
+    /// The picture with each slice written again by `slice`, which answers how coarse
+    /// its levels are too.
+    pub(super) fn rewritten(
+        &self,
+        mut slice: impl FnMut(&Said) -> Option<(i32, Written)>,
+    ) -> Option<Vec<u8>> {
+        let mut again = Vec::new();
+        for unit in &self.units {
+            let Some(said) = &unit.said else {
+                push(&mut again, self.width, unit.bytes);
+                continue;
+            };
+            let (aim, written) = slice(said)?;
+            push(
+                &mut again,
+                self.width,
+                &said.again(unit.bytes, aim, &written),
+            );
+        }
+        Some(again)
+    }
+
     fn heads(&self) -> impl Iterator<Item = &Head> {
         let said = self.units.iter().filter_map(|unit| unit.said.as_ref());
         said.map(|said| &said.head)
@@ -119,13 +158,34 @@ impl<'a> Read<'a> {
 
     /// The places of the pictures that are still there for it and those after it.
     pub(super) fn held(&self) -> Vec<i32> {
-        let leans = self.leans().iter();
-        leans.map(|lean| self.order + lean.after).collect()
+        self.places(|_| true)
     }
 
-    // The places of those it is drawn from.
-    fn wants(&self) -> Vec<i32> {
-        let drawn_from = self.leans().iter().filter(|lean| lean.is_drawn_from);
-        drawn_from.map(|lean| self.order + lean.after).collect()
+    /// What its first slice says.
+    pub(super) fn said(&self) -> Option<&Said<'a>> {
+        self.units.iter().find_map(|unit| unit.said.as_ref())
     }
+
+    /// Whether every slice has its edges smoothed as the first.
+    pub(super) fn is_smoothed_evenly(&self) -> bool {
+        let mut heads = self.heads().map(|head| head.smoothing);
+        let first = heads.next();
+        heads.all(|smoothing| Some(smoothing) == first)
+    }
+
+    /// The places of those it is drawn from.
+    pub(super) fn wants(&self) -> Vec<i32> {
+        self.places(|lean| lean.is_drawn_from)
+    }
+
+    fn places(&self, is_one: impl Fn(&Lean) -> bool) -> Vec<i32> {
+        let leans = self.leans().iter().filter(|lean| is_one(lean));
+        leans.map(|lean| self.order + lean.after).collect()
+    }
+}
+
+fn push(picture: &mut Vec<u8>, width: usize, unit: &[u8]) {
+    let len = (unit.len() as u32).to_be_bytes();
+    picture.extend_from_slice(&len[len.len() - width..]);
+    picture.extend_from_slice(unit);
 }

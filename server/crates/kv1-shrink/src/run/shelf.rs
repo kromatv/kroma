@@ -7,8 +7,6 @@ pub(crate) struct Shelf {
     // Each with its place among those shown.
     held: Vec<(i32, Kept)>,
     free: Vec<Kept>,
-    // One that did not drift, for those that are not there.
-    none: Option<Kept>,
 }
 
 impl Shelf {
@@ -28,7 +26,6 @@ impl Shelf {
 
     /// Room for a picture of `film`.
     pub(crate) fn take(&mut self, film: &OfFilm) -> Kept {
-        self.none.get_or_insert_with(|| Kept::new(film));
         self.free.pop().unwrap_or_else(|| Kept::new(film))
     }
 
@@ -36,9 +33,14 @@ impl Shelf {
         self.held.push((order, kept));
     }
 
-    /// The picture whose place is `order`, or one that did not drift.
+    /// Takes back the room of a picture no other is drawn from.
+    pub(crate) fn free(&mut self, kept: Kept) {
+        self.free.push(kept);
+    }
+
+    /// The picture whose place is `order`, where it is there.
     pub(crate) fn of(&self, order: i32) -> Option<&Kept> {
-        let held = self.held.iter().find(|(held, _)| *held == order);
-        held.map(|(_, kept)| kept).or(self.none.as_ref())
+        let mut held = self.held.iter();
+        held.find_map(|(held, kept)| (*held == order).then_some(kept))
     }
 }

@@ -1,22 +1,20 @@
 //! How levels become coarser ones.
 
-use crate::sets::OfFilm;
-
-/// How much coarser the levels of a film become: each six double the step from one to
-/// the next.
-const MORE: i32 = 10;
+/// How much coarser the levels of a film become where that is possible: each six double
+/// the step from one to the next.
+pub(crate) const MORE: i32 = 10;
 /// How coarse levels are at most.
 pub(crate) const COARSEST: i32 = 51;
 
 /// Up to which part of a step a level is made the lower one of two, in blocks drawn
 /// from their own picture and in the others.
 pub(crate) const UP_ALONE: f32 = 0.4;
-const UP: f32 = 0.33;
+pub(crate) const UP: f32 = 0.33;
 
-/// How coarse levels of the given coarseness are to become.
+/// How coarse levels are once they are `more` coarser, if there are any as coarse.
 #[inline(always)]
-pub(crate) fn coarser(coarseness: i32) -> i32 {
-    (coarseness + MORE).min(COARSEST)
+pub(crate) fn coarser(coarseness: i8, more: i32) -> i8 {
+    (i32::from(coarseness) + more).min(COARSEST) as i8
 }
 
 /// The step from one level to the next.
@@ -42,35 +40,25 @@ pub(crate) fn below(depth: i32) -> i32 {
     6 * (depth - 8)
 }
 
-/// How a level becomes a coarser one where nothing is known of what it is added to.
+/// How a level becomes one of another step where nothing is known of what it is added
+/// to.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct Alone {
+pub(crate) struct Step {
     share: u32,
     up: u32,
     least: u16,
 }
 
-/// The steps of a plane before and after, four times as large as they are, and what
-/// brings a coefficient to a level.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Steps {
-    pub(crate) was: i32,
-    pub(crate) is: i16,
-    pub(crate) share: u16,
-    pub(crate) up: i16,
-    pub(crate) alone: Alone,
-}
-
 /// The steps of the planes of each block, by its coarseness.
 pub(crate) struct Coarser {
-    in_others: Vec<[Steps; 3]>,
-    in_alone: Vec<[Steps; 3]>,
+    steps: Vec<[Step; 3]>,
     below: i32,
 }
 
-impl Alone {
-    fn new([was, is]: [f32; 2], up: f32) -> Self {
-        let [share, up] = [was / is, up].map(|part| (part * 65536.0) as u32);
+impl Step {
+    /// From levels that are `was` apart to those that are `is`.
+    pub(crate) fn new([was, is]: [f32; 2]) -> Self {
+        let [share, up] = [was / is, UP].map(|part| (part * 65536.0) as u32);
         Self {
             share,
             up,
@@ -84,81 +72,38 @@ impl Alone {
         if size < self.least {
             return 0;
         }
-        let size = ((u32::from(size) * self.share + self.up) >> 16) as i16;
+        let size = (u64::from(size) * u64::from(self.share) + u64::from(self.up)) >> 16;
+        let size = size.min(i16::MAX as u64) as i16;
         if level < 0 { -size } else { size }
     }
 }
 
-impl Steps {
-    fn new([was, is]: [f32; 2], up: f32) -> Self {
-        let four = (is * 4.0).round().max(2.0);
-        Self {
-            was: (was * 1024.0) as i32,
-            is: four as i16,
-            share: (65536.0 / four) as u16,
-            up: (four * up) as i16,
-            alone: Alone::new([was, is], up),
-        }
-    }
-
-    /// The coefficient a level stood for.
-    #[inline(always)]
-    pub(crate) fn coefficient(&self, level: i16) -> i32 {
-        (i32::from(level) * self.was + 128) >> 8
-    }
-
-    /// The coarser level nearest to a coefficient.
-    #[inline(always)]
-    pub(crate) fn level(&self, coefficient: i32) -> i16 {
-        let size = (coefficient.unsigned_abs() + self.up as u32) * u32::from(self.share);
-        let size = (size >> 16) as i16;
-        if coefficient < 0 { -size } else { size }
-    }
-}
-
 impl Coarser {
-    /// For slices whose levels of the chroma are `shifts` coarser than told.
-    pub(crate) fn new(film: &OfFilm, shifts: [i32; 2]) -> Self {
-        let below = below(film.depth);
-        let steps = |coarseness: i32, up: f32| {
-            let both = [coarseness, coarser(coarseness)];
-            let chroma = |shift: i32| both.map(|both| of_chroma(both, shift, film.depth));
+    /// For levels that become `more` coarser, in slices where those of the chroma are
+    /// `shifts` coarser than told.
+    pub(crate) fn new(depth: i32, shifts: [i32; 2], more: i32) -> Self {
+        let below = below(depth);
+        let steps = |coarseness: i32| {
+            let both = [coarseness, (coarseness + more).min(COARSEST)];
+            let chroma = |shift: i32| both.map(|both| of_chroma(both, shift, depth));
             [both, chroma(shifts[0]), chroma(shifts[1])]
-                .map(|both| Steps::new(both.map(|both| step(both + below)), up))
-        };
-        let all = |up: f32| {
-            (-below..=COARSEST)
-                .map(|coarseness| steps(coarseness, up))
-                .collect()
+                .map(|both| Step::new(both.map(|both| step(both + below))))
         };
         Self {
-            in_others: all(UP),
-            in_alone: all(UP_ALONE),
+            steps: (-below..=COARSEST).map(steps).collect(),
             below,
         }
     }
 
     #[inline(always)]
-    pub(crate) fn of(&self, is_alone: bool, coarseness: i8) -> &[Steps; 3] {
-        let steps = if is_alone {
-            &self.in_alone
-        } else {
-            &self.in_others
-        };
-        &steps[(i32::from(coarseness) + self.below) as usize]
+    pub(crate) fn of(&self, coarseness: i8) -> &[Step; 3] {
+        &self.steps[(i32::from(coarseness) + self.below) as usize]
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn film() -> OfFilm {
-        OfFilm {
-            depth: 10,
-            ..OfFilm::default()
-        }
-    }
 
     #[test]
     fn six_more_double_the_step() {
@@ -167,7 +112,10 @@ mod tests {
 
     #[test]
     fn levels_do_not_become_coarser_than_there_are() {
-        assert_eq!([-12, 0, 41, 45, 51].map(coarser), [-2, 10, 51, 51, 51]);
+        assert_eq!(
+            [-12, 0, 41, 45, 51].map(|coarseness| coarser(coarseness, MORE)),
+            [-2, 10, 51, 51, 51]
+        );
     }
 
     #[test]
@@ -183,31 +131,13 @@ mod tests {
     }
 
     #[test]
-    fn a_level_on_its_own_becomes_the_nearest_or_the_one_below() {
-        let coarser = Coarser::new(&film(), [0, 0]);
-        let [luma, ..] = coarser.of(false, 20);
-        let [alone, ..] = coarser.of(true, 20);
+    fn a_level_becomes_the_nearest_or_the_one_below() {
+        let coarser = Coarser::new(10, [0, 0], MORE);
+        let [luma, ..] = coarser.of(20);
 
         assert_eq!(
-            [0, 2, 3, -3, 5, 6, -32].map(|level| luma.alone.of(level)),
+            [0, 2, 3, -3, 5, 6, -32].map(|level| luma.of(level)),
             [0, 0, 1, -1, 1, 2, -10]
         );
-        assert_eq!(
-            [1, 2, -2, 32].map(|level| alone.alone.of(level)),
-            [0, 1, -1, 10]
-        );
-    }
-
-    #[test]
-    fn a_level_and_the_coefficient_it_stands_for_go_together() {
-        let coarser = Coarser::new(&film(), [0, 0]);
-        let [luma, ..] = coarser.of(false, 20);
-
-        let coefficient = luma.coefficient(9);
-
-        assert_eq!(coefficient, 9 * 102);
-        assert_eq!(luma.level(coefficient), 3);
-        assert_eq!(luma.level(-coefficient), -3);
-        assert_eq!(luma.level(100), 0);
     }
 }

@@ -83,6 +83,7 @@ impl OfFilm {
     fn read_blocks(&mut self, bits: &mut Bits) {
         let block = 3 + bits.small(4);
         self.blocks = [block, block + bits.small(4)];
+        bits.lose_if(self.size.iter().any(|size| size % (1 << block) != 0));
         let transform = 2 + bits.small(4);
         self.transforms = [transform, transform + bits.small(4)];
         self.splits = [(); 2].map(|()| bits.small(5));

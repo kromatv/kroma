@@ -61,29 +61,8 @@ impl Eight {
     }
 
     #[inline(always)]
-    pub(crate) fn minus_held(self, other: Self) -> Self {
-        self.with(other, i16::saturating_sub)
-    }
-
-    #[inline(always)]
     pub(crate) fn or(self, other: Self) -> Self {
         self.with(other, |one, other| one | other)
-    }
-
-    /// Each times `by`, whose one is `1 << 15`, rounded to the nearest.
-    #[inline(always)]
-    pub(crate) fn part(self, by: Self) -> Self {
-        self.with(by, |one, by| {
-            ((i32::from(one) * i32::from(by) + 0x4000) >> 15) as i16
-        })
-    }
-
-    /// The high half of each times `by`.
-    #[inline(always)]
-    pub(crate) fn share(self, by: Self) -> Self {
-        self.with(by, |one, by| {
-            ((i32::from(one) * i32::from(by)) >> 16) as i16
-        })
     }
 
     /// The low half of each times `by`.
@@ -117,6 +96,50 @@ impl Eight {
     #[inline(always)]
     pub(crate) fn halved(self) -> Self {
         Self(self.0.map(|one| one >> 1))
+    }
+
+    /// Each without its lowest `bits`.
+    #[inline(always)]
+    pub(crate) fn lowered(self, bits: i32) -> Self {
+        Self(self.0.map(|one| one >> bits))
+    }
+
+    /// Each with `bits` more under it.
+    #[inline(always)]
+    pub(crate) fn raised(self, bits: i32) -> Self {
+        Self(self.0.map(|one| one << bits))
+    }
+
+    /// Every bit of each that is over that of `other`, and nothing elsewhere.
+    #[inline(always)]
+    pub(crate) fn over(self, other: Self) -> Self {
+        self.with(other, |one, other| -i16::from(one > other))
+    }
+
+    /// Those that `are_there`, every bit of which is set, and nothing elsewhere.
+    #[inline(always)]
+    pub(crate) fn only(self, are_there: Self) -> Self {
+        self.with(are_there, |one, is_there| one & is_there)
+    }
+
+    /// Itself with those of `other` that `are_there` in their places.
+    #[inline(always)]
+    pub(crate) fn replaced(self, other: Self, are_there: Self) -> Self {
+        let left = self.with(are_there, |one, is_there| one & !is_there);
+        left.or(other.only(are_there))
+    }
+
+    /// The first of each half in all of that half, and the last of each.
+    #[inline(always)]
+    pub(crate) fn outer(self) -> [Self; 2] {
+        [0, 3].map(|nth| Self(from_fn(|at| self.0[at / 4 * 4 + nth])))
+    }
+
+    /// Those of `other` where these are `wanted`, and nothing elsewhere.
+    #[inline(always)]
+    pub(crate) fn where_is(self, wanted: Self, other: Self) -> Self {
+        let is_wanted = self.with(wanted, |one, wanted| i16::from(one == wanted));
+        is_wanted.with(other, |is_wanted, other| is_wanted * other)
     }
 
     /// Each without its lowest `bits`, taken as more than nothing.
@@ -172,18 +195,6 @@ impl Eight {
     #[inline(always)]
     pub(crate) fn woven_halves(self, other: Self) -> [Self; 2] {
         self.chosen_twice(other, FOUR_BY_FOUR)
-    }
-
-    /// Every second number from the first on, of both.
-    #[inline(always)]
-    pub(crate) fn evens(self, other: Self) -> Self {
-        self.chosen(other, [0, 2, 4, 6, 8, 10, 12, 14])
-    }
-
-    /// Itself with every second number from the first on replaced by one of `other`.
-    #[inline(always)]
-    pub(crate) fn with_evens(self, other: Self) -> Self {
-        self.chosen(other, [8, 1, 10, 3, 12, 5, 14, 7])
     }
 
     /// Which numbers are not nothing, a bit for each of these and then of `other`.
