@@ -261,6 +261,10 @@ pub struct Permit {
 }
 
 impl Permit {
+    fn once_admitted(asked: (Seat, Footprint), cancel: &dyn Fn() -> bool) -> Option<Self> {
+        gate().wait(asked, cancel).then(|| Self::admitted(asked))
+    }
+
     fn admitted(asked: (Seat, Footprint)) -> Self {
         Self {
             asked,
@@ -291,8 +295,7 @@ pub fn acquire(need: Footprint) -> Permit {
 #[must_use]
 #[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::wait_for_a_slot")]
 pub fn acquire_cancellable(need: Footprint, cancel: &dyn Fn() -> bool) -> Option<Permit> {
-    let asked = (Seat::Budget, need);
-    gate().wait(asked, cancel).then(|| Permit::admitted(asked))
+    Permit::once_admitted((Seat::Budget, need), cancel)
 }
 
 /// [`acquire_cancellable`] for a pass someone waits for: it needs the memory and
@@ -300,8 +303,7 @@ pub fn acquire_cancellable(need: Footprint, cancel: &dyn Fn() -> bool) -> Option
 #[must_use]
 #[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::wait_for_a_slot")]
 pub fn acquire_awaited(need: Footprint, cancel: &dyn Fn() -> bool) -> Option<Permit> {
-    let asked = (Seat::Awaited, need);
-    gate().wait(asked, cancel).then(|| Permit::admitted(asked))
+    Permit::once_admitted((Seat::Awaited, need), cancel)
 }
 
 /// Whether this host could ever hold `need`, with nothing else running. Where
