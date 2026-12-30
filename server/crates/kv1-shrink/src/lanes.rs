@@ -74,5 +74,18 @@ impl Eight {
     }
 }
 
+/// Has the processor bring the samples of `all` round `at` near, which are wanted soon.
+#[inline(always)]
+pub(crate) fn soon(all: &[i16], at: usize) {
+    #[cfg(target_arch = "x86_64")]
+    {
+        use std::arch::x86_64::{_MM_HINT_T0, _mm_prefetch};
+        // Nothing is read by it, wherever it points.
+        unsafe { _mm_prefetch::<_MM_HINT_T0>(all.as_ptr().wrapping_add(at).cast()) };
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    let _ = (all, at);
+}
+
 #[cfg(all(test, target_arch = "x86_64"))]
 mod tests;

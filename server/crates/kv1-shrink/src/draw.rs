@@ -19,6 +19,8 @@ use crate::vectors::{Motion, Vectors};
 pub(crate) struct Table {
     exact: Exact,
     mover: Mover,
+    /// Where each part of a tree comes from, as far as that is known.
+    motions: Vec<Motion>,
 }
 
 /// Draws the trees of a slice and makes them smaller.
@@ -37,12 +39,15 @@ impl Draw<'_> {
     pub(crate) fn go_to(&mut self, place: Place) {
         self.ways.around = place.1;
         self.vectors.go_to(place);
+        self.table.motions.clear();
     }
 
-    /// Keeps where the parts of a block come from, for those after it.
+    /// Finds where the parts of the next block come from.
     pub(crate) fn follow(&mut self, block: &Block, parts: &[Part]) {
-        for part in parts.iter().enumerate() {
-            self.motion(block, part);
+        for (nth, part) in parts.iter().enumerate() {
+            let motion = self.vectors.of(&self.kept.motions, block, (nth, part));
+            self.kept.motions.keep(part.at, part.size, motion);
+            self.table.motions.push(motion);
         }
     }
 
@@ -54,6 +59,11 @@ impl Draw<'_> {
     /// Draws a tree and makes it smaller. `edges` learn of each part and each node of it.
     pub(crate) fn tree(&mut self, tree: &mut Tree, edges: &mut impl Learn) {
         self.aim(&mut tree.blocks);
+        for block in &tree.blocks {
+            let parts = &tree.parts[block.parts()];
+            self.follow(block, parts);
+            self.bring_near(&self.table.motions[block.parts()], parts);
+        }
         for block in &mut tree.blocks {
             let parts = &tree.parts[block.parts()];
             let nodes = &mut tree.nodes[block.nodes()];
@@ -61,7 +71,38 @@ impl Draw<'_> {
         }
     }
 
-    /// Draws a block and makes it smaller.
+    /// Has the processor bring what `parts` are drawn from near, which come from there by
+    /// `motions`.
+    fn bring_near(&self, motions: &[Motion], parts: &[Part]) {
+        for (part, motion) in parts.iter().zip(motions) {
+            self.bring_part_near(part, *motion);
+        }
+    }
+
+    fn bring_part_near(&self, part: &Part, motion: Motion) {
+        let place = Rect {
+            at: part.at.map(|at| at as usize),
+            size: part.size.map(usize::from),
+        };
+        for list in (0..2).filter(|list| motion.is_from(*list)) {
+            let kept = &self.others[list][motion.numbers[list] as usize];
+            let vector = motion.vectors[list].map(i32::from);
+            for (nth, plane) in kept.planes[..self.ways.planes()].iter().enumerate() {
+                let is_chroma = nth > 0;
+                let (place, fine, before, more) = if is_chroma {
+                    (place.halved(), 3, 1, 3)
+                } else {
+                    (place, 2, 3, 7)
+                };
+                let at = [0, 1].map(|side| place.at[side] as i32 + (vector[side] >> fine) - before);
+                for plane in plane {
+                    plane.soon(plane.near(at), place.size.map(|size| size + more));
+                }
+            }
+        }
+    }
+
+    /// Draws a block that was followed, and makes it smaller.
     pub(crate) fn block(
         &mut self,
         (block, parts, nodes): (&mut Block, &[Part], &mut [Node]),
@@ -84,17 +125,11 @@ impl Draw<'_> {
     }
 
     fn parts(&mut self, block: &Block, parts: &[Part], edges: &mut impl Learn) {
-        for (nth, part) in parts.iter().enumerate() {
-            let motion = self.motion(block, (nth, part));
+        for (part, nth) in parts.iter().zip(block.parts()) {
+            let motion = self.table.motions[nth];
             edges.part((part.at, part.size), motion, &self.kept.motions);
             self.part(part, motion);
         }
-    }
-
-    fn motion(&mut self, block: &Block, (nth, part): (usize, &Part)) -> Motion {
-        let motion = self.vectors.of(&self.kept.motions, block, (nth, part));
-        self.kept.motions.keep(part.at, part.size, motion);
-        motion
     }
 
     fn part(&mut self, part: &Part, motion: Motion) {
