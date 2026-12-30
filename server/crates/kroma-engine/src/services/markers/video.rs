@@ -5,11 +5,11 @@
 
 use std::ffi::OsString;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 use anyhow::{Context, Result, bail};
-use kroma_media::ffmpeg_gate::Footprint;
-use kroma_media::input;
+use kroma_media::ffmpeg_run::{run_read, Terms};
+use kroma_media::{input, page_cache};
 
 use super::film_tail::FilmTail;
 
@@ -182,7 +182,7 @@ fn tail_length_s(duration_s: f64) -> f64 {
 
 /// Read the final stretch of the film at `path`, `duration_ms` long, paced so
 /// a heavy file leaves its disk to the viewers.
-pub fn scan_film_tail(path: &Path, duration_ms: u64, need: Footprint) -> Result<FilmTail> {
+pub fn scan_film_tail(path: &Path, duration_ms: u64, terms: &Terms) -> Result<FilmTail> {
     let duration_s = duration_ms as f64 / 1000.0;
     let window_start_s = duration_s - tail_length_s(duration_s);
     let mut args = pace(path, duration_s);
@@ -190,30 +190,24 @@ pub fn scan_film_tail(path: &Path, duration_ms: u64, need: Footprint) -> Result<
     Ok(FilmTail {
         start_ms: (window_start_s * 1000.0) as u64,
         end_ms: duration_ms,
-        frames: run_scan(args, need, path)?,
+        frames: run_scan(args, terms, path)?,
     })
 }
 
 /// Score one frame a second of `path` from `window_start_s` to its end,
 /// decoding keyframes only.
-pub fn scan_tail(path: &Path, window_start_s: f64, need: Footprint) -> Result<Vec<FrameStats>> {
-    run_scan(decode_args(path, window_start_s), need, path)
+pub fn scan_tail(path: &Path, window_start_s: f64, terms: &Terms) -> Result<Vec<FrameStats>> {
+    run_scan(decode_args(path, window_start_s), terms, path)
 }
 
-fn run_scan(args: Vec<OsString>, need: Footprint, path: &Path) -> Result<Vec<FrameStats>> {
+fn run_scan(args: Vec<OsString>, terms: &Terms, path: &Path) -> Result<Vec<FrameStats>> {
     let mut cmd = Command::new("ffmpeg");
-    cmd.args(args).stdout(Stdio::piped()).stderr(Stdio::null());
-    kroma_media::ffmpeg_gate::behind_playback(&mut cmd);
-    let out = {
-        let _permit = kroma_media::ffmpeg_gate::acquire(need);
-        let _released = kroma_media::page_cache::release_while_reading(path);
-        cmd.output().context("spawn ffmpeg for the credits scan")?
-    };
-    if !out.status.success() {
-        bail!("ffmpeg exited with {}", out.status);
-    }
-    let frames: Vec<FrameStats> = out
-        .stdout
+    cmd.args(args);
+    behind_playback(&mut cmd);
+    let _released = page_cache::release_while_reading(path);
+    let written = run_read(cmd, terms).context("credits scan")?;
+    let frames: Vec<FrameStats> = written
+        .output
         .as_chunks::<FRAME_BYTES>()
         .0
         .iter()

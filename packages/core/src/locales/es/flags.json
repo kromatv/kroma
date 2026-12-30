@@ -6,7 +6,7 @@
   "flags.newLayouts": "Nuevo inicio",
   "flags.newLayoutsHint": "El inicio se abre con una presentación, y cada una de sus secciones tiene su propia forma.",
   "flags.newTitlePages": "Nuevas páginas de películas y series",
-  "flags.newTitlePagesHint": "Cada película y cada serie se cuenta con formas nuevas, desde su historia hasta la noche en que la terminarás.",
+  "flags.newTitlePagesHint": "La página se abre con una imagen grande, las temporadas se suceden en una sola lista y los títulos similares forman una presentación.",
   "flags.newTv": "Nueva interfaz de TV",
   "flags.newTvHint": "Al mantener pulsado OK sobre un título, este se abre a pantalla completa, con movimiento entre las páginas.",
   "flags.previewClips": "Clips de los títulos",

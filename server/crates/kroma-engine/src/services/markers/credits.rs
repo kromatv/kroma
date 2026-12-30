@@ -6,8 +6,9 @@
 
 use std::path::Path;
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use kroma_media::ffmpeg_gate::Footprint;
+use kroma_media::ffmpeg_run::Terms;
 
 use super::film_tail::{ChapterCut, FilmTail};
 use super::fmt_ms;
@@ -24,7 +25,7 @@ pub const DETECTION_VERSION: &str = "2";
 /// Detect where `item`'s credits start and write the marker. Reads the
 /// `introDetection` setting on each call: `off` does nothing, `chapters` reads
 /// the chapter cut only, `fingerprint` adds the picture scan. Returns whether a
-/// marker was written.
+/// marker was written, or an error for a run cancelled before it was known.
 pub fn detect_movie(ctx: &JobContext, item: &MediaItem) -> Result<bool> {
     let mode = ctx.state.settings.get_str("introDetection");
     if mode == "off" {
@@ -37,11 +38,12 @@ pub fn detect_movie(ctx: &JobContext, item: &MediaItem) -> Result<bool> {
         return Ok(false);
     };
     let cut = chapter_cut(&probe.chapters, duration_ms);
-    let tail = if mode == "fingerprint" && !ctx.cancelled() {
+    let tail = if mode == "fingerprint" {
         scan(ctx, item, duration_ms)
     } else {
         None
     };
+    ensure!(!ctx.cancelled(), "cancelled");
     let found = match tail {
         Some(tail) => tail.credits_with(&cut),
         None => cut.alone.map(|(start, end)| (start, end, "chapters")),
@@ -63,7 +65,9 @@ fn chapter_cut(chapters: &[Chapter], duration_ms: u64) -> ChapterCut {
 
 fn scan(ctx: &JobContext, item: &MediaItem, duration_ms: u64) -> Option<FilmTail> {
     let path = Path::new(item.abs_path.as_deref()?);
-    match video::scan_film_tail(path, duration_ms, Footprint::decoding(item.video.as_ref())) {
+    let stop = || ctx.cancelled();
+    let terms = Terms::unhurried(Footprint::decoding(item.video.as_ref()), &stop);
+    match video::scan_film_tail(path, duration_ms, &terms) {
         Ok(tail) => Some(tail),
         Err(e) => {
             ctx.warn(format!("  {}: picture scan failed: {e:#}", item.title));

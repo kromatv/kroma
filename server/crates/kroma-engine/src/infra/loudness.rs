@@ -4,12 +4,13 @@
 //! dialogue lives) through an `asplit` fork, so the file is read once.
 
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 use anyhow::{ensure, Context, Result};
-use kroma_domain::{AudioAnalysis, AudioVerdict};
-use kroma_media::ffmpeg_gate::Footprint;
-use kroma_media::input;
+use kroma_domain::{AudioAnalysis, AudioStream, AudioVerdict};
+use kroma_media::ffmpeg_gate::{behind_playback, Footprint};
+use kroma_media::ffmpeg_run::{run_read, Terms};
+use kroma_media::{input, page_cache};
 
 // LRA above this (LU) = the "quiet dialogue, loud explosions" mix.
 const LRA_HIGH: f64 = 15.0;
@@ -35,12 +36,15 @@ pub struct LoudnessResult {
 const MIX_METER: &str = "ebur128=peak=true:framelog=verbose";
 const CENTRE_METER: &str = "ebur128=framelog=verbose";
 
-/// Measure the loudness of audio track `audio_rel` (audio-relative index) of
-/// `path`. `channels` decides whether a centre-channel measurement is worth
-/// forking off (5.1 and up). Audio-only decode, gated on the process-wide
-/// ffmpeg budget.
-pub fn measure(path: &Path, audio_rel: u32, channels: Option<u32>) -> Result<LoudnessResult> {
-    let stderr = run_meters(path, &meter_args(audio_rel, channels))?;
+/// Measure the loudness of `track` of `path`, until `stop` calls it off. Its
+/// channels decide whether a centre-channel measurement is worth forking off
+/// (5.1 and up). Audio-only decode, gated on the process-wide ffmpeg budget.
+pub fn measure(
+    path: &Path,
+    track: &AudioStream,
+    stop: &dyn Fn() -> bool,
+) -> Result<LoudnessResult> {
+    let stderr = run_meters(path, &meter_args(track.index, track.channels), stop)?;
     let mut summaries = parse_summaries(&stderr);
     ensure!(!summaries.is_empty(), "no ebur128 summary in ffmpeg output for {}", path.display());
     summaries.sort_by_key(|(idx, _)| *idx);
@@ -69,22 +73,17 @@ fn meter_args(audio_rel: u32, channels: Option<u32>) -> Vec<String> {
     args
 }
 
-fn run_meters(path: &Path, meter_args: &[String]) -> Result<String> {
+fn run_meters(path: &Path, meter_args: &[String], stop: &dyn Fn() -> bool) -> Result<String> {
     let mut cmd = Command::new("ffmpeg");
     cmd.args(["-hide_banner", "-nostats", "-nostdin"]);
     cmd.args(["-v", "info", "-threads", "1"]);
     cmd.args(input::file(path));
     cmd.args(meter_args);
-    cmd.stdout(Stdio::null()).stderr(Stdio::piped());
-    kroma_media::ffmpeg_gate::behind_playback(&mut cmd);
-    let out = {
-        let _permit = kroma_media::ffmpeg_gate::acquire(Footprint::LIGHT);
-        let _released = kroma_media::page_cache::release_while_reading(path);
-        cmd.output()
-            .context("spawn ffmpeg for loudness measurement")?
-    };
-    ensure!(out.status.success(), "ffmpeg loudness pass exited with {}", out.status);
-    Ok(String::from_utf8_lossy(&out.stderr).into_owned())
+    behind_playback(&mut cmd);
+    let _released = page_cache::release_while_reading(path);
+    let written =
+        run_read(cmd, &Terms::unhurried(Footprint::LIGHT, stop)).context("ffmpeg loudness pass")?;
+    Ok(written.said)
 }
 
 fn parse_summaries(stderr: &str) -> Vec<(u32, LoudnessStats)> {

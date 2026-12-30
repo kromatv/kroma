@@ -151,3 +151,16 @@ fn the_chapter_cut_alone_never_pays_for_the_picture_scan() {
 
     assert!(marker_of(&ctx).is_none());
 }
+
+#[test]
+fn a_film_whose_run_is_cancelled_keeps_no_marker_and_is_not_taken_for_done() {
+    let dir = kroma_testing::temp_dir("credits-cancelled");
+    let state = detecting("fingerprint").state.clone();
+    let ctx = JobContext::cancelled_for_test(state);
+    let item = film(&ctx.state, &credits_clip(dir.path(), 70), 70_000);
+
+    let detected = detect_movie(&ctx, &item);
+
+    assert_eq!(detected.unwrap_err().to_string(), "cancelled");
+    assert!(marker_of(&ctx).is_none());
+}

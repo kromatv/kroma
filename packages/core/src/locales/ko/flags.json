@@ -6,7 +6,7 @@
   "flags.newLayouts": "새로운 홈",
   "flags.newLayoutsHint": "홈이 슬라이드쇼로 시작되고, 섹션마다 고유한 모양을 갖습니다.",
   "flags.newTitlePages": "새로운 영화 및 시리즈 페이지",
-  "flags.newTitlePagesHint": "영화와 시리즈를 줄거리부터 다 보게 될 날까지 새로운 모양으로 보여 줍니다.",
+  "flags.newTitlePagesHint": "페이지가 큰 이미지로 시작되고, 시즌은 하나의 목록으로 이어지며, 비슷한 작품은 슬라이드쇼로 표시됩니다.",
   "flags.newTv": "새로운 TV 화면",
   "flags.newTvHint": "작품에서 OK 버튼을 길게 누르면 전체 화면으로 열리고, 화면이 바뀔 때 움직임이 더해집니다.",
   "flags.previewClips": "미리보기 영상",

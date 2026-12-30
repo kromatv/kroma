@@ -13,7 +13,8 @@ use super::super::stage::Stage;
 use super::hold::wait_while_held;
 
 // Returns one `TaskResult` per task actually processed; a cancel mid-batch may
-// leave some unprocessed, and those stay `running` until the caller resets them.
+// leave some unprocessed or broken off, and those stay `running` until the caller
+// resets them.
 pub(super) fn process_batch(
     stage: &Stage,
     ctx: &JobContext,
@@ -25,7 +26,9 @@ pub(super) fn process_batch(
         workers(stage.concurrency, machine::cores()),
         |(id, _)| {
             wait_while_held(ctx, &paused, stage.pause_for_playback);
-            (!ctx.cancelled()).then(|| process(stage, ctx, id))
+            (!ctx.cancelled())
+                .then(|| process(stage, ctx, id))
+                .filter(|done| done.error.is_none() || !ctx.cancelled())
         },
     );
     results.into_iter().flatten().collect()

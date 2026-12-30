@@ -1,6 +1,10 @@
 use super::*;
 use crate::services::markers::test_support::{credits_clip, scene_clip};
 
+fn unhurried() -> Terms<'static> {
+    Terms::unhurried(kroma_media::ffmpeg_gate::Footprint::LIGHT, &|| false)
+}
+
 fn frame(fill: u8, text_rows: usize) -> Vec<u8> {
     let mut gray = vec![fill; FRAME_BYTES];
     for row in 0..text_rows {
@@ -149,7 +153,7 @@ fn a_picture_of_nothing_but_credits_is_read_as_credits_from_its_first_frame() {
     let dir = kroma_testing::temp_dir("credits-scan");
     let clip = credits_clip(dir.path(), 70);
 
-    let tail = scan_film_tail(&clip, 70_000, Footprint::LIGHT).unwrap();
+    let tail = scan_film_tail(&clip, 70_000, &unhurried()).unwrap();
 
     assert_eq!(tail.credits_ms(), Some(0));
 }
@@ -159,7 +163,7 @@ fn a_picture_that_is_a_picture_carries_no_credits_however_long_it_runs() {
     let dir = kroma_testing::temp_dir("credits-scene");
     let clip = scene_clip(dir.path(), 70);
 
-    let tail = scan_film_tail(&clip, 70_000, Footprint::LIGHT).unwrap();
+    let tail = scan_film_tail(&clip, 70_000, &unhurried()).unwrap();
 
     assert_eq!(tail.credits_ms(), None);
 }
@@ -169,14 +173,14 @@ fn a_window_that_opens_past_the_end_of_the_file_decodes_nothing() {
     let dir = kroma_testing::temp_dir("credits-window");
     let clip = scene_clip(dir.path(), 5);
 
-    let refused = scan_film_tail(&clip, 3_600_000, Footprint::LIGHT);
+    let refused = scan_film_tail(&clip, 3_600_000, &unhurried());
 
     assert!(refused.is_err());
 }
 
 #[test]
 fn a_film_nothing_can_open_fails_the_scan_rather_than_reporting_no_credits() {
-    let refused = scan_film_tail(Path::new("/nowhere/absent.mkv"), 70_000, Footprint::LIGHT);
+    let refused = scan_film_tail(Path::new("/nowhere/absent.mkv"), 70_000, &unhurried());
 
     assert!(refused.is_err());
 }

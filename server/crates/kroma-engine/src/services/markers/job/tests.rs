@@ -291,7 +291,7 @@ fn the_only_episode_of_a_season_has_its_credits_read_from_the_picture() {
 }
 
 #[test]
-fn a_cancelled_season_writes_nothing() {
+fn a_cancelled_season_writes_nothing_and_is_not_taken_for_done() {
     let state = test_state();
     let dir = kroma_testing::temp_dir("season-cancelled");
     set_mode(&state, "fingerprint");
@@ -299,9 +299,11 @@ fn a_cancelled_season_writes_nothing() {
     let handle = std::sync::Arc::new(RunHandle::new("r".into(), "k".into()));
     handle.request_cancel();
 
-    let written = detect_season(&JobContext::from_handle(state, handle), &season).unwrap();
+    let detected = detect_season(&JobContext::from_handle(state.clone(), handle), &season);
 
-    assert_eq!(written, 0);
+    assert_eq!(detected.unwrap_err().to_string(), "cancelled");
+    let markers: i64 = state.db.value("SELECT count(*) FROM markers", []).unwrap();
+    assert_eq!(markers, 0);
 }
 
 #[test]

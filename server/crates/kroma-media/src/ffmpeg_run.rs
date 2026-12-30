@@ -9,6 +9,7 @@
 use std::fmt;
 use std::io::Read;
 use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use crate::ffmpeg_gate::Footprint;
@@ -27,6 +28,24 @@ pub struct Terms<'a> {
     pub within: Duration,
     pub need: Footprint,
     pub stop: &'a dyn Fn() -> bool,
+}
+
+impl<'a> Terms<'a> {
+    /// The terms of a pass that takes the time it needs, until `stop` calls it off.
+    pub fn unhurried(need: Footprint, stop: &'a dyn Fn() -> bool) -> Self {
+        Self {
+            within: Duration::MAX,
+            need,
+            stop,
+        }
+    }
+}
+
+/// What a pass wrote: its output, and what it said beside it.
+#[derive(Debug)]
+pub struct Written {
+    pub output: Vec<u8>,
+    pub said: String,
 }
 
 /// Why a pass did not end cleanly.
@@ -49,6 +68,8 @@ impl fmt::Display for Broken {
         }
     }
 }
+
+impl std::error::Error for Broken {}
 
 impl From<std::io::Error> for Broken {
     fn from(error: std::io::Error) -> Self {
@@ -95,8 +116,23 @@ pub fn run_capturing_cancellable(
 /// slot left out, or why it broke off.
 #[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::run")]
 pub fn run_timed(mut cmd: Command, terms: &Terms) -> Result<Duration, Broken> {
-    cmd.stdin(Stdio::null());
-    run(cmd, Turn::kept(terms), drop)
+    cmd.stdin(Stdio::null()).stdout(Stdio::null());
+    run(cmd, Turn::kept(terms), |_| {}).map(|ended| ended.took)
+}
+
+/// [`run_timed`] for a pass whose result is what it writes on its output or says
+/// beside it, rather than a file.
+#[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::run")]
+pub fn run_read(mut cmd: Command, terms: &Terms) -> Result<Written, Broken> {
+    cmd.stdin(Stdio::null()).stdout(Stdio::piped());
+    let mut output = None;
+    let ended = run(cmd, Turn::kept(terms), |child| {
+        output = child.stdout.take().map(reading);
+    })?;
+    Ok(Written {
+        output: output.map(read).unwrap_or_default(),
+        said: ended.said,
+    })
 }
 
 /// [`run_timed`] for a pass someone waits for, which starts whatever background
@@ -108,8 +144,8 @@ pub fn run_between_rests(
     terms: &Terms,
     rest: &dyn Fn() -> bool,
 ) -> Result<Duration, Broken> {
-    cmd.stdin(Stdio::null());
-    run(cmd, Turn::awaited(terms, rest), drop)
+    cmd.stdin(Stdio::null()).stdout(Stdio::null());
+    run(cmd, Turn::awaited(terms, rest), |_| {}).map(|ended| ended.took)
 }
 
 /// [`run_timed`] for a pass that reads what `feed` writes to it. One that stops
@@ -119,42 +155,56 @@ pub fn run_fed(
     terms: &Terms,
     feed: impl FnOnce(ChildStdin) + Send,
 ) -> Result<Duration, Broken> {
-    cmd.stdin(Stdio::piped());
+    cmd.stdin(Stdio::piped()).stdout(Stdio::null());
     std::thread::scope(|threads| {
-        run(cmd, Turn::kept(terms), |stdin| {
+        run(cmd, Turn::kept(terms), |child| {
+            let stdin = child.stdin.take();
             threads.spawn(move || stdin.map(feed));
         })
+        .map(|ended| ended.took)
     })
+}
+
+struct Ended {
+    took: Duration,
+    said: String,
 }
 
 fn run(
     mut cmd: Command,
     mut turn: Turn,
-    started: impl FnOnce(Option<ChildStdin>),
-) -> Result<Duration, Broken> {
+    started: impl FnOnce(&mut Child),
+) -> Result<Ended, Broken> {
     turn.take()?;
-    cmd.stdout(Stdio::null()).stderr(Stdio::piped());
+    cmd.stderr(Stdio::piped());
     let mut child = cmd
         .spawn()
         .map_err(failed("could not start ffmpeg (is it installed and on PATH?)"))?;
-    started(child.stdin.take());
-    // Drain stderr on a side thread so a chatty child can never deadlock on a full
-    // pipe buffer while we poll for the timeout.
-    let drain = child
-        .stderr
-        .take()
-        .map(|pipe| std::thread::spawn(move || read_whole(pipe)));
+    started(&mut child);
+    let stderr = child.stderr.take().map(reading);
     let start = Instant::now();
     let status = ended(&mut child, &mut turn);
-    let stderr = drain.and_then(|h| h.join().ok()).unwrap_or_default();
-    verdict(status?, &stderr)?;
-    Ok(start.elapsed().saturating_sub(turn.rested()))
+    let stderr = stderr.map(read).unwrap_or_default();
+    let said = String::from_utf8_lossy(&stderr).into_owned();
+    verdict(status?, &said)?;
+    Ok(Ended {
+        took: start.elapsed().saturating_sub(turn.rested()),
+        said,
+    })
 }
 
-fn read_whole(mut pipe: impl Read) -> String {
-    let mut read = String::new();
-    let _ = pipe.read_to_string(&mut read);
-    read
+// On a side thread, so a chatty child can never deadlock on a full pipe buffer
+// while its end is waited for.
+fn reading(mut pipe: impl Read + Send + 'static) -> JoinHandle<Vec<u8>> {
+    std::thread::spawn(move || {
+        let mut read = Vec::new();
+        let _ = pipe.read_to_end(&mut read);
+        read
+    })
+}
+
+fn read(pipe: JoinHandle<Vec<u8>>) -> Vec<u8> {
+    pipe.join().unwrap_or_default()
 }
 
 fn ended(child: &mut Child, turn: &mut Turn) -> Result<ExitStatus, Broken> {
@@ -233,6 +283,45 @@ mod tests {
         let late = called_off(&terms, within).unwrap();
         assert_eq!(late, Broken::TimedOut(within));
         assert_eq!(late.to_string(), "timed out after 5s");
+    }
+
+    fn shell(script: &str) -> Command {
+        let mut cmd = Command::new("sh");
+        cmd.args(["-c", script]);
+        cmd
+    }
+
+    #[test]
+    fn a_pass_that_is_read_hands_over_its_output_and_what_it_said_beside_it() {
+        let script = "printf '\\001\\377'; printf 'I: -23 LUFS \\377' >&2";
+
+        let written = run_read(
+            shell(script),
+            &Terms::unhurried(Footprint::LIGHT, &|| false),
+        );
+
+        let written = written.unwrap();
+        assert_eq!(written.output, [1, 255]);
+        assert_eq!(written.said, "I: -23 LUFS \u{fffd}");
+    }
+
+    #[test]
+    fn a_pass_that_is_read_ends_when_it_is_called_off_and_fails_with_what_it_said() {
+        let begun = Instant::now();
+        let stop = || begun.elapsed() > Duration::from_millis(300);
+        let mut long = Command::new("sleep");
+        long.arg("15");
+
+        let called_off = run_read(long, &Terms::unhurried(Footprint::LIGHT, &stop));
+        let took = begun.elapsed();
+        let failed = run_read(
+            shell("echo no such track >&2; exit 3"),
+            &Terms::unhurried(Footprint::LIGHT, &|| false),
+        );
+
+        assert_eq!(called_off.unwrap_err(), Broken::Cancelled);
+        assert!(took < Duration::from_secs(10), "{took:?}");
+        assert_eq!(failed.unwrap_err().to_string(), "exit 3 (no such track)");
     }
 
     #[test]

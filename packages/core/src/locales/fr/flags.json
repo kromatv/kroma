@@ -6,7 +6,7 @@
   "flags.newLayouts": "Nouvel accueil",
   "flags.newLayoutsHint": "L'accueil s'ouvre sur un diaporama, et chacune de ses sections a sa propre forme.",
   "flags.newTitlePages": "Nouvelles pages film et série",
-  "flags.newTitlePagesHint": "Un film et une série se racontent sous de nouvelles formes, de leur histoire au soir où vous les finirez.",
+  "flags.newTitlePagesHint": "La page s'ouvre sur une grande image, les saisons se suivent dans une même liste et les titres similaires forment un diaporama.",
   "flags.newTv": "Nouvelle interface TV",
   "flags.newTvHint": "Un appui long sur OK ouvre un titre sur tout l'écran, avec du mouvement entre les pages.",
   "flags.previewClips": "Extraits des titres",

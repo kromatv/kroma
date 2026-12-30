@@ -1,5 +1,6 @@
 use super::test_support::{log_lines, process_ok, test_pool, test_stage};
 use super::*;
+use crate::services::jobs::RunHandle;
 use crate::state::SharedState;
 use crate::test_support;
 use crate::test_support::test_state;
@@ -59,7 +60,6 @@ fn a_drain_parks_on_the_admin_hold_and_picks_up_where_it_left_off() {
 
 #[test]
 fn a_drain_cancelled_while_parked_stops_rather_than_waiting_for_the_hold() {
-    use crate::services::jobs::RunHandle;
     let state = test_state();
     let handle = std::sync::Arc::new(RunHandle::new("r".into(), "k".into()));
     let ctx = JobContext::from_handle(state.clone(), handle.clone());
@@ -202,6 +202,45 @@ fn a_cancelled_drain_stops_claiming() {
         PROCESSED.lock().unwrap().is_empty(),
         "cancelled before the first claim"
     );
+}
+
+fn process_until_called_off(ctx: &JobContext, id: &str) -> Result<()> {
+    while !ctx.cancelled() {
+        thread::sleep(Duration::from_millis(1));
+    }
+    anyhow::bail!("{id} was broken off")
+}
+
+#[test]
+fn a_task_the_stop_breaks_off_goes_back_to_waiting_and_is_not_a_failed_one() {
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let state = test_state();
+    *SUBJECTS.lock().unwrap() = vec![("long".to_string(), "v1".to_string())];
+    let handle = std::sync::Arc::new(RunHandle::new("r".into(), "k".into()));
+    let (watched, stop) = (state.clone(), handle.clone());
+    let stopping = thread::spawn(move || {
+        while status_of(&watched, "long").as_deref() != Some("running") {
+            thread::yield_now();
+        }
+        stop.request_cancel();
+    });
+    let stage = Stage {
+        process: process_until_called_off,
+        ..TEST_STAGE
+    };
+
+    run(&stage, &JobContext::from_handle(state.clone(), handle)).unwrap();
+
+    stopping.join().unwrap();
+    let kept: (String, i64, Option<String>) = state
+        .db
+        .query_row(
+            "SELECT status, attempts, error FROM pipeline_tasks WHERE subject_id = 'long'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(kept, ("pending".to_string(), 0, None));
 }
 
 #[test]

@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use kroma_media::ffmpeg_gate::Footprint;
+use kroma_media::ffmpeg_run::Terms;
 
 use super::decode::Pool;
 use super::episode;
@@ -34,7 +35,9 @@ fn scan(pool: &Pool, e: &MediaItem, duration_ms: u64) -> Option<(u64, u64)> {
     let path = Path::new(e.abs_path.as_deref()?);
     let window = episode::credits_window(duration_ms as f64 / 1000.0);
     let start_s = (window.duration_s - f64::from(window.secs)).max(0.0);
-    match video::scan_tail(path, start_s, Footprint::decoding(e.video.as_ref())) {
+    let stop = || pool.ctx.cancelled();
+    let terms = Terms::unhurried(Footprint::decoding(e.video.as_ref()), &stop);
+    match video::scan_tail(path, start_s, &terms) {
         Ok(frames) => roll_ms(&frames, start_s, duration_ms),
         Err(err) => {
             pool.ctx
