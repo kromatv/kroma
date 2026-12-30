@@ -18,11 +18,13 @@ afterEach(() => {
 });
 
 function typing(physicalKeyboard = true) {
-  return renderHook(() => {
-    const [value, setValue] = useState('');
-    usePhysicalTyping(value, setValue, physicalKeyboard);
+  const onSubmit = vi.fn();
+  const hook = renderHook(() => {
+    const [value, onValueChange] = useState('');
+    usePhysicalTyping({ value, onValueChange, onSubmit, physicalKeyboard });
     return value;
   });
+  return { ...hook, onSubmit };
 }
 
 function press(init: KeyboardEventInit, on: EventTarget = window) {
@@ -103,7 +105,7 @@ describe('typing on a hardware keyboard', () => {
     const { result, rerender } = renderHook(
       ({ physical }) => {
         const [value, setValue] = useState('');
-        usePhysicalTyping(value, setValue, physical);
+        usePhysicalTyping({ value, onValueChange: setValue, physicalKeyboard: physical });
         return value;
       },
       { initialProps: { physical: false } },
@@ -123,7 +125,61 @@ describe('typing on a hardware keyboard', () => {
   });
 });
 
+describe('Enter on a hardware keyboard', () => {
+  it('submits what was typed instead of pressing the key the remote is on', () => {
+    const lit = vi.fn();
+    document.addEventListener('keydown', lit);
+    const { onSubmit } = typing();
+    press({ key: 'k' }, document);
+    lit.mockClear();
+
+    const event = press({ key: 'Enter' }, document.body);
+
+    expect(onSubmit).toHaveBeenCalledOnce();
+    expect(lit).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(true);
+    document.removeEventListener('keydown', lit);
+  });
+
+  it.each([
+    ['before anything is typed', []],
+    ['once an arrow moved the focus', ['k', 'ArrowDown']],
+    ['once Tab moved it', ['k', 'Tab']],
+    ['after the one that submitted', ['k', 'Enter']],
+  ])('is left to the key the remote is on %s', (_when, struck) => {
+    const { onSubmit } = typing();
+    for (const key of struck) {
+      press({ key }, document.body);
+    }
+    onSubmit.mockClear();
+
+    const event = press({ key: 'Enter' }, document.body);
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('is left to a text field', () => {
+    const { onSubmit } = typing();
+    press({ key: 'k' });
+
+    press({ key: 'Enter' }, field('input'));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
 describe('typing through the remote bridge', () => {
+  it('submits on the Enter the bridge delivers', () => {
+    const { result, onSubmit } = typing(false);
+
+    act(() => bridge.send?.('k'));
+    act(() => bridge.send?.('Enter'));
+
+    expect(result.current).toBe('k');
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
   it('collects a character the bridge delivers, with no document in sight', () => {
     const { result } = typing(false);
     act(() => bridge.send?.('k'));

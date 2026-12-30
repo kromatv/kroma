@@ -1,5 +1,12 @@
-import { Box, FocusColumn, FocusRegion, keyRowWidth, styles } from '@kromatv/ui/kit';
-import type { ReactNode } from 'react';
+import {
+  Box,
+  FocusColumn,
+  FocusRegion,
+  keyRowWidth,
+  type NodeHandle,
+  styles,
+} from '@kromatv/ui/kit';
+import { type ReactNode, useRef } from 'react';
 import { resultsWidth } from '#tv/features/catalog/search/results-width';
 import { SearchField } from '#tv/features/catalog/search/search-field.component';
 import { SearchHeader } from '#tv/features/catalog/search/search-header.component';
@@ -19,23 +26,39 @@ interface KeyboardSearchProps {
   children: ReactNode;
 }
 
+const hasTiles = ({ people, sections }: SearchTiles) =>
+  people.length > 0 || sections.some(({ hits }) => hits.length > 0);
+
+function enter(results: NodeHandle | null) {
+  results?.forget();
+  results?.focus();
+}
+
 /** The search typed on our own keyboard, the results beside it. The keys and the
  * results are two columns to the remote too, so Right at the end of a line of
- * keys reaches the posters. */
+ * keys reaches the posters. So does Enter on a real keyboard. */
 export function KeyboardSearch({ search, tiles, recent, children }: Readonly<KeyboardSearchProps>) {
   const { back } = useNav();
   const voice = useVoiceSearchBackend();
   const { query, setQuery, listening, listen, stopListening } = search;
+  const results = useRef<NodeHandle>(null);
   return (
     <Box fill z={10} bg="bg" px={SCREEN_PAD} pt={48} pb={44}>
       <SearchHeader />
       <FocusRegion style={s.columns}>
         <FocusColumn style={s.keyboard}>
           <SearchField query={query} onQuery={setQuery} onListen={voice ? listen : undefined} />
-          <SearchKeyboard value={query} onValueChange={setQuery} onClose={back} />
+          <SearchKeyboard
+            value={query}
+            onValueChange={setQuery}
+            onClose={back}
+            onSubmit={() => hasTiles(tiles) && enter(results.current)}
+          />
           {recent}
         </FocusColumn>
-        <TvSearchResults {...tiles} query={query} width={RESULTS_W} />
+        <FocusRegion ref={results} style={s.results}>
+          <TvSearchResults {...tiles} query={query} width={RESULTS_W} />
+        </FocusRegion>
       </FocusRegion>
       {listening && voice ? (
         <TvVoiceSearch backend={voice} onText={setQuery} onDone={stopListening} />
@@ -52,4 +75,5 @@ const RESULTS_W = resultsWidth(STAGE_W - SCREEN_PAD * 2 - KEYBOARD_W - COLUMN_GA
 const s = styles({
   columns: { row: true, flex: true, gap: COLUMN_GAP, minH: 0 },
   keyboard: { w: KEYBOARD_W, shrink: 0 },
+  results: { flex: true, minH: 0 },
 });

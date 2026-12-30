@@ -452,6 +452,23 @@ describe('typing on a hardware keyboard', () => {
     expect(moved.moves).toEqual([]);
   });
 
+  it('gives the Enter after what was typed to whoever collects it, until an arrow', async () => {
+    const { remote } = await load();
+    const moved = navigator();
+    const typed: string[] = [];
+    renderHook(() => remote.useHardwareKeys((key) => typed.push(key)));
+    renderHook(() => remote.useRemoteBridge());
+
+    act(() => rn.remote?.({ eventType: 'keyPress', key: 'k' }));
+    press('select');
+    act(() => rn.remote?.({ eventType: 'keyPress', key: 'o' }));
+    press('down');
+    press('select');
+
+    expect(typed).toEqual(['k', 'Enter', 'o']);
+    expect(moved.moves).toEqual(['release', 'down', 'enter', 'release']);
+  });
+
   it('types nothing for a button of the remote, or for a key with no name', async () => {
     const { remote } = await load();
     const typed: string[] = [];

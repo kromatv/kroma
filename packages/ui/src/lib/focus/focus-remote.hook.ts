@@ -10,7 +10,7 @@ import { useStableCallback } from '../parts/stable-callback.hook';
 import { usePerfSampler } from '../perf/perf-provider.component';
 import { useFocusServices } from './focus-services-context';
 import { directionsOf, heldDirection } from './remote-events';
-import { hostKeyDown, hostKeyUp, typeKey } from './remote-host-keys';
+import { hostKeyDown, hostKeyUp } from './remote-host-keys';
 
 const REPEAT_MS = 150;
 const IS_ANDROID = Platform.OS === 'android';
@@ -45,7 +45,7 @@ export function useRemoteBridge(on = true): void {
       return;
     }
     if (event.eventType === 'keyPress' && event.key) {
-      typeKey(remote, event.key);
+      remote.typists.type(event.key);
       return;
     }
     const held = heldDirection(event);
@@ -91,19 +91,14 @@ export function useRemoteHostProps(on = true): RemoteHostProps {
 /**
  * Delivers hardware-keyboard keystrokes (a computer's, or a Bluetooth keyboard on Android TV)
  * to whoever is collecting text; directions are consumed above and never reach
- * here. Deliberately not wired to the `physicalKeyboard` capability, which swaps
+ * here, and `Enter` does only once the keyboard has typed. Deliberately not wired to the `physicalKeyboard` capability, which swaps
  * in a native `TextInput` and would summon the platform IME over the on-screen
  * keyboard the remote still needs.
  */
 export function useHardwareKeys(handle: (key: string) => void): void {
   const { remote } = useFocusServices();
   const forward = useEffectEvent((key: string) => handle(key));
-  useEffect(() => {
-    remote.typists.add(forward);
-    return () => {
-      remote.typists.delete(forward);
-    };
-  }, [remote]);
+  useEffect(() => remote.typists.join(forward), [remote]);
 }
 
 /**

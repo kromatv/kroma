@@ -8,7 +8,7 @@ function remote({ repeats = false }: { repeats?: boolean } = {}) {
   const pressed = vi.fn();
   return {
     enabled: true,
-    typists: new Set([typed]),
+    typists: { join: vi.fn(), type: typed, take: vi.fn(() => false) },
     remoteKeys: new Set([pressed]),
     okRepeats: vi.fn(() => repeats),
     okReleased: vi.fn(),

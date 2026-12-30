@@ -21,6 +21,8 @@ interface SearchKeyboardProps {
   value: string;
   onValueChange: (next: string) => void;
   onClose?: () => void;
+  /** Enter, once a real keyboard has typed. */
+  onSubmit?: () => void;
   /** Letter order. Defaults to the alphabetical TV grid. */
   letters?: KeyboardLayout;
   /** Whether a real keyboard is attached, so typing bypasses the keys. Never
@@ -36,11 +38,12 @@ function SearchKeyboard({
   value,
   onValueChange,
   onClose,
+  onSubmit,
   letters = 'abc',
   physicalKeyboard = false,
   size = 'sm',
 }: Readonly<SearchKeyboardProps>) {
-  usePhysicalTyping(value, onValueChange, physicalKeyboard);
+  usePhysicalTyping({ value, onValueChange, onSubmit, physicalKeyboard });
 
   // A keyboard must not require an <I18nProvider>.
   const t = useTDefault();
