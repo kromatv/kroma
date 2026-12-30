@@ -1,4 +1,4 @@
-import { Text } from '@kromatv/ui/kit';
+import { RING_ROOM, Text } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,13 +32,23 @@ function glide(): HTMLElement {
   return node;
 }
 
+function around(line: string): CSSStyleDeclaration[] {
+  const styles: CSSStyleDeclaration[] = [];
+  for (let node = screen.getByText(line).parentElement; node; node = node.parentElement) {
+    styles.push(getComputedStyle(node));
+  }
+  return styles;
+}
+
+const topOf = (line: string) => around(line).find(({ position }) => position === 'absolute')?.top;
+
 /** Whether the page got the turn too. */
 const turn = (deltaY: number): boolean =>
   fireEvent.wheel(screen.getAllByText(/^Line /)[0] ?? document.body, { deltaY });
 
 const press = () => fireEvent.keyDown(document.body, { key: 'ArrowDown' });
 
-const standsAt = () => Number(/translateY\((-?[\d.]+)px\)/.exec(glide().style.transform)?.[1]) * -1;
+const standsAt = () => 0 - Number(/translateY\((-?[\d.]+)px\)/.exec(glide().style.transform)?.[1]);
 
 /** Past the last turn of a wheel, which holds the page back a moment. */
 const rested = () => act(() => void vi.advanceTimersByTime(1000));
@@ -59,6 +69,30 @@ describe('a list that slides under the remote', () => {
     render(list(100, at));
 
     expect(glide().style.transform).toContain(`translateY(${-top * LINE_H}px)`);
+  });
+
+  it('puts each line under the one before', () => {
+    render(list(100, 3));
+
+    const tops = ['Line 0', 'Line 4'].map(topOf);
+    expect(tops).toEqual(['0px', `${4 * LINE_H}px`]);
+  });
+
+  it.each([
+    ['its lines when they all show', 3, 3],
+    ['the lines it shows at once', 100, ROWS],
+  ])('is as tall as %s', (_, count, shown) => {
+    render(list(count, 0));
+
+    const heights = around('Line 0').map(({ height }) => height);
+    expect(heights).toContain(`${shown * LINE_H + RING_ROOM * 2}px`);
+    expect(heights).toContain(`${count * LINE_H}px`);
+  });
+
+  it('is ready to slide as it opens', () => {
+    render(list(100, 40));
+
+    expect(glide().style.transitionDuration).toBe('240ms');
   });
 
   it.each([
@@ -96,13 +130,29 @@ describe('a list under a wheel', () => {
     expect(mounted()).toEqual([...lines(100).slice(39, 42), ...lines(100).slice(63, 80)]);
   });
 
+  it('goes up to its first line', () => {
+    render(list(100, 40));
+
+    turn(LINE_H * -39);
+
+    expect(standsAt()).toBe(0);
+  });
+
+  it('leaves the wheel to the page when every line shows', () => {
+    render(list(3, 0));
+
+    expect(turn(LINE_H)).toBe(true);
+  });
+
   it.each([
-    ['stays for a line it shows', 62, 60],
-    ['goes back to a line it does not', 41, 40],
-    ['goes on to a line it shows a part of', 65, 64],
-  ])('%s once the remote comes to it', (_, at, stands) => {
+    { does: 'stays for the first line it shows', turned: 21, at: 60, stands: 60 },
+    { does: 'stays for the last line it shows', turned: 21, at: 64, stands: 60 },
+    { does: 'goes back to a line it does not', turned: 21, at: 41, stands: 40 },
+    { does: 'goes back to a line it shows the end of', turned: 21.5, at: 60, stands: 59 },
+    { does: 'goes on to a line it shows the start of', turned: 21.5, at: 65, stands: 64 },
+  ])('$does once the remote comes to it', ({ turned, at, stands }) => {
     const { rerender } = render(list(100, 40));
-    turn(LINE_H * 21 + (stands === 60 ? 0 : 1));
+    turn(LINE_H * turned);
     rested();
 
     press();
