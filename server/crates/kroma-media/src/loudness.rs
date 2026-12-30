@@ -1,13 +1,9 @@
 //! How loud a film is, as KV1 tells it out of the sound the film holds.
 
 use std::path::Path;
-use std::thread;
 
-use kv1::{Film, Form};
-
-use crate::ffmpeg_gate::{self, Footprint};
 use crate::ffmpeg_run::Cancel;
-use crate::{indexes, page_cache};
+use crate::listening::read_last;
 
 pub use kv1::Loudness;
 
@@ -16,19 +12,10 @@ pub use kv1::Loudness;
 /// not read is an error, and so is one `stop` calls off.
 #[tracing::instrument(level = "trace", skip_all, name = "kv1::loudness")]
 pub fn measure(path: &Path, track: usize, stop: Cancel<'_>) -> Result<Loudness, String> {
-    let goes_on = || !stop();
-    let film = indexes::open_made(path, &[(track, Form::Stereo.into())], &goes_on);
-    let film = film.map_err(|unread| unread.to_string())?;
-    let _permit = ffmpeg_gate::acquire_cancellable(Footprint::LIGHT, stop).ok_or("cancelled")?;
-    let _released = page_cache::release_while_reading(path);
-    let measured = thread::scope(|threads| threads.spawn(|| read_last(&film, &goes_on)).join());
-    measured.unwrap_or_else(|_| Err("its sound cannot be read".to_owned()))
-}
-
-fn read_last(film: &Film, goes_on: &dyn Fn() -> bool) -> Result<Loudness, String> {
-    ffmpeg_gate::come_last();
-    let loudness = film.loudness(goes_on).map_err(|error| error.to_string())?;
-    loudness.ok_or_else(|| "cancelled".to_owned())
+    read_last(path, track, (stop, |film| {
+        let loudness = film.loudness(|| !stop()).map_err(|error| error.to_string())?;
+        loudness.ok_or_else(|| "cancelled".to_owned())
+    }))
 }
 
 #[cfg(test)]
@@ -60,6 +47,14 @@ mod tests {
         let loudness = measure(&dir.path().join("film.mkv"), 0, &|| false).expect("a film of ours");
 
         assert!((loudness.all - -21.1).abs() < 0.2, "{loudness:?}");
+    }
+
+    #[test]
+    fn a_film_without_an_index_is_gone_through_before_it_is_measured() {
+        let dir = film("ac3");
+        let unindexed = kroma_testing::unindexed(&dir.path().join("film.mkv"));
+
+        assert!(measure(&unindexed, 0, &|| false).is_ok());
     }
 
     #[test]

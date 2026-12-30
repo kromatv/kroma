@@ -147,6 +147,31 @@ fn loud(film: &std::path::Path) -> Result<Option<f64>, Unread> {
 }
 ```
 
+## What it sounds like
+
+[`Film::listen`] gives the sound of a film from any moment on, as two speakers play
+it. KROMA hears with it where the episodes of a season play the same theme, and
+offers to skip that.
+
+```rust
+use kv1::{Film, Form, Unread};
+
+fn loudest_of_a_minute(film: &std::path::Path, from: f64) -> Result<u16, Unread> {
+    let film = Film::open(film, &[(0, Form::Stereo.into())])?;
+    let mut loudest = 0;
+    if let Some(listening) = film.listen(from) {
+        let mut left = 60 * listening.rate() as usize * 2;
+        listening.tell(|sound| {
+            let louder = sound.iter().map(|sample| sample.unsigned_abs()).max();
+            loudest = loudest.max(louder.unwrap_or(0));
+            left = left.saturating_sub(sound.len());
+            left > 0
+        })?;
+    }
+    Ok(loudest)
+}
+```
+
 ## Damaged files
 
 A file that says something wrong of itself is refused, or read as far as it can

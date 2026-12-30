@@ -20,6 +20,7 @@ use super::season::{self, Pick, Rules};
 use crate::db;
 use crate::model::{MarkerKind, MediaItem, Season};
 use crate::services::jobs::JobContext;
+use crate::services::video_engine::offered;
 
 /// Changes whenever detection finds something else in the same files, so the
 /// pipeline reads every season again.
@@ -53,6 +54,7 @@ pub fn detect_season(ctx: &JobContext, season: &Season) -> Result<usize> {
         fingerprinting: mode == "fingerprint" && eps.len() >= 2,
         pictures: mode == "fingerprint",
         ffprobe: ctx.state.ffprobe.is_available(),
+        engine: offered(&ctx.state),
         workers: workers(machine::cores()),
     };
     if plan.fingerprinting {

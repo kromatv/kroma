@@ -98,6 +98,23 @@ pub(super) fn episode_wav(path: &Path, parts: &[Vec<i16>]) -> u64 {
     samples.len() as u64 * 1000 / 11_025
 }
 
+/// The `seconds` of an episode in the WAV file `sound`, with a picture, as a film
+/// KV1 reads.
+pub(super) fn with_a_picture(sound: &Path, seconds: f64) -> PathBuf {
+    let film = sound.with_extension("mkv");
+    let status = Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin", "-y"])
+        .args(input::generated(&format!("color=c=black:s=64x36:r=5:d={seconds}")))
+        .args(input::file(sound))
+        .args(["-c:v", "libx264", "-g", "10"])
+        .args(["-c:a", "ac3", "-ar", "48000", "-ac", "2"])
+        .arg(&film)
+        .status()
+        .expect("run ffmpeg");
+    assert!(status.success(), "ffmpeg could not write {}", film.display());
+    film
+}
+
 /// Starts a playback session named `watching` on `state`.
 pub(super) fn someone_watches(state: &SharedState) {
     let beat = crate::services::playback::Ping {

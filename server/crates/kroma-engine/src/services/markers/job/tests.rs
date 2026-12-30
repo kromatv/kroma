@@ -1,8 +1,14 @@
 use std::path::Path;
 
+use kroma_media::VideoEngine;
+
 use super::*;
+use crate::domain::flags::{Audience, Flag};
+use crate::services::flags;
 use crate::services::jobs::RunHandle;
-use crate::services::markers::test_support::{credits_clip, episode_wav, melody};
+use crate::services::markers::test_support::{
+    credits_clip, episode_wav, melody, with_a_picture,
+};
 use crate::state::SharedState;
 use crate::test_support::{seed_show_episode, test_state};
 
@@ -35,6 +41,11 @@ fn seed_episode(state: &SharedState, n: usize, path: &Path, duration_ms: u64) {
             )
             .unwrap();
     }
+    put_at(state, n, (path, duration_ms));
+}
+
+fn put_at(state: &SharedState, n: usize, (path, duration_ms): (&Path, u64)) {
+    let id = format!("ep-{n}");
     state
         .db
         .get()
@@ -161,6 +172,29 @@ fn a_season_that_gets_one_more_listens_to_that_one_alone() {
 }
 
 #[test]
+fn kv1_and_ffmpeg_hear_the_same_theme_in_the_episodes_each_of_them_reads() {
+    let state = test_state();
+    let dir = kroma_testing::temp_dir("season-engines");
+    set_mode(&state, "fingerprint");
+    flags::choose(&state, Flag::Kv1, &Audience::Everyone);
+    let season = seed_season(&state, dir.path());
+    for (n, episode) in (1..).zip(&season.episodes).skip(1) {
+        let sound = Path::new(episode.abs_path.as_deref().unwrap());
+        let lasting_ms = episode.duration_ms.unwrap();
+        let film = with_a_picture(sound, lasting_ms as f64 / 1000.0);
+        put_at(&state, n, (&film, lasting_ms));
+    }
+
+    let written = detect_season(&JobContext::for_test(state.clone()), &season_of(&state));
+
+    assert_eq!(written.unwrap(), 6);
+    for (n, cold) in (1..).zip(COLD_OPENS_S) {
+        let (start, _, _) = marker(&state, &format!("ep-{n}"), "intro").unwrap();
+        assert!((start - (cold * 1000.0) as i64).abs() <= 2_000, "{n}: {start}");
+    }
+}
+
+#[test]
 fn an_episode_that_cannot_be_decoded_fails_the_season_and_the_others_keep_their_markers() {
     let state = test_state();
     let dir = kroma_testing::temp_dir("season-broken");
@@ -239,6 +273,7 @@ fn the_picture_is_read_when_neither_a_chapter_nor_the_audio_settled_the_credits(
         fingerprinting: true,
         pictures: true,
         ffprobe: true,
+        engine: VideoEngine::Ffmpeg,
         workers: 1,
     };
     let read = |chapters: Vec<(MarkerKind, u64, u64)>, error: Option<anyhow::Error>| EpData {

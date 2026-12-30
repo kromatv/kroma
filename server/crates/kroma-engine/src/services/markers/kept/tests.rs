@@ -109,12 +109,14 @@ fn one_cut_short_on_the_disk_is_made_again() {
     episode.heard(OPENING);
     let kept = episode.the_one_kept();
     let whole = fs::read(&kept).unwrap();
-    fs::write(&kept, &whole[..whole.len() - 15]).unwrap();
 
-    let heard = episode.heard(OPENING);
+    for missing in [15, 23] {
+        fs::write(&kept, &whole[..whole.len() - missing]).unwrap();
 
-    assert_eq!(heard, sound_of(OPENING));
-    assert_eq!(episode.listened.get(), 2);
+        assert_eq!(episode.heard(OPENING), sound_of(OPENING));
+    }
+
+    assert_eq!(episode.listened.get(), 3);
 }
 
 #[test]
