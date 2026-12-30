@@ -1,3 +1,4 @@
+import { appLink } from '@kromatv/site-meta';
 import { screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -59,10 +60,7 @@ describe('the way from the sign-in screen to the app', () => {
 
     await open({ publicUserList: true, hasAccounts: true });
 
-    expect(wayToTheApp()).toHaveProperty(
-      'href',
-      `https://open.kroma.tv/#${window.location.origin}/movies/42`,
-    );
+    expect(wayToTheApp()).toHaveProperty('href', appLink(`${window.location.origin}/movies/42`));
   });
 
   it('is not offered on a computer', async () => {

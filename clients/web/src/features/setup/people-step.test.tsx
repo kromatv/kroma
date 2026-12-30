@@ -1,5 +1,6 @@
 import { KromaApiError } from '@kromatv/client';
 import { Invite, type Permission } from '@kromatv/client/accounts';
+import { appLink } from '@kromatv/site-meta';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PeopleStep } from './people-step.component';
@@ -93,7 +94,7 @@ describe('the people step', () => {
     await press(INVITE);
 
     expect(accounts.createInvite).toHaveBeenCalledExactlyOnceWith({ permissions: undefined });
-    expect(screen.getByText('https://open.kroma.tv/#kroma.test/join/t2')).toBeTruthy();
+    expect(screen.getByText(appLink('https://kroma.test/join/t2'))).toBeTruthy();
   });
 
   it('waits for the server before it creates another', async () => {

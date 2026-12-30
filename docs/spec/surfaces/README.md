@@ -230,6 +230,9 @@ KROMA's own stands for all of them.
   to the server's own page.
 - **SURF-81** (SHIPPED) - KROMA never learns which server a link leads to, nor what the link
   carries for it.
+- **SURF-96** (SHIPPED) - A shared link does not spell out the server's address nor the page:
+  it holds them in fewer characters, which only shortens it and keeps them from a glance.
+  Whoever has the link can still open it. Links that spell the address go on opening.
 - **SURF-82** (SHIPPED) - Anyone can write such a link, so the app names the server and waits
   for a press before it contacts one it has never been to. That server receives nothing that
   opens an account on another.

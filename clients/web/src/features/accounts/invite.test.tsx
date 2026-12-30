@@ -1,5 +1,6 @@
 import { KromaApiError } from '@kromatv/client';
 import { type Invite, InviteToken, type InviteCreated } from '@kromatv/client/accounts';
+import { appLink } from '@kromatv/site-meta';
 import { act, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pendingAnswer, press } from '#web/shared/lib/providers/page-stage.fixture';
@@ -88,7 +89,7 @@ describe('making an invitation', () => {
       permissions: ['playback'],
       expiresInDays: 7,
     });
-    expect(link()).toHaveProperty('value', 'https://open.kroma.tv/#home.test/join?invite=new');
+    expect(link()).toHaveProperty('value', appLink('https://home.test/join?invite=new'));
     expect(screen.getByText('Expires on 12/8/2026')).toBeTruthy();
   });
 
@@ -176,9 +177,7 @@ describe('copying a link', () => {
 
     await press('Copy');
 
-    expect(writeText).toHaveBeenCalledExactlyOnceWith(
-      'https://open.kroma.tv/#home.test/join?invite=new',
-    );
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(appLink('https://home.test/join?invite=new'));
     expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy();
 
     await act(async () => vi.advanceTimersByTime(1499));

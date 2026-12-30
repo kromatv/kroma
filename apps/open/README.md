@@ -11,15 +11,38 @@ domain of its own, chosen after the app was built, so a direct link to a server
 always opens the browser. A link on this one domain can lead to any server:
 
 ```
-https://open.kroma.tv/#films.example.com/join?invite=…
-                       └ the page on the server
+https://open.kroma.tv/#/8uuIlqRQ5bxUnAS2ru
+                        └ the page on the server, packed
+https://open.kroma.tv/#films.example.com/movies/42
+                       └ the same, written out
 ```
 
 A browser never sends what follows the `#`, so neither KROMA nor Cloudflare
-learns which server a link leads to. `https://` is left out, and a server without
-encryption keeps its `http://`. `appLink` and `pageBehind` in
+learns which server a link leads to, and nothing about a link is kept anywhere.
+`https://` is left out, and a server without encryption keeps its `http://`.
+`appLink` and `pageBehind` in
 [`packages/site-meta`](../../packages/site-meta/src/app-link.ts) write and read
 these links.
+
+## How a page is packed
+
+[`packed-page.ts`](../../packages/site-meta/src/packed-page.ts) turns any address
+into letters and digits, by a table of how often each character, word and domain
+ending is met in the address of a KROMA page. An id of 16 hexadecimal digits
+takes about 11 letters. The link to a film goes from 64 to 51 characters, the one
+to an invitation from 117 to 86.
+
+- **It is not a secret.** Anyone who has the link can open it, and read the
+  address in it with the same code. Nothing may rely on it being unreadable: an
+  invitation is safe because its key cannot be guessed.
+- **A link is a stranger's word.** What comes out of one goes through the same
+  checks as an address written out. More than 2000 letters are refused before
+  they are read, and most links that were cut or mistyped are too.
+- **The table never changes.** Links already sent are read with it. A better
+  table needs another mark in place of the `/`, and the old one stays.
+- A page that is too long, or that holds a character no address has, is written
+  out. So is the page of a link in an e-mail, whose reader should see the server
+  before pressing.
 
 The page runs no script but its own. `public/_headers` refuses every other one,
 and its `no-transform` stops Cloudflare from adding its statistics to the page.

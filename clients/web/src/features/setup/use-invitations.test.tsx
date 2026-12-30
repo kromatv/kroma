@@ -1,4 +1,5 @@
 import { Invite } from '@kromatv/client/accounts';
+import { appLink } from '@kromatv/site-meta';
 import { I18nProvider } from '@kromatv/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
@@ -124,9 +125,7 @@ describe('creating an invitation', () => {
     await answered();
 
     expect(result.current.open).toEqual([made]);
-    expect(result.current.linkOf(made)).toBe(
-      'https://open.kroma.tv/#kroma.test/join/made-by-the-server',
-    );
+    expect(result.current.linkOf(made)).toBe(appLink('https://kroma.test/join/made-by-the-server'));
   });
 
   it('keeps the owner waiting until the server has answered', async () => {
