@@ -17,6 +17,7 @@ use crate::db;
 use crate::infra::probe::{Chapter, credits_from_last_chapter, markers_from_chapters, probe_file};
 use crate::model::{MarkerKind, MediaItem};
 use crate::services::jobs::JobContext;
+use crate::services::video_engine::offered;
 
 /// Bumped whenever the way a film's credits are read changes, so the
 /// pipeline reads every film again.
@@ -67,7 +68,7 @@ fn scan(ctx: &JobContext, item: &MediaItem, duration_ms: u64) -> Option<FilmTail
     let path = Path::new(item.abs_path.as_deref()?);
     let stop = || ctx.cancelled();
     let terms = Terms::unhurried(Footprint::decoding(item.video.as_ref()), &stop);
-    match video::scan_film_tail(path, duration_ms, &terms) {
+    match video::scan_film_tail(path, duration_ms, (offered(&ctx.state), &terms)) {
         Ok(tail) => Some(tail),
         Err(e) => {
             ctx.warn(format!("  {}: picture scan failed: {e:#}", item.title));
