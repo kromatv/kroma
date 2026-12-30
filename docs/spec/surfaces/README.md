@@ -274,6 +274,10 @@ reconciliation cost is not worth paying five times.
   where the chip is quick at it and the device plays it, and H.264 otherwise. The device takes
   it while it is made. The offer says so, with about how much it will weigh. A title in HDR has
   none.
+- **SURF-95** (SHIPPED) - A title already in H.265, of at most 1080p, is made light without a
+  video chip on a device that plays it, and keeps the size of its picture. The server learns
+  how quick it is at it. Where all of a title would take it longer than four and a half
+  minutes, the parts that weigh the least stay as they were.
 - **SURF-94** (SHIPPED) - A light download stands still while anybody watches and goes on after,
   one title at a time, and is not made any further once the person gives it up.
 - **SURF-72** (SHIPPED) - A viewer can give the phone some room to fill by itself with what

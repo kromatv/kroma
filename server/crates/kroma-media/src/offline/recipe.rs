@@ -8,6 +8,7 @@ use kroma_primitives::language::three_letter_code;
 
 use super::audio::Audio;
 use super::light;
+use super::shrunk::Shrunk;
 use crate::VideoEngine;
 use crate::ffmpeg_gate::Footprint;
 use crate::hls::{Light, Pipeline};
@@ -47,6 +48,16 @@ pub enum Video {
     Small(PathBuf),
     /// Made light on the video chip, while it is downloaded.
     Light(Light),
+    /// Made smaller by this process, while it is downloaded. For ffmpeg it is the
+    /// picture as it is.
+    Shrunk(Shrunk),
+}
+
+impl Video {
+    /// Whether it is made while the phone that asked for it waits.
+    pub fn is_made_at_once(&self) -> bool {
+        matches!(self, Self::Light(_) | Self::Shrunk(_))
+    }
 }
 
 /// A text subtitle the download carries as a track of its own, so the phone's
@@ -100,13 +111,13 @@ impl Recipe {
         let before = match &self.video {
             Video::Reencode(pipeline) => words(&pipeline.accel.input_args(pipeline.effort)),
             Video::Light(light) => light.input_args().into_iter().map(OsString::from).collect(),
-            Video::Copy { .. } | Video::Small(_) => Vec::new(),
+            Video::Copy { .. } | Video::Small(_) | Video::Shrunk(_) => Vec::new(),
         };
         let beside = match &self.video {
             Video::Small(picture) => {
                 [&words(&["-seek_timestamp", "1"])[..], &input::file(picture)].concat()
             }
-            Video::Copy { .. } | Video::Reencode(_) | Video::Light(_) => Vec::new(),
+            _ => Vec::new(),
         };
         self.reading(Inputs {
             before,
@@ -154,7 +165,7 @@ impl Recipe {
         let video = match &self.video {
             Video::Reencode(pipeline) => Video::Reencode(pipeline.in_software()?),
             Video::Light(light) => Video::Light(light.read_by_the_cpu()?),
-            Video::Copy { .. } | Video::Small(_) => return None,
+            Video::Copy { .. } | Video::Small(_) | Video::Shrunk(_) => return None,
         };
         Some(Self {
             video,
@@ -164,17 +175,21 @@ impl Recipe {
 
     /// About what the download weighs, where that is decided beforehand.
     pub fn weight(&self) -> Option<u64> {
-        let Video::Light(light) = &self.video else {
-            return None;
-        };
-        let film = Duration::from_millis(self.duration_ms?);
-        Some(light::weight(light, film, self.audio.count()))
+        match &self.video {
+            Video::Light(light) => {
+                let film = Duration::from_millis(self.duration_ms?);
+                Some(light::weight(light, film, self.audio.count()))
+            }
+            Video::Shrunk(shrunk) => Some(shrunk.weight()),
+            Video::Copy { .. } | Video::Reencode(_) | Video::Small(_) => None,
+        }
     }
 
-    /// The codec of the picture it makes light, None for any other download.
+    /// The codec of the picture it makes at once, None for any other download.
     pub fn light_codec(&self) -> Option<&'static str> {
         match &self.video {
             Video::Light(light) => Some(light.codec().name()),
+            Video::Shrunk(_) => Some(Shrunk::CODEC),
             Video::Copy { .. } | Video::Reencode(_) | Video::Small(_) => None,
         }
     }
@@ -186,6 +201,7 @@ impl Recipe {
             Video::Reencode(_) => "h264",
             Video::Small(_) => "small",
             Video::Light(light) => light.token(),
+            Video::Shrunk(_) => "shrunk",
         };
         let audio = self.audio.args().join(" ");
         if self.subtitles.is_empty() {
@@ -228,14 +244,11 @@ impl Recipe {
 
     fn picture(&self) -> Vec<String> {
         match &self.video {
-            Video::Small(_) => ["-c:v", "copy"].map(str::to_owned).to_vec(),
-            Video::Copy { hevc } => {
-                let tag: &[&str] = if *hevc { &["-tag:v", "hvc1"] } else { &[] };
-                ["-c:v", "copy"]
-                    .iter()
-                    .chain(tag)
-                    .map(|w| (*w).to_owned())
-                    .collect()
+            Video::Copy { hevc: true } | Video::Shrunk(_) => {
+                ["-c:v", "copy", "-tag:v", "hvc1"].map(str::to_owned).to_vec()
+            }
+            Video::Copy { hevc: false } | Video::Small(_) => {
+                ["-c:v", "copy"].map(str::to_owned).to_vec()
             }
             Video::Light(light) => light.output_args(None),
             Video::Reencode(pipeline) => {

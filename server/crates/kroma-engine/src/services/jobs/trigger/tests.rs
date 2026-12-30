@@ -122,7 +122,7 @@ async fn cancelling_by_key_answers_whether_there_was_a_run_to_cancel() {
 #[tokio::test]
 async fn interrupt_all_ends_every_run_as_one_a_restart_cut_short() {
     let state = test_support::test_state();
-    for key in ["test.remote.all.a", "test.remote.all.b"] {
+    for key in ["test.remote.all.b", "test.remote.all.a"] {
         state
             .jobs
             .register_remote(key, Category::Maintenance, None, until_cancelled());
@@ -131,7 +131,10 @@ async fn interrupt_all_ends_every_run_as_one_a_restart_cut_short() {
             .trigger(state.clone(), JobKey(key), "manual")
             .expect("triggered");
     }
-    assert_eq!(state.jobs.running_count(), 2);
+    assert_eq!(
+        state.jobs.running_names(),
+        "test.remote.all.a, test.remote.all.b"
+    );
 
     state.jobs.interrupt_all();
     wait_idle(&state.jobs).await;

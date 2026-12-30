@@ -52,12 +52,9 @@ pub(super) async fn recipe_of(
         Some(Size::Small) => (small::picture_of(state, source, q).await?, Some("")),
         None => (video_of(item, q.video.as_deref()).await, q.copy.as_deref()),
     };
-    let footprint = match video {
-        Video::Copy { .. } | Video::Small(_) => Footprint::LIGHT,
-        Video::Reencode(_) | Video::Light(_) => Footprint::decoding(item.video.as_ref()),
-    };
     Ok(Recipe {
         input: source.input.as_str().into(),
+        footprint: footprint_of(&video, item),
         video,
         audio: download_audio(
             &kept_tracks(&item.audio_tracks, q.audio.as_deref()),
@@ -66,9 +63,17 @@ pub(super) async fn recipe_of(
         ),
         subtitles,
         duration_ms: item.duration_ms,
-        footprint,
         engine: source.engine,
     })
+}
+
+fn footprint_of(video: &Video, item: &MediaItem) -> Footprint {
+    match video {
+        Video::Copy { .. } | Video::Small(_) => Footprint::LIGHT,
+        Video::Reencode(_) | Video::Light(_) | Video::Shrunk(_) => {
+            Footprint::decoding(item.video.as_ref())
+        }
+    }
 }
 
 async fn subtitles_of(state: &SharedState, item: &MediaItem, input: &str) -> Vec<Subtitle> {

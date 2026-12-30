@@ -124,6 +124,14 @@ impl JobManager {
         self.running.read().unwrap().len()
     }
 
+    /// The jobs running now by name, for a line of the log.
+    pub fn running_names(&self) -> String {
+        let running = self.running.read().unwrap();
+        let mut names: Vec<&str> = running.keys().map(|job| job.as_str()).collect();
+        names.sort_unstable();
+        names.join(", ")
+    }
+
     /// Returns false if the job is not running.
     pub fn cancel(&self, job: JobKey) -> bool {
         if let Some(handle) = self.running.read().unwrap().get(&job) {

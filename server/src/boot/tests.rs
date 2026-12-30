@@ -80,7 +80,7 @@ fn a_server_serves_what_its_folder_holds_under_its_rules_until_it_is_told_to_sto
     let ended = stopped_once_healthy(server.spawn().unwrap(), &port);
 
     let said = String::from_utf8_lossy(&ended.stdout);
-    assert!(ended.status.success(), "{said}");
+    assert!(ended.status.success(), "{}: {said}", ended.status);
     assert!(
         said.contains(&format!("KROMA listening on http://127.0.0.1:{port}")),
         "{said}"
@@ -107,7 +107,7 @@ fn a_machine_with_neither_ffprobe_nor_curl_is_told_what_it_goes_without() {
     let ended = bare.env("PATH", "").output().unwrap();
 
     let said = String::from_utf8_lossy(&ended.stdout);
-    assert!(ended.status.success(), "{said}");
+    assert!(ended.status.success(), "{}: {said}", ended.status);
     assert!(said.contains("ffprobe not found"), "{said}");
     assert!(said.contains("`curl` was not found"), "{said}");
 }

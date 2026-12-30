@@ -16,6 +16,7 @@ mod in_step;
 pub(super) mod light;
 mod line_starts;
 pub(super) mod sent;
+mod shrunk;
 mod switched;
 
 const HOUR: Duration = Duration::from_secs(3600);
