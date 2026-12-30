@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { packed, unpacked } from './packed-page';
 
-const ID = '07df5ffbd14ece51';
+const ID = '3c1f0a9e5b7d2846';
 const TOKEN = '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08';
 const EVERY_SIGN = String.fromCharCode(...Array.from({ length: 94 }, (_, at) => 33 + at));
 
 describe('a packed page', () => {
   it.each([
-    ['2gFxdI5m8PNi9n2q6wiWWaB', `kroma.example.ch/movies/${ID}`],
-    ['PacHJLoGmLESSiDf7wV6fZj1qJx', `films.example.com/shows/${ID}`],
-    ['LFTR0Cfo0NmeFmxlDjyZo9awPOl2prvIN', `http://192.168.1.50:4040/movies/${ID}`],
+    ['2gamh0WVZSBCNXElkFx9m1F', `kroma.example.ch/movies/${ID}`],
+    ['Pdp04UYYt8HROxI7vY0QeHqnigP', `films.example.com/shows/${ID}`],
+    ['LI8RktLgcULqNl7QmgO4qHV88dIIfXct6', `http://192.168.1.50:4040/movies/${ID}`],
     [
       'HZ18nznQP3TPpicFvHwq28lcmZDvUU4OF4hb1ioZTLhAIB83EwwyeRkSEHKcMs',
       `films.example.com/join?invite=${TOKEN}`,
     ],
     [
-      'ycvmQnOPDLOLVknmzFvlTVDdAAuihCBmO0HFV9mm2DuPyawwWYIPnXwMyX',
+      'ycw6D4aDy3r2mA9Khz4CjXbedYcEM1tj1h2pz1RZwzj7idmDYw1HuuaS53',
       `films.example.com/together/${ID}07?key=${ID}07${ID}07`,
     ],
   ])('%s, in a link already sent, goes on leading to its page', (letters, page) => {
@@ -48,8 +48,8 @@ describe('a packed page', () => {
   });
 
   it.each([
-    ['cut', '2gFxdI5m8PNi9n2q6wiWWa'],
-    ['longer by a letter', '2gFxdI5m8PNi9n2q6wiWWaB0'],
+    ['cut', '2gamh0WVZSBCNXElkFx9m1'],
+    ['longer by a letter', '2gamh0WVZSBCNXElkFx9m1F0'],
     ['written out', 'films.example.com'],
     ['nothing', ''],
     ['too long to be one', '2'.repeat(2001)],

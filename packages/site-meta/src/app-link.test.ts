@@ -11,9 +11,9 @@ describe('appLink', () => {
   });
 
   it('is shorter than the page it opens, whose server it does not spell', () => {
-    const page = 'https://kroma.example.ch/movies/07df5ffbd14ece51';
+    const page = 'https://kroma.example.ch/movies/3c1f0a9e5b7d2846';
 
-    expect(appLink(page)).toBe('https://open.kroma.tv/#/2gFxdI5m8PNi9n2q6wiWWaB');
+    expect(appLink(page)).toBe('https://open.kroma.tv/#/2gamh0WVZSBCNXElkFx9m1F');
     expect(appLink(page).length).toBeLessThan(page.length);
   });
 
@@ -57,7 +57,7 @@ describe('pageBehind', () => {
     'https://open.kroma.tv/#',
     'https://open.kroma.tv/#/',
     'https://open.kroma.tv/#/join?invite=tok_1',
-    'https://open.kroma.tv/#/2gFxdI5m8PNi9n2q6wiWWa',
+    'https://open.kroma.tv/#/2gamh0WVZSBCNXElkFx9m1',
     'https://open.kroma.tv/#javascript:alert(1)',
     'https://open.kroma.tv/#file:///etc/hosts',
     'https://open.kroma.tv/#https://https://films.example.com/',
