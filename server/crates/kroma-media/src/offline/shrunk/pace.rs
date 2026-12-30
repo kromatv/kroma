@@ -3,11 +3,19 @@
 //! phone needs to carry it: a slow one gets it small, and a fast one does not wait. Where
 //! there is no time for each part, those come first that save the most for their work.
 
+mod chip;
+mod rest;
+mod saves;
+
 use std::time::Duration;
 
 use kv1::Effort;
 
 use crate::offline::light::Flow;
+use chip::Bar;
+pub(super) use chip::Chip;
+use rest::Rest;
+use saves::{Saved, Saves, Took, Weighs};
 
 const FILM_PER_SECOND: f64 = 25.0;
 /// How many seconds the shortest film is given, and the longest.
@@ -44,6 +52,32 @@ pub(super) struct Pace {
     smaller: Took,
     other: Took,
     beside: Took,
+    bar: Bar,
+}
+
+/// What becomes of a part of the film.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Way {
+    /// It stays as it is.
+    Left,
+    Smaller(Effort),
+    /// The video chip draws it.
+    Drawn,
+}
+
+impl Way {
+    pub(super) fn effort(self) -> Option<Effort> {
+        if let Self::Smaller(effort) = self { Some(effort) } else { None }
+    }
+}
+
+/// How long after the first part was begun that is, how the phone takes the film, and what
+/// the chip does where there is one.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Now {
+    pub(super) after: Duration,
+    pub(super) flow: Option<Flow>,
+    pub(super) chip: Option<Chip>,
 }
 
 /// A part of the film, and what its pictures weigh.
@@ -59,34 +93,6 @@ pub(super) struct Weighed {
     pub(super) effort: Option<Effort>,
     pub(super) pictures: f64,
     pub(super) megabits: f64,
-}
-
-/// What so much of something took.
-#[derive(Default)]
-struct Took {
-    of: f64,
-    took: f64,
-}
-
-/// The megabits an effort saved, and of how many.
-#[derive(Default)]
-struct Saved {
-    megabits: f64,
-    of: f64,
-}
-
-/// What is left of the film: the time it takes, and what it weighs then.
-#[derive(Default)]
-struct Rest {
-    time: f64,
-    megabits: f64,
-}
-
-/// What the efforts save, from 0 to 1.
-#[derive(Clone, Copy)]
-struct Saves {
-    less: f64,
-    more: f64,
 }
 
 pub(super) fn megabits(bytes: usize) -> f64 {
@@ -113,43 +119,6 @@ impl Seen {
     }
 }
 
-impl Took {
-    fn add(&mut self, of: f64, took: f64) {
-        self.of += of;
-        self.took += took;
-    }
-
-    fn each(&self) -> f64 {
-        self.took / self.of.max(f64::EPSILON)
-    }
-}
-
-impl Saved {
-    // Taken from most films until enough of this one is known.
-    fn share(&self, usual: f64) -> f64 {
-        const TELLS: f64 = 100.0;
-        (self.megabits + usual * TELLS) / (self.of + TELLS)
-    }
-}
-
-impl Saves {
-    fn of(self, effort: Option<Effort>) -> f64 {
-        match effort {
-            Some(Effort::Less) => self.less,
-            Some(Effort::More) => self.more,
-            None => 0.0,
-        }
-    }
-
-    // The effort worth the most where a unit of work has to save `price` megabits.
-    fn best(self, part: &Seen, price: f64) -> Option<Effort> {
-        let gain = |effort| self.of(Some(effort)) * part.megabits - price * part.work(effort);
-        let [less, more] = [Effort::Less, Effort::More].map(gain);
-        let effort = if more > less { Effort::More } else { Effort::Less };
-        (less.max(more) > 0.0).then_some(effort)
-    }
-}
-
 impl Pace {
     /// For a film of so many `seconds`, made by so many `hands` at once.
     pub(super) fn new(seconds: f64, hands: usize) -> Self {
@@ -165,6 +134,7 @@ impl Pace {
             smaller: Took::default(),
             other: Took::default(),
             beside: Took::default(),
+            bar: Bar::HIGHEST,
         }
     }
 
@@ -173,18 +143,39 @@ impl Pace {
         Duration::from_secs_f64(self.within)
     }
 
-    /// With how much effort `part`, the next one of the film, is made smaller, so long after
-    /// the first was begun and with a phone that takes the film like that. `None` where it
-    /// stays as it is.
-    pub(super) fn takes(&mut self, part: Seen, now: (Duration, Option<Flow>)) -> Option<Effort> {
+    /// What becomes of `part`, the next one of the film.
+    pub(super) fn takes(&mut self, part: Seen, now: &Now) -> Way {
         let is_first = self.is_first();
         self.seen.push(part);
         let saves = self.saves();
-        let best = || saves.best(&part, self.price(now));
-        let effort = if is_first { None } else { best() };
-        let effort = effort.map(|effort| self.tried(effort));
+        let price = if is_first { f64::INFINITY } else { self.price(now) };
+        if let Some(chip) = now.chip.filter(|_| !is_first) {
+            self.put_bar(price, now, &chip);
+            let gain = chip.gain(&part, saves.weighed(&part, price));
+            if self.bar.draws(gain, &chip) {
+                self.coming += chip.megabits * part.seconds;
+                return Way::Drawn;
+            }
+        }
+        let effort = saves.best(&part, price).map(|effort| self.tried(effort));
         self.coming += part.megabits * (1.0 - saves.of(effort));
-        effort
+        effort.map_or(Way::Left, Way::Smaller)
+    }
+
+    // The chip has the time that is left of the film.
+    fn put_bar(&mut self, price: f64, now: &Now, chip: &Chip) {
+        let saves = self.saves();
+        let rest = self.rest(price, now);
+        let time = rest.time.max(self.due(&rest, now));
+        let gain = |part: &Seen| (chip.gain(part, saves.weighed(part, price)), part.seconds);
+        let parts = self.seen.iter().map(gain).collect();
+        self.bar.put(parts, (chip.speed * time - chip.waiting) / self.left());
+    }
+
+    // How many seconds of the film were not seen yet.
+    fn left(&self) -> f64 {
+        let seen: f64 = self.seen.iter().map(|part| part.seconds).sum();
+        (self.film - seen).max(1.0)
     }
 
     /// One part was made in that time.
@@ -221,10 +212,9 @@ impl Pace {
 
     // What a unit of work has to save at least, in megabits, for the film to be made by the
     // time the phone can have it.
-    fn price(&self, now: (Duration, Option<Flow>)) -> f64 {
-        let saves = self.saves();
+    fn price(&self, now: &Now) -> f64 {
         let is_in_time = |price: f64| {
-            let rest = self.rest(saves, price);
+            let rest = self.rest(price, now);
             rest.time <= self.due(&rest, now)
         };
         if is_in_time(WORTH_IT) {
@@ -240,9 +230,9 @@ impl Pace {
 
     // How much time there is for the rest of the film: no end of it until it is known how
     // fast the phone takes it.
-    fn due(&self, rest: &Rest, (after, flow): (Duration, Option<Flow>)) -> f64 {
-        let left_of = |share: f64| (self.within * share - after.as_secs_f64()).max(0.0);
-        flow.map_or(left_of(1.0), |flow| {
+    fn due(&self, rest: &Rest, now: &Now) -> f64 {
+        let left_of = |share: f64| (self.within * share - now.after.as_secs_f64()).max(0.0);
+        now.flow.map_or(left_of(1.0), |flow| {
             let beside = self.film * self.beside.each();
             let to_carry = self.coming + rest.megabits + beside - flow.sent;
             left_of(AT_LEAST).max(AHEAD * to_carry / flow.each_second)
@@ -250,20 +240,35 @@ impl Pace {
     }
 
     // The rest of the film is taken to be like what was seen of it.
-    fn rest(&self, saves: Saves, price: f64) -> Rest {
-        let mut seconds = 0.0;
+    fn rest(&self, price: f64, now: &Now) -> Rest {
+        let saves = self.saves();
         let mut rest = Rest::default();
+        let mut over = Rest::default();
         for part in &self.seen {
-            let effort = saves.best(part, price);
-            let alone = part.seconds * self.other.each();
-            seconds += part.seconds;
-            rest.megabits += part.megabits * (1.0 - saves.of(effort));
-            rest.time += effort.map_or(alone, |effort| part.work(effort) * self.smaller.each());
+            let weighs = saves.weighed(part, price);
+            let is_over = now.chip.is_some_and(|chip| self.bar.is_over(chip.gain(part, weighs)));
+            let of = if is_over { &mut over } else { &mut rest };
+            of.add(&Rest {
+                seconds: part.seconds,
+                time: self.time_for(part, weighs),
+                megabits: weighs.megabits,
+            });
         }
-        let times = (self.film - seconds).max(1.0) / seconds.max(f64::EPSILON);
-        Rest {
-            time: rest.time * times / self.hands,
-            megabits: rest.megabits * times,
+        let seconds = rest.seconds + over.seconds;
+        if let Some(chip) = now.chip {
+            let drawn = self.bar.share_of(over.seconds / seconds);
+            rest.add(&over.times(1.0 - drawn));
+            rest.add(&Rest::drawn(over.seconds * drawn, (&self.other, &chip)));
+        }
+        let rest = rest.times(self.left() / seconds.max(f64::EPSILON));
+        Rest { time: rest.time / self.hands, ..rest }
+    }
+
+    fn time_for(&self, part: &Seen, weighs: Weighs) -> f64 {
+        if weighs.work > 0.0 {
+            weighs.work * self.smaller.each()
+        } else {
+            part.seconds * self.other.each()
         }
     }
 }

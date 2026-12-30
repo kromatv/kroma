@@ -115,9 +115,11 @@ async fn made_at_once(
     };
     let small = state.downloads.prepared.small();
     let decodes = q.video.clone().unwrap_or_default();
+    let is_mixed = q.mixed == Some(true);
     blocking(move || {
         let is_decoded = |shrunk: &Shrunk| declares(&decodes, shrunk.codec().name());
         Ok(match small.shrunk(&source).filter(is_decoded) {
+            Some(shrunk) if is_mixed => Some(Video::Shrunk(shrunk.mixed(&source))),
             Some(shrunk) => Some(Video::Shrunk(shrunk)),
             None => light_of(&source, &decodes).map(Video::Light),
         })

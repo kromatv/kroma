@@ -2,6 +2,7 @@
 //! to whoever watches: its pass stands still, and no transfer of it begins,
 //! until they are done. It is called off once the phone gave it up.
 
+mod chip;
 mod crew;
 mod dial;
 mod line;
@@ -21,6 +22,7 @@ use crate::ffmpeg_run::{Broken, Terms, run_between_rests};
 use crate::hls::{Light, process};
 use line::Line;
 
+pub(super) use chip::{Chip, Scene};
 pub(super) use crew::Work;
 pub(super) use line::{Flow, Taker};
 pub(super) use pieces::cut;

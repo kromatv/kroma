@@ -2,7 +2,6 @@
 //! and no weight: the one that makes the whole film weigh what was told.
 
 use std::sync::Mutex;
-use std::time::Duration;
 
 use crate::ffmpeg_run::Broken;
 use crate::hls::Light;
@@ -17,6 +16,7 @@ const HALVES_THE_WEIGHT: f64 = 6.0;
 /// weighed.
 pub(super) struct Dial {
     light: Light,
+    coarsest: f64,
     state: Mutex<State>,
 }
 
@@ -31,20 +31,26 @@ impl Dial {
     pub(super) fn new(light: Light) -> Self {
         Self {
             light,
+            coarsest: COARSEST,
             state: Mutex::default(),
         }
+    }
+
+    /// The same for pieces that may weigh more than was told rather than be any coarser.
+    pub(super) fn no_coarser_than(self, coarsest: f64) -> Self {
+        Self { coarsest, ..self }
     }
 
     pub(super) fn light(&self) -> Light {
         let state = lock(&self.state);
         let quality = state.quality(self.light.codec().bits_per_second() as f64);
-        let held = self.light.held_to(quality).filter(|_| !state.is_given_up);
+        let held = self.light.held_to(quality.min(self.coarsest) as u8).filter(|_| !state.is_given_up);
         held.unwrap_or(self.light)
     }
 
     /// Whether the piece `made` failed for the quality it was held to, which none is
     /// from then on.
-    pub(super) fn gives_up(&self, made: &Result<Duration, Broken>) -> bool {
+    pub(super) fn gives_up<T>(&self, made: &Result<T, Broken>) -> bool {
         let Err(Broken::Failed(error)) = made else {
             return false;
         };
@@ -69,13 +75,13 @@ impl Dial {
 }
 
 impl State {
-    fn quality(&self, bits_per_second: f64) -> u8 {
+    fn quality(&self, bits_per_second: f64) -> f64 {
         let weighed = self.bits_at_the_first / self.film;
         if !weighed.is_normal() {
-            return FIRST;
+            return f64::from(FIRST);
         }
         let coarser = HALVES_THE_WEIGHT * (weighed / bits_per_second).log2();
-        (f64::from(FIRST) + coarser).round().clamp(FINEST, COARSEST) as u8
+        (f64::from(FIRST) + coarser).round().clamp(FINEST, COARSEST)
     }
 }
 
@@ -119,9 +125,9 @@ mod tests {
     #[test]
     fn a_chip_without_the_part_that_only_encodes_makes_every_piece_as_before() {
         let dial = Dial::new(light_on_a_chip());
-        let refused = Err(Broken::Failed("no usable entrypoint".to_owned()));
+        let refused: Result<(), _> = Err(Broken::Failed("no usable entrypoint".to_owned()));
 
-        let stopped = dial.gives_up(&Err(Broken::Cancelled));
+        let stopped = dial.gives_up::<()>(&Err(Broken::Cancelled));
         let first = dial.gives_up(&refused);
         dial.made(&dial.light(), (PIECE, u64::MAX));
 

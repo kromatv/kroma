@@ -37,13 +37,15 @@ use told::told;
 /// none the title has, keeps every one. `?size=small` asks for the smaller
 /// download: an AV1 picture the server makes on its own time, whatever `video`
 /// says, with every kept track in AAC, or a picture made light at once in a codec
-/// `video` names, for a viewer who has light downloads on.
+/// `video` names, for a viewer who has light downloads on. `?mixed=true` says that
+/// the client plays a light picture that goes from one of these codecs to another.
 #[derive(Debug, Deserialize)]
 pub struct DownloadQuery {
     pub copy: Option<String>,
     pub video: Option<String>,
     pub audio: Option<String>,
     pub size: Option<Size>,
+    pub mixed: Option<bool>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]

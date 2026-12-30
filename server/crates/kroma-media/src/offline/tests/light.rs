@@ -14,7 +14,12 @@ fn pipeline_on_the_cpu() -> Pipeline {
 }
 
 pub(in crate::offline) fn light_on_the_cpu() -> Light {
-    Light::on(pipeline_on_the_cpu(), LightCodec::H264, (64, 48))
+    light_of((64, 48))
+}
+
+/// How a film whose pictures are of that `size` is made light on the processor.
+pub(in crate::offline) fn light_of(size: (u32, u32)) -> Light {
+    Light::on(pipeline_on_the_cpu(), LightCodec::H264, size)
 }
 
 pub(in crate::offline) fn light_on_a_chip() -> Light {

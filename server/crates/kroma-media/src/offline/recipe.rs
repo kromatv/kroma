@@ -201,7 +201,7 @@ impl Recipe {
             Video::Reencode(_) => "h264",
             Video::Small(_) => "small",
             Video::Light(light) => light.token(),
-            Video::Shrunk(_) => "shrunk",
+            Video::Shrunk(shrunk) => shrunk.token(),
         };
         let audio = self.audio.args().join(" ");
         if self.subtitles.is_empty() {
