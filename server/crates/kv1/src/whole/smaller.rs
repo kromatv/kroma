@@ -6,8 +6,8 @@ use kv1_shrink::{Effort, Room, Shrinker};
 
 use super::parts::Read;
 use super::{Part, Text, Whole};
-use crate::cut::Tail;
 use crate::film::Film;
+use crate::piece::Heard;
 use crate::track::{Codec, Track};
 
 impl Whole {
@@ -68,36 +68,43 @@ impl Part {
     }
 }
 
-/// A part that stays as it is, and takes no memory until it is made.
+/// A part whose pictures stay as they are, and take no memory until it is made.
 pub struct Aside {
     whole: Arc<Whole>,
-    read: Option<(usize, Vec<(usize, Tail)>)>,
+    read: Option<(usize, Vec<Heard>)>,
 }
 
 impl Part {
-    /// Gives back the memory it takes. It is read again to be [made](Aside::made).
+    /// Makes its sound, and gives back the memory its pictures take. They are read again
+    /// for it to be [made](Aside::made), which is little work then.
     pub fn set_aside(self) -> Aside {
-        Aside {
-            whole: self.whole,
-            read: self.read.map(|read| (read.index, read.before)),
-        }
+        let whole = self.whole;
+        let heard = |mut read: Read| {
+            read.convert(&whole);
+            (read.index, read.piece.sounds)
+        };
+        let read = self.read.map(heard);
+        Aside { whole, read }
     }
 }
 
 impl Aside {
+    /// How many bytes its sound has.
+    pub fn weight(&self) -> usize {
+        let sounds = self.read.iter().flat_map(|(_, sounds)| sounds);
+        let places = sounds.flat_map(|sound| &sound.places);
+        places.map(|place| place.len()).sum()
+    }
+
     /// The bytes of the part, as [`Part::made`] says them.
     pub fn made(self) -> io::Result<Vec<u8>> {
         let whole = self.whole;
-        let again = |(index, before): (usize, Vec<(usize, Tail)>)| {
-            let piece = whole.film.piece(whole.spans[index])?;
-            Ok::<_, io::Error>(Read {
-                index,
-                piece,
-                before,
-            })
+        let Some((index, sounds)) = self.read else {
+            return Ok(whole.init.clone());
         };
-        let read = self.read.map(again).transpose()?;
-        Ok(Part { whole, read }.made())
+        let mut piece = whole.film.piece(whole.spans[index])?;
+        piece.sounds = sounds;
+        Ok(whole.written((index, piece)))
     }
 }
 
