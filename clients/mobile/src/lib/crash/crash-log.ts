@@ -1,5 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import { CrashReport } from '@kromatv/client/diagnostics';
+import { Listeners } from '@kromatv/core';
 import type { DeviceStore } from '@kromatv/ui/device-store';
 import { z } from 'zod';
 import { isTurnedOn } from '../device-switch';
@@ -13,7 +14,7 @@ const MOST_KEPT = 3;
 
 const Kept = z.array(CrashReport).catch([]);
 
-const listeners = new Set<() => void>();
+const crashes = new Listeners();
 
 function kept(store: DeviceStore): CrashReport[] {
   try {
@@ -31,17 +32,12 @@ function keep(store: DeviceStore, reports: CrashReport[]): void {
 export function keepCrash(store: DeviceStore, report: CrashReport): void {
   if (isTurnedOn(store, SENDS_CRASHES)) {
     keep(store, [...kept(store), report]);
-    listeners.forEach((tell) => tell());
+    crashes.notify();
   }
 }
 
-/** Calls `listener` each time an error is kept. */
-export function onCrash(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+/** Calls a listener each time an error is kept, until what it returns is called. */
+export const onCrash = crashes.add;
 
 /** Sends the errors kept on this phone, and forgets each one that the server answered for. */
 export async function sendCrashes(client: KromaClient, store: DeviceStore): Promise<void> {
