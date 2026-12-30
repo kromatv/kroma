@@ -8,6 +8,7 @@ use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result, bail};
+use kroma_media::ffmpeg_gate::behind_playback;
 use kroma_media::ffmpeg_run::{run_read, Terms};
 use kroma_media::{input, page_cache};
 
