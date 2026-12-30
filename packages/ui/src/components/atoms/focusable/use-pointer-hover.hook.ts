@@ -1,4 +1,4 @@
-import { type RefObject, useState } from 'react';
+import { type RefObject, useEffect, useState } from 'react';
 import type { View } from 'react-native';
 import { canHover, type HoverEvent } from '#ui/lib/pointer/use-hover.hook';
 import { pressScaleOf, UNPRESSED } from '#ui/lib/press/press-dip';
@@ -15,6 +15,8 @@ interface Hovering {
 export function usePointerHover(box: RefObject<View | null>, { onHoverIn, onHoverOut }: Hovering) {
   const [hovered, setHovered] = useState(false);
   const [dip, setDip] = useState(UNPRESSED);
+  // A screen that gives way to another hears no pointer leave.
+  useEffect(() => (hovered ? () => setHovered(false) : undefined), [hovered]);
   return {
     hovered,
     pressed: dip !== UNPRESSED,
