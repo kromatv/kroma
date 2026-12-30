@@ -40,15 +40,12 @@ const s = styles({
   under: { gap: 14, mt: 18, maxW: 820 },
 });
 
-interface ShelfTitleProps {
+interface ArtProps {
   entry: SectionTitle;
   tile: HomeTile;
-  /** Whether it is the open title or next to it, so its large picture is about to show. */
-  near: boolean;
-  onFocus: () => void;
 }
 
-function OpenArt({ entry, tile }: Readonly<Pick<ShelfTitleProps, 'entry' | 'tile'>>) {
+function OpenArt({ entry, tile }: Readonly<ArtProps>) {
   const client = useClient();
 
   return (
@@ -57,10 +54,27 @@ function OpenArt({ entry, tile }: Readonly<Pick<ShelfTitleProps, 'entry' | 'tile
         src={entryBackdrop(client, entry, PICTURE_W)}
         background={tintGradient(tile.tint)}
         position="50% 26%"
+        noCrossFade
         opaque
         fill
       />
     </FoldRail.Picture>
+  );
+}
+
+function FoldedArt({ entry, tile }: Readonly<ArtProps>) {
+  const client = useClient();
+
+  return (
+    <FoldRail.Folded>
+      <Img
+        src={entryPoster(client, entry, SIZE.slice)}
+        background={tintGradient(tile.tint)}
+        noCrossFade
+        opaque
+        fill
+      />
+    </FoldRail.Folded>
   );
 }
 
@@ -87,35 +101,39 @@ function OpenWords({ entry }: Readonly<{ entry: SectionTitle }>) {
   );
 }
 
-function ShelfTitle({ entry, tile, near, onFocus }: Readonly<ShelfTitleProps>) {
+interface ShelfTitleProps {
+  entry: SectionTitle;
+  index: number;
+  /** Whether it is the open title or next to it, so its large picture is about to show. */
+  near: boolean;
+  tileOf: (entry: SectionTitle) => HomeTile;
+  onOpen: (index: number) => void;
+}
+
+function ShelfTitle({ entry, index, near, tileOf, onOpen }: Readonly<ShelfTitleProps>) {
   const t = useT();
-  const client = useClient();
+  const tile = tileOf(entry);
 
   return (
-    <Focusable
-      label={[tile.title, entryMetaLine(t, entry)].filter(Boolean).join(', ')}
-      onPress={tile.onPress}
-      onLongPress={tile.onLongPress}
-      onFocus={() => {
-        onFocus();
-        tile.onFocus();
-      }}
-      focusScale={1}
-      style={s.fill}
-    >
-      <FoldRail.Frame>
-        {near ? <OpenArt entry={entry} tile={tile} /> : null}
-        <FoldRail.Folded>
-          <Img
-            src={entryPoster(client, entry, SIZE.slice)}
-            background={tintGradient(tile.tint)}
-            opaque
-            fill
-          />
-        </FoldRail.Folded>
-        {near ? <OpenWords entry={entry} /> : null}
-      </FoldRail.Frame>
-    </Focusable>
+    <FoldRail.Item index={index}>
+      <Focusable
+        label={[tile.title, entryMetaLine(t, entry)].filter(Boolean).join(', ')}
+        onPress={tile.onPress}
+        onLongPress={tile.onLongPress}
+        onFocus={() => {
+          onOpen(index);
+          tile.onFocus();
+        }}
+        focusScale={1}
+        style={s.fill}
+      >
+        <FoldRail.Frame>
+          {near ? <OpenArt entry={entry} tile={tile} /> : null}
+          <FoldedArt entry={entry} tile={tile} />
+          {near ? <OpenWords entry={entry} /> : null}
+        </FoldRail.Frame>
+      </Focusable>
+    </FoldRail.Item>
   );
 }
 
@@ -134,15 +152,15 @@ export function ShelfShape({ section, onHold }: Readonly<ShapeProps>) {
       <FocusRegion>
         <FoldRail.Root {...SIZE} count={count} page={page} onPageChange={setOpen} style={s.row}>
           {section.items.map((entry, index) => (
-            // oxlint-disable-next-line react/no-array-index-key -- the index IS the identity here - it is the slot in the row.
-            <FoldRail.Item key={index} index={index}>
-              <ShelfTitle
-                entry={entry}
-                tile={tileOf(entry)}
-                near={Math.abs(index - page) <= 1}
-                onFocus={() => setOpen(index)}
-              />
-            </FoldRail.Item>
+            <ShelfTitle
+              // oxlint-disable-next-line react/no-array-index-key -- the index IS the identity here - it is the slot in the row.
+              key={index}
+              entry={entry}
+              index={index}
+              near={Math.abs(index - page) <= 1}
+              tileOf={tileOf}
+              onOpen={setOpen}
+            />
           ))}
         </FoldRail.Root>
       </FocusRegion>

@@ -201,7 +201,7 @@ describe('TvHome', () => {
     expect(screen.getByText('Row b')).toBeTruthy();
   });
 
-  it('mounts the rows below the fold only once the focus comes down to them', async () => {
+  it('mounts the rows below the fold one at a time, as the focus comes down to them', async () => {
     home.sections = [hero(DUNE), ...['a', 'b', 'c', 'd', 'e'].map((id) => section(id))];
     await mount();
     const early = screen.queryByText('Row d');
@@ -211,6 +211,7 @@ describe('TvHome', () => {
 
     expect(early).toBeNull();
     expect(screen.getByText('Row d')).toBeTruthy();
+    expect(screen.queryByText('Row e')).toBeNull();
   });
 
   it('plays the hero film after fetching what the card does not carry', async () => {

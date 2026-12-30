@@ -1,6 +1,6 @@
 import type { CardSection, SectionLead } from '@kromatv/client/media';
 import { SHAPED_LAYOUTS } from '@kromatv/core';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, declared } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { homeOnScreen, homeSection } from '#tv/features/catalog/home/home.fixtures';
@@ -158,6 +158,22 @@ describe('a section of the home on a television', () => {
 
     expect(before).toHaveLength(0);
     expect(screen.getAllByText('Thief')).toHaveLength(1);
+  });
+
+  it('has the titles beside the open one ready, and no other', () => {
+    draw({ layout: 'shelf', items: [HEAT, RONIN, SILO, film('m3', 'Thief')] });
+
+    expect(screen.getAllByText('Ronin')).toHaveLength(1);
+    expect(screen.queryAllByText('Silo')).toHaveLength(0);
+  });
+
+  it('leaves the title under the focus at its size in the list', async () => {
+    draw({ layout: 'shelf' });
+
+    await press('ArrowDown');
+
+    expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Heat/);
+    expect(declared(screen.getByRole('button', { name: /^Heat/ }), 'transform') ?? '').toBe('');
   });
 
   it('keeps two rows of posters full', () => {

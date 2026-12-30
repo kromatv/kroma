@@ -19,6 +19,11 @@ function slidOff(folds: Folds, page: number): number {
   return last > 0 ? (Math.max(0, long - room) * page) / last : 0;
 }
 
+/** How many items past the open one are drawn: those in view, the one a finger brings in as it turns
+ *  the row, and one more. */
+export const drawnAhead = ({ open, slice, gap, room }: Folds) =>
+  Math.ceil(Math.max(0, room - open) / (slice + gap)) + 2;
+
 /** The places an item's fold and offset turn a corner, for a row that stands on `page`. */
 export function cornersOf(folds: Folds, index: number): number[] {
   const last = lastOf(folds);

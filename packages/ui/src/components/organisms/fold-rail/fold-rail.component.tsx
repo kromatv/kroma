@@ -6,7 +6,7 @@ import { ease } from '#ui/lib/motion/ease';
 import { usePageMotion } from '#ui/lib/motion/page-motion.hook';
 import { useReducedMotion } from '#ui/lib/motion/reduced-motion.hook';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
-import { FoldRailContext } from './fold-rail-context.hook';
+import { FoldRailContext, OpenItemContext } from './fold-rail-context.hook';
 import { Folded, Frame, Item, Picture, Shade, Words } from './fold-rail-item.component';
 
 const UNFOLD_MS = 420;
@@ -59,15 +59,15 @@ function Root(props: Readonly<FoldRailRootProps>) {
   });
   const turnTo = useStableCallback(onPageChange);
   const state = useMemo(
-    () => ({ at, folds: { count, open, slice, gap, room }, page, turnTo }),
-    [at, count, open, slice, gap, room, page, turnTo],
+    () => ({ at, folds: { count, open, slice, gap, room }, turnTo }),
+    [at, count, open, slice, gap, room, turnTo],
   );
 
   return (
     <FoldRailContext value={state}>
       <Box ref={host} {...box} {...handlers} style={[s.root, style]}>
         <Box h={height} onLayout={measure}>
-          {children}
+          <OpenItemContext value={page}>{children}</OpenItemContext>
         </Box>
       </Box>
     </FoldRailContext>

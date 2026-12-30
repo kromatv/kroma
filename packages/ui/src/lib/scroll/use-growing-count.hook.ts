@@ -18,13 +18,15 @@ interface GrowingCount {
  * of 8 looks ahead 2. */
 const LOOKAHEAD = 0.25;
 
-function useGrowingCount(total: number, step: number): GrowingCount {
-  const [count, setCount] = useState(() => Math.min(step, total));
+/** How many of `total` items to render: `first` of them, a `step` by default, then `step` more each
+ * time the focus nears the last one. */
+function useGrowingCount(total: number, step: number, first = step): GrowingCount {
+  const [count, setCount] = useState(() => Math.min(first, total));
 
-  const [seen, setSeen] = useState({ total, step });
-  if (seen.total !== total || seen.step !== step) {
-    setSeen({ total, step });
-    setCount(Math.min(step, total));
+  const [seen, setSeen] = useState({ total, first });
+  if (seen.total !== total || seen.first !== first) {
+    setSeen({ total, first });
+    setCount(Math.min(first, total));
   }
 
   const grow = () =>
