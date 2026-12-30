@@ -84,12 +84,9 @@ async fn serve(
     services::updates::recover(&state)?;
     plan.applied(&state);
 
-    boot::background::spawn(&state, &supervisor);
-    tokio::spawn(boot::background::read_the_disk_after(
-        read.clone(),
-        state.clone(),
-        plan,
-    ));
+    #[cfg(not(feature = "hotpatch"))]
+    let serving = boot::serve::Serving::ready(state.clone(), supervisor.clone(), read.clone());
+    boot::background::spawn(&state, &supervisor, (read, plan));
     if let Some(trial) = trial {
         tokio::spawn(trial.passes_by_serving());
     }
@@ -97,5 +94,5 @@ async fn serve(
     #[cfg(feature = "hotpatch")]
     return boot::hot::run(state, supervisor, addr).await;
     #[cfg(not(feature = "hotpatch"))]
-    boot::serve::run(state, supervisor, (listener, read)).await
+    serving.run(listener).await
 }

@@ -1,7 +1,11 @@
 use std::cell::Cell;
 
+use axum::body::Body;
+use axum::routing::get;
 use axum::serve::Listener;
+use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::time::Instant;
+use tokio_util::io::ReaderStream;
 
 use kroma_db::ItemMarks;
 use kroma_engine::services::progress::Reported;
@@ -30,15 +34,65 @@ async fn an_answer_does_not_wait_for_the_one_before_to_be_acknowledged() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn an_open_connection_holds_a_stop_for_ten_seconds_at_most() {
+async fn a_film_still_being_sent_holds_a_stop_for_a_second_at_most() {
     let stopping = Notify::new();
     stopping.notify_one();
     let started = Instant::now();
 
-    let stopped = until_drained(never_drains(), &stopping).await;
+    let answered = Answering::default();
+    let stopped = until_drained(never_drains(), time_given(&stopping, &answered)).await;
 
     assert!(stopped.is_ok());
-    assert_eq!(started.elapsed(), Duration::from_secs(10));
+    assert_eq!(started.elapsed(), Duration::from_secs(1));
+}
+
+async fn a_film_without_end() -> Body {
+    Body::from_stream(ReaderStream::new(tokio::io::repeat(0)))
+}
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test's own client of a listener on loopback"
+)]
+async fn asked(at: SocketAddr, path: &str) -> TcpStream {
+    let mut line = TcpStream::connect(at).await.unwrap();
+    let request = format!("GET {path} HTTP/1.1\r\nhost: here\r\nconnection: close\r\n\r\n");
+    line.write_all(request.as_bytes()).await.unwrap();
+    line
+}
+
+#[tokio::test]
+async fn a_stop_waits_for_an_answer_that_is_late_and_not_for_the_end_of_a_film() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let at = listener.local_addr().unwrap();
+    let began = Arc::new(Notify::new());
+    let begins = began.clone();
+    let late = move || async move {
+        begins.notify_one();
+        tokio::time::sleep(BODIES_DRAIN + LOOK_EVERY).await;
+        "at last"
+    };
+    let app = Router::new()
+        .route("/film", get(a_film_without_end))
+        .route("/late", get(late));
+    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+    let serving = tokio::spawn(serve_until(listener, app, async {
+        let _ = stopped.await;
+    }));
+
+    let mut film = asked(at, "/film").await;
+    film.read_u8().await.unwrap();
+    let mut answer = asked(at, "/late").await;
+    began.notified().await;
+    stop.send(()).unwrap();
+    let mut said = String::new();
+    answer.read_to_string(&mut said).await.unwrap();
+    let still_serving = !serving.is_finished();
+    let ended = tokio::time::timeout(ANSWERS_DRAIN, serving).await;
+
+    assert!(said.ends_with("at last"));
+    assert!(still_serving);
+    assert!(ended.unwrap().unwrap().is_ok());
 }
 
 #[tokio::test(start_paused = true)]
@@ -47,7 +101,8 @@ async fn a_server_that_drains_in_time_stops_without_waiting() {
     stopping.notify_one();
     let started = Instant::now();
 
-    let stopped = until_drained(std::future::ready(Ok(())), &stopping).await;
+    let drained = std::future::ready(Ok(()));
+    let stopped = until_drained(drained, time_given(&stopping, &Answering::default())).await;
 
     assert!(stopped.is_ok());
     assert_eq!(started.elapsed(), Duration::ZERO);
@@ -56,7 +111,8 @@ async fn a_server_that_drains_in_time_stops_without_waiting() {
 #[tokio::test(start_paused = true)]
 async fn the_window_opens_only_once_the_stop_is_signalled() {
     let stopping = Notify::new();
-    let serving = until_drained(never_drains(), &stopping);
+    let answered = Answering::default();
+    let serving = until_drained(never_drains(), time_given(&stopping, &answered));
 
     let waited = tokio::time::timeout(Duration::from_secs(3600), serving).await;
 

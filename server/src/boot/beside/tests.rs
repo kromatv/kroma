@@ -1,4 +1,5 @@
 use axum::body::Body;
+use axum::extract::Request;
 use axum::routing::get;
 use tokio::net::TcpListener;
 use tokio::time::Instant;
@@ -8,11 +9,11 @@ use super::super::https::prepared;
 use super::*;
 use crate::api::test_support::test_app;
 
-async fn closed_while_one_is_asked(answer_takes: Duration) -> Duration {
-    let answering = Arc::new(RwLock::new(()));
-    let app = Router::new()
-        .route("/", get(move || tokio::time::sleep(answer_takes)))
-        .layer(from_fn_with_state(answering.clone(), answered));
+#[tokio::test(start_paused = true)]
+async fn a_request_that_is_never_answered_holds_them_for_three_seconds_at_most() {
+    let answering = Answering::default();
+    let never = get(std::future::pending::<()>);
+    let app = answering.followed(Router::new().route("/", never));
     let ways = WaysBeside {
         https: Handle::new(),
         followed: [JoinSet::new(), JoinSet::new()],
@@ -25,21 +26,7 @@ async fn closed_while_one_is_asked(answer_takes: Duration) -> Duration {
 
     ways.close().await;
 
-    started.elapsed()
-}
-
-#[tokio::test(start_paused = true)]
-async fn they_close_once_the_last_request_is_answered() {
-    let waited = closed_while_one_is_asked(Duration::from_secs(1)).await;
-
-    assert_eq!(waited.as_secs(), 1);
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_request_that_is_never_answered_holds_them_for_three_seconds_at_most() {
-    let waited = closed_while_one_is_asked(Duration::from_secs(3600)).await;
-
-    assert_eq!(waited.as_secs(), 3);
+    assert_eq!(started.elapsed().as_secs(), 3);
 }
 
 #[tokio::test(flavor = "multi_thread")]
