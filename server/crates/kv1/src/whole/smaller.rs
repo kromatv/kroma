@@ -121,9 +121,7 @@ impl Part {
 impl Aside {
     /// How many bytes its sound has.
     pub fn weight(&self) -> usize {
-        let sounds = self.read.iter().flat_map(|(_, sounds)| sounds);
-        let places = sounds.flat_map(|sound| &sound.places);
-        places.map(|place| place.len()).sum()
+        self.read.as_ref().map_or(0, |(_, sounds)| weight(sounds))
     }
 
     pub(super) fn index(&self) -> Option<usize> {
@@ -152,6 +150,19 @@ impl Aside {
     pub fn made(self) -> io::Result<Vec<u8>> {
         Ok(self.ready()?.made())
     }
+}
+
+impl Ready {
+    /// How many bytes its pictures and its sound have.
+    pub fn weight(&self) -> usize {
+        let read = self.read.as_ref();
+        read.map_or(0, |(_, piece)| piece.weight() + weight(&piece.sounds))
+    }
+}
+
+fn weight(sounds: &[Heard]) -> usize {
+    let places = sounds.iter().flat_map(|sound| &sound.places);
+    places.map(|place| place.len()).sum()
 }
 
 // A film that does not tell its colors has those of every other one in high definition,
