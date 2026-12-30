@@ -44,10 +44,10 @@ impl Sets {
         let mut sets = Self::default();
         let mut at = FIRST;
         for count in [0x1F, 0xFF] {
-            let there = config.get(at).map_or(0, |held| held & count);
+            let there = config.get(at).copied().unwrap_or_default() & count;
             at += 1;
             for _ in 0..there {
-                let len = read_u16(config, at).map_or(0, usize::from);
+                let len = usize::from(read_u16(config, at).unwrap_or_default());
                 sets.learn(config.get(at + 2..at + 2 + len).unwrap_or_default());
                 at += 2 + len;
             }
@@ -57,7 +57,7 @@ impl Sets {
 
     /// Holds on to what `unit` says where it is a set.
     pub(super) fn learn(&mut self, unit: &[u8]) {
-        let kind = unit.first().map_or(0, |head| head & KIND);
+        let kind = unit.first().copied().unwrap_or_default() & KIND;
         if kind == OF_FILM {
             self.films.extend(of_film(&plain(unit)));
         } else if kind == OF_PICTURES {

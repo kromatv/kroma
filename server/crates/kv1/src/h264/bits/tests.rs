@@ -6,6 +6,7 @@ fn a_unit_says_the_same_once_kept_apart_from_the_next() {
         vec![0x65, 0, 0, 1, 0, 0, 0, 0, 0, 3, 0, 0, 4, 9],
         vec![0, 0, 0, 0, 0, 0],
         vec![7, 0, 1, 0, 2],
+        vec![0, 3, 7, 0, 3, 0, 0, 3],
     ];
 
     let units = says.each_ref().map(|says| kept_apart(says));
@@ -16,6 +17,7 @@ fn a_unit_says_the_same_once_kept_apart_from_the_next() {
             vec![0x65, 0, 0, 3, 1, 0, 0, 3, 0, 0, 3, 0, 3, 0, 0, 4, 9],
             vec![0, 0, 3, 0, 0, 3, 0, 0],
             vec![7, 0, 1, 0, 2],
+            vec![0, 3, 7, 0, 3, 0, 0, 3, 3],
         ]
     );
     assert_eq!(units.map(|unit| plain(&unit)), says);
@@ -60,6 +62,7 @@ fn what_is_copied_goes_on_where_the_last_bit_was_written() {
 
     written.number(0b101, 3);
     written.copy(&bits, 52);
+    assert_eq!(written.len(), 51);
     written.fill(1);
     written.number(1, 1);
 

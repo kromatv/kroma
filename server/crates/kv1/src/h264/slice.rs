@@ -1,6 +1,6 @@
+use super::ANEW;
 use super::bits::{Bits, Written, kept_apart, plain};
 use super::sets::{OfFilm, OfPictures, Order, Sets};
-use super::{ANEW, KIND};
 
 const IMPORTANT: u8 = 0x60;
 
@@ -11,12 +11,10 @@ pub(super) fn begun_anew(sets: &Sets, unit: &[u8]) -> Option<Vec<u8>> {
     let plain = plain(unit);
     let (head, says) = plain.split_first()?;
     let end = end(says)?;
-    let mut slice = Slice::headed((*head, says), sets, 0)?;
-    let missing = (8 - slice.out_of_step()) % 8;
-    if missing > 0 {
-        slice = Slice::headed((*head, says), sets, missing / 2)?;
-    }
-    if slice.out_of_step() > 0 {
+    let headed = |padding| Slice::headed((*head, says), sets, padding);
+    let missing = (8 - headed(0)?.out_of_step()) % 8;
+    let mut slice = headed(missing / 2)?;
+    if slice.out_of_step() != 0 {
         return None;
     }
     slice.written.copy(&slice.read, end);
@@ -43,8 +41,7 @@ impl<'a> Slice<'a> {
             written: Written::default(),
             padding,
         };
-        let anew = u32::from(head & !KIND | IMPORTANT | ANEW);
-        slice.written.number(anew, 8);
+        slice.written.number(u32::from(IMPORTANT | ANEW), 8);
         let (film, pictures) = slice.begin(sets)?;
         slice.time(film, pictures);
         slice.go_on(pictures, head & IMPORTANT != 0);
@@ -52,7 +49,7 @@ impl<'a> Slice<'a> {
     }
 
     fn out_of_step(&self) -> usize {
-        (self.written.len() + 8 - self.read.at % 8) % 8
+        self.written.len().wrapping_sub(self.read.at) % 8
     }
 
     // None for one drawn out of other pictures.

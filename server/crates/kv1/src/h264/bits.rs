@@ -18,7 +18,7 @@ pub(super) fn plain(unit: &[u8]) -> Vec<u8> {
 
 /// The unit that says `plain`.
 pub(super) fn kept_apart(plain: &[u8]) -> Vec<u8> {
-    let mut unit = Vec::with_capacity(plain.len() + plain.len() / 64);
+    let mut unit = Vec::with_capacity(plain.len());
     let mut zeros = 0;
     for byte in plain {
         if zeros >= 2 && *byte <= 3 {

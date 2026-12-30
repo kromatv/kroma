@@ -1,8 +1,9 @@
 use super::*;
+use crate::standing::{begin_anew, can_begin_anew, starts_anew};
 use crate::track::Codec;
 use crate::track::testing::track;
 
-const FILM: &str = "1 1 1 1 1 0 1 1 1 1";
+const FILM: &str = "1 1 1 1 011 0 1 1 1 1";
 const PICTURES: &str = "1 1 0 0 1 1 1 000 1 1 1 0 0 0 1";
 const PLAIN: u8 = 66;
 const HIGH: u8 = 100;
@@ -50,13 +51,13 @@ fn anew(told: (u8, &str, &str), slice: Vec<u8>) -> Option<Vec<u8>> {
 
 #[test]
 fn a_slice_is_made_one_of_a_picture_that_begins_a_film() {
-    let all_the_same = |count: usize| "1".repeat(1 + count);
+    let one_more_one_less = |count: usize| format!("1{}", "010011".repeat(count / 2));
     let weighed = [
         "1 00100 1 1 1 0 1",
         "1 000010001",
-        &all_the_same(16),
+        &one_more_one_less(16),
         "0000",
-        &all_the_same(64),
+        &one_more_one_less(64),
         "00000",
         "1 1 1 1 0 1 1 1 1",
     ]
@@ -67,6 +68,12 @@ fn a_slice_is_made_one_of_a_picture_that_begins_a_film() {
             (PLAIN, FILM, PICTURES),
             "1 0001000 1 0101 0110 0 1 110101 1",
             "1 0001000 1 0000 0001000 0000 00 1 110101 1",
+        ),
+        (
+            "that ends with its byte, of a film of many pictures",
+            (PLAIN, "1 0001101 1 1 1 0 1 1 1 1", PICTURES),
+            "1 011 1 0101010101010101 0110 0 1 10100 00000001",
+            "1 011 1 0000000000000000 0001000 0000 00 1 10100 00000001",
         ),
         (
             "drawn in whole bytes, smoothed as told",
@@ -148,11 +155,11 @@ fn a_slice_is_made_one_of_a_picture_that_begins_a_film() {
 #[test]
 fn a_slice_no_other_leans_on_says_nothing_of_what_to_forget() {
     let in_whole_bytes = "1 1 1 0 1 1 1 000 1 1 1 0 0 0 1";
-    let slice = unit(0x01, "1 011 1 0101 0110 1 11 10110101 1");
+    let slice = unit(0x01, "1 011 1 0101 0110 010 10110101 1");
 
     let made = anew((PLAIN, FILM, in_whole_bytes), slice);
 
-    let after = unit(0x65, "1 011 1 0000 1 0000 00 1 1111111 10110101 1");
+    let after = unit(0x65, "1 011 1 0000 1 0000 00 010 11111 10110101 1");
     assert_eq!(made, Some(picture(&[after])));
 }
 
@@ -184,7 +191,7 @@ fn the_sets_a_picture_comes_with_are_those_it_is_read_by() {
 fn a_picture_that_leans_on_another_or_is_half_of_one_is_not_made_one() {
     let plain = (PLAIN, FILM, PICTURES);
     let of_halves = (PLAIN, "1 1 1 1 1 0 1 1 0 0 1", PICTURES);
-    let in_groups = (PLAIN, FILM, "1 1 0 0 010 1 1 1 000 1 1 1 0 0 0 1");
+    let in_groups = (PLAIN, FILM, "1 1 0 0 010 1 1 000 1 1 1 0 0 0 1");
     let too_wide = (PLAIN, "1 0001110 1 1 1 0 1 1 1 1", PICTURES);
     let cases = [
         (plain, "1 00110 1 0101 0110 0 1 11 1"),
@@ -230,4 +237,18 @@ fn a_unit_longer_than_its_size_can_say_is_none() {
         made.map(|made| made.map(|made| made.len())),
         [Some(201), None]
     );
+}
+
+#[test]
+fn a_decoder_is_started_at_a_picture_once_it_is_made_one_of_its_own() {
+    let track = of(sets((PLAIN, FILM, PICTURES)));
+    let leans = picture(&[unit(0x41, "1 011 1 0101 0110 0 1 11 1")]);
+    let is_half = picture(&[unit(0x41, "1 0")]);
+    let mut made = leans.clone();
+
+    begin_anew(&track, &mut made);
+
+    assert_eq!(Some(&made), begun_anew(&track, &leans).as_ref());
+    assert!(!starts_anew(&track, &leans) && starts_anew(&track, &made));
+    assert!(can_begin_anew(&track, &leans) && !can_begin_anew(&track, &is_half));
 }
