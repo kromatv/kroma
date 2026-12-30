@@ -28,14 +28,18 @@ pub fn keep_in_memory(state: &SharedState) -> JoinHandle<()> {
     tokio::spawn(async move {
         sleep(AFTER_START).await;
         loop {
-            fetch_within(&data_dir, to_spare() / SHARE).await;
+            fetch_within(&data_dir, room_on(Counted::now())).await;
             sleep(EVERY).await;
         }
     })
 }
 
-fn to_spare() -> u64 {
-    Counted::now().map_or(0, |machine| machine.available_bytes)
+fn room_on(machine: Option<Counted>) -> u64 {
+    machine.map_or(0, |seen| seen.available_bytes / SHARE)
+}
+
+fn rest_after(took: Duration) -> Duration {
+    took * RESTS_PER_BATCH
 }
 
 async fn fetch_within(data_dir: &Path, room: u64) -> u64 {
@@ -46,7 +50,7 @@ async fn fetch_within(data_dir: &Path, room: u64) -> u64 {
         let (data_dir, started) = (data_dir.to_path_buf(), Instant::now());
         let fetch = move || kroma_perf::job("pictures.kept", || batch.fetch(&data_dir));
         fetched += spawn_blocking(fetch).await.unwrap_or(0);
-        sleep(started.elapsed() * RESTS_PER_BATCH).await;
+        sleep(rest_after(started.elapsed())).await;
     }
     fetched
 }

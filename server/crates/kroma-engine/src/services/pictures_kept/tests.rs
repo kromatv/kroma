@@ -1,4 +1,8 @@
-use super::{fetch_within, keep_in_memory, to_spare, AFTER_START, AT_ONCE, EVERY};
+use std::time::Duration;
+
+use kroma_perf::Counted;
+
+use super::{fetch_within, keep_in_memory, rest_after, room_on, AFTER_START, AT_ONCE, EVERY};
 use crate::infra::image::{images_dir, put_beside_others};
 use crate::state::SharedState;
 use crate::test_support::test_state;
@@ -37,8 +41,21 @@ async fn as_many_pictures_are_fetched_as_there_is_room_for() {
 }
 
 #[test]
-fn a_machine_that_says_what_it_can_spare_has_room() {
-    assert_eq!(to_spare() > 0, cfg!(target_os = "linux"));
+fn half_of_what_the_machine_can_spare_is_used_and_nothing_where_it_does_not_say() {
+    let machine = Counted {
+        available_bytes: 1_000,
+        ..Counted::default()
+    };
+
+    assert_eq!(room_on(Some(machine)), 500);
+    assert_eq!(room_on(None), 0);
+}
+
+#[test]
+fn the_disk_rests_three_times_as_long_as_it_was_kept_busy() {
+    let took = Duration::from_millis(40);
+
+    assert_eq!(rest_after(took), Duration::from_millis(120));
 }
 
 #[tokio::test(start_paused = true)]
