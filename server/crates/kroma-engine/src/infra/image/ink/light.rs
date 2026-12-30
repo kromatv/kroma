@@ -3,7 +3,7 @@ use std::sync::LazyLock;
 use tiny_skia::ColorU8;
 
 pub(super) const SOFT: f32 = 0.26;
-const VIVID: f32 = 0.45;
+const VIVID: f32 = 0.4;
 const RIM: f32 = 0.06;
 
 pub(super) type Rgb = [f32; 3];

@@ -75,32 +75,33 @@ fn swallowed(dot: &Dot, beside: f32) -> f32 {
 }
 
 pub(super) fn parts(sheet: &Sheet) -> (Vec<usize>, Vec<Part>) {
-    let (part_of, count) = parted(sheet);
+    let (part_of, count) = parted(sheet, |dot| (dot.ink > TRACE).then(|| is_coloured(dot)));
     let parts = measured(sheet, &part_of, count);
     (part_of, parts)
 }
 
-fn parted(sheet: &Sheet) -> (Vec<usize>, usize) {
+type Kind = fn(&Dot) -> Option<bool>;
+
+pub(super) fn parted(sheet: &Sheet, kind: Kind) -> (Vec<usize>, usize) {
     let mut part_of = vec![CLEAR; sheet.dots.len()];
     let mut count = CLEAR;
     for at in 0..sheet.dots.len() {
-        if part_of[at] == CLEAR && sheet.dots[at].ink > TRACE {
+        if part_of[at] == CLEAR && kind(&sheet.dots[at]).is_some() {
             count += 1;
-            fill(sheet, &mut part_of, (at, count));
+            part_of[at] = count;
+            fill(sheet, &mut part_of, (at, kind));
         }
     }
     (part_of, count)
 }
 
-fn fill(sheet: &Sheet, part_of: &mut [usize], (start, part): (usize, usize)) {
-    let coloured = is_coloured(&sheet.dots[start]);
+fn fill(sheet: &Sheet, part_of: &mut [usize], (start, kind): (usize, Kind)) {
+    let (part, own) = (part_of[start], kind(&sheet.dots[start]));
     let around = (-1..=1).flat_map(|down| (-1..=1).map(move |across| (across, down)));
     let mut reached = vec![start];
-    part_of[start] = part;
     while let Some(at) = reached.pop() {
         for next in around.clone().filter_map(|step| sheet.beside(at, step)) {
-            let dot = &sheet.dots[next];
-            if part_of[next] == CLEAR && dot.ink > TRACE && is_coloured(dot) == coloured {
+            if part_of[next] == CLEAR && kind(&sheet.dots[next]) == own {
                 part_of[next] = part;
                 reached.push(next);
             }

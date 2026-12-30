@@ -104,7 +104,7 @@ pub fn redrawn(png: &[u8], ground: Ground) -> Option<Vec<u8>> {
     let (part_of, parts) = parts(&sheet);
     let needs = mends(parts, ground.tone(), sheet.is_faint());
     let (mut all, mut changed) = (0.0, 0.0);
-    let rim = rim(&sheet);
+    let rim = rim(&sheet, &part_of);
     for (at, pixel) in logo.pixels_mut().iter_mut().enumerate() {
         let dot = &sheet.dots[at];
         let need = Need {

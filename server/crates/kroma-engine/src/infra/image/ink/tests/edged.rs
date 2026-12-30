@@ -1,4 +1,4 @@
-use tiny_skia::{Color, ColorU8, Paint, Pixmap, Rect, Transform};
+use tiny_skia::{BlendMode, Color, ColorU8, Paint, Pixmap, Rect, Transform};
 
 use super::{at, logo, seen, whole};
 use crate::infra::image::ink::light::{contrast, linear, luminance};
@@ -70,7 +70,7 @@ fn the_edge_is_as_wide_on_the_screen_whatever_the_shape_of_the_logo() {
         let png = redrawn(&filled(size, &[(part, gold)]), Ground::Light).expect("a gold logo");
         let dark = dark_dots_from(&png, 20, size.1 / 2);
         let inside = light_at(&png, 20 + dark as u32, size.1 / 2);
-        assert!(inside > 0.4, "{inside} past the edge of {size:?}");
+        assert!(inside > 0.35, "{inside} past the edge of {size:?}");
         dark
     };
 
@@ -117,6 +117,40 @@ fn the_edge_runs_along_the_darker_side_of_a_letter_too() {
 
     assert!(light_at(&png, 10, 60) < 0.07);
     assert_eq!(seen(&png, 100, 60), ColorU8::from_rgba(150, 90, 0, 255));
+}
+
+#[test]
+fn a_thin_letter_gets_a_thinner_edge_than_the_thick_one_beside_it() {
+    let gold = [255, 205, 0, 255];
+    let thick = (at(20.0, 20.0, 200.0, 380.0), gold);
+    let thin = (at(260.0, 20.0, 8.0, 380.0), gold);
+    let hair = (at(320.0, 20.0, 2.0, 380.0), gold);
+
+    let png = redrawn(&filled((500, 420), &[thick, thin, hair]), Ground::Light);
+    let png = png.expect("a gold logo");
+
+    assert_eq!(dark_dots_from(&png, 20, 200), 5);
+    assert_eq!(dark_dots_from(&png, 260, 200), 1);
+    assert!(light_at(&png, 264, 200) > 0.35);
+    let hair = light_at(&png, 320, 200);
+    assert!(hair > 0.12 && hair < 0.25, "{hair}");
+}
+
+#[test]
+fn a_worn_dot_in_a_letter_has_no_edge_and_a_real_hole_has_one() {
+    let mut drawn = Pixmap::decode_png(&logo(&[(whole(), GOLD)])).expect("a logo");
+    for hole in [at(50.0, 40.0, 2.0, 2.0), at(140.0, 35.0, 10.0, 10.0)] {
+        let clear = Paint {
+            blend_mode: BlendMode::Clear,
+            ..Paint::default()
+        };
+        drawn.fill_rect(hole, &clear, Transform::identity(), None);
+    }
+
+    let png = redrawn(&drawn.encode_png().expect("a png"), Ground::Light).expect("a gold logo");
+
+    assert!(light_at(&png, 49, 40) > 0.35);
+    assert!(light_at(&png, 139, 40) < 0.07);
 }
 
 #[test]
