@@ -13,6 +13,8 @@ const UPRIGHT: [u32; 9] = [0x1_0000, 0, 0, 0, 0x1_0000, 0, 0, 0, 0x4000_0000];
 /// Everything a player is given of a film.
 pub(crate) struct Given<'a> {
     pub(crate) picture: &'a Track,
+    /// What else some of its pictures are coded as.
+    pub(crate) anew: Option<&'a Track>,
     pub(crate) sounds: Vec<Heard<'a>>,
     /// The language of each of its texts.
     pub(crate) texts: Vec<[u8; 3]>,
@@ -80,17 +82,25 @@ fn traks(boxes: &mut Writer, given: &Given<'_>) {
         language: NO_LANGUAGE,
         is_first: true,
     };
+    let coded = std::iter::once(given.picture).chain(given.anew);
     trak(boxes, &pictures, |boxes| {
-        picture_entry(boxes, given.picture)
+        boxes.u32(coded.clone().count() as u32);
+        coded.for_each(|picture| picture_entry(boxes, picture));
     });
     for (id, sound) in (SOUND..).zip(&given.sounds) {
         let sounds = pictures.beside(b"soun", (id, SOUND), (sound.rate(), sound.language()));
-        trak(boxes, &sounds, |boxes| sound_entry(boxes, sound));
+        trak(boxes, &sounds, |boxes| {
+            boxes.u32(1);
+            sound_entry(boxes, sound);
+        });
     }
     let first = SOUND + given.sounds.len() as u32;
     for (id, language) in (first..).zip(&given.texts) {
         let lines = pictures.beside(b"sbtl", (id, first), (MILLISECONDS, *language));
-        trak(boxes, &lines, text_entry);
+        trak(boxes, &lines, |boxes| {
+            boxes.u32(1);
+            text_entry(boxes);
+        });
     }
 }
 
@@ -116,7 +126,8 @@ fn extends(boxes: &mut Writer, id: u32) {
     });
 }
 
-fn trak(boxes: &mut Writer, trak: &Trak<'_>, entry: impl FnOnce(&mut Writer)) {
+// `entries` writes how many ways its samples are coded in, and each of them.
+fn trak(boxes: &mut Writer, trak: &Trak<'_>, entries: impl FnOnce(&mut Writer)) {
     boxes.within(b"trak", |boxes| {
         track_header(boxes, trak);
         boxes.within(b"mdia", |boxes| {
@@ -132,7 +143,7 @@ fn trak(boxes: &mut Writer, trak: &Trak<'_>, entry: impl FnOnce(&mut Writer)) {
                 boxes.bytes(trak.handler);
                 boxes.zeros(13);
             });
-            boxes.within(b"minf", |boxes| media(boxes, trak, entry));
+            boxes.within(b"minf", |boxes| media(boxes, trak, entries));
         });
     });
 }
@@ -174,7 +185,7 @@ fn packed(language: [u8; 3]) -> u16 {
         .fold(0, |packed, letter| packed << 5 | u16::from(letter & 0x1F))
 }
 
-fn media(boxes: &mut Writer, trak: &Trak<'_>, entry: impl FnOnce(&mut Writer)) {
+fn media(boxes: &mut Writer, trak: &Trak<'_>, entries: impl FnOnce(&mut Writer)) {
     match trak.handler {
         b"vide" => boxes.full((b"vmhd", 0, 1), |boxes| boxes.zeros(8)),
         b"soun" => boxes.full((b"smhd", 0, 0), |boxes| boxes.zeros(4)),
@@ -187,10 +198,7 @@ fn media(boxes: &mut Writer, trak: &Trak<'_>, entry: impl FnOnce(&mut Writer)) {
         });
     });
     boxes.within(b"stbl", |boxes| {
-        boxes.full((b"stsd", 0, 0), |boxes| {
-            boxes.u32(1);
-            entry(boxes);
-        });
+        boxes.full((b"stsd", 0, 0), entries);
         for empty in [b"stts", b"stsc", b"stco"] {
             boxes.full((empty, 0, 0), |boxes| boxes.zeros(4));
         }

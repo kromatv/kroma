@@ -11,6 +11,7 @@ fn shot(decoded: i64, shown: i64, len: u32) -> Shot {
 
 fn pictures() -> Pictures {
     Pictures {
+        coded: Coded::default(),
         each: vec![shot(0, 80, 5), shot(40, 160, 7)],
         until: 80,
     }

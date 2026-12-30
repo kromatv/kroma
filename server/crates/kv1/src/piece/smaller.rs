@@ -33,7 +33,7 @@ impl Piece {
             };
             at += len;
         }
-        self.shrunk = Some(smaller.concat());
+        self.made = Some(smaller.concat());
         true
     }
 }

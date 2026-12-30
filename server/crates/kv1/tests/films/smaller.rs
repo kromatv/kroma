@@ -123,11 +123,13 @@ fn a_part_set_aside_is_the_one_it_was() {
         let pictures: usize = read().map(|part| part.weight().1).sum();
         let aside: Vec<_> = read().map(Part::set_aside).collect();
         let sounds: usize = aside.iter().map(Aside::weight).sum();
+        let ready: usize = read().map(|part| part.ready().weight()).sum();
         let again = aside.into_iter().map(Aside::made);
         let again: Vec<_> = again.collect::<Result<_, _>>().expect("read again");
 
         let bytes = again.iter().map(Vec::len).sum::<usize>();
         assert!(sounds > 100_000 && sounds + pictures < bytes, "{sounds}");
+        assert_eq!(ready, sounds + pictures);
         assert!(again.into_iter().eq(read().map(Part::made)));
     }
 }

@@ -2,6 +2,8 @@
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Mark {
     pub(super) len: u32,
+    /// How many bytes come between the part before and what this one begins with.
+    pub(super) before: u32,
     /// When each sound begins in it, or `None` for one that has nothing there.
     pub(super) heard: Vec<Option<u64>>,
 }
@@ -30,8 +32,18 @@ impl Marks {
             *place = Some(mark);
         }
         while let Some(Some(next)) = self.parts.get(self.known) {
-            self.len += u64::from(next.len);
+            self.len += u64::from(next.before + next.len);
             self.known += 1;
+        }
+    }
+
+    /// `len` bytes more come before the part at `index`, which is known.
+    pub(super) fn put_before(&mut self, index: usize, len: u32) {
+        if let Some(Some(mark)) = self.parts.get_mut(index) {
+            mark.before = len;
+        }
+        if index < self.known {
+            self.len += u64::from(len);
         }
     }
 
@@ -54,7 +66,7 @@ impl Marks {
     pub(super) fn at(&self, at: u64) -> (usize, u64) {
         let mut before = 0;
         for (index, mark) in self.each().enumerate() {
-            let end = before + u64::from(mark.len);
+            let end = before + u64::from(mark.before + mark.len);
             if at < end {
                 return (index, before);
             }
@@ -87,7 +99,14 @@ impl Marks {
             let heard = heard
                 .map(|heard| (heard != u64::MAX).then_some(heard))
                 .collect();
-            self.note(index, Mark { len, heard });
+            self.note(
+                index,
+                Mark {
+                    len,
+                    before: 0,
+                    heard,
+                },
+            );
         }
     }
 

@@ -7,7 +7,7 @@ mod sound;
 mod text;
 mod writer;
 
-pub(crate) use head::{Lines, Pictures, Runs, Shot, Sounds, head, head_len};
+pub(crate) use head::{Coded, Lines, Pictures, Runs, Shot, Sounds, head, head_len};
 pub(crate) use init::{Given, init};
 pub(crate) use picture::named;
 pub(crate) use sound::Heard;
