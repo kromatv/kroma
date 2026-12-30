@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ViewStyle } from 'react-native';
-import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
+import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
 import { ArtScrim } from '#ui/components/atoms/art-scrim';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
@@ -89,11 +89,11 @@ function MediaCard({
         ) : null}
         <Box absolute start={18} end={18} bottom={16} gap={2}>
           {overline ? (
-            <Text style={s.overline} lines={1} onArt>
+            <Text variant="footnoteTv" color="white/80" lines={1} onArt>
               {overline}
             </Text>
           ) : null}
-          <Text style={s.title} lines={2} onArt>
+          <Text variant="subheading" color="white" lines={2} onArt>
             {title}
           </Text>
         </Box>
@@ -102,17 +102,6 @@ function MediaCard({
     </Focusable>
   );
 }
-
-const s = styles({
-  overline: {
-    text: 'footnoteTv',
-    color: 'white/80',
-  },
-  title: {
-    text: 'subheading',
-    color: 'white',
-  },
-});
 
 export type { MediaCardProps };
 export { FADE_UNIT, MediaCard, tintFill, tintGradient };

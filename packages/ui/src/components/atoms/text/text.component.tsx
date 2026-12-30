@@ -52,8 +52,8 @@ interface TextProps extends Omit<RNTextProps, 'style' | 'role'>, TextLayoutProps
   /** Makes the string a heading of this level, 1 being the page's own. A
    *  `header` without one takes it from its `variant`. */
   level?: HeadingLevel;
-  /** Set on artwork: a soft dark halo under the glyphs (`artHalo`) keeps the
-   *  string legible when the picture behind it is light. */
+  /** Set on artwork: a soft halo under the glyphs keeps the string legible on
+   *  any picture, dark under white type and the page's ground under the rest. */
   onArt?: boolean;
 }
 
@@ -123,6 +123,9 @@ function paintedText(paint: Readonly<TextPaint>, { step, scope, host }: TextPlac
   );
 }
 
+const haloUnder = (ink: string) =>
+  ink.startsWith('white') ? artHalo : { ...artHalo, textShadowColor: 'bg/80' };
+
 function typeStyle(
   { variant, color, font, lines, onArt, split }: Readonly<TextPaint>,
   step: number,
@@ -136,7 +139,7 @@ function typeStyle(
       text: variant,
       ...(font && { font }),
       color,
-      ...(onArt && artHalo),
+      ...(onArt && haloUnder(color)),
       shrink: 1,
       ...(!wraps && { textAlign: 'start' }),
       ...split.shorthand,

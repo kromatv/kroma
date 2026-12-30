@@ -3,7 +3,7 @@ import type { ItemId, MediaItem, ProgressEntry } from '@kromatv/client/media';
 import { previewedTitle } from '@kromatv/ui';
 import { ageRatingOf, qualityBadge, resumeSeconds, titleRuntime } from '@kromatv/core';
 import { useFlag } from '@kromatv/core/react';
-import { Box, styles } from '@kromatv/ui/kit';
+import { Box, styles, useGround } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 import { MediaRail, movieCard } from '#mobile/components/cards';
@@ -108,6 +108,7 @@ function ItemBody({ media, similar, title, ...page }: ItemPageProps & Readonly<{
 
 function ItemPage(page: ItemPageProps) {
   const { artwork } = useClient().media;
+  const ground = useGround();
   const { media } = page;
   const title = media.metadata?.title ?? media.title;
   return (
@@ -116,7 +117,7 @@ function ItemPage(page: ItemPageProps) {
       seed={media.id}
       clip={previewedTitle(media)}
       title={title}
-      logo={titleLogo(artwork, media)}
+      logo={titleLogo(artwork, media, ground)}
       context={episodeContext(media)}
       meta={<ItemMeta media={media} />}
     >

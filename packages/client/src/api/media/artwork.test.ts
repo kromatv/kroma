@@ -150,6 +150,30 @@ describe('resolving stored art', () => {
   });
 });
 
+const titled = (logoUrl: string | null) => ({ metadata: { logoUrl } });
+
+describe("a title's logo", () => {
+  it('is asked for as it shows on a dark page, unless the page says it is light', () => {
+    expect(artwork.logoFor(titled('/api/images/l.png'))).toBe(
+      'http://kroma.test/api/images/l.png?on=dark',
+    );
+    expect(artwork.logoFor(titled('/api/images/l.png'), 320, 'light')).toBe(
+      'http://kroma.test/api/images/l.png?on=light&w=320',
+    );
+  });
+
+  it('is left as it is at an address that is not the server own', () => {
+    expect(artwork.logoFor(titled('https://image.tmdb.org/l.png'), 320)).toBe(
+      'https://image.tmdb.org/l.png',
+    );
+  });
+
+  it('is none where the provider has none', () => {
+    expect(artwork.logoFor(titled(null))).toBeNull();
+    expect(artwork.logoFor({ metadata: null })).toBeNull();
+  });
+});
+
 describe('posterBlob', () => {
   it('fetches an absolute (TMDB) poster directly, with no /api prefix and no auth', async () => {
     const { client: c, calls } = recordingClient(() => ({ text: 'bytes' }), { authToken: 'tok' });

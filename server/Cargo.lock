@@ -2423,6 +2423,7 @@ dependencies = [
  "tar",
  "tempfile",
  "time",
+ "tiny-skia",
  "tokio",
  "tracing",
  "walkdir",

@@ -15,7 +15,7 @@ interface TitleNameProps {
 export function TitleName({ entry, width, height, variant }: Readonly<TitleNameProps>) {
   const client = useClient();
   const start = useDirection() === 'rtl' ? 'right' : 'left';
-  const logo = entryLogo(client, entry, width);
+  const logo = entryLogo(client, entry, { width });
 
   if (!logo) {
     return (

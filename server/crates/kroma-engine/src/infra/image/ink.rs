@@ -1,0 +1,133 @@
+//! A title's logo redrawn when the page it stands on would swallow it: a black
+//! logo on a dark page comes out white, a coloured one brighter in its own hue.
+
+use std::path::Path;
+
+use serde::Deserialize;
+use tiny_skia::{ColorU8, Pixmap, PremultipliedColorU8};
+
+use self::light::{brightened, dimmed, encoded, linear, luminance, Rgb};
+use self::parts::{mends, Mend};
+use self::sheet::Sheet;
+use super::images_dir;
+use super::pack::read_picture;
+use super::rendition::card_logo_png;
+use super::webp_header::is_see_through;
+
+mod light;
+mod parts;
+mod sheet;
+
+const LEAST_REDRAWN: f32 = 0.02;
+const LARGEST_COPY: u32 = 2;
+
+/// The tone of what a logo is drawn on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Ground {
+    Dark,
+    Light,
+}
+
+struct Tone {
+    page: f32,
+    shown: f32,
+    tint: f32,
+    most: f32,
+    dull: Option<f32>,
+}
+
+const DARK: Tone = Tone {
+    page: 0.003,
+    shown: 0.13,
+    tint: 0.2,
+    most: 0.75,
+    dull: None,
+};
+const LIGHT: Tone = Tone {
+    page: 0.957,
+    shown: 0.42,
+    tint: 0.28,
+    most: 0.5,
+    dull: Some(0.6),
+};
+
+impl Ground {
+    fn tone(self) -> &'static Tone {
+        match self {
+            Self::Dark => &DARK,
+            Self::Light => &LIGHT,
+        }
+    }
+
+    fn reaches(self, wanted: f32, luminance: f32) -> bool {
+        match self {
+            Self::Dark => luminance >= wanted,
+            Self::Light => luminance <= wanted,
+        }
+    }
+
+    fn tinted(self, light: Rgb) -> Rgb {
+        match self {
+            Self::Dark => brightened(light, DARK.tint),
+            Self::Light => dimmed(light, LIGHT.tint),
+        }
+    }
+}
+
+/// The logo cached as `name` redrawn as a PNG that shows on `ground`, or None
+/// when it already does, or is not on disk. Blocking.
+pub fn logo_on(data_dir: &Path, name: &str, ground: Ground) -> Option<Vec<u8>> {
+    let master = images_dir(data_dir).join(name);
+    let path = match name.ends_with(".png") {
+        true => master,
+        false if is_see_through(&master) => card_logo_png(data_dir, name, LARGEST_COPY)?,
+        false => return None,
+    };
+    redrawn(&read_picture(data_dir, &path).ok()?, ground)
+}
+
+/// `png` redrawn to show on `ground`, or None when it already does.
+pub fn redrawn(png: &[u8], ground: Ground) -> Option<Vec<u8>> {
+    let mut logo = Pixmap::decode_png(png).ok()?;
+    let sheet = Sheet::of(&logo, ground);
+    let (part_of, needs) = mends(&sheet);
+    let (mut all, mut changed) = (0.0, 0.0);
+    for ((pixel, dot), part) in logo.pixels_mut().iter_mut().zip(&sheet.dots).zip(part_of) {
+        let fresh = mended(*pixel, needs[part], ground);
+        all += dot.ink;
+        if fresh != *pixel {
+            changed += dot.ink;
+            *pixel = fresh;
+        }
+    }
+    if changed <= LEAST_REDRAWN * all {
+        return None;
+    }
+    logo.encode_png().ok()
+}
+
+fn mended(pixel: PremultipliedColorU8, need: Mend, ground: Ground) -> PremultipliedColorU8 {
+    let was = pixel.demultiply();
+    match need {
+        Mend::None => pixel,
+        Mend::Turn => painted([turned(was); 3], was.alpha()),
+        Mend::Tint if ground.reaches(ground.tone().tint, luminance(linear(was))) => pixel,
+        Mend::Tint => {
+            let light = ground.tinted(linear(was)).map(encoded);
+            painted(light.map(|c| (c * 255.0).round() as u8), was.alpha())
+        }
+    }
+}
+
+fn turned(colour: ColorU8) -> u8 {
+    let [red, green, blue] = [colour.red(), colour.green(), colour.blue()];
+    255 - red.max(green).max(blue).midpoint(red.min(green).min(blue))
+}
+
+fn painted([red, green, blue]: [u8; 3], alpha: u8) -> PremultipliedColorU8 {
+    ColorU8::from_rgba(red, green, blue, alpha).premultiply()
+}
+
+#[cfg(test)]
+mod tests;

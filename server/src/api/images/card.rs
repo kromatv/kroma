@@ -13,7 +13,7 @@ use crate::api::error::json_error;
 use crate::api::util::{blocking, query};
 use crate::db;
 use crate::i18n::ContentLocale;
-use crate::infra::image::{card_base_png, card_logo_png, PUBLIC_PREFIX};
+use crate::infra::image::{card_base_png, card_logo_png, redrawn, Ground, PUBLIC_PREFIX};
 use crate::model::{Kind, MediaItem, Metadata};
 use crate::state::SharedState;
 
@@ -104,7 +104,8 @@ fn composite(data_dir: &FsPath, art: &Art, asked: &CardQuery) -> anyhow::Result<
         .logo
         .as_deref()
         .and_then(|name| card_logo_png(data_dir, name, scale))
-        .and_then(|path| std::fs::read(&path).ok());
+        .and_then(|path| std::fs::read(&path).ok())
+        .map(|png| redrawn(&png, Ground::Dark).unwrap_or(png));
     Ok(render(&Card {
         base_png: &base,
         label: asked.label.as_deref().unwrap_or_default(),

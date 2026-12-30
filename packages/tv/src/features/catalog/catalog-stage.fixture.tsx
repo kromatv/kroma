@@ -27,6 +27,7 @@ const ARTWORK = {
   showPosterFor: (item: { id: string }) => `poster:${item.id}`,
   themeFor: () => null,
   resolve: (url: string | null | undefined) => url ?? null,
+  logoFor: () => null,
 };
 
 const answered = () => act(() => Promise.resolve());

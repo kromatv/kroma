@@ -8,6 +8,9 @@ import type { MediaItem, Show } from './schemas';
 // player cannot send as a header.
 const isItemBytes = (url: string) => url.startsWith('/api/items/');
 
+/** The tone of the page a logo stands on. */
+export type LogoGround = 'dark' | 'light';
+
 const withParam = (url: string, name: string, value: string) =>
   `${url}${url.includes('?') ? '&' : '?'}${name}=${value}`;
 
@@ -20,6 +23,16 @@ function sized(ctx: RequestContext, url: string, width?: number): string {
 function ticketed(ctx: RequestContext, url: string): string {
   const held = ctx.mediaTicket();
   return held && isItemBytes(url) ? withParam(url, 't', held) : url;
+}
+
+/** Whatever carries the address of a title's logo. */
+export interface Logoed {
+  metadata?: Pick<Metadata, 'logoUrl'> | null;
+}
+
+function logoOn({ metadata }: Logoed, ground: LogoGround = 'dark'): string | null | undefined {
+  const logo = metadata?.logoUrl;
+  return logo && !isAbsolute(logo) ? withParam(logo, 'on', ground) : logo;
 }
 
 async function externalBlob(ctx: RequestContext, url: string): Promise<Blob> {
@@ -66,6 +79,10 @@ export function artworkApi(ctx: RequestContext) {
 
     backdropFor: (x: { metadata?: Metadata | null }, width?: number): string | null =>
       resolve(x.metadata?.backdropUrl, width),
+
+    /** The title's own logo, redrawn by the server where `ground` would swallow it. */
+    logoFor: (x: Logoed, width?: number, ground?: LogoGround): string | null =>
+      resolve(logoOn(x, ground), width),
 
     /** Only a show has one. */
     themeFor: (x: { metadata?: Metadata | null }): string | null => resolve(x.metadata?.themeUrl),

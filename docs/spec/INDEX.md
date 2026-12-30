@@ -775,6 +775,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MEDIA-63** (SHIPPED) - The banner of a show is a picture named `banner` in the show's
 - **MEDIA-64** (SHIPPED) - A person who manages the library can upload a banner for a show,
 - **MEDIA-65** (SHIPPED) - The image subtitles of a Blu-ray or a DVD are drawn over the film by
+- **MEDIA-66** (SHIPPED) - A title's logo reads on the page it stands on. What is too dark for
 
 ## MOD - [modules](modules/)
 

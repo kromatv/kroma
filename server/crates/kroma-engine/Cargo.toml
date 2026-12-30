@@ -54,6 +54,8 @@ bytes = { workspace = true }
 # response. Both are already in the tree under tower-http's compression.
 flate2 = "1"
 brotli = "9"
+# A title's logo redrawn when it would vanish into the page.
+tiny-skia = { workspace = true }
 tokio = { workspace = true }
 # Provider artwork over connections kept open between images. Already in the
 # binary for the module registry; http2 adds hyper's client half of h2.

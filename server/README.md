@@ -250,6 +250,7 @@ Everything else needs an `Authorization: Bearer <token>` header.
 | GET    | `/api/items/:id/chapters`  | `{ chapters[] }` of the file `/stream` serves, each `{ startMs, endMs, title? }`. |
 | GET    | `/api/items/:id/poster`    | Deterministic SVG placeholder poster.         |
 | GET    | `/api/images/tmdb/:signature/:size/:file` | TMDB artwork, downloaded once by the server and answered only for a path it signed. |
+| GET    | `/api/images/:name`        | A picture the server keeps (`?w=` for its width). `?on=dark` or `?on=light` redraws a title's logo that would vanish into a page of that tone, as a PNG, and sends any other as it is. |
 | GET    | `/api/splash`              | The covers behind the sign-in screen, a small random sample. `?draw=<number>` names one: the same titles come back under the same number. |
 | GET    | `/api/images/splash/:draw` | The picture of the first cover of that sample (`?w=` for its width), 204 when there is none. |
 | GET    | `/api/items/:id/metadata`  | TMDB details + IDs (episode → parent show).   |

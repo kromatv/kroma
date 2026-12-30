@@ -18,7 +18,7 @@ const s = styles({
   thumb: { flex: true, maxW: THUMB_W, gap: 12 },
   art: { w: '100%', aspect: 16 / 9, radius: 'lg', overflow: 'hidden', opacity: 0.6 },
   up: { opacity: 1 },
-  track: { w: '100%', h: 3, radius: 'pill', overflow: 'hidden', bg: 'white/30' },
+  track: { w: '100%', h: 3, radius: 'pill', overflow: 'hidden', bg: 'text/30' },
 });
 
 interface StopFaceProps {
@@ -60,7 +60,7 @@ function Stop({ entry, up, turning, look, onPress }: Readonly<StopProps>) {
     >
       {pictured ? <StopArt entry={entry} up={up} /> : null}
       <Box style={s.track}>
-        {up ? <TurnFill key={String(turning)} turning={turning} tone="white" /> : null}
+        {up ? <TurnFill key={String(turning)} turning={turning} tone="text" /> : null}
       </Box>
     </Focusable>
   );
