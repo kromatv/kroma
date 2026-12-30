@@ -283,6 +283,18 @@ sudo systemctl disable --now kroma-relay-far
 sudo kroma-relay/install.sh
 ```
 
+How fast one connection goes also depends on how much may be on its way at once. The kernel
+stops at 4 MB, repairs and its own notes included, so `deploy/90-kroma-relay.conf` raises that
+to 16 MB. The relay itself, with a server 15 ms away, in an emulator:
+
+| Line to the visitor | One connection, 4 MB | 16 MB | Four connections, 16 MB |
+| --- | --- | --- | --- |
+| 200 Mb/s, 300 ms, 1 packet in 10,000 lost | 74 Mb/s | 96 Mb/s | 159 Mb/s |
+| 100 Mb/s, 420 ms, away for 80 ms every 2 s | 33 Mb/s | 39 Mb/s | 80 Mb/s |
+| 50 Mb/s, 300 ms, away for 80 ms every 0.5 s | 30 Mb/s | 32 Mb/s | 41 Mb/s |
+
+Past that it is the visitor's own window that holds one connection back.
+
 ## Run one
 
 It needs a Linux machine with a public address and port 443 free. When a web
