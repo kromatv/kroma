@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { newestWritten } from '../release/release-folder';
 import { root } from '../root';
+import { byCodeUnit } from '../sort';
 
 const CATALOGS = 'packages/core/src/locales';
 
@@ -13,7 +14,7 @@ export function catalogs(lang: string) {
   const dir = join(CATALOGS, lang);
   return readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.json'))
-    .sort()
+    .sort(byCodeUnit)
     .map((file) => ({ lang, file, text: readSource(join(dir, file)) }));
 }
 

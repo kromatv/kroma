@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { byCodeUnit } from '../sort';
 import { mergeLcov } from './lcov';
 
 const REPORT = 'lcov.info';
@@ -15,7 +16,7 @@ export function reportsAt(at: string): string[] {
   return readdirSync(at, { recursive: true, encoding: 'utf8' })
     .filter((name) => basename(name) === REPORT)
     .map((name) => join(at, name))
-    .sort();
+    .sort(byCodeUnit);
 }
 
 /** `ci lcov merge <out> <report or folder...>`: one report from the parts the

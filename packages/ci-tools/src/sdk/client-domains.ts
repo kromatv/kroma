@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { byCodeUnit } from '../sort';
 
 /**
  * Names every domain of the client in its staged entry. A domain adds itself
@@ -11,7 +12,7 @@ export function declareDomains(_from: string, typesDir: string): void {
   const src = join(typesDir, 'src');
   const domains = readdirSync(join(src, 'api'))
     .filter((name) => existsSync(join(src, 'api', name, 'client.d.ts')))
-    .sort();
+    .sort(byCodeUnit);
   if (domains.length === 0) {
     throw new Error(`${src}/api holds no client.d.ts: the client's domains moved`);
   }

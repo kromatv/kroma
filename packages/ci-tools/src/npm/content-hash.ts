@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { byCodeUnit } from '../sort';
 
 export type PackageFiles = ReadonlyMap<string, Uint8Array>;
 
@@ -47,13 +48,6 @@ function maskVersion(bytes: Uint8Array, version: string | undefined): Uint8Array
   }
   const text = Buffer.from(bytes).toString('latin1');
   return Buffer.from(text.replaceAll(version, '\0version\0'), 'latin1');
-}
-
-function byCodeUnit(a: string, b: string): number {
-  if (a === b) {
-    return 0;
-  }
-  return a < b ? -1 : 1;
 }
 
 /** sha256 over every file's path and bytes in sorted path order. The package's
