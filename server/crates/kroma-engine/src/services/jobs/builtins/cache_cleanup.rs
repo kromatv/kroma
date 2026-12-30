@@ -1,7 +1,8 @@
 //! `cache.cleanup`: reports the HLS segment cache footprint (trimmed live
-//! elsewhere), deletes the downloads made for phones that never came for them,
-//! and enforces the `cacheLimit` budget on the poster/backdrop
-//! image cache, evicting oldest-first.
+//! elsewhere), deletes the downloads made for phones that never came for them
+//! and the fingerprints of episodes whose season has not changed for long, and
+//! enforces the `cacheLimit` budget on the poster/backdrop image cache, evicting
+//! oldest-first.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -11,6 +12,7 @@ use super::prelude::*;
 use crate::infra::folder_usage::FolderUsage;
 use crate::infra::image::drop_copies;
 use crate::services::image_cache::uploaded_pictures;
+use crate::services::markers::kept;
 use crate::services::settings::{image_cache_limit_bytes, transcode_cache_limit_bytes};
 
 pub(super) const SPEC: Builtin = Builtin {
@@ -35,6 +37,9 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
 
     let abandoned = ctx.state.downloads.prepared.clear_idle();
     ctx.info(format!("downloads made ahead: removed {abandoned} files"));
+
+    let idle = kept::forget_idle(&data_dir.join(kept::FOLDER), SystemTime::now());
+    ctx.info(format!("fingerprints of episodes: removed {idle} files"));
 
     enforce_image_limit(ctx, &data_dir.join("images"));
     ctx.state.image_cache.measure();
@@ -359,6 +364,18 @@ mod tests {
         run(&JobContext::for_test(state.clone())).unwrap();
 
         assert_eq!(names(&offline), vec!["wanted.mp4"]);
+    }
+
+    #[test]
+    fn a_fingerprint_no_season_asks_for_any_more_goes() {
+        let state = test_state();
+        let fingerprints = state.config.data_dir.join(kept::FOLDER);
+        sparse(&fingerprints.join("old.start"), 1024, 1);
+        std::fs::write(fingerprints.join("new.start"), b"heard today").unwrap();
+
+        run(&JobContext::for_test(state.clone())).unwrap();
+
+        assert_eq!(names(&fingerprints), vec!["new.start"]);
     }
 
     #[test]

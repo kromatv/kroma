@@ -52,20 +52,29 @@ fn seed_season(state: &SharedState, dir: &Path) -> Season {
 }
 
 fn seed_episodes(state: &SharedState, dir: &Path, cold_opens_s: &[f32]) -> Season {
-    let theme = melody(1_000, THEME_S);
-    let credits = melody(2_000, CREDITS_S);
     for (i, cold) in cold_opens_s.iter().enumerate() {
-        let path = dir.join(format!("ep-{}.wav", i + 1));
-        let parts = [
-            melody(i as u32, *cold),
-            theme.clone(),
-            melody(100 + i as u32, BODY_S),
-            credits.clone(),
-        ];
-        let duration_ms = episode_wav(&path, &parts);
-        seed_episode(state, i + 1, &path, duration_ms);
+        add_episode(state, dir, (i, *cold));
     }
     season_of(state)
+}
+
+fn add_episode(state: &SharedState, dir: &Path, (i, cold): (usize, f32)) {
+    let path = dir.join(format!("ep-{}.wav", i + 1));
+    let parts = [
+        melody(i as u32, cold),
+        melody(1_000, THEME_S),
+        melody(100 + i as u32, BODY_S),
+        melody(2_000, CREDITS_S),
+    ];
+    let duration_ms = episode_wav(&path, &parts);
+    seed_episode(state, i + 1, &path, duration_ms);
+}
+
+fn make_silent_unseen(path: &Path) {
+    let before = std::fs::metadata(path).unwrap();
+    std::fs::write(path, vec![0; before.len() as usize]).unwrap();
+    let file = std::fs::File::options().append(true).open(path).unwrap();
+    file.set_modified(before.modified().unwrap()).unwrap();
 }
 
 fn season_of(state: &SharedState) -> Season {
@@ -129,6 +138,26 @@ fn the_credits_every_episode_ends_on_run_to_the_end_of_the_file() {
             "ep {i}: {end}"
         );
     }
+}
+
+#[test]
+fn a_season_that_gets_one_more_listens_to_that_one_alone() {
+    let state = test_state();
+    let dir = kroma_testing::temp_dir("season-grows");
+    set_mode(&state, "fingerprint");
+    let ctx = JobContext::for_test(state.clone());
+    detect_season(&ctx, &seed_episodes(&state, dir.path(), &COLD_OPENS_S[..2])).unwrap();
+    let before = marker(&state, "ep-1", "intro").unwrap();
+    for heard in ["ep-1.wav", "ep-2.wav"] {
+        make_silent_unseen(&dir.path().join(heard));
+    }
+
+    add_episode(&state, dir.path(), (2, COLD_OPENS_S[2]));
+    detect_season(&ctx, &season_of(&state)).unwrap();
+
+    assert_eq!(marker(&state, "ep-1", "intro"), Some(before));
+    let (start, _, _) = marker(&state, "ep-3", "intro").unwrap();
+    assert!((start - 12_000).abs() <= 2_000, "{start}");
 }
 
 #[test]

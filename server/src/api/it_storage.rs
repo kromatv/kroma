@@ -54,6 +54,20 @@ async fn cache_clear_drops_the_copies_of_the_pictures_too() {
 }
 
 #[tokio::test]
+async fn cache_clear_drops_what_was_kept_of_the_sound_of_episodes() {
+    let t = test_app();
+    let fingerprints = t.state.config.data_dir.join("fingerprints");
+    std::fs::create_dir_all(&fingerprints).unwrap();
+    std::fs::write(fingerprints.join("e1.start"), b"heard").unwrap();
+
+    let (status, body) = t.owner().post("/api/admin/cache/clear", None).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["freedBytes"], 5);
+    assert_eq!(std::fs::read_dir(&fingerprints).unwrap().count(), 0);
+}
+
+#[tokio::test]
 async fn cache_clear_drops_the_preview_clips_and_has_them_made_again() {
     let t = test_app();
     t.state.jobs.interrupt_all();

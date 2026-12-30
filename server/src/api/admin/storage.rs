@@ -16,6 +16,7 @@ use crate::db::{self, Pool};
 use crate::infra::folder_usage::FolderUsage;
 use crate::infra::image::drop_copies;
 use crate::services::image_cache::uploaded_pictures;
+use crate::services::markers::kept;
 use crate::state::{AppState, SharedState};
 use axum::routing::{get, post};
 use axum::Router;
@@ -92,7 +93,7 @@ pub async fn clear_cache(
 
 fn wipe_caches(state: &AppState) -> anyhow::Result<u64> {
     let kept = uploaded_pictures(&state.db)?;
-    let freed: u64 = ["hls", "images", "storyboards", "previews"]
+    let freed: u64 = ["hls", "images", "storyboards", "previews", kept::FOLDER]
         .map(|cache| state.config.data_dir.join(cache))
         .iter()
         .map(|cache| empty(cache, &kept))
