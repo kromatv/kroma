@@ -13,13 +13,13 @@ export interface NativeBufferBudget {
 }
 
 const PLAYERS = {
-  ios: { plane: 'AVPlayer', device: 'Apple TV', fineRate: true },
-  android: { plane: 'media3', device: 'Android TV', fineRate: true },
-  tizen: { plane: 'capi-media-player', device: 'Samsung TV', fineRate: false },
-  webos: { plane: 'uMediaServer', device: 'LG TV', fineRate: false },
-  linux: { plane: 'mpv', device: 'Linux', fineRate: true },
-  windows: { plane: 'mpv', device: 'Windows', fineRate: true },
-  macos: { plane: 'mpv', device: 'Mac', fineRate: true },
+  ios: { plane: 'AVPlayer', device: 'Apple TV', fineRate: true, panel: false },
+  android: { plane: 'media3', device: 'Android TV', fineRate: true, panel: false },
+  tizen: { plane: 'capi-media-player', device: 'Samsung TV', fineRate: false, panel: false },
+  webos: { plane: 'uMediaServer', device: 'LG TV', fineRate: false, panel: false },
+  linux: { plane: 'mpv', device: 'Linux', fineRate: true, panel: true },
+  windows: { plane: 'mpv', device: 'Windows', fineRate: true, panel: true },
+  macos: { plane: 'mpv', device: 'Mac', fineRate: true, panel: true },
 } as const;
 
 type NativePlayerOs = keyof typeof PLAYERS;
@@ -47,6 +47,12 @@ export function nativePlayerPlane(): NativePlayer['plane'] {
  * not support any rate but 1 (`docs/reference/tv-playback-rate.md`). */
 export function nativeFineRate(): boolean {
   return PLAYERS[nativePlayerOs()].fineRate;
+}
+
+/** Whether the system shows what plays beside its volume and moves it from there,
+ * as a computer does. A television's remote moves the film by itself. */
+export function nativeNowPlayingPanel(): boolean {
+  return PLAYERS[nativePlayerOs()].panel;
 }
 
 /** The buffer bounds to hand expo-video's `bufferOptions`, or null where the

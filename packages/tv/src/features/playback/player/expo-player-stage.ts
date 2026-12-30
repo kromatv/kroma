@@ -1,9 +1,11 @@
+import type { NowPlaying } from '@kromatv/core';
 import type { VideoPlayer, VideoPlayerEvents } from 'expo-video';
 import {
   createPlayer,
   releasePlayer,
   retirePlayer,
   setPlayerRate,
+  sourceOf,
 } from '#tv/features/playback/player/expo-video-player';
 
 /** What an engine hears from the player on its stage. */
@@ -19,13 +21,16 @@ export type StageEvents = Pick<
  */
 export class ExpoPlayerStage {
   private readonly on: StageEvents;
+  private readonly panel: NowPlaying | null;
   private player: VideoPlayer | null = null;
   private subscriptions: { remove(): void }[] = [];
   private rate = 1;
   private gain = 1;
 
-  constructor(on: StageEvents) {
+  /** `panel` is what the system's own panel says of the title, where it has one. */
+  constructor(on: StageEvents, panel: NowPlaying | null) {
     this.on = on;
+    this.panel = panel;
   }
 
   get current(): VideoPlayer | null {
@@ -35,7 +40,7 @@ export class ExpoPlayerStage {
   /** Retires the player on stage and puts one for `url` in its place. */
   open(url: string): VideoPlayer {
     this.leave(retirePlayer);
-    const player = createPlayer(url);
+    const player = createPlayer(url, this.panel);
     player.volume = this.gain;
     this.player = player;
     this.listenTo(player);
@@ -49,7 +54,7 @@ export class ExpoPlayerStage {
       return false;
     }
     try {
-      this.player.replace({ uri: url });
+      this.player.replace(sourceOf(url, this.panel));
       then(this.player);
       return true;
     } catch {

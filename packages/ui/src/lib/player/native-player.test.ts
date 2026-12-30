@@ -14,6 +14,7 @@ vi.mock('react-native', () => ({
 import {
   nativeBufferBudget,
   nativeFineRate,
+  nativeNowPlayingPanel,
   nativePlayerDevice,
   nativePlayerOs,
   nativePlayerPlane,
@@ -111,5 +112,19 @@ describe('nativeFineRate', () => {
     rn.os = os;
 
     expect(nativeFineRate()).toBe(false);
+  });
+});
+
+describe('nativeNowPlayingPanel', () => {
+  it.each(['linux', 'macos', 'windows'] as const)('shows what plays in the panel of %s', (os) => {
+    rn.os = os;
+
+    expect(nativeNowPlayingPanel()).toBe(true);
+  });
+
+  it.each(['ios', 'android', 'tizen', 'webos'] as const)('leaves the %s remote alone', (os) => {
+    rn.os = os;
+
+    expect(nativeNowPlayingPanel()).toBe(false);
   });
 });

@@ -4,6 +4,11 @@ interface Sub {
   removed: boolean;
 }
 
+interface FakeSource {
+  uri: string;
+  metadata?: unknown;
+}
+
 /** A stand-in for expo-video's player that records what the engine asks of it. */
 export class FakeVideoPlayer {
   uri: string;
@@ -21,14 +26,17 @@ export class FakeVideoPlayer {
   pauses = 0;
   released = false;
   replaced: string[] = [];
+  showNowPlayingNotification = false;
+  panel: unknown = null;
   replaceThrows = false;
   throwOnRead = false;
   subs: Sub[] = [];
   private durationValue = 0;
   private bufferedValue = 0;
 
-  constructor(uri: string) {
+  constructor({ uri, metadata }: FakeSource) {
     this.uri = uri;
+    this.panel = metadata;
   }
 
   get audioTrack(): unknown {
@@ -69,11 +77,12 @@ export class FakeVideoPlayer {
   release(): void {
     this.released = true;
   }
-  replace(source: { uri: string }): void {
+  replace(source: FakeSource): void {
     if (this.replaceThrows) {
       throw new Error('will not take a new source');
     }
     this.uri = source.uri;
+    this.panel = source.metadata;
     this.currentTime = 0;
     this.replaced.push(source.uri);
   }
@@ -105,8 +114,8 @@ export class FakeVideoPlayer {
 /** Every player the fake `createVideoPlayer` handed out, oldest first. */
 export const players: FakeVideoPlayer[] = [];
 
-export function fakeCreateVideoPlayer(source: { uri: string }): FakeVideoPlayer {
-  const player = new FakeVideoPlayer(source.uri);
+export function fakeCreateVideoPlayer(source: FakeSource): FakeVideoPlayer {
+  const player = new FakeVideoPlayer(source);
   players.push(player);
   return player;
 }

@@ -1,5 +1,6 @@
 import { nativeBufferBudget, nativeFineRate, nativePlayerPlane } from '@kromatv/ui/native-player';
-import { createVideoPlayer, type VideoPlayer } from 'expo-video';
+import type { NowPlaying } from '@kromatv/core';
+import { createVideoPlayer, type VideoPlayer, type VideoSource } from 'expo-video';
 
 type DebugRow = { label: string; value: string };
 
@@ -21,14 +22,22 @@ const tryRead = <T>(get: () => T): T | null => {
   }
 };
 
+/** `url` as the platform player takes it, with what the system's panel says of it. */
+export function sourceOf(url: string, panel: NowPlaying | null): VideoSource {
+  return panel ? { uri: url, metadata: panel } : { uri: url };
+}
+
 /** A platform player for `url`, held to this platform's buffer budget, which
  * survives `replace`, so a re-anchor keeps the bounds the player opened with. It
  * keeps the pitch at every speed, which expo-video's Android player does not do
  * unless asked. */
-export function createPlayer(url: string): VideoPlayer {
-  const player = createVideoPlayer({ uri: url });
+export function createPlayer(url: string, panel: NowPlaying | null): VideoPlayer {
+  const player = createVideoPlayer(sourceOf(url, panel));
   player.timeUpdateEventInterval = TIME_UPDATE_SEC;
   player.preservesPitch = true;
+  if (panel) {
+    player.showNowPlayingNotification = true;
+  }
   const budget = nativeBufferBudget();
   if (budget) {
     player.bufferOptions = budget;
