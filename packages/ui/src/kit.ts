@@ -174,6 +174,7 @@ export {
 } from './lib/icons/library';
 export type { ImageBackend, ImageBackendProps } from './lib/image/image-backend.hook';
 export { reactNativeImage, useImageBackend } from './lib/image/image-backend.hook';
+export { usePrefetchAhead } from './lib/image/use-prefetch-ahead.hook';
 export { usePrefetchAtRest } from './lib/image/use-prefetch-at-rest.hook';
 export { htmlVideoEngines } from './lib/player/html-video';
 export { useHeldRemote } from './lib/input/held-remote.hook';

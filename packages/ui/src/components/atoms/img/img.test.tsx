@@ -47,6 +47,13 @@ const parts = (root: HTMLElement) => ({
   unit: root.querySelector('[data-testid="unit"]') as HTMLElement,
 });
 
+const swapped = (props: Omit<ImgProps, 'src'>) => {
+  const { container, rerender } = render(el({ ...props, src: 'a.jpg' }));
+  fireEvent.load(main(container) ?? container);
+  rerender(el({ ...props, src: 'b.jpg' }));
+  return container;
+};
+
 describe('Img', () => {
   beforeEach(() => resetImageReady());
 
@@ -311,14 +318,22 @@ describe('Img', () => {
     });
   });
 
+  it('draws one contained picture at a time, as the last one would show through it', () => {
+    const container = swapped({ fit: 'contain' });
+
+    expect(under(container)).toBeNull();
+    expect(main(container)?.getAttribute('src')).toBe('b.jpg');
+  });
+
+  it('holds the last contained picture when asked to', () => {
+    const container = swapped({ fit: 'contain', noCrossFade: false });
+
+    expect(under(container)?.getAttribute('src')).toBe('a.jpg');
+  });
+
   it('skips the underlay when noCrossFade is set', () => {
-    const { container, rerender } = render(el({ src: 'a.jpg', noCrossFade: true }));
-    const first = main(container);
-    if (!first) {
-      throw new Error('no <img> rendered');
-    }
-    fireEvent.load(first);
-    rerender(el({ src: 'b.jpg', noCrossFade: true }));
+    const container = swapped({ noCrossFade: true });
+
     expect(under(container)).toBeNull();
   });
 });
