@@ -8,14 +8,9 @@ import type { TitleView } from '#web/shared/lib/catalog/title-view';
 
 function Rating({ rating }: Readonly<{ rating: number }>) {
   return (
-    <>
-      <Text variant="label" color="accent" onArt>
-        {`${rating.toFixed(1)}★`}
-      </Text>
-      <Text variant="meta" color="white/56" onArt>
-        ·
-      </Text>
-    </>
+    <Text variant="label" color="accent" onArt>
+      {`${rating.toFixed(1)}★`}
+    </Text>
   );
 }
 

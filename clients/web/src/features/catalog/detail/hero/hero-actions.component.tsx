@@ -79,7 +79,7 @@ export function HeroActions({ together: Together, onRequestAll, ...props }: Hero
   const held = heldTitle(view);
   const savedId = savedTitleId(view.kind, view.localId, view.tmdbId);
   return (
-    <Box row wrap align="center" gap={14}>
+    <Box row wrap align="center" gap={14} w="100%">
       <PlayOrRequest {...props} />
       <Together item={held?.playable ?? null} title={view.title} />
       {savedId ? <ListButton id={savedId} /> : null}

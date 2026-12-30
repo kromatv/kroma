@@ -6,12 +6,15 @@ import { CONTROL_D, PauseToggle } from '../hero-controls.component';
 import { OpeningActions } from './opening-actions.component';
 import { OpeningStops } from './opening-stops.component';
 import type { useOpeningTurns } from './opening-turns.hook';
+import { useStopsLook } from './stops-look.hook';
 import type { SlidesSize } from './title-slides.component';
 
 const s = styles({
   actions: { w: '100%', maxW: 440 },
   turns: { row: true, align: 'center', justify: 'flex-end', gap: 10 },
-  turnsWide: { flex: true, align: 'flex-end' },
+  under: { mt: 8 },
+  beside: { flex: true, alignSelf: 'center' },
+  pictures: { flex: true, align: 'flex-end' },
 });
 
 interface OpeningFootProps extends Pick<HeroCarouselProps, 'entries' | 'resumable'> {
@@ -21,12 +24,14 @@ interface OpeningFootProps extends Pick<HeroCarouselProps, 'entries' | 'resumabl
 
 function OpeningTurns({ entries, size, turns }: Readonly<OpeningFootProps>) {
   const { page, turning, turnTo, paused, toggle, foot, hasClips } = turns;
+  const look = useStopsLook(size);
+  const beside = look === 'pictures' ? s.pictures : s.beside;
   const several = entries.length > 1;
   if (!several && !hasClips) {
     return null;
   }
   return (
-    <Box {...foot} style={[s.turns, size === 'wide' ? s.turnsWide : null]}>
+    <Box {...foot} style={[s.turns, size === 'wide' ? beside : s.under]}>
       {several ? (
         <OpeningStops
           entries={entries}
