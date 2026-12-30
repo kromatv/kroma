@@ -172,6 +172,10 @@ fn classify_result(
         Ok(Ok(())) if handle.is_interrupted() => ("cancelled", Some(db::INTERRUPTED.to_string())),
         Ok(Ok(())) if handle.is_cancelled() => ("cancelled", None),
         Ok(Ok(())) => ("success", None),
+        Ok(Err(e)) if handle.is_interrupted() => {
+            info!(run = %handle.run_id, error = %format!("{e:#}"), "job ended by the server's stop");
+            ("cancelled", Some(db::INTERRUPTED.to_string()))
+        }
         Ok(Err(e)) => ("failed", Some(format!("{e:#}"))),
         // `panic.as_ref()` yields the inner `dyn Any` payload; `&panic` would
         // unsize the Box itself and the downcast would always fail.
