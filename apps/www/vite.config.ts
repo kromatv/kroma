@@ -9,6 +9,7 @@ import { llmsPlugin } from './vite/llms.ts';
 import { mdxPlugin } from './vite/mdx.ts';
 import { modulesPlugin } from './vite/modules.ts';
 import { BASE_LOCALE, LOCALES } from './src/lib/locales.ts';
+import { PRERENDER_HEADER } from './src/lib/prerender.ts';
 import { ogPlugin } from './vite/og.tsx';
 import { releasesPlugin } from './vite/releases.ts';
 
@@ -63,6 +64,7 @@ export default defineConfig({
         ],
         prerender: {
           enabled: true,
+          headers: { [PRERENDER_HEADER]: '1' },
           crawlLinks: true,
           retryCount: 3,
           retryDelay: 1000,

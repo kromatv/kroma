@@ -740,6 +740,11 @@ a `workflow_run` deploys only after a green run, and v0.1.39's red TestFlight
 job, after the Release was out, left the page on 0.1.38 for 75 minutes. Until it existed nothing did, and the live
 page sat on 0.1.30 while main shipped 0.1.39.
 
+Before the deploy, `bun run ci kept-files apps/www` copies the hashed files of the build
+to a KV namespace. A deploy takes up to a minute to reach every Cloudflare server, and the
+Worker reads that store when a page asks for the files of the other version. The step may
+fail without holding the deploy back. See [`apps/www/README.md`](../apps/www/README.md#deploy).
+
 One thing still stands between a push and a visitor seeing it on /download:
 the page offers **stable only**. The data is there (`canary` from
 `virtual:kroma-releases`, which is what /download/archive renders); the page
