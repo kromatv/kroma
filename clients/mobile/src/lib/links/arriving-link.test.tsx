@@ -1,3 +1,4 @@
+import { appLink } from '@kromatv/site-meta';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -31,6 +32,7 @@ beforeEach(async () => {
 describe('the page a link leads to', () => {
   it.each([
     ["KROMA's own address", LINK, FILM],
+    ['that address, packed', appLink(FILM), FILM],
     [
       'a server on plain http',
       'https://open.kroma.tv/#http://192.168.1.5:4040/',

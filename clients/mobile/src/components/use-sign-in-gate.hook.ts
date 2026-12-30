@@ -7,12 +7,13 @@ import type { GateTile } from './profile-gate.component';
 import { keyOf, useBiometricLockedKeys, useServerRoster } from './sign-in-hooks';
 import { asRosterSays, strangersIn } from './sign-in-servers';
 import { useGateTiles } from './use-gate-tiles.hook';
+import { useLinkedProfile } from './use-linked-profile.hook';
 import type { SignInForm } from './use-sign-in-form.hook';
 import type { SignInServers } from './use-sign-in-servers.hook';
 
 export interface SignInGateDeps {
-  session: Pick<AuthSession, 'accounts' | 'removed' | 'removeProfile' | 'serverUrl'>;
-  form: Pick<SignInForm, 'busy' | 'setError' | 'setPhase'>;
+  session: Pick<AuthSession, 'accounts' | 'removed' | 'removeProfile' | 'serverUrl' | 'servers'>;
+  form: Pick<SignInForm, 'busy' | 'phase' | 'setError' | 'setPhase'>;
   servers: Pick<SignInServers, 'online' | 'captionOf'>;
   clientFor: (url: string) => KromaClient;
   enter: (account: MobileAccount) => void;
@@ -35,6 +36,7 @@ export function useSignInGate(deps: SignInGateDeps): SignInGate {
   const roster = useServerRoster(serverUrl);
   const asListed = (account: MobileAccount) => asRosterSays(account, roster, serverUrl);
   const enter = (account: MobileAccount) => deps.enter(asListed(account));
+  useLinkedProfile(session, form, enter);
   const tiles = useGateTiles({
     accounts,
     roster: strangersIn(roster, session),

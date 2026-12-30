@@ -17,21 +17,16 @@ export interface OpenLink {
   proceed: () => Promise<void>;
 }
 
-/** The way to `page` once a new server answers: its sign-in form, or the
- *  profiles of this phone when one of them is on it. */
-function useSignInFor(page: URL): () => Promise<void> {
-  const { accounts, switchProfile, selectServer } = useSession();
-  const clientFor = useClientCache();
+/** Leaves for the sign-in of the server that `page` is on, and keeps the link
+ *  for after it. `phase` is where that screen starts, its profiles when absent. */
+export function useSignInFor(page: URL): (phase?: 'form') => void {
+  const { switchProfile, selectServer } = useSession();
   const startOver = useStartOver();
-  const remembered = accounts.some(({ serverUrl }) => serverUrl === page.origin);
-  return async () => {
-    if (!remembered) {
-      await findServer(page.origin, clientFor);
-    }
+  return (phase) => {
     switchProfile();
     selectServer(page.origin);
     holdLink({ page, approved: true });
-    startOver(remembered ? '/sign-in' : '/sign-in?phase=form');
+    startOver(phase ? `/sign-in?phase=${phase}` : '/sign-in');
   };
 }
 
@@ -52,12 +47,18 @@ export function useOpenLink(page: URL): OpenLink {
   const invitation = invitationAt(page);
   const join = useJoin();
   const signIn = useSignInFor(page);
+  const clientFor = useClientCache();
 
   const proceed = async () => {
+    if (invitation) {
+      join(invitation);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await (invitation ? join(invitation) : signIn());
+      await findServer(page.origin, clientFor);
+      signIn('form');
     } catch {
       setError(t('connect.serverNotFound'));
       setBusy(false);

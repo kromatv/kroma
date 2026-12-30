@@ -1,9 +1,13 @@
+import { fakeClient } from '@kromatv/client/test';
 import { act, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const router = vi.hoisted(() => ({ navigate: vi.fn(), push: vi.fn() }));
 const browser = vi.hoisted(() => ({ openBrowserAsync: vi.fn() }));
-const phone = vi.hoisted((): { servers: { url: string }[] } => ({ servers: [] }));
+const phone = vi.hoisted((): { servers: { url: string }[]; client: unknown } => ({
+  servers: [],
+  client: null,
+}));
 
 vi.mock('expo-router', () => ({ useRouter: () => router }));
 vi.mock('expo-web-browser', () => browser);
@@ -17,11 +21,18 @@ const OTHER = 'https://other.test';
 
 const arrive = (page: string) => act(() => holdLink({ page: new URL(page), approved: false }));
 
+const arriveAndAsk = (page: string) =>
+  act(async () => holdLink({ page: new URL(page), approved: false }));
+
+const signedInAt = (url: string | null) =>
+  fakeClient({ server: { address: () => Promise.resolve({ url }) } });
+
 const agreeAndArrive = (page: string) =>
   act(() => holdLink({ page: new URL(page), approved: true }));
 
 beforeEach(() => {
   phone.servers = [{ url: HOME }];
+  phone.client = null;
   router.navigate.mockReset();
   router.push.mockReset();
   act(() => holdLink(null));
@@ -45,8 +56,42 @@ describe('a link that opens the app', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('is asked about when it leads to another server', () => {
+  it('opens on the server in use when that is one of its addresses', async () => {
+    phone.client = signedInAt(OTHER);
     render(<FollowLinks signedInTo={HOME} />);
+
+    await arriveAndAsk(`${OTHER}/movies/m1`);
+
+    expect(router.push).toHaveBeenCalledExactlyOnceWith('/item/m1');
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('is asked about when it is an invitation to such an address', async () => {
+    phone.client = signedInAt(OTHER);
+    render(<FollowLinks signedInTo={HOME} />);
+
+    await arriveAndAsk(`${OTHER}/join?invite=i1`);
+
+    expect(router.navigate).toHaveBeenCalledExactlyOnceWith({
+      pathname: '/open',
+      params: { page: `${OTHER}/join?invite=i1` },
+    });
+  });
+
+  it('is asked about when it leads to another server', async () => {
+    phone.client = signedInAt(HOME);
+    render(<FollowLinks signedInTo={HOME} />);
+
+    await arriveAndAsk(`${OTHER}/movies/m1`);
+
+    expect(router.navigate).toHaveBeenCalledExactlyOnceWith({
+      pathname: '/open',
+      params: { page: `${OTHER}/movies/m1` },
+    });
+  });
+
+  it('is asked about before the first sign-in', () => {
+    render(<FollowLinks signedInTo={null} />);
 
     arrive(`${OTHER}/movies/m1`);
 
