@@ -27,9 +27,7 @@ pub(super) struct Edges {
 pub(super) fn draw(edges: &Edges, border: &mut Border, drawn: &mut Samples) {
     let side = 1 << edges.size;
     let softens = edges.is_luma && side < WIDEST;
-    if edges.is_soft() {
-        soften(edges, side, border);
-    }
+    soften(edges, border);
     match edges.mode {
         SMOOTH => smooth(border, edges.size, drawn),
         EVEN => even(border, (edges.size, softens), drawn),
@@ -54,7 +52,12 @@ impl Edges {
     }
 }
 
-fn soften(edges: &Edges, side: usize, border: &mut Border) {
+/// Softens the `border` of a block where what is drawn from it is to be softer.
+pub(super) fn soften(edges: &Edges, border: &mut Border) {
+    if !edges.is_soft() {
+        return;
+    }
+    let side = 1 << edges.size;
     let ends = [CORNER - 2 * side, CORNER, CORNER + 2 * side];
     let [first, corner, last] = ends.map(|at| i32::from(border[at]));
     let is_straight = |end: i32, middle: usize| {
@@ -74,7 +77,7 @@ fn soften(edges: &Edges, side: usize, border: &mut Border) {
     for at in (ends[0] + 1..ends[2]).step_by(8) {
         let [before, here, after] = [at - 1, at, at + 1].map(|at| Eight::at(&was, at));
         let sum = before.plus(here).plus(here).plus(after);
-        sum.plus(two).without(2).put(border, at);
+        sum.plus(two).halved().halved().put(border, at);
     }
     border[ends[2]] = was[ends[2]];
 }

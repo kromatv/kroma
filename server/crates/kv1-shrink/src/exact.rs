@@ -2,6 +2,7 @@
 //! smoothing of their edges: as the film has them, and as they become.
 
 mod drawn;
+mod finer;
 mod halves;
 mod piece;
 mod scale;
@@ -10,20 +11,23 @@ mod turns;
 pub(crate) use turns::Turns;
 
 use crate::coarser::{below, coarser, of_chroma, step};
-use crate::drift::{Pair, border, near};
+use crate::drift::Pair;
 use crate::follow::settle;
 use crate::lanes::Eight;
 use crate::levels::{Levels, Shapes, Which};
 use crate::picture::Kept;
 use crate::sets::OfFilm;
 use crate::tree::{Around, Block, Node, Tree};
-use drawn::{Edges, draw};
-use piece::{Piece, put};
-use scale::{Scale, quantised};
+use drawn::draw;
+use piece::{Piece, Round, put};
+use scale::quantised;
 
 /// The most samples a block has.
 const MOST: usize = 32 * 32;
 type Samples = [i16; MOST];
+
+/// How many samples a plane has after its last one, where eight are put at once.
+const BEYOND: usize = 8;
 
 /// Both pictures, plane by plane.
 pub(crate) struct Exact {
@@ -70,8 +74,8 @@ impl Exact {
     /// Room for pictures of `film`.
     pub(crate) fn new(film: &OfFilm) -> Self {
         let [across, down] = film.trees().map(|count| count << film.blocks[1]);
-        let planes =
-            || [across * down, across * down / 4, across * down / 4].map(|len| vec![0; len]);
+        let luma = across * down;
+        let planes = || [luma, luma / 4, luma / 4].map(|len| vec![0; len + BEYOND]);
         Self {
             was: planes(),
             is: planes(),
@@ -148,13 +152,15 @@ impl Exact {
     ) -> Piece<'a> {
         let is_luma = plane == 0;
         let halved = usize::from(!is_luma);
-        let [across, down] = node.begins(plane).map(|begins| begins as usize >> halved);
+        let begins = node.begins(plane);
+        let [across, down] = begins.map(|begins| begins as usize >> halved);
         let coarseness = [block.coarseness, block.aim].map(|both| ways.coarseness(both, plane));
         Piece {
             plane,
             size,
             at: down * (self.stride >> halved) + across,
             stride: self.stride >> halved,
+            begins,
             shape: ways
                 .shapes
                 .of(size, is_luma, block.order(is_luma, (size, node.square.at))),
@@ -167,22 +173,11 @@ impl Exact {
     }
 
     fn predict(&mut self, ways: &Ways, piece: &Piece, (block, node): (&Block, &Node)) {
-        let is_luma = piece.plane == 0;
-        let halved = u32::from(!is_luma);
-        let square = (node.begins(piece.plane), 1 << (piece.size + halved));
-        let near = near(ways.film, ways.around, square);
-        let edges = Edges {
-            mode: block.mode(is_luma, node.square.at),
-            size: piece.size,
-            is_luma,
-            depth: piece.depth,
-            straightens: ways.film.straightens,
-        };
+        let round = Round::of(ways, piece, (block, node));
         let middle = 1 << (piece.depth - 1);
         for (planes, drawn) in [&self.was, &self.is].into_iter().zip(&mut self.drawn) {
-            let plane = (&planes[piece.plane][..], piece.stride, piece.at);
-            let mut border = border::<1>(near, plane, (piece.side(), halved, middle));
-            draw(&edges, &mut border, drawn);
+            let mut border = round.border(&planes[piece.plane], piece, middle);
+            draw(&round.edges, &mut border, drawn);
         }
     }
 
@@ -193,12 +188,27 @@ impl Exact {
         (levels, which): (&Levels, Which),
     ) {
         let side = piece.side();
-        let scale = Scale::new(piece.coarseness[nth], piece.depth, piece.size);
+        let scale = piece.scales()[nth];
         for group in levels.groups(which) {
             let block = (&mut self.coefficients[..], side);
             levels.spread((piece.shape, *group), block, |level| scale.of(level));
         }
+        self.turn_back(ways, piece);
+        self.clear(piece, (levels, which));
+    }
+
+    /// Leaves nothing where levels `which` were.
+    fn clear(&mut self, piece: &Piece, (levels, which): (&Levels, Which)) {
+        for group in levels.groups(which) {
+            let block = (&mut self.coefficients[..], piece.side());
+            levels.spread((piece.shape, *group), block, |_| 0);
+        }
+    }
+
+    /// Finds what the coefficients that are held add.
+    fn turn_back(&mut self, ways: &Ways, piece: &Piece) {
         if piece.is_plain {
+            let side = piece.side();
             scale::plain(
                 &self.coefficients[..side * side],
                 piece.depth,
@@ -208,9 +218,6 @@ impl Exact {
             let turn = ways.turns.of(piece.size, piece.is_in_sines);
             let room = [&mut self.between, &mut self.more];
             turn.back(&self.coefficients, piece.depth, room);
-        }
-        for group in levels.groups(which) {
-            levels.spread((piece.shape, *group), (&mut self.coefficients, side), |_| 0);
         }
     }
 

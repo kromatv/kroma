@@ -191,3 +191,63 @@ fn a_plane_holds_eight_times_how_far_apart_two_pictures_are() {
     assert_eq!(plane.each[begins..begins + 4], [24, 24, 0, 0]);
     assert_eq!(plane.each[begins + plane.stride], 0);
 }
+
+#[test]
+fn a_square_is_held_at_half_its_size() {
+    for side in [4, 8, 16, 32] {
+        let from: Vec<i16> = (0..32 * 32).map(|at| (at % 32 / 2) as i16).collect();
+        let [mut whole, mut woven] = [Plane::new([16, 16]), Plane::new([32, 16])];
+        let [first, second] = [whole.at([0, 0]), woven.at([1, 0])];
+
+        whole.halve::<1>(first, (&from, 32), side);
+        woven.halve::<2>(second, (&from, 32), side);
+
+        for across in 0..16 {
+            let last = (side / 2 - 1) * whole.stride;
+            let held = if across < side / 2 { across as i16 } else { 0 };
+            assert_eq!(whole.each[first + last + across], held, "{side} a side");
+            let last = (side / 2 - 1) * woven.stride;
+            assert_eq!(woven.each[second + last + 2 * across], held);
+            assert_eq!(woven.each[second + last + 2 * across - 1], 0);
+        }
+    }
+}
+
+#[test]
+fn a_square_lends_its_last_row_and_column_at_full_size() {
+    for side in [4, 8, 16, 64] {
+        let mut woven = Plane::new([64, 32]);
+        for (nth, number) in woven.each.iter_mut().enumerate() {
+            *number = nth as i16;
+        }
+        let held = |across: usize, down: usize| woven.each[woven.at([2 * across + 1, down])];
+        let mut lent = vec![-1; 64 * 64];
+
+        woven.lend::<2>(1, (&mut lent, 64, [0, 0]), side);
+
+        let last = side / 2 - 1;
+        for along in 0..side {
+            assert_eq!(lent[(side - 1) * 64 + along], held(along / 2, last));
+            assert_eq!(lent[along * 64 + side - 1], held(last, along / 2));
+        }
+        assert_eq!(lent[0], -1);
+        assert_eq!(lent.get(side * 64), (side < 64).then_some(&-1));
+    }
+}
+
+#[test]
+fn a_block_of_32_is_drawn_as_far_as_its_last_sample() {
+    let mut border = [0; BORDER];
+    border[..CORNER].fill(8);
+    border[CORNER..].fill(24);
+    let drawn = |mode: u8| {
+        let mut plane = vec![0; 32 * 32];
+        draw::<1, 32>((&border, mode), 32, (&mut plane, 32, 0));
+        [plane[0], plane[31], plane[31 * 32], plane[32 * 32 - 1]]
+    };
+
+    assert_eq!(drawn(1), [16; 4]);
+    assert_eq!(drawn(10), [8; 4]);
+    assert_eq!(drawn(26), [24; 4]);
+    assert_eq!(drawn(18), [24, 24, 8, 24]);
+}

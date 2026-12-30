@@ -9,7 +9,7 @@ mod plane;
 mod turned;
 
 pub(crate) use angles::{angle, line};
-pub(crate) use border::{BORDER, CORNER, border, near};
+pub(crate) use border::{BORDER, CORNER, Near, border, near};
 pub(crate) use drawn::draw;
 pub(crate) use moved::{From, Rect};
 pub(crate) use plane::{Pair, Plane};

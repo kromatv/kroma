@@ -144,6 +144,18 @@ impl Levels {
         (block, side): (&mut [i16], usize),
         mut step: impl FnMut(i16) -> i16,
     ) {
+        self.visit((shape, group), side, |at, level| block[at] = step(level));
+    }
+
+    /// Calls `step` with each level of `group`, and where it lies in a block of `shape`
+    /// whose rows are `side` long.
+    #[inline(always)]
+    pub(crate) fn visit(
+        &self,
+        (shape, group): (&Shape, Group),
+        side: usize,
+        mut step: impl FnMut(usize, i16),
+    ) {
         let (column, row) = shape.group(group.number);
         let begins = 4 * (row * side + column);
         let mut left = u32::from(group.mask);
@@ -151,7 +163,10 @@ impl Levels {
             let place = left.ilog2() as usize;
             left ^= 1 << place;
             let (across, down) = shape.places[place];
-            block[begins + usize::from(down) * side + usize::from(across)] = step(*level);
+            step(
+                begins + usize::from(down) * side + usize::from(across),
+                *level,
+            );
         }
     }
 

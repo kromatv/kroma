@@ -1,4 +1,4 @@
-use crate::lanes::Eight;
+use crate::lanes::{Eight, Four};
 
 /// How far vectors may leave a picture and still find samples.
 pub(super) const ROOM: usize = 48;
@@ -62,6 +62,72 @@ impl Plane {
             self.each.copy_within(row(ROOM), nth * self.stride);
             self.each
                 .copy_within(row(ROOM + down - 1), (ROOM + down + nth) * self.stride);
+        }
+    }
+
+    /// Puts the last row and the last column of a square, twice as large, in a plane
+    /// where the square begins `at` and has `side` numbers a side.
+    pub(crate) fn lend<const STEP: usize>(
+        &self,
+        first: usize,
+        (to, stride, [across, down]): (&mut [i16], usize, [usize; 2]),
+        side: usize,
+    ) {
+        let last = side / 2 - 1;
+        let held = self.at([across / 2 * STEP + first, down / 2]);
+        let row = held + last * self.stride;
+        let begins = down * stride + across;
+        for along in (0..side).step_by(8) {
+            let four = four::<STEP>(&self.each, row + along / 2 * STEP);
+            four.woven(four)[0].put_side(side, to, begins + (side - 1) * stride + along);
+        }
+        for along in 0..side / 2 {
+            let number = self.each[held + along * self.stride + last * STEP];
+            let at = begins + side - 1 + 2 * along * stride;
+            to[at] = number;
+            to[at + stride] = number;
+        }
+    }
+
+    /// Takes a square `from` of `side` numbers a side as one half as large, whose
+    /// numbers begin at `at` and lie `STEP` apart.
+    pub(crate) fn halve<const STEP: usize>(
+        &mut self,
+        at: usize,
+        (from, stride): (&[i16], usize),
+        side: usize,
+    ) {
+        for down in 0..side / 2 {
+            let sums = |across: usize| {
+                let begins = 2 * down * stride + across;
+                let row = |begins: usize| Eight::of_side(side, from, begins);
+                let both = row(begins).plus(row(begins + stride));
+                both.sums(Eight::all(1)).plus(Four::all(2))
+            };
+            let to = at + down * self.stride;
+            for across in (0..side).step_by(16) {
+                let next = sums(if side > across + 8 {
+                    across + 8
+                } else {
+                    across
+                });
+                let eight = sums(across).without(next, 2);
+                self.hold::<STEP>(to + across / 2 * STEP, eight, side / 2);
+            }
+        }
+    }
+
+    /// Holds the first `count` of `numbers`, or all where there are more.
+    #[inline(always)]
+    fn hold<const STEP: usize>(&mut self, at: usize, numbers: Eight, count: usize) {
+        match count {
+            2 => {
+                let [first, second, ..] = numbers.each();
+                self.each[at] = first;
+                self.each[at + STEP] = second;
+            }
+            4 => put_four::<STEP>(&mut self.each, at, numbers),
+            _ => put_eight::<STEP>(&mut self.each, at, numbers),
         }
     }
 

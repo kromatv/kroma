@@ -2,4 +2,5 @@
 
 mod kinds;
 mod refused;
+mod scenes;
 mod support;
