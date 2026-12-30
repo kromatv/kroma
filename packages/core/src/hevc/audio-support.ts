@@ -57,21 +57,26 @@ export function canDecodeAudioCodec(
 
 /**
  * For a master stream, whether audio must be transcoded to stereo AAC (true) or
- * can be stream-copied (false). Copy preserves surround and needs EVERY track to
- * be natively decodable and fMP4-copy-safe here. Unprobed audio must be AAC:
- * stream-copying a codec the browser cannot decode stalls the load on
+ * can be stream-copied (false). A master carries one track, the one at
+ * `audioIndex`: copy preserves its surround and needs it to be natively decodable
+ * and fMP4-copy-safe here, whatever the other tracks are. Without an index, or
+ * with one the title does not have, every track must be. Unprobed audio must be
+ * AAC: stream-copying a codec the browser cannot decode stalls the load on
  * `HAVE_NOTHING`.
  */
 export function masterNeedsAac(
   item: MediaItem,
   caps: PlaybackCapabilities = capabilities(),
+  audioIndex?: number,
 ): boolean {
   const tracks = audioTracksOf(item);
-  if (tracks.length === 0) {
-    return true;
-  }
-  return !tracks.every(
-    (t) => !!t.codec && canDecodeAudioCodec(t.codec, caps) && FMP4_COPY_CODECS.has(t.codec),
+  const carried = tracks.find(({ index }) => index === audioIndex);
+  const copied = carried ? [carried] : tracks;
+  return (
+    copied.length === 0 ||
+    !copied.every(
+      ({ codec }) => !!codec && canDecodeAudioCodec(codec, caps) && FMP4_COPY_CODECS.has(codec),
+    )
   );
 }
 

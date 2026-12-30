@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import { reopenOnLostRoute } from '@kromatv/core';
 import { useEffect, useMemo, useState } from 'react';
-import { decideSource } from '#mobile/player/caps';
+import { opensAsFile } from '#mobile/player/caps';
 import { usePlaybackOwner } from '#mobile/player/playback-owner';
 import { setSubtitle } from './controls';
 import { useEngineControls } from './controls.hook';
@@ -41,10 +41,8 @@ function useLostRoute(rig: EngineRig): void {
  * master, which starts at 0, adds the second it is anchored at. */
 export function useKromaEngine(request: EngineRequest): Engine {
   const { client, item, startSec, localUri, audioIndex = 0, subtitle = null } = request;
-  const decision = useMemo(() => decideSource(item), [item]);
-  const [core] = useState(() =>
-    openingCore({ decision, startSec, localUri, audioIndex, subtitle }),
-  );
+  const asFile = useMemo(() => opensAsFile(item), [item]);
+  const [core] = useState(() => openingCore({ asFile, startSec, localUri, audioIndex, subtitle }));
   const [view, show] = useView(() => openingView(core, startSec, (item.durationMs ?? 0) / 1000));
   const player = useNativePlayer();
   const rig = useMemo<EngineRig>(
@@ -62,7 +60,7 @@ export function useKromaEngine(request: EngineRequest): Engine {
   useEffect(() => setSubtitle(rig, subtitle), [rig, subtitle]);
   useLostRoute(rig);
 
-  const controls = useEngineControls(rig, { durSec: view.dur, directPlayable: decision.direct });
+  const controls = useEngineControls(rig, { durSec: view.dur, directPlayable: asFile });
   usePlaybackOwner(controls.shutdown);
 
   return { player, offline: Boolean(localUri), ...view, ...controls };

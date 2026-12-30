@@ -1,6 +1,11 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
-import { decideSource, downloadCopyCodecs, streamingVideoCodecs } from '#mobile/player/caps';
+import {
+  downloadCopyCodecs,
+  opensAsFile,
+  soundNeedsAac,
+  streamingVideoCodecs,
+} from '#mobile/player/caps';
 
 interface Opening {
   startSec: number;
@@ -14,11 +19,10 @@ export function openingUrl(
   item: MediaItem,
   { startSec, audioIndex }: Opening,
 ): string | null {
-  const { direct, aacMaster } = decideSource(item);
-  if (direct && audioIndex === 0) {
+  if (audioIndex === 0 && opensAsFile(item)) {
     return null;
   }
-  return media.hlsMasterUrl(item.id, aacMaster, startSec, audioIndex, {
+  return media.hlsMasterUrl(item.id, soundNeedsAac(item, audioIndex), startSec, audioIndex, {
     videoCodecs: streamingVideoCodecs(),
     copyCodecs: downloadCopyCodecs(),
   });

@@ -66,8 +66,12 @@ vi.doMock('expo-video', async () => {
   };
 });
 
+/** The track of every title that these phones cannot play as it is. */
+export const CONVERTED = 3;
+
 vi.doMock('#mobile/player/caps', () => ({
-  decideSource: () => ({ direct: true, aacMaster: false }),
+  opensAsFile: () => true,
+  soundNeedsAac: (_item: MediaItem, audioIndex: number) => audioIndex === CONVERTED,
   mobileVideoCodecs: () => ['hevc', 'h264'],
   streamingVideoCodecs: () => ['hevc', 'h264', 'av1'],
   downloadCopyCodecs: () => ['aac', 'ac3', 'eac3'],

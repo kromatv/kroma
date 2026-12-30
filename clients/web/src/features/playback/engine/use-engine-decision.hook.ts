@@ -53,34 +53,46 @@ export interface EngineChoice {
 interface Wanted {
   pref: WebEnginePref;
   quality: PictureQuality;
+  audioIndex: number;
 }
 
-function streamed(item: MovieView, { safari }: PlayEnv): EngineDecision {
-  return { kind: 'web-mse', aacMaster: masterNeedsAac(item, safari ? SAFARI_CAPS : MSE_CAPS) };
+function streamed(item: MovieView, { safari }: PlayEnv, audioIndex: number): EngineDecision {
+  const caps = safari ? SAFARI_CAPS : MSE_CAPS;
+  return { kind: 'web-mse', aacMaster: masterNeedsAac(item, caps, audioIndex) };
 }
 
-function decide(item: MovieView, env: PlayEnv, { pref, quality }: Wanted): EngineDecision {
+function decide(item: MovieView, env: PlayEnv, wanted: Wanted): EngineDecision {
+  const { pref, quality, audioIndex } = wanted;
   const maxFrame = qualityFrame(item, quality);
   if (maxFrame) {
-    return { ...streamed(item, env), maxFrame };
+    return { ...streamed(item, env, audioIndex), maxFrame };
   }
   if (pref === 'direct') {
     return { kind: 'direct', aacMaster: false };
   }
-  return pref === 'auto' ? selectEngine(item, env) : streamed(item, env);
+  return pref === 'auto' ? selectEngine(item, env, audioIndex) : streamed(item, env, audioIndex);
 }
 
-/** Picks direct-play against the HLS remux for this browser, honouring the
- * stored per-device override and the direct-play safety net (`fallBackToHls`). */
-export function useEngineDecision(item: MovieView): EngineChoice {
+function useWebEnv(): PlayEnv {
   const { client } = useWebRuntime();
   const [env] = useState(() => detectWebEnv(client.route.media()));
+  return env;
+}
+
+/** Picks direct-play against the HLS remux for this browser and the sound at
+ * `audioIndex`, honouring the stored per-device override and the direct-play safety
+ * net (`fallBackToHls`). */
+export function useEngineDecision(item: MovieView, audioIndex: number): EngineChoice {
+  const env = useWebEnv();
   const [refusedFile, setRefusedFile] = useState<MovieView['id'] | null>(null);
   const [enginePref, setEnginePref] = useState<WebEnginePref>(getWebEnginePref);
   const [picked, setPicked] = useState<PictureQuality>('auto');
   const quality = qualityOf(item, picked);
   const pref = refusedFile === item.id ? 'remux' : enginePref;
-  const decision = useMemo(() => decide(item, env, { pref, quality }), [item, env, pref, quality]);
+  const decision = useMemo(
+    () => decide(item, env, { pref, quality, audioIndex }),
+    [item, env, pref, quality, audioIndex],
+  );
 
   const pickEngine = (wanted: WebEnginePref) => {
     setWebEnginePref(wanted);
