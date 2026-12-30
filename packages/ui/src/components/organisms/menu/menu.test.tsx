@@ -4,6 +4,8 @@ import { View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { activeTheme } from '#ui/core';
+import { press } from '#ui/remote-keys.fixture';
+import { wearsRing } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
@@ -353,5 +355,29 @@ describe('a Menu.Item that delegates its host to a link', () => {
 
     expect(screen.getByRole('menu').querySelector('a')).toBeNull();
     expect(screen.getByRole('menuitem').textContent).toBe('Mon compte');
+  });
+});
+
+function MoreActions({ trailer }: Readonly<{ trailer: boolean }>) {
+  return (
+    <FocusScope>
+      <Menu.Root label="More actions" defaultOpen presentation="dialog">
+        <Menu.Trigger />
+        {trailer ? <Menu.Item key="trailer">Trailer</Menu.Item> : null}
+        <Menu.Item key="seen">Mark as watched</Menu.Item>
+        <Menu.Item key="report">Report a problem</Menu.Item>
+      </Menu.Root>
+    </FocusScope>
+  );
+}
+
+describe('<Menu> under a remote', () => {
+  it('walks up to a row that came above the one it is on after the menu opened', () => {
+    const view = render(<MoreActions trailer={false} />);
+    view.rerender(<MoreActions trailer />);
+
+    press('ArrowUp');
+
+    expect(wearsRing(screen.getByRole('menuitem', { name: 'Trailer' }))).toBe(true);
   });
 });

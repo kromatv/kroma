@@ -231,6 +231,18 @@ describe('the More round', () => {
     expect(screen.getAllByRole('menuitem')[0]?.textContent).toBe('Trailer');
   });
 
+  it('gives Up the trailer that comes once the menu is open', async () => {
+    mount({ remote: true, trailers: { playable: true, trailers: [TRAILER] } });
+    open('More');
+    const rows = screen.getAllByRole('menuitem').map((row) => row.getAttribute('aria-label'));
+    const trailer = await screen.findByRole('menuitem', { name: 'Trailer' });
+
+    await steer('ArrowUp');
+
+    expect(rows).not.toContain('Trailer');
+    expect(wearsRing(trailer)).toBe(true);
+  });
+
   it('marks the title watched', () => {
     mount();
     open('More');
