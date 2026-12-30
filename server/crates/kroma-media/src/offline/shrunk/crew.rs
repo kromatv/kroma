@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use kv1::{Part, Parts, Room, Whole};
+use kv1::{Aside, Part, Parts, Room, Whole};
 
 use super::pace::{Pace, Seen};
 use crate::ffmpeg_run::{Broken, Cancel};
@@ -19,8 +19,9 @@ use crate::offline::lock;
 use crate::{ffmpeg_gate, machine};
 
 const MOST: usize = 8;
-/// How many parts wait to be written at most, for each thread.
-const AHEAD: usize = 6;
+/// How many parts wait to be written at most, for each thread. Those that stay as they
+/// are take no memory meanwhile, and there may be many between two that do not.
+const AHEAD: usize = 16;
 const NAP: Duration = Duration::from_millis(250);
 
 /// A film to be made for as long as it is not `gone`.
@@ -49,11 +50,17 @@ struct Done {
     is_smaller: bool,
 }
 
-/// What the threads share. `line` holds where each part comes, in the order of the
+/// Where a part comes from: a thread that makes it smaller, or the film.
+enum Place {
+    Made(Receiver<Done>),
+    Left(Aside, Seen),
+}
+
+/// What the threads share. `line` holds where each part comes from, in the order of the
 /// film, until the last one was read.
 struct Turn {
     parts: Parts,
-    line: Option<SyncSender<io::Result<Receiver<Done>>>>,
+    line: Option<SyncSender<io::Result<Place>>>,
     clock: Clock,
 }
 
@@ -63,10 +70,10 @@ struct Clock {
     rested: Duration,
 }
 
-/// A part to be made, whether it is to be smaller, and where it goes.
+/// A part to be made smaller, and where it goes.
 struct Task {
     part: Part,
-    is_taken: bool,
+    seen: Seen,
     place: SyncSender<Done>,
 }
 
@@ -94,7 +101,9 @@ impl<'a> Crew<'a> {
             for _ in 0..self.hands {
                 threads.spawn(|| self.work(&turn));
             }
-            self.write(places, (out, folder))
+            let writer = threads.spawn(|| self.write(places, (out, folder)));
+            let ended = writer.join();
+            ended.unwrap_or_else(|_| Err(Broken::Failed("it was not written to its end".to_owned())))
         })?;
         made.took = lock(&turn).clock.time();
         Ok(made)
@@ -104,51 +113,53 @@ impl<'a> Crew<'a> {
         ffmpeg_gate::come_last();
         let mut room = Room::default();
         let next = || self.next(&mut lock(turn));
-        while let Some(task) = next() {
-            let _ = task.place.send(self.done(task.part, task.is_taken, &mut room));
+        while let Some(Task { mut part, seen, place }) = next() {
+            let begun = Instant::now();
+            let is_smaller = part.shrink(&mut room);
+            let _ = place.send(self.done((seen, is_smaller), part.made(), begun));
         }
     }
 
+    /// Reads on to the next part to be made smaller.
     fn next(&self, turn: &mut Turn) -> Option<Task> {
-        self.rest(&mut turn.clock);
-        let read = if (self.gone)() { Ok(None) } else { turn.parts.read() };
-        let line = turn.line.as_ref()?;
-        let part = match read {
-            Ok(Some(part)) => part,
-            Ok(None) => {
-                turn.line = None;
-                return None;
+        loop {
+            let begun = Instant::now();
+            self.rest();
+            turn.clock.rested += begun.elapsed();
+            let part = self.read(turn)?;
+            let seen = Seen::of(part.weight());
+            let is_taken = seen.is_film() && lock(&self.pace).takes(seen, turn.clock.time());
+            let line = turn.line.as_ref()?;
+            if is_taken {
+                let (place, done) = sync_channel(1);
+                line.send(Ok(Place::Made(done))).ok()?;
+                return Some(Task { part, seen, place });
             }
-            Err(error) => {
-                let _ = line.send(Err(error));
-                turn.line = None;
-                return None;
-            }
-        };
-        let seen = Seen::of(part.weight());
-        let (place, done) = sync_channel(1);
-        line.send(Ok(done)).ok()?;
-        let is_taken = seen.is_film() && lock(&self.pace).takes(seen, turn.clock.time());
-        Some(Task {
-            part,
-            is_taken,
-            place,
-        })
+            line.send(Ok(Place::Left(part.set_aside(), seen))).ok()?;
+        }
     }
 
-    fn rest(&self, clock: &mut Clock) {
-        let begun = Instant::now();
+    /// The next part, or `None` once there is none left or none is wanted any more.
+    fn read(&self, turn: &mut Turn) -> Option<Part> {
+        let read = if (self.gone)() { Ok(None) } else { turn.parts.read() };
+        let part = read.unwrap_or_else(|error| {
+            let line = turn.line.as_ref();
+            let _ = line.map(|line| line.send(Err(error)));
+            None
+        });
+        if part.is_none() {
+            turn.line = None;
+        }
+        part
+    }
+
+    fn rest(&self) {
         while is_held() && !(self.gone)() {
             thread::sleep(NAP);
         }
-        clock.rested += begun.elapsed();
     }
 
-    fn done(&self, mut part: Part, is_taken: bool, room: &mut Room) -> Done {
-        let begun = Instant::now();
-        let seen = Seen::of(part.weight());
-        let is_smaller = is_taken && part.shrink(room);
-        let bytes = part.made();
+    fn done(&self, (seen, is_smaller): (Seen, bool), bytes: Vec<u8>, begun: Instant) -> Done {
         if seen.is_film() {
             lock(&self.pace).made((seen, is_smaller), begun.elapsed());
         }
@@ -159,14 +170,32 @@ impl<'a> Crew<'a> {
         }
     }
 
+    fn taken(&self, place: Place) -> Result<Done, Broken> {
+        match place {
+            Place::Made(done) => {
+                let done = done.recv();
+                done.map_err(|_| Broken::Failed("a part was not made".to_owned()))
+            }
+            Place::Left(aside, seen) => {
+                self.rest();
+                if (self.gone)() {
+                    return Err(Broken::Cancelled);
+                }
+                let begun = Instant::now();
+                Ok(self.done((seen, false), aside.made()?, begun))
+            }
+        }
+    }
+
     fn write(
         &self,
-        places: Receiver<io::Result<Receiver<Done>>>,
+        places: Receiver<io::Result<Place>>,
         (mut out, folder): (File, &Path),
     ) -> Result<Made, Broken> {
+        ffmpeg_gate::come_last();
         let mut made = Made::default();
         for place in places {
-            let done = place?.recv().map_err(|_| Broken::Failed("a part was not made".to_owned()))?;
+            let done = self.taken(place?)?;
             out.write_all(&done.bytes)?;
             made.add(&done);
             progress::tell(folder, Duration::from_secs_f64(made.seconds));
@@ -201,5 +230,35 @@ impl Made {
         if !done.is_smaller {
             self.left += done.seconds;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use kv1::{Film, Wanted};
+
+    use super::*;
+    use crate::offline::tests::shrunk::{film, weight_of};
+
+    #[test]
+    fn a_machine_without_the_time_leaves_most_of_a_film_as_it_is() {
+        let dir = kroma_testing::temp_dir("offline-shrunk-crew");
+        let input = film(dir.path(), "film.mkv", ("bframes=2", "ac3"));
+        let opened = Film::open(&input, &[(0, Wanted::Kept)]).expect("a film read here");
+        let whole = Whole::smaller(opened, Vec::new()).expect("a film made smaller here");
+        let crew = Crew {
+            pace: Mutex::new(Pace::new(whole.seconds(), 0)),
+            ..Crew::new(&whole, &|| false)
+        };
+        let at = dir.path().join("film.mp4");
+
+        let made = crew.make(File::create(&at).unwrap(), dir.path()).unwrap();
+
+        assert_eq!(made.bytes, std::fs::metadata(&at).unwrap().len());
+        assert!((made.seconds - whole.seconds()).abs() < 0.1, "{}", made.seconds);
+        assert!(made.left > made.seconds * 0.6, "{} of {}", made.left, made.seconds);
+        let [small, large] = [&at, &input].map(|film| weight_of(film, "v:0"));
+        assert!(small < large && small * 10 > large * 6, "{small} of {large}");
+        assert_eq!(weight_of(&at, "a:0"), weight_of(&input, "a:0"));
     }
 }

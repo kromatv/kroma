@@ -6,7 +6,7 @@ use kroma_module_wire::VideoStream;
 const LONG_ENOUGH: u64 = 130;
 
 /// A film in H.265, coded as `told`, with sound in `sound` and lines beside it.
-fn film(dir: &Path, name: &str, (told, sound): (&str, &str)) -> PathBuf {
+pub(in crate::offline) fn film(dir: &Path, name: &str, (told, sound): (&str, &str)) -> PathBuf {
     let path = dir.join(name);
     let told = format!("log-level=none:keyint=12:{told}");
     let card = format!("testsrc2=size=128x72:rate=4:duration={LONG_ENOUGH},noise=alls=9:allf=t");
@@ -45,7 +45,7 @@ fn smaller(prepared: &Prepared, input: &Path) -> Option<Recipe> {
     })
 }
 
-fn weight_of(file: &Path, stream: &str) -> u64 {
+pub(in crate::offline) fn weight_of(file: &Path, stream: &str) -> u64 {
     let out = std::process::Command::new("ffprobe")
         .args(["-v", "error", "-select_streams", stream])
         .args(["-show_entries", "packet=size", "-of", "csv=p=0"])

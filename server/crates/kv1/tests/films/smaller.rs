@@ -5,7 +5,7 @@ use std::process::Command;
 use std::sync::Arc;
 
 use crate::support::{Made, PICTURE, SOUND, film, film_in_h265, is_the_same, packets};
-use kv1::{Film, Room, Wanted, Whole};
+use kv1::{Film, Part, Room, Wanted, Whole};
 
 fn opened(made: &Made) -> Arc<Film> {
     Film::open(&made.at, &[(0, Wanted::Kept)]).expect("a film read here")
@@ -95,6 +95,23 @@ fn parts_left_as_they_are_lie_between_smaller_ones() {
     let kept = kept.count();
     assert!(kept > 0 && kept < 300, "{kept} of 300");
     assert_eq!(shown(&at), (300, String::new()));
+}
+
+#[test]
+fn a_part_set_aside_is_the_one_it_was() {
+    let made = film_in_h265("film.mkv", "bframes=4");
+    let whole = smaller(&made);
+    let read = || {
+        let (mut parts, _) = whole.from(0).expect("the parts");
+        std::iter::from_fn(move || parts.read().expect("read"))
+    };
+
+    let aside: Vec<_> = read().map(Part::set_aside).collect();
+    let again = aside
+        .into_iter()
+        .map(|part| part.made().expect("read again"));
+
+    assert!(again.eq(read().map(Part::made)));
 }
 
 #[test]

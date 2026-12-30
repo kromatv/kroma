@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use kv1_shrink::{Room, Shrinker};
 
+use super::parts::Read;
 use super::{Part, Text, Whole};
+use crate::cut::Tail;
 use crate::film::Film;
 use crate::track::{Codec, Track};
 
@@ -61,6 +63,39 @@ impl Part {
         };
         let (from, until) = self.whole.edges(read.index);
         ((until - from) as f64 / 1000.0, read.piece.weight())
+    }
+}
+
+/// A part that stays as it is, and takes no memory until it is made.
+pub struct Aside {
+    whole: Arc<Whole>,
+    read: Option<(usize, Vec<(usize, Tail)>)>,
+}
+
+impl Part {
+    /// Gives back the memory it takes. It is read again to be [made](Aside::made).
+    pub fn set_aside(self) -> Aside {
+        Aside {
+            whole: self.whole,
+            read: self.read.map(|read| (read.index, read.before)),
+        }
+    }
+}
+
+impl Aside {
+    /// The bytes of the part, as [`Part::made`] says them.
+    pub fn made(self) -> io::Result<Vec<u8>> {
+        let whole = self.whole;
+        let again = |(index, before): (usize, Vec<(usize, Tail)>)| {
+            let piece = whole.film.piece(whole.spans[index])?;
+            Ok::<_, io::Error>(Read {
+                index,
+                piece,
+                before,
+            })
+        };
+        let read = self.read.map(again).transpose()?;
+        Ok(Part { whole, read }.made())
     }
 }
 
