@@ -113,6 +113,17 @@ describe('rowsInView', () => {
     expect(rowsInView(10, METRICS)).toEqual({ start: 1, end: 3 });
   });
 
+  it('keeps the header with one pixel rounded away, not with two', () => {
+    expect(rowsInView(1, METRICS).start).toBe(0);
+    expect(rowsInView(2, METRICS).start).toBe(1);
+  });
+
+  it('counts the last row, whose gap falls outside the viewport', () => {
+    const gapped = rowMetrics({ ...GRID, pitch: 76, gap: 8, viewport: 524, header: false });
+
+    expect(rowsInView(0, gapped)).toEqual({ start: 0, end: 6 });
+  });
+
   it('leaves out the rows cut at either edge', () => {
     expect(rowsInView(210, METRICS)).toEqual({ start: 3, end: 5 });
   });
@@ -134,6 +145,12 @@ describe('rowsInView', () => {
 
     expect(rowsInView(150, short)).toEqual({ start: 2, end: 2 });
     expect(rowsInView(5000, BARE)).toEqual({ start: 9, end: 9 });
+  });
+
+  it('answers the only row of a list of one, wherever the strip is', () => {
+    const single = rowMetrics({ ...GRID, rows: 1, header: false });
+
+    expect(rowsInView(5000, single)).toEqual({ start: 0, end: 0 });
   });
 });
 

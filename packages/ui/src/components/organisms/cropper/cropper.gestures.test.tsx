@@ -66,10 +66,15 @@ function touch(kind: string, points: readonly Point[], stamp: number, changedFro
   fireEvent(node, event);
 }
 
-function wheel(deltaY: number) {
+/** Whether the page got the turn too. */
+function wheel(deltaY: number): boolean {
+  let isLeft = true;
   act(() => {
-    surface().dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+    isLeft = surface().dispatchEvent(
+      new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }),
+    );
   });
+  return isLeft;
 }
 
 describe('the Cropper frame under a pointer', () => {
@@ -172,6 +177,12 @@ describe('the Cropper frame under a pointer', () => {
     expect(cropper().transform.zoom).toBeCloseTo(1.5);
     wheel(200);
     expect(cropper().transform.zoom).toBeCloseTo(1.3);
+  });
+
+  it('keeps the page still under the wheel', async () => {
+    await show();
+
+    expect(wheel(-500)).toBe(false);
   });
 
   it('dims everything outside the circle', async () => {
