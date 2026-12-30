@@ -7,7 +7,9 @@ import { main } from './lanes-command';
 
 vi.mock('node:timers/promises', () => ({ setTimeout: vi.fn(async () => {}) }));
 vi.mock('bun', () => ({ $: vi.fn() }));
-vi.mock('../rust/rust-graph', () => ({ dependencyGraph: () => ({ server: [] }) }));
+vi.mock('../rust/rust-graph', () => ({
+  dependencyGraph: () => ({ server: [], 'server:kv1': [] }),
+}));
 
 const sha = (c: string) => c.repeat(40);
 
@@ -75,6 +77,16 @@ describe('lanes on a push to main', () => {
     expect(read(output)).toContain('synology=true\n');
     expect(read(output)).toContain('rust=true\n');
     expect(read(page)).toContain('Everything since `aaaaaaaaa`, the last run here that passed.');
+  });
+
+  it('runs the film tests too for a change to the server alone, so its coverage is whole', async () => {
+    github([green(29, sha('b'))], {
+      [`${sha('b')}...${sha('c')}`]: ['server/src/main.rs'],
+    });
+
+    await main([]);
+
+    expect(read(page)).toContain('**Rust jobs**: server, media, server clippy');
   });
 
   it('builds nothing when only documentation moved since the last green run', async () => {

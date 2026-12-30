@@ -17,7 +17,7 @@ const stated = (style: TextStyle, kind: 'margin' | 'padding', [side, axis]: Side
 /** The room a text needs round it for its halo to end softly: iOS cuts a halo at the
  *  box of its text, so the box grows by the halo and its margins give that back. */
 export function haloRoom(style: StyleProp<TextStyle>): TextStyle | null {
-  const flat = StyleSheet.flatten(style) ?? {};
+  const flat: TextStyle = { ...StyleSheet.flatten(style) };
   const room: TextStyle = {};
   for (const side of SIDES) {
     const margin = stated(flat, 'margin', side);

@@ -19,6 +19,7 @@ const run = vi.hoisted((): Run => ({
   graph: {
     server: ['server:kroma-module-sdk'],
     'server:kroma-module-sdk': [],
+    'server:kv1': [],
     'server:kroma-wasm-test-runner': [],
     'server:kroma-module-audit': ['server:kroma-module-sdk'],
   },
@@ -161,12 +162,12 @@ describe('step outputs', () => {
 
     const summary = read(files.summary);
     expect(summary).toContain('**Lanes** (every file changed)');
-    expect(summary).toContain('**Rust jobs**: server, module host, server clippy');
+    expect(summary).toContain('**Rust jobs**: server, media, module host, server clippy');
   });
 
   it('leaves the Rust jobs off the run page when the change reaches none', async () => {
     const files = outputs();
-    run.files = ['docs/ci.md'];
+    run.files = ['server/README.md'];
 
     await main([]);
 

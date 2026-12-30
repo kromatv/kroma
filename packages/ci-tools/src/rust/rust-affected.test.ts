@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { affected, type Graph, nodesOf, reachesEvery, shards } from './rust-affected';
+import { affected, type Graph, nodesOf, reachesEvery, shards, shardsOnMain } from './rust-affected';
 
 const graph: Graph = {
   server: ['server:kroma-engine', 'server:kroma-module-sdk'],
@@ -99,5 +99,19 @@ describe('shards', () => {
 
   it('has no job for a change no crate reads', () => {
     expect(shards([])).toEqual([]);
+  });
+});
+
+describe('shardsOnMain', () => {
+  it('runs every job for a change that reaches one crate, and none for one that reaches none', () => {
+    const jobs = shardsOnMain(affected(['server/src/main.rs'], graph), graph);
+
+    expect(jobs.map((shard) => shard.name)).toEqual([
+      'server',
+      'media',
+      'module host',
+      'server clippy',
+    ]);
+    expect(shardsOnMain([], graph)).toEqual([]);
   });
 });

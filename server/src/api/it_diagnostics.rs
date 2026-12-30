@@ -4,6 +4,7 @@
 //! process-global, so these assert on a unique marker rather than exact counts.
 
 use axum::http::StatusCode;
+use kroma_testing::alone;
 use serde_json::{json, Value};
 
 use crate::api::test_support::{raw, test_app};
@@ -116,4 +117,27 @@ async fn a_crash_without_device_metadata_is_still_stored() {
     let (_, list) = t.owner().get("/api/admin/diagnostics/crashes").await;
     let record = find(&list["crashes"], "epsilon").expect("stored without device");
     assert_eq!(record["device"], json!(null));
+}
+
+#[tokio::test]
+async fn a_client_that_crashes_again_and_again_is_told_to_slow_down() {
+    let test = "a_client_that_crashes_again_and_again_is_told_to_slow_down";
+    if let Some(mut again) = alone(&format!("api::it_diagnostics::{test}")) {
+        assert!(again.status().unwrap().success());
+        return;
+    }
+    let t = test_app();
+    let mut answers = Vec::new();
+
+    for _ in 0..31 {
+        let (status, _) = t
+            .signed_out()
+            .post("/api/diagnostics/crash", crash("zeta"))
+            .await;
+        answers.push(status);
+    }
+
+    let taken = answers.iter().filter(|&&s| s == StatusCode::ACCEPTED);
+    assert_eq!(taken.count(), 30);
+    assert_eq!(answers.last(), Some(&StatusCode::TOO_MANY_REQUESTS));
 }
