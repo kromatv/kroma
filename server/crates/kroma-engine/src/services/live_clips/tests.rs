@@ -9,11 +9,11 @@ use crate::model::{AudioStream, MediaFile, Permission, VideoStream};
 use crate::test_support::{test_state, test_user};
 
 const HOME: Viewer = Viewer {
-    line: Line::Home,
+    line: Line::HOME,
     av1: false,
 };
 const AWAY: Viewer = Viewer {
-    line: Line::Away,
+    line: Line::AWAY,
     av1: false,
 };
 

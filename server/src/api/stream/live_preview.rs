@@ -3,7 +3,7 @@
 use std::io::Cursor;
 use std::net::SocketAddr;
 
-use axum::extract::{ConnectInfo, Path, State};
+use axum::extract::{ConnectInfo, FromRequestParts, Path, State};
 use axum::http::{header, HeaderMap, HeaderValue};
 use axum::response::{IntoResponse, Response};
 use kroma_media::stream::metered_body;
@@ -22,6 +22,16 @@ const PLAYLIST: HeaderValue = HeaderValue::from_static("application/vnd.apple.mp
 const VIDEO: HeaderValue = HeaderValue::from_static("video/mp4");
 const NOT_KEPT: HeaderValue = HeaderValue::from_static("no-store");
 const KEPT_A_WHILE: HeaderValue = HeaderValue::from_static("private, max-age=600");
+
+/// One of the files of a clip, and who asks for it.
+#[derive(FromRequestParts)]
+#[from_request(state(SharedState))]
+pub struct AskedFile {
+    viewer: MediaViewer,
+    place: Path<(String, u32, String)>,
+    addr: ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+}
 
 /// `GET /api/items/:id/preview/live.m3u8` → the playlist of about 45 seconds of the
 /// title, taken from its film as they are and heard in the language `?audio=` names, for
@@ -49,11 +59,9 @@ pub async fn show_live_preview(
 /// lists.
 pub async fn live_preview_file(
     State(state): State<SharedState>,
-    MediaViewer(viewer): MediaViewer,
-    Path((id, track, file)): Path<(String, u32, String)>,
-    ConnectInfo(addr): ConnectInfo<SocketAddr>,
-    headers: HeaderMap,
+    asked: AskedFile,
 ) -> Result<Response, Response> {
+    let (MediaViewer(viewer), Path((id, track, file))) = (asked.viewer, asked.place);
     let item = item_in_scope(&state, &viewer, id).await?;
     if !are_shown_to(&state, &viewer.user) {
         return Err(not_made());
@@ -66,14 +74,14 @@ pub async fn live_preview_file(
         (header::CONTENT_LENGTH, bytes.len().into()),
         (header::CACHE_CONTROL, KEPT_A_WHILE),
     ];
-    let sink = byte_sink(&state, &headers, &addr);
+    let sink = byte_sink(&state, &asked.headers, &asked.addr);
     Ok((told, metered_body(Cursor::new(bytes), sink)).into_response())
 }
 
 async fn playlist(state: &SharedState, item: &MediaItem, asked: &Asked) -> Option<Response> {
     let line = match is_near(state, &asked.headers, &asked.addr) {
-        true => Line::Home,
-        false => Line::Away,
+        true => Line::HOME,
+        false => Line::AWAY,
     };
     let viewer = Viewer {
         line,

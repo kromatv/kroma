@@ -1,7 +1,7 @@
 use std::iter::repeat_n;
 use std::ops::Range;
 
-use super::{Heard, Piece, begins, decoded};
+use super::{Heard, Piece};
 use crate::standing::go_on_anew;
 use crate::track::Track;
 
@@ -29,9 +29,7 @@ impl Piece {
         for picture in &mut self.pictures {
             picture.time -= sooner;
         }
-        let shown: Vec<i64> = self.pictures.iter().map(|picture| picture.time).collect();
-        self.begins = begins(&shown, Some(until));
-        self.decoded = decoded(&shown, (Some(until), wait));
+        self.time((Some(until), wait));
     }
 
     /// Has the sound at `nth` go from the first sample of `ends` on and until the

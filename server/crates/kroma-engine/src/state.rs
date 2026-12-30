@@ -152,10 +152,9 @@ impl AppState {
         let (instance_id, media_ticket_key) = mint_identities(&settings, &db);
         recover_interrupted_work(&db);
         let network = Arc::new(
-            network_points(&db, &settings, &contributions)
+            network_points(&db, (&config, &settings), &contributions)
                 .with_providers(network_providers)
                 .with_listeners(network_listeners)
-                .with_core_ports(config.port, config.https.port)
                 .with_declared(permissions),
         );
         let events = Bus::new();
@@ -220,13 +219,14 @@ impl AppState {
 
 fn network_points(
     db: &Pool,
-    settings: &Settings,
+    (config, settings): (&Config, &Settings),
     contributions: &Contributions,
 ) -> crate::services::network::Network {
     use crate::services::network::{NETWORK_POINT, Network, POLICY_POINT};
     let point = |name| crate::point::Point::new(name, contributions.clone());
     Network::new(db.clone(), settings.clone(), point(NETWORK_POINT))
         .with_middleware(point(POLICY_POINT))
+        .with_core_ports(config.port, config.https.port)
 }
 
 fn job_manager(

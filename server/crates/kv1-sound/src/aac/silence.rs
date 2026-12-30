@@ -11,6 +11,18 @@ const NOTHING: u32 = 22;
 /// What a frame holds of one or two channels: its kind, and which of that kind it is.
 type Element = (u32, u32);
 
+/// What each of the usual sets of channels is made of, by the number it goes by.
+const USUAL: [&[Element]; 8] = [
+    &[],
+    &[(ALONE, 0)],
+    &[(PAIR, 0)],
+    &[(ALONE, 0), (PAIR, 0)],
+    &[(ALONE, 0), (PAIR, 0), (ALONE, 1)],
+    &[(ALONE, 0), (PAIR, 0), (PAIR, 1)],
+    &[(ALONE, 0), (PAIR, 0), (PAIR, 1), (LOW, 0)],
+    &[(ALONE, 0), (PAIR, 0), (PAIR, 1), (PAIR, 2), (LOW, 0)],
+];
+
 /// A frame of AAC in which nothing is heard, for a decoder that was given `config`, or
 /// `None` where that does not say which channels it has.
 pub fn silent_aac(config: &[u8]) -> Option<Vec<u8>> {
@@ -34,18 +46,11 @@ fn elements(config: &mut Bits<'_>) -> Option<Vec<Element>> {
     if !matches!(kind, 2 | 5 | 29) || rate == TOLD_IN_FULL {
         return None;
     }
-    let usual: &[Element] = match channels {
-        0 if kind == 2 => return listed(config),
-        1 => &[(ALONE, 0)],
-        2 => &[(PAIR, 0)],
-        3 => &[(ALONE, 0), (PAIR, 0)],
-        4 => &[(ALONE, 0), (PAIR, 0), (ALONE, 1)],
-        5 => &[(ALONE, 0), (PAIR, 0), (PAIR, 1)],
-        6 => &[(ALONE, 0), (PAIR, 0), (PAIR, 1), (LOW, 0)],
-        7 => &[(ALONE, 0), (PAIR, 0), (PAIR, 1), (PAIR, 2), (LOW, 0)],
-        _ => return None,
-    };
-    Some(usual.to_vec())
+    if (kind, channels) == (2, 0) {
+        return listed(config);
+    }
+    let usual = USUAL.get(channels as usize)?.to_vec();
+    (!usual.is_empty()).then_some(usual)
 }
 
 // The channels one by one, where they are not one of the usual sets.

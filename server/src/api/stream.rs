@@ -79,14 +79,7 @@ pub fn routes() -> Router<SharedState> {
         .nest("/items/{id}/hls/{mode}/{anchor}/{audio}", hls)
         .route("/items/{id}/storyboard", get(storyboard))
         .route("/items/{id}/storyboard.img", get(storyboard_image))
-        .route("/items/{id}/preview", get(preview::item_preview))
-        .route("/shows/{id}/preview", get(preview::show_preview))
-        .route("/items/{id}/preview/live.m3u8", get(live_preview::item_live_preview))
-        .route("/shows/{id}/preview/live.m3u8", get(live_preview::show_live_preview))
-        .route(
-            "/items/{id}/preview/live/{track}/{file}",
-            get(live_preview::live_preview_file),
-        )
+        .merge(preview_routes())
         .route("/items/{id}/subtitles/{track}", get(subtitles))
         .route(
             "/items/{id}/subtitles/{track}/pictures/{seconds}/{nth}",
@@ -95,6 +88,18 @@ pub fn routes() -> Router<SharedState> {
         .route(
             "/items/{id}/subtitles/{track}/{duration}/{file}",
             get(native_subtitles::rendition),
+        )
+}
+
+fn preview_routes() -> Router<SharedState> {
+    Router::new()
+        .route("/items/{id}/preview", get(preview::item_preview))
+        .route("/shows/{id}/preview", get(preview::show_preview))
+        .route("/items/{id}/preview/live.m3u8", get(live_preview::item_live_preview))
+        .route("/shows/{id}/preview/live.m3u8", get(live_preview::show_live_preview))
+        .route(
+            "/items/{id}/preview/live/{track}/{file}",
+            get(live_preview::live_preview_file),
         )
 }
 

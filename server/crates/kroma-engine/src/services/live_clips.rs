@@ -23,19 +23,18 @@ const HELD_FOR: Duration = Duration::from_secs(10 * 60);
 const PATIENCE: Duration = Duration::from_secs(2);
 
 /// How a viewer reaches this server.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Line {
-    Home,
-    Away,
+#[derive(Clone, Copy, Debug)]
+pub struct Line {
+    bits_a_second: u64,
 }
 
 impl Line {
-    const fn bits_a_second(self) -> u64 {
-        match self {
-            Self::Home => 25_000_000,
-            Self::Away => 8_000_000,
-        }
-    }
+    pub const HOME: Self = Self {
+        bits_a_second: 25_000_000,
+    };
+    pub const AWAY: Self = Self {
+        bits_a_second: 8_000_000,
+    };
 }
 
 /// What decides whether a viewer can be sent a film as it is.
@@ -80,7 +79,7 @@ pub fn is_light(item: &MediaItem, viewer: Viewer) -> bool {
         "av1" => !video.hdr && viewer.av1,
         _ => false,
     });
-    let most = viewer.line.bits_a_second();
+    let most = viewer.line.bits_a_second;
     can_be_made(item) && is_read && bits_a_second(item).is_some_and(|pace| pace <= most)
 }
 
