@@ -16,8 +16,7 @@ const PEAK: u64 = 2;
 const BUFFER: u64 = 4;
 const FULL_HD_PIXELS: u64 = 1920 * 1088;
 const FRAMES_BETWEEN_KEYFRAMES: &str = "120";
-const TRIAL_SOURCE: &str =
-    "testsrc2=s=1280x720:r=24,trim=end_frame=12,format=nv12,loop=loop=-1:size=12";
+const TRIAL_SOURCE: &str = "testsrc2=s=1760x720:r=2,fps=24,format=nv12,crop=1280:720:2*n:0";
 const TRIAL_FRAMES: &str = "240";
 const TRIAL_TIME: Duration = Duration::from_secs(2);
 
