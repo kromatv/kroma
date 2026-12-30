@@ -15,7 +15,7 @@ import { OpeningPicture } from './opening-picture.component';
 import { OpeningWords } from './opening-words.component';
 
 const s = styles({
-  narrow: { pb: 148, justify: 'flex-end' },
+  narrow: { pb: 156, justify: 'flex-end' },
   wide: { pb: 178, justify: 'flex-end' },
   foot: { absolute: true, start: 0, end: 0 },
   footNarrow: { bottom: 8 },

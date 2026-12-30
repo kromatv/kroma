@@ -11,6 +11,7 @@ import { TURN_EVERY_MS } from '../use-hero-pager.hook';
 import { HomeOpening } from './home-opening.component';
 
 const PHONE = 390;
+const UPRIGHT_TABLET = 820;
 const WIDE = 1440;
 
 const heat = movieEntry('itm_1', 'Heat', {
@@ -165,6 +166,14 @@ describe("the home's opening", () => {
     draw();
 
     expect(screen.getAllByRole('tab').every((tab) => tab.querySelector('img'))).toBe(true);
+  });
+
+  it('leaves the pictures out on an upright tablet, too narrow to make them out', () => {
+    windowWidth(UPRIGHT_TABLET);
+
+    draw();
+
+    expect(screen.getAllByRole('tab').some((tab) => tab.querySelector('img'))).toBe(false);
   });
 
   it('draws nothing to press when it has no title', () => {
