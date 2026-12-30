@@ -40,6 +40,14 @@ describe('useHandTravel', () => {
     expect(result.current.offset).toBe(1000);
   });
 
+  it('stays at the start of the strip once a hand took it there', () => {
+    const { result } = strip();
+
+    act(() => result.current.onTravel(0));
+
+    expect(result.current.offset).toBe(0);
+  });
+
   it('stays while the focus does, and as it walks what is on screen', () => {
     const { result, rerender } = strip();
     act(() => result.current.onTravel(1000));

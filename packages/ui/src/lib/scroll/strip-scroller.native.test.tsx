@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Text } from 'react-native';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { DirectionContext } from '#ui/lib/language/direction';
+import { layout } from '#ui/testing';
 import { StripScroller } from './strip-scroller.component';
 import type { StripScrollerProps } from './strip-scroller-types';
 
@@ -95,6 +96,19 @@ it('goes sideways for a row', () => {
   fireEvent.scroll(parts().scroller, { target: { scrollLeft: 90 } });
 
   expect(onTravel.mock.calls).toEqual([[90]]);
+});
+
+it.each([
+  { axis: 'y', long: { height: '1200px', width: '' }, wide: '' },
+  { axis: 'x', long: { height: '', width: '1300px' }, wide: '300px' },
+] as const)('is as long along $axis as the strip and what shows of it', ({ axis, long, wide }) => {
+  render(strip({ axis }));
+
+  layout(parts().scroller, { width: 300, height: 200 });
+
+  const { content } = parts();
+  expect(content.parentElement?.style).toMatchObject(long);
+  expect(content.style.width).toBe(wide);
 });
 
 it('adds nothing around the strip where no hand turns a scroller, nor in a row that runs right to left', () => {
