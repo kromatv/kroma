@@ -40,9 +40,10 @@ export interface ImgProps {
   priority?: boolean;
   /**
    * Skip holding the previous image underneath while the next one loads; just
-   * fade the new one in over the background. Off by default: a full-screen
-   * backdrop that swaps on every focus settle would otherwise recomposite two
-   * full-size layers for the length of the fade.
+   * fade the new one in over the background: a full-screen backdrop that swaps
+   * on every focus settle would otherwise recomposite two full-size layers for
+   * the length of the fade. On by default for `contain`, whose art does not
+   * cover the one beneath it.
    */
   noCrossFade?: boolean;
   /** Browser targets: keep the picture on a compositor layer of its own, so
@@ -59,6 +60,9 @@ export interface ImgProps {
 export const IMG_FADE_MS = 400;
 
 const s = styles({ clip: { overflow: 'hidden' }, fill: { fill: true } });
+
+const holdsPrevious = ({ fit, noCrossFade = fit === 'contain' }: Readonly<ImgProps>) =>
+  !noCrossFade;
 
 const shownAs = ({
   alt = '',
@@ -80,22 +84,21 @@ function useCorner(corner: CornerValue | undefined) {
   return corner === undefined ? undefined : radiusValue(corner, undefined, activeTheme(theme));
 }
 
-function useFade(
-  { duration = IMG_FADE_MS, placeholder, noCrossFade }: Readonly<ImgProps>,
-  src: string | null,
-) {
+function useFade(props: Readonly<ImgProps>, src: string | null) {
+  const { duration = IMG_FADE_MS, placeholder } = props;
   const fade = useCrossFade(src, duration, {
-    crossFade: !noCrossFade,
+    crossFade: holdsPrevious(props),
     watched: placeholder != null,
   });
   const failed = src === null || fade.errored;
   return { ...fade, duration, failed, waiting: !failed && !fade.loaded };
 }
 
-function useCovered({ background, noCrossFade, opaque }: Readonly<ImgProps>, src: string | null) {
+function useCovered(props: Readonly<ImgProps>, src: string | null) {
+  const { background, opaque } = props;
   const [covered, setCovered] = useState<string | null>(null);
   return {
-    covers: covered !== null && (covered === src || !noCrossFade),
+    covers: covered !== null && (covered === src || holdsPrevious(props)),
     onCovered: opaque && background !== undefined ? setCovered : undefined,
   };
 }

@@ -1,8 +1,6 @@
-import { entryLogo, entryTitle, type HomeEntry } from '@kromatv/core';
+import { entryTitle, type HomeEntry } from '@kromatv/core';
 import { Img, Text, type TextProps, type TypeRole, useDirection } from '@kromatv/ui/kit';
-import { useAppPlatform } from '#app/shared/platform/app-platform';
-
-const SHARP = 2;
+import { useTitleLogo } from './use-title-logo.hook';
 
 interface TitleNameProps {
   entry: HomeEntry;
@@ -17,9 +15,8 @@ interface TitleNameProps {
 
 /** A title's name over its picture: its logo, or its name in type where it has none. */
 export function TitleName({ entry, width, height, ...name }: Readonly<TitleNameProps>) {
-  const { client, imageUrl } = useAppPlatform();
   const start = useDirection() === 'rtl' ? 'right' : 'left';
-  const logo = client && entryLogo(client, entry, Math.round(width * SHARP));
+  const logo = useTitleLogo(width)(entry);
 
   if (!logo) {
     return (
@@ -30,7 +27,7 @@ export function TitleName({ entry, width, height, ...name }: Readonly<TitleNameP
   }
   return (
     <Img
-      src={imageUrl(logo)}
+      src={logo}
       alt={entryTitle(entry)}
       fit="contain"
       position={`${start} bottom`}

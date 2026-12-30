@@ -8,6 +8,7 @@ import {
   styles,
   Text,
   useDeliberateHover,
+  usePrefetchAhead,
   useReducedMotion,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
@@ -17,6 +18,7 @@ import { ListIcon } from '../list-icon.component';
 import type { RowEntry } from '../row-entry';
 import { TitleName } from '../title-name.component';
 import { TileArt, TitleTile } from '../title-tile.component';
+import { useTitleLogo } from '../use-title-logo.hook';
 import type { Room } from '#app/shared/layout/section-room';
 import { SectionRoom } from './section-room.component';
 import type { ShapeProps } from './shape-props';
@@ -27,6 +29,7 @@ const POSTER_SHARE = 0.6;
 const POSTER_MAX = 260;
 const BESIDE = { poster: 216, gap: 20, pitch: 380 } as const;
 const LOGO = { width: 340, height: 104 } as const;
+const LOGOS_AHEAD = 6;
 const WINGS = { opacity: 0.45, scale: 0.9 } as const;
 
 const s = styles({
@@ -35,6 +38,8 @@ const s = styles({
   actions: { row: true, justify: 'center', align: 'center', gap: 12, mt: 16 },
   beside: { row: true, align: 'center', gap: 48 },
   pitch: { w: BESIDE.pitch, gap: 14 },
+  name: { minH: LOGO.height, justify: 'flex-end' },
+  why: { minH: 64 },
   rail: { flex: true },
   start: { justify: 'flex-start', mt: 10 },
 });
@@ -100,15 +105,19 @@ function StagePitch({ row }: Readonly<{ row: RowEntry }>) {
 
   return (
     <Box style={s.pitch}>
-      <TitleName entry={entry} variant="h1" {...LOGO} />
+      <Box style={s.name}>
+        <TitleName entry={entry} variant="h1" {...LOGO} />
+      </Box>
       <Text variant="label" color="textMuted" lines={1}>
         {entryMetaLine(t, entry)}
       </Text>
-      {note ? (
-        <Text variant="subheading" lines={2}>
-          {note}
-        </Text>
-      ) : null}
+      <Box style={s.why}>
+        {note ? (
+          <Text variant="subheading" lines={2}>
+            {note}
+          </Text>
+        ) : null}
+      </Box>
       <StageActions row={row} style={s.start} />
     </Box>
   );
@@ -146,6 +155,8 @@ function Stage({ entries, room }: Readonly<{ entries: readonly RowEntry[]; room:
 function StageBeside({ entries, room }: Readonly<{ entries: readonly RowEntry[]; room: Room }>) {
   const [at, setAt] = useState(0);
   const point = useDeliberateHover(setAt);
+  const logoOf = useTitleLogo(LOGO.width);
+  usePrefetchAhead(entries.slice(at + 1, at + 1 + LOGOS_AHEAD).map(({ entry }) => logoOf(entry)));
   const row = entries[at] ?? entries[0];
   const { paddingStart } = room.gutters;
 
