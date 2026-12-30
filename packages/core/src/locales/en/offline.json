@@ -31,6 +31,8 @@
   "offline.noticeWifiHint": "Your server is out of reach. If it is running, this Wi-Fi may be blocking its address: try mobile data or another network.",
   "offline.ofSize": "{done} of {total}",
   "offline.onDevice": "On this device",
+  "offline.asksVersion": "Ask which version to download",
+  "offline.asksVersionHint": "When off, KROMA takes the version that reaches this phone first. Turn it on to choose between the original and a smaller version each time.",
   "offline.onlyMyAudio": "Only my audio language",
   "offline.onlyMyAudioHint": "Downloads keep only your preferred audio language when a title has it, and leave the other dubs out to take less space.",
   "offline.openDownloads": "Go to downloads",

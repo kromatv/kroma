@@ -127,6 +127,17 @@ describe('the settings screen', () => {
     expect(localStorage.getItem('kroma.downloads.onlyMyAudio')).toBe('1');
   });
 
+  it('asks which version to download only once told to', () => {
+    render(page());
+    const asks = screen.getByRole('switch', { name: 'offline.asksVersion' });
+    const before = asks.getAttribute('aria-checked');
+
+    fireEvent.click(asks);
+
+    expect(before).toBe('false');
+    expect(localStorage.getItem('kroma.downloads.asksSize')).toBe('1');
+  });
+
   it('says how much the phone may download by itself', () => {
     render(page());
 

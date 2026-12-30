@@ -21,6 +21,7 @@ vi.mock('#mobile/player/caps', () => ({
 }));
 
 const { useSizeChoice } = await import('./size-choice.hook');
+const { ASKS_SIZE } = await import('./size-asked');
 
 const file = { ...movie([]), id: 'f1', size: 3_000_000_000, relPath: null, probed: true };
 const film = MediaItem.parse({ ...movie([]), files: [file] });
@@ -50,9 +51,21 @@ beforeEach(() => {
   vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   vi.mocked(Alert.alert).mockClear();
   line.speed.mockResolvedValue(null);
+  localStorage.setItem(ASKS_SIZE, '1');
 });
 
 describe('useSizeChoice', () => {
+  it('downloads at once, without a question, for a viewer who did not ask to choose', async () => {
+    localStorage.removeItem(ASKS_SIZE);
+    const { press, now, small } = chooser({ offered: true, now: true }, { lightDownloads: true });
+
+    await press();
+
+    expect(now).toHaveBeenCalledExactlyOnceWith(film);
+    expect(small).not.toHaveBeenCalled();
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
   it('downloads at once when there is nothing to choose', async () => {
     const { press, now } = chooser({ offered: false });
 

@@ -31,6 +31,8 @@
   "offline.noticeWifiHint": "Dein Server ist nicht erreichbar. Wenn er läuft, wird seine Adresse vielleicht in diesem WLAN blockiert. Versuche es mit mobilen Daten oder in einem anderen Netzwerk.",
   "offline.ofSize": "{done} von {total}",
   "offline.onDevice": "Auf diesem Gerät",
+  "offline.asksVersion": "Version jedes Mal auswählen",
+  "offline.asksVersionHint": "Wenn das aus ist, lädt KROMA die Version, die am schnellsten auf dem Smartphone ist. Aktiviere es, um jedes Mal zwischen dem Original und einer kleineren Version zu wählen.",
   "offline.onlyMyAudio": "Nur meine Audiosprache",
   "offline.onlyMyAudioHint": "Downloads behalten nur deine bevorzugte Audiosprache, wenn der Titel sie hat, und lassen die anderen Synchronfassungen weg. So brauchen sie weniger Platz.",
   "offline.openDownloads": "Downloads öffnen",

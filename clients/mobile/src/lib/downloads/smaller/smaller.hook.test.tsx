@@ -18,6 +18,7 @@ vi.mock('#mobile/player/caps', () => ({
   playsMixedVideo: () => false,
 }));
 
+const { useHeldTitles } = await import('./held.hook');
 const { useSmallerDownloads } = await import('./smaller.hook');
 
 const ANN = { serverUrl: 'https://attic', userId: 'ann', kids: false };
@@ -58,7 +59,12 @@ function phone(server: Server, account: typeof ANN | null = ANN) {
   const initialProps: { entries: DownloadEntry[] } = { entries: [] };
   const view = renderHook(
     ({ entries }: typeof initialProps) =>
-      useSmallerDownloads({ client: server.client, account, entries, enqueue }),
+      useSmallerDownloads({
+        client: server.client,
+        titles: useHeldTitles(account),
+        entries,
+        enqueue,
+      }),
     { initialProps },
   );
   return { ...view, enqueue };

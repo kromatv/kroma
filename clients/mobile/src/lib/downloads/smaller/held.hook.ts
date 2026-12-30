@@ -26,10 +26,13 @@ export function useHeldTitles(account: DownloadAccount | null): HeldTitles {
     [account, store],
   );
 
-  const forget = (itemId: string) => {
-    letGo(store, itemId);
-    setEveryone(heldTitles(store));
-  };
+  const forget = useCallback(
+    (itemId: string) => {
+      letGo(store, itemId);
+      setEveryone(heldTitles(store));
+    },
+    [store],
+  );
 
   const held = everyone.filter((title) => isOf(title, account));
   return { held, keep, forget };

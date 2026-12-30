@@ -3,9 +3,8 @@ import type { MediaItem, PreparedDownload } from '@kromatv/client/media';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
-import type { DownloadAccount } from '../owners';
 import type { DownloadEntry } from '../store';
-import { type HeldTitles, useHeldTitles } from './held.hook';
+import type { HeldTitles } from './held.hook';
 import { useLook } from './look.hook';
 
 /** A title whose smaller picture the server has yet to finish, with how far it
@@ -24,7 +23,7 @@ export interface SmallerDownloads {
 
 interface Downloads {
   client: KromaClient | null;
-  account: DownloadAccount | null;
+  titles: HeldTitles;
   entries: DownloadEntry[];
   enqueue: (item: MediaItem) => void;
 }
@@ -35,11 +34,10 @@ interface Downloads {
  * goes to the transfer queue. */
 export function useSmallerDownloads({
   client,
-  account,
+  titles,
   entries,
   enqueue,
 }: Downloads): SmallerDownloads {
-  const titles = useHeldTitles(account);
   const { held, keep } = titles;
   const unmade = held.filter((title) => !title.made);
   const { progress, settle } = useAnswers(titles, enqueue);

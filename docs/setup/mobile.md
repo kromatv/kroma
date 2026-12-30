@@ -159,6 +159,12 @@ download yourself always goes first, and KROMA never deletes it.
 
 If you delete one of these titles, KROMA does not download it again by itself.
 
+A press on **Download** takes the version of a title that reaches the phone
+first. On the server's own network that is the original. Away from it, a server
+with **Light downloads** turned on makes a smaller version while it sends it. To
+choose each time, turn on **Ask which version to download** in **Account** >
+**Settings**.
+
 At the gate, open **Account** > **Downloads**: it shows the time left for each
 title and for all of them. Stay on that page until they are done. The screen
 stays on, and the titles arrive faster than when the phone is locked or shows

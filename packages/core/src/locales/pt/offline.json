@@ -31,6 +31,8 @@
   "offline.noticeWifiHint": "Não é possível acessar o servidor. Se ele estiver funcionando, talvez esta rede Wi-Fi bloqueie o endereço: tente com os dados móveis ou em outra rede.",
   "offline.ofSize": "{done} de {total}",
   "offline.onDevice": "Neste dispositivo",
+  "offline.asksVersion": "Escolher a versão a cada download",
+  "offline.asksVersionHint": "Se estiver desativado, o KROMA baixa a versão que chega mais rápido ao celular. Ative para escolher a cada download entre o arquivo original e uma versão mais leve.",
   "offline.onlyMyAudio": "Só meu idioma de áudio",
   "offline.onlyMyAudioHint": "Os downloads guardam só o seu idioma de áudio preferido quando o título tem esse idioma e deixam de fora as outras dublagens, para ocupar menos espaço.",
   "offline.openDownloads": "Ver meus downloads",

@@ -16,7 +16,7 @@ export interface QueueRig {
   upsertEntry: (itemId: string, entry: DownloadEntry) => void;
   preparing: (itemId: string) => void;
   prepared: (itemId: string) => void;
-  askAhead: (queue: string[], items: Map<string, MediaItem>) => void;
+  askAhead: (queue: string[], items: Map<string, MediaItem>) => Promise<void> | null;
   arrived: (item: MediaItem) => void;
   failed: (item: MediaItem) => void;
   retry: (attempt: number) => void;
@@ -49,8 +49,12 @@ function hooksFor({ board, wake, ...rig }: QueueRig, id: string): TransferHooks 
       }
       rig.prepared(id);
       board.track(id, progress);
-      rig.askAhead(board.queue, board.items);
-      wake.release();
+      const asking = rig.askAhead(board.queue, board.items);
+      if (asking) {
+        void asking.then(wake.release);
+      } else {
+        wake.release();
+      }
     },
     onEnded: (taskId) => wake.hold(taskId),
     onPreparing: (progress) => {

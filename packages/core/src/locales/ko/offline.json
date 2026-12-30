@@ -30,6 +30,8 @@
   "offline.noticeWifiHint": "서버에 연결할 수 없습니다. 서버가 실행 중이라면 이 Wi-Fi에서 주소를 차단했을 수 있습니다. 모바일 데이터나 다른 네트워크로 연결해 보세요.",
   "offline.ofSize": "{total} 중 {done}",
   "offline.onDevice": "이 기기",
+  "offline.asksVersion": "다운로드할 때마다 버전 선택",
+  "offline.asksVersionHint": "꺼져 있으면 가장 빨리 받을 수 있는 버전을 다운로드합니다. 켜면 매번 원본과 저용량 버전 중에서 선택할 수 있습니다.",
   "offline.onlyMyAudio": "선호 오디오 언어만",
   "offline.onlyMyAudioHint": "작품에 선호 오디오 언어가 있으면 다운로드에 그 언어만 남기고 다른 더빙은 빼서 저장 공간을 아낍니다.",
   "offline.openDownloads": "다운로드 보기",

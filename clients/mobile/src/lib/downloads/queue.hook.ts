@@ -12,6 +12,7 @@ import { cancelTransfer, pauseTransfer, resumeTransfer } from './queue-controls'
 import { useQueuePump } from './queue-pump.hook';
 import type { QueueRig } from './queue-transfer';
 import { reconcileTransfers } from './reconcile';
+import type { HeldTitles } from './smaller/held.hook';
 import type { DownloadEntry } from './store';
 
 export interface TransferQueue {
@@ -89,17 +90,18 @@ function useReconcileOnce(client: KromaClient | null, { rig, hasEntry, start }: 
 }
 
 /** The titles the phone downloads, one transfer at a time, over the platform's
- * downloader: a transfer outlives the app, and a launch takes it back. */
+ * downloader: a transfer outlives the app, and a launch takes it back. `titles`
+ * are those it takes in their smaller version. */
 export function useTransferQueue(
   client: KromaClient | null,
-  account: DownloadAccount | null,
+  { account, titles }: { account: DownloadAccount | null; titles: HeldTitles },
 ): TransferQueue {
   const { entries, everyone, loaded, ...index } = useEntries(account);
   const { hasEntry, upsertEntry, share, addPictures, remove, drop } = index;
   useLatePictures(client, { entries, loaded, addPictures });
   const { board, ...shown } = useQueueBoard();
   const { preparingIds, preparing, prepared } = usePreparingIds();
-  const { rig, pump } = useQueuePump(client, { board, upsertEntry, preparing, prepared });
+  const { rig, pump } = useQueuePump(client, { board, titles, upsertEntry, preparing, prepared });
   const start = useStart(client, { board, hasEntry, share, pump });
   useReconcileOnce(client, { rig, hasEntry, start });
   const controls = useControls(board);
