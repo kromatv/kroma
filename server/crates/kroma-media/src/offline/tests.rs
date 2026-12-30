@@ -11,6 +11,7 @@ use crate::ffmpeg_gate::Footprint;
 use crate::hls::{Pipeline, NVENC};
 use crate::input;
 
+mod in_step;
 mod light;
 mod line_starts;
 pub(super) mod sent;
@@ -171,7 +172,7 @@ fn a_picture_re_encoded_on_the_cpu_lands_on_8_bit_h264() {
     assert!(has(&args, &["-pix_fmt", "yuv420p"]));
     assert!(has(
         &args,
-        &["-movflags", "frag_keyframe+default_base_moof"]
+        &["-movflags", "frag_keyframe+default_base_moof+delay_moov"]
     ));
 }
 
