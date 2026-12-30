@@ -16,6 +16,7 @@ import { SENDS_CRASHES } from '#mobile/lib/crash/crash-log';
 import { useDeviceSwitch } from '#mobile/lib/device-switch.hook';
 import { useLeftBehind } from '#mobile/lib/downloads/left-behind.hook';
 import { useOnlyMyAudio } from '#mobile/lib/downloads/only-my-audio.hook';
+import { ASKS_SIZE } from '#mobile/lib/downloads/smaller/size-asked';
 import { useI18n, useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { useKeptArtBytes } from '#mobile/lib/offline/kept-art.hook';
@@ -38,6 +39,7 @@ export default function Settings() {
           <ListRow.Group>
             <AheadLine />
             <OnlyMyAudioLine />
+            <AsksSizeLine />
           </ListRow.Group>
         </SettingsSection>
         <SettingsSection title={t('offline.storage')}>
@@ -114,6 +116,17 @@ function OnlyMyAudioLine() {
   return (
     <SettingLine label={label} hint={t('offline.onlyMyAudioHint')}>
       <Switch label={label} checked={onlyMine} onCheckedChange={change} />
+    </SettingLine>
+  );
+}
+
+function AsksSizeLine() {
+  const t = useT();
+  const { isOn, change } = useDeviceSwitch(ASKS_SIZE);
+  const label = t('offline.asksVersion');
+  return (
+    <SettingLine label={label} hint={t('offline.asksVersionHint')}>
+      <Switch label={label} checked={isOn} onCheckedChange={change} />
     </SettingLine>
   );
 }

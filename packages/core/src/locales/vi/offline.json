@@ -30,6 +30,8 @@
   "offline.noticeWifiHint": "Không kết nối được với máy chủ. Nếu máy chủ đang chạy, có thể mạng Wi-Fi này đang chặn địa chỉ của máy chủ. Hãy thử dùng dữ liệu di động hoặc mạng khác.",
   "offline.ofSize": "{done} trên {total}",
   "offline.onDevice": "Trên thiết bị này",
+  "offline.asksVersion": "Chọn phiên bản mỗi lần tải xuống",
+  "offline.asksVersionHint": "Khi tắt, KROMA chọn bản tải xong nhanh nhất trên điện thoại này. Hãy bật để tự chọn giữa bản gốc và bản nhẹ hơn mỗi lần tải xuống.",
   "offline.onlyMyAudio": "Chỉ ngôn ngữ âm thanh của tôi",
   "offline.onlyMyAudioHint": "Khi phim có ngôn ngữ âm thanh ưu tiên của bạn, bản tải xuống chỉ giữ ngôn ngữ đó và bỏ các bản lồng tiếng khác để tốn ít dung lượng hơn.",
   "offline.openDownloads": "Xem nội dung tải xuống",

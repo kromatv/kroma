@@ -30,6 +30,8 @@
   "offline.noticeWifiHint": "サーバーに接続できません。サーバーが起動している場合は、このWi-Fiでアドレスがブロックされている可能性があります。モバイルデータ通信か別のネットワークでお試しください。",
   "offline.ofSize": "{done} / {total}",
   "offline.onDevice": "このデバイス",
+  "offline.asksVersion": "ダウンロードする版を毎回選ぶ",
+  "offline.asksVersionHint": "オフの場合は、最も早くダウンロードが終わる版が選ばれます。オンにすると、オリジナル版と軽量版のどちらにするかを毎回選べます。",
   "offline.onlyMyAudio": "優先する音声の言語のみ",
   "offline.onlyMyAudioHint": "作品に優先する音声の言語がある場合、ダウンロードにはその音声だけを残し、ほかの吹き替えは含めません。そのぶん容量を節約できます。",
   "offline.openDownloads": "ダウンロードを表示",

@@ -10,6 +10,7 @@ import { type Ahead, useAhead } from './ahead/ahead.hook';
 import type { DownloadAccount } from './owners';
 import type { PaceMeter } from './pace/pace-meter';
 import { useTransferQueue } from './queue.hook';
+import { useHeldTitles } from './smaller/held.hook';
 import { useSizeChoice } from './smaller/size-choice.hook';
 import { useSmallerDownloads, type WaitingTitle } from './smaller/smaller.hook';
 import type { DownloadEntry, DownloadState } from './store';
@@ -100,6 +101,7 @@ export function DownloadsProvider({
     });
   }, [t]);
 
+  const titles = useHeldTitles(account);
   const {
     entries,
     everyone,
@@ -118,13 +120,13 @@ export function DownloadsProvider({
     cancel: dequeue,
     remove,
     drop,
-  } = useTransferQueue(client, account);
+  } = useTransferQueue(client, { account, titles });
 
   const ahead = useAhead(account, { holds, enqueue, cancel: dequeue, remove });
   const { standAside } = ahead;
   const { waiting, smaller, ask, giveUp } = useSmallerDownloads({
     client,
-    account,
+    titles,
     entries,
     enqueue,
   });

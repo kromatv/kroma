@@ -44,6 +44,7 @@ vi.mock('./transfer-order', () => ({
 }));
 
 const { DownloadsProvider, useDownloads } = await import('./downloads');
+const { ASKS_SIZE } = await import('./smaller/size-asked');
 
 const MINUTE = 60_000;
 const ANN = { serverUrl: 'https://attic', userId: 'ann', kids: false };
@@ -74,6 +75,7 @@ const orders = () => server.runTransfer.mock.calls.map(([, order]) => order.size
 beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  localStorage.setItem(ASKS_SIZE, '1');
   server.offer.mockResolvedValue({ offered: true });
   server.answer.mockResolvedValue({ status: 'waiting', progress: 0.2 });
   server.runTransfer.mockReturnValue(new Promise(() => undefined));

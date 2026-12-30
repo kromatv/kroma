@@ -30,6 +30,8 @@
   "offline.noticeWifiHint": "无法访问服务器。如果服务器正在运行，可能是当前 Wi-Fi 屏蔽了它的地址，请尝试使用移动数据或其他网络。",
   "offline.ofSize": "{done} / {total}",
   "offline.onDevice": "在此设备上",
+  "offline.asksVersion": "每次下载时选择版本",
+  "offline.asksVersionHint": "关闭时，KROMA 会下载最快能下完的版本。开启后，每次都可以选择原始版本或小体积版本。",
   "offline.onlyMyAudio": "仅保留我的音频语言",
   "offline.onlyMyAudioHint": "如果作品有你的首选音频语言，下载时只保留该语言，不含其他配音，占用空间更少。",
   "offline.openDownloads": "查看下载内容",

@@ -31,6 +31,8 @@
   "offline.noticeWifiHint": "Votre serveur est injoignable. S'il fonctionne, ce Wi-Fi bloque peut-être son adresse : essayez avec les données mobiles ou un autre réseau.",
   "offline.ofSize": "{done} sur {total}",
   "offline.onDevice": "Sur cet appareil",
+  "offline.asksVersion": "Choisir la version à chaque téléchargement",
+  "offline.asksVersionHint": "Si l'option est désactivée, KROMA prend la version la plus vite arrivée sur ce téléphone. Activez-la pour choisir à chaque fois entre la version d'origine et une version allégée.",
   "offline.onlyMyAudio": "Uniquement ma langue audio",
   "offline.onlyMyAudioHint": "Les téléchargements ne gardent que votre langue audio préférée quand le titre la propose, sans les autres doublages, pour prendre moins de place.",
   "offline.openDownloads": "Voir mes téléchargements",

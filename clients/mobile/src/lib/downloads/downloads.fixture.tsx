@@ -1,6 +1,8 @@
 import type { KromaClient } from '@kromatv/client';
+import type { FlagValues } from '@kromatv/client/flags';
 import { MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
+import { FlagsProvider } from '@kromatv/core/react';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
@@ -209,15 +211,22 @@ export const handleSpy = () => ({
 
 export const ADULT: DownloadAccount = { serverUrl: 'https://attic', userId: 'u1', kids: false };
 
-export const session: { client: KromaClient | null; account: DownloadAccount | null } = {
+export const session: {
+  client: KromaClient | null;
+  account: DownloadAccount | null;
+  flags: FlagValues;
+} = {
   client: fakeClient({}),
   account: ADULT,
+  flags: {},
 };
 
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <DownloadsProvider client={session.client} account={session.account}>
-    {children}
-  </DownloadsProvider>
+  <FlagsProvider value={session.flags}>
+    <DownloadsProvider client={session.client} account={session.account}>
+      {children}
+    </DownloadsProvider>
+  </FlagsProvider>
 );
 
 export const flush = () =>
@@ -263,6 +272,7 @@ export function resetDownloads() {
   trail.length = 0;
   session.client = fakeClient({});
   session.account = ADULT;
+  session.flags = {};
   filmFiles.played = false;
   network.listener = null;
   store.readIndex.mockResolvedValue([]);

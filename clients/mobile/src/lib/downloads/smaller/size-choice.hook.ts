@@ -12,6 +12,7 @@ import { lineSpeed } from '../pace/line';
 import { timeLeft } from '../pace/time-left';
 import { smallerOffer } from './offer';
 import { sourceBytes } from './picture';
+import { asksSize } from './size-asked';
 import { originalSeconds, smallerSeconds } from './time';
 
 interface Sizes {
@@ -26,9 +27,9 @@ interface Asked {
   speed: number | null;
 }
 
-/** Downloads a title, asking first which size to take when the server can make
- * a smaller one that this phone plays, and saying how long each takes as far as
- * that is known. */
+/** Downloads a title. A viewer who chooses each time is asked first which size
+ * to take, when the server can make a smaller one that this phone plays, and told
+ * how long each takes as far as that is known. */
 export function useSizeChoice({ client, now, later }: Sizes): (item: MediaItem) => void {
   const orderFor = useDownloadOrder();
   const hasLight = useFlag('lightDownloads');
@@ -37,6 +38,10 @@ export function useSizeChoice({ client, now, later }: Sizes): (item: MediaItem) 
   const asking = useRef(false);
   return (item: MediaItem) => {
     if (!client || asking.current) {
+      return;
+    }
+    if (!asksSize(store)) {
+      now(item);
       return;
     }
     asking.current = true;

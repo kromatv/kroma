@@ -83,9 +83,12 @@ async function standing(ask: () => Promise<PreparedDownload>): Promise<PreparedD
 /** The server's last word on a download it is not still making. */
 export type SettledDownload = Extract<PreparedDownload, { status: 'ready' | 'stream' }>;
 
+/** The server does not make the smaller version of a title a transfer was for. */
+export class SmallerUnavailable extends Error {}
+
 function settled(answer: Exclude<PreparedDownload, { status: 'preparing' }>): SettledDownload {
   if (answer.status === 'waiting' || answer.status === 'refused') {
-    throw new Error(`the smaller download is ${answer.status}`);
+    throw new SmallerUnavailable(`the smaller download is ${answer.status}`);
   }
   return answer;
 }
@@ -116,8 +119,8 @@ async function poll(
  * or can already send the file as it is written, either with the audio tracks
  * it keeps. A cancel rejects with
  * {@link CANCELLED}, a pause holds the asking, a network failure is a
- * {@link TransferInterrupted} the queue retries, and a smaller download whose
- * picture the server no longer has fails. */
+ * {@link TransferInterrupted} the queue retries, and a smaller download the
+ * server does not make, or no longer has, is a {@link SmallerUnavailable}. */
 export async function preparedDownload(
   ask: () => Promise<PreparedDownload>,
   hooks: TransferHooks,
