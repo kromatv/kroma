@@ -186,6 +186,7 @@ impl Film {
     pub(crate) fn given(&self) -> Given<'_> {
         Given {
             picture: &self.picture,
+            anew: None,
             sounds: self.sounds.iter().map(Sound::heard).collect(),
             texts: Vec::new(),
             lasting: None,

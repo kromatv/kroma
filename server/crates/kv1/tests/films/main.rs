@@ -1,5 +1,6 @@
 //! Films ffmpeg made, read and given to a player.
 
+mod anew;
 mod captions;
 mod damaged;
 mod faithful;

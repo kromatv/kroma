@@ -233,6 +233,17 @@ describe('a grid under a wheel', () => {
 
     expect(moved(viewport).style.transform).toContain('translateY(0px)');
   });
+
+  it('draws the titles of every row it reaches, in order', () => {
+    const { wheel } = open(60, { columns: 3 });
+
+    wheel(ROW * 6);
+
+    const first = Number(mounted()[0]?.replace('row ', ''));
+    expect(first % 3).toBe(0);
+    expect(mounted()).toEqual(mounted().map((_, at) => `row ${first + at}`));
+    expect(mounted()).toContain('row 18');
+  });
 });
 
 describe('a grid whose props change', () => {

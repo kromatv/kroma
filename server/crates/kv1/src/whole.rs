@@ -6,6 +6,8 @@ mod end;
 mod length;
 mod marks;
 mod parts;
+mod redrawn;
+mod seam;
 mod smaller;
 mod text;
 
@@ -21,7 +23,9 @@ use crate::track::Track as Picture;
 
 use end::{Entry, end, filler};
 use marks::Marks;
-pub use parts::{Part, Parts};
+pub use parts::{Part, Parts, Ready};
+pub use redrawn::Redrawn;
+pub use seam::Seam;
 pub use smaller::Aside;
 use text::Track;
 pub use text::{Line, Style, Text};
@@ -29,6 +33,23 @@ pub use text::{Line, Style, Text};
 /// Which way a [`Whole`] is laid out. It goes up with every change that moves one
 /// of its bytes, for no device to go on with a file begun in another way.
 pub const LAYOUT: u32 = 1;
+
+// How the pictures of a file are coded, and made smaller.
+struct Ways {
+    picture: Picture,
+    shrinker: Option<Shrinker>,
+    anew: Option<Picture>,
+}
+
+impl Ways {
+    fn of(picture: Picture) -> Self {
+        Self {
+            picture,
+            shrinker: None,
+            anew: None,
+        }
+    }
+}
 
 /// A film with some of its sounds and lines of text, as one file.
 pub struct Whole {
@@ -39,6 +60,8 @@ pub struct Whole {
     len: OnceLock<u64>,
     marks: Mutex<Marks>,
     shrinker: Option<Shrinker>,
+    // What the pictures of a part that is drawn anew are coded as.
+    anew: Option<Picture>,
 }
 
 impl Whole {
@@ -46,7 +69,7 @@ impl Whole {
     /// nothing.
     pub fn new(film: Arc<Film>, texts: Vec<Text>, learned: &[u8]) -> Arc<Self> {
         let picture = film.picture().clone();
-        let whole = Self::of(film, texts, (&picture, None));
+        let whole = Self::of(film, texts, Ways::of(picture));
         whole.marks().read(learned);
         let told = whole.expected().filter(|told| whole.fits_in(*told));
         if let Some(len) = told.or_else(|| whole.made()) {
@@ -55,11 +78,7 @@ impl Whole {
         Arc::new(whole)
     }
 
-    fn of(
-        film: Arc<Film>,
-        texts: Vec<Text>,
-        (picture, shrinker): (&Picture, Option<Shrinker>),
-    ) -> Self {
+    fn of(film: Arc<Film>, texts: Vec<Text>, ways: Ways) -> Self {
         let spans = film.spans(0, film.seconds_of_a_part());
         let lasting = film.milliseconds(film.end());
         let texts: Vec<Track> = texts
@@ -69,7 +88,8 @@ impl Whole {
         let given = Given {
             texts: texts.iter().map(|text| text.language).collect(),
             lasting: Some(lasting),
-            picture,
+            picture: &ways.picture,
+            anew: ways.anew.as_ref(),
             ..film.given()
         };
         let init = init(&given);
@@ -80,7 +100,8 @@ impl Whole {
             texts,
             spans,
             init,
-            shrinker,
+            shrinker: ways.shrinker,
+            anew: ways.anew,
         }
     }
 
@@ -196,6 +217,7 @@ impl Whole {
             let times = std::iter::once(pictures)
                 .chain(mark.heard.iter().copied())
                 .chain(texts);
+            place += u64::from(mark.before);
             let mut run = 0;
             for (entries, time) in entries.iter_mut().zip(times) {
                 if let Some(time) = time {

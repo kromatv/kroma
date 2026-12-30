@@ -34,11 +34,16 @@ pub fn film(name: &str, sound: &[&str]) -> Made {
     const CODED: [&str; 8] = [
         "-c:v", "libx264", "-g", "60", "-bf", "3", "-pix_fmt", "yuv420p",
     ];
-    card(name, &[&CODED[..], sound].concat())
+    card(name, (12, &[&CODED[..], sound].concat()))
 }
 
 /// The same in H.265, made for ten bits, with Dolby sound.
 pub fn film_in_h265(name: &str, told: &str) -> Made {
+    long_film_in_h265(name, (12, told))
+}
+
+/// One of so many seconds.
+pub fn long_film_in_h265(name: &str, (lasting, told): (usize, &str)) -> Made {
     let told = format!("log-level=none:keyint=48:{told}");
     let coded = [
         "-c:v",
@@ -48,28 +53,17 @@ pub fn film_in_h265(name: &str, told: &str) -> Made {
         "-pix_fmt",
         "yuv420p10le",
     ];
-    card(
-        name,
-        &[&coded[..], &["-tag:v", "hvc1", "-c:a", "ac3"]].concat(),
-    )
+    let coded = [&coded[..], &["-tag:v", "hvc1", "-c:a", "ac3"]].concat();
+    card(name, (lasting, &coded))
 }
 
-fn card(name: &str, coded: &[&str]) -> Made {
-    const PICTURES: [&str; 4] = [
-        "-f",
-        "lavfi",
-        "-i",
-        "testsrc=size=128x72:rate=25:duration=12",
-    ];
-    const TONE: [&str; 4] = [
-        "-f",
-        "lavfi",
-        "-i",
-        "sine=frequency=440:duration=12:sample_rate=48000",
-    ];
+fn card(name: &str, (lasting, coded): (usize, &[&str])) -> Made {
+    let pictures = format!("testsrc=size=128x72:rate=25:duration={lasting}");
+    let tone = format!("sine=frequency=440:duration={lasting}:sample_rate=48000");
+    let shown = ["-f", "lavfi", "-i", &pictures, "-f", "lavfi", "-i", &tone];
     let dir = temp_dir("faithful");
     let at = dir.path().join(name);
-    ffmpeg(&[&PICTURES[..], &TONE, coded].concat(), &at);
+    ffmpeg(&[&shown[..], coded].concat(), &at);
     Made { dir, at }
 }
 

@@ -9,6 +9,15 @@ function moved(offsets: readonly number[], hand = createHandScroll('y')) {
 }
 
 describe('createHandScroll', () => {
+  it('knows no hand before the page has moved', () => {
+    expect(createHandScroll('y').taken()).toBe(false);
+  });
+
+  it('forgives the pixel a scaled screen rounds away, and no more', () => {
+    expect(moved([1]).taken()).toBe(false);
+    expect(moved([2]).taken()).toBe(true);
+  });
+
   it('takes a scroll away from where the focus sent it for a hand', () => {
     expect(moved([120]).taken()).toBe(true);
   });
@@ -41,13 +50,17 @@ describe('createHandScroll', () => {
     expect(hand.taken()).toBe(false);
   });
 
-  it('knows a page pulled back by a content that got shorter', () => {
+  it.each([
+    ['knows a page pulled back by a content that got shorter', 300, false],
+    ['knows it a rounded pixel before the end', 299, false],
+    ['takes a scroll that stops before the end for a hand', 298, true],
+  ])('%s', (_, offset, taken) => {
     const hand = createHandScroll('y');
     hand.send(1600);
     moved([1600], hand);
 
-    hand.move({ offset: 300, viewport: 400, content: 700 });
+    hand.move({ offset, viewport: 400, content: 700 });
 
-    expect(hand.taken()).toBe(false);
+    expect(hand.taken()).toBe(taken);
   });
 });

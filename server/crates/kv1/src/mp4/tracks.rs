@@ -58,7 +58,7 @@ pub(super) fn held(trak: &[u8], movie: u32) -> Option<Held> {
 
 // What the first of its `entries` says of a track. `None` for one that is neither
 // picture nor sound.
-fn described(handler: &[u8], entries: &[u8]) -> Option<Track> {
+pub(super) fn described(handler: &[u8], entries: &[u8]) -> Option<Track> {
     let entry = boxes(entries, 8..entries.len()).next()?;
     let content = entries.get(entry.inside)?;
     match handler.get(8..12)? {
@@ -181,7 +181,7 @@ fn coded(kind: [u8; 4], held: &[u8]) -> Option<(Codec, &[u8])> {
     Some((*codec, config?))
 }
 
-fn blank() -> Track {
+pub(crate) fn blank() -> Track {
     Track {
         codec: Codec::Other,
         kind: Kind::Neither,

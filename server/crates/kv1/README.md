@@ -129,6 +129,16 @@ fn smaller(film: &std::path::Path) -> Result<Option<Vec<u8>>, Unread> {
 # Ok::<(), Unread>(())
 ```
 
+### With scenes drawn by another program
+
+A video chip encodes H.264 at little cost and may not know H.265. `Whole::smaller_or_redrawn`
+is the file for an H.265 film some of whose parts the chip draws again: one track with two
+formats, which Apple's player plays without a stop and most others refuse. The chip's program
+writes an MP4 cut in fragments, whose pictures are decoded in the order they are shown in
+([`Redrawn`]). A [`Seam`] puts the parts together, and looks after the pictures at each join,
+which lean on both sides of it. A part whose pictures were not drawn, or not all of them, stays
+as the film has it.
+
 ## Its subtitles
 
 [`Captions`] goes from one subtitle to the next by the index of the file, and

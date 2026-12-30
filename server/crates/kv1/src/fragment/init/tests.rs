@@ -10,6 +10,7 @@ fn holds(init: &[u8], part: &[u8]) -> bool {
 
 fn given<'a>(picture: &'a Track, sounds: Vec<Heard<'a>>) -> Given<'a> {
     Given {
+        anew: None,
         picture,
         sounds,
         texts: Vec::new(),

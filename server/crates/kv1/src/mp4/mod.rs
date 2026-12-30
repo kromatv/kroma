@@ -2,6 +2,7 @@
 //! once, the samples when somebody wants the film in them.
 
 mod boxes;
+mod fragments;
 mod reads;
 mod tables;
 mod tracks;
@@ -15,9 +16,14 @@ use crate::bytes::{read, read_u32, read_u64, rescaled};
 use crate::source::{Chosen, Opening, Span};
 use crate::track::{Key, Kind, PICTURE, Sample, Track};
 
-use boxes::{boxes, inside};
+use boxes::{boxes, inside, whole};
+pub(crate) use fragments::pictures;
+#[cfg(test)]
+pub(crate) use fragments::tests::in_fragments;
 use reads::{Wanted, gather};
 use tables::Tables;
+#[cfg(test)]
+pub(crate) use tracks::blank;
 use tracks::{Held, held, scale};
 
 const LARGEST: u64 = 256 << 20;
@@ -29,6 +35,11 @@ pub(crate) struct Mp4 {
     tables: Vec<Tables>,
     keys: Vec<Key>,
     lasting: i64,
+}
+
+/// The box that tells the colors of a picture, out of those that say more of it.
+pub(crate) fn colors(described: &[u8]) -> Option<&[u8]> {
+    whole(described, b"colr")
 }
 
 impl Mp4 {
