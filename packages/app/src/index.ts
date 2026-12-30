@@ -43,6 +43,7 @@ export { GENRE_GAP, genreCellMin } from './shared/layout/genre-grid';
 export { usePageWidth } from './shared/layout/page-width.hook';
 export { posterWidth } from './shared/layout/poster-width';
 export { SettingsSection } from './shared/layout/settings-section.component';
+export { headShade } from './shared/look/head-shade';
 export { ContinueTitles } from './features/catalog/home/continue-titles.component';
 export type { LandscapeTile } from './shared/layout/landscape-tile';
 export { landscapeWidth } from './shared/layout/landscape-tile';
@@ -54,6 +55,7 @@ export { SectionShape } from './features/catalog/home/shapes/section-shape.compo
 export { WideRail } from './features/catalog/home/wide-rail.component';
 export type { HeroCarouselProps } from './features/catalog/home/hero-carousel.component';
 export { HeroCarousel, HeroSkeleton } from './features/catalog/home/hero-carousel.component';
+export type { HomeOpeningProps } from './features/catalog/home/opening/home-opening.component';
 export { HomeOpening } from './features/catalog/home/opening/home-opening.component';
 export { openingFrame } from './features/catalog/home/opening/opening-frame';
 export { AlphabetRail, RAIL_RESERVE } from './features/catalog/browse/alphabet-rail.component';

@@ -536,6 +536,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-159** (SHIPPED) - Once a library is picked, the page offers the genres and the languages <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-160** (AGREED) - A title opened over the screen by a held OK plays its clip behind what is <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-161** (AGREED) - A clip starts once the page has come in, and holds its picture while the <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-162** (SHIPPED) - On a phone, the clock, the logo, the buttons and the filter over that <sub>[README.md](browse/README.md)</sub>
 
 ## DISC - [discovery](discovery/)
 

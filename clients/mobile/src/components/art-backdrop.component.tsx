@@ -1,13 +1,12 @@
-import { styles } from '@kromatv/ui/kit';
+import { headShade } from '@kromatv/app';
+import { useTheme, Veil } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FadeImage } from './fade-image.component';
-import { GroundRamp } from './ground-ramp.component';
 
-const TOP_SHADE = 88;
-const TOP_ALPHA = 0.6;
+const BAR = 44;
 
 export interface ArtBackdropProps {
   art: string | null;
@@ -21,7 +20,8 @@ export interface ArtBackdropProps {
  *  elastically as the page is pulled down past its top. `children` lie on the
  *  artwork, under the shade. */
 export function ArtBackdrop({ art, seed, stretch, children }: Readonly<ArtBackdropProps>) {
-  const insets = useSafeAreaInsets();
+  const { top } = useSafeAreaInsets();
+  const theme = useTheme();
   const pull = useAnimatedStyle(() => {
     const y = Math.min(stretch?.scrollY.value ?? 0, 0);
     return { transform: [{ translateY: y / 2 }, { scale: 1 - y / (stretch?.height ?? 1) }] };
@@ -31,9 +31,7 @@ export function ArtBackdrop({ art, seed, stretch, children }: Readonly<ArtBackdr
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, pull]}>
       <FadeImage uri={art} seed={seed} style={StyleSheet.absoluteFill} />
       {children}
-      <GroundRamp from={TOP_ALPHA} to={0} style={[s.top, { height: insets.top + TOP_SHADE }]} />
+      <Veil ramp={headShade(top + BAR)(theme)} />
     </Animated.View>
   );
 }
-
-const s = styles({ top: { absolute: true, top: 0, start: 0, end: 0 } });

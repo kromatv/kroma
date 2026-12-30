@@ -9,6 +9,14 @@ import { type ColorValue, type StyleDecl, svFor } from '#ui/core';
 import { formatCount } from '#ui/lib/language/intl';
 import { useLocaleDefault, useTDefault } from '#ui/services/i18n';
 
+const INKED = {
+  root: { bg: 'text', borderColor: 'text', ':hover': { bg: 'text/88' } },
+  label: { color: 'bg' },
+  count: { color: 'bg' },
+  icon: { color: 'bg' },
+  dot: { bg: 'bg' },
+} as const;
+
 /**
  * The whole design, including every state it can be in.
  *
@@ -62,6 +70,11 @@ const chipVariants = svFor<{
         label: { text: 'label', color: 'text' },
         count: { color: 'text' },
       },
+      scrim: {
+        root: { bg: 'bg/60', border: 'tint/16', minH: 36, ':hover': { bg: 'surface3/70' } },
+        label: { text: 'label', color: 'text' },
+        count: { color: 'text' },
+      },
     },
     active: {
       true: {
@@ -88,16 +101,8 @@ const chipVariants = svFor<{
     },
   },
   compound: [
-    {
-      when: { variant: 'outline', active: true },
-      style: {
-        root: { bg: 'text', borderColor: 'text', ':hover': { bg: 'text/88' } },
-        label: { color: 'bg' },
-        count: { color: 'bg' },
-        icon: { color: 'bg' },
-        dot: { bg: 'bg' },
-      },
-    },
+    { when: { variant: 'outline', active: true }, style: INKED },
+    { when: { variant: 'scrim', active: true }, style: INKED },
   ],
   defaults: { variant: 'solid', active: false, size: 'sm' },
 });
@@ -108,7 +113,8 @@ interface ChipProps extends Omit<FocusableProps, 'children' | 'style' | 'label'>
    *  or `selected` itself. A chip that only reports claims nothing. */
   active?: boolean;
   size?: 'sm' | 'tv';
-  variant?: 'solid' | 'subtle' | 'surface' | 'outline';
+  /** `scrim` brings its own ground, for a chip over a picture. */
+  variant?: 'solid' | 'subtle' | 'surface' | 'outline' | 'scrim';
   /** Leading glyph, before the label. */
   icon?: IconName;
   /** A status colour as a dot before the label. An active chip paints it in

@@ -18,6 +18,7 @@ const railDrawn = vi.hoisted(() => vi.fn());
 vi.mock('@shopify/flash-list', async () => (await import('./flash-list.fixture')).flashListStub);
 vi.mock('@kromatv/app', () => ({
   RAIL_RESERVE: 40,
+  headShade: () => () => 'linear-gradient(180deg, #000 0%, transparent 100%)',
   posterWidth: () => 120,
   AlphabetRail: ({ available, range, onJump }: Readonly<RailProps>) => {
     railDrawn();

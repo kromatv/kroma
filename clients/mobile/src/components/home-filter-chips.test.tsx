@@ -22,7 +22,7 @@ const { HomeFilterChips } = await import('./home-filter-chips.component');
 
 function chips(filter: TitleFilter) {
   const onFilter = vi.fn();
-  render(<HomeFilterChips filter={filter} onFilter={onFilter} />);
+  render(<HomeFilterChips variant="outline" filter={filter} onFilter={onFilter} />);
   return onFilter;
 }
 
