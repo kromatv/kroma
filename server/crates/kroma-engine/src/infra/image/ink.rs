@@ -9,6 +9,7 @@ use tiny_skia::{ColorU8, Pixmap, PremultipliedColorU8};
 use self::light::{brightened, dimmed, encoded, linear, luminance, vividness, Rgb, SOFT};
 use self::mend::{mends, Mend};
 use self::parts::parts;
+use self::rim::rim;
 use self::sheet::Sheet;
 use super::images_dir;
 use super::pack::read_picture;
@@ -18,6 +19,7 @@ use super::webp_header::is_see_through;
 mod light;
 mod mend;
 mod parts;
+mod rim;
 mod sheet;
 
 const LEAST_REDRAWN: f32 = 0.02;
@@ -75,10 +77,10 @@ impl Ground {
         }
     }
 
-    fn tinted(self, colour: ColorU8) -> Rgb {
+    fn tinted(self, colour: ColorU8, rim: f32) -> Rgb {
         match self {
             Self::Dark => brightened(linear(colour), DARK.tint),
-            Self::Light => dimmed(linear(colour), vividness(colour)),
+            Self::Light => dimmed(linear(colour), vividness(colour), rim),
         }
     }
 }
@@ -102,8 +104,14 @@ pub fn redrawn(png: &[u8], ground: Ground) -> Option<Vec<u8>> {
     let (part_of, parts) = parts(&sheet);
     let needs = mends(parts, ground.tone(), sheet.is_faint());
     let (mut all, mut changed) = (0.0, 0.0);
-    for ((pixel, dot), part) in logo.pixels_mut().iter_mut().zip(&sheet.dots).zip(part_of) {
-        let fresh = mended(*pixel, needs[part], ground);
+    let rim = rim(&sheet);
+    for (at, pixel) in logo.pixels_mut().iter_mut().enumerate() {
+        let dot = &sheet.dots[at];
+        let need = Need {
+            mend: needs[part_of[at]],
+            rim: rim[at],
+        };
+        let fresh = mended(*pixel, need, ground);
         all += dot.ink;
         if fresh != *pixel {
             changed += dot.ink;
@@ -116,15 +124,21 @@ pub fn redrawn(png: &[u8], ground: Ground) -> Option<Vec<u8>> {
     logo.encode_png().ok()
 }
 
-fn mended(pixel: PremultipliedColorU8, need: Mend, ground: Ground) -> PremultipliedColorU8 {
+struct Need {
+    mend: Mend,
+    rim: f32,
+}
+
+fn mended(pixel: PremultipliedColorU8, need: Need, ground: Ground) -> PremultipliedColorU8 {
     let was = pixel.demultiply();
-    match need {
+    let light = luminance(linear(was));
+    match need.mend {
         Mend::None => pixel,
         Mend::Turn => painted([turned(was); 3], was.alpha()),
-        Mend::Tint if ground.reaches(ground.tone().tint, luminance(linear(was))) => pixel,
+        Mend::Tint if need.rim <= 0.0 && ground.reaches(ground.tone().tint, light) => pixel,
         Mend::Tint => {
-            let light = ground.tinted(was).map(encoded);
-            painted(light.map(|c| (c * 255.0).round() as u8), was.alpha())
+            let shown = ground.tinted(was, need.rim).map(encoded);
+            painted(shown.map(|c| (c * 255.0).round() as u8), was.alpha())
         }
     }
 }

@@ -4,6 +4,7 @@ use super::{logo_on, redrawn, Ground};
 use crate::infra::image::images_dir;
 
 mod as_one;
+mod edged;
 
 type Painted = (Rect, [u8; 3]);
 
@@ -87,7 +88,7 @@ fn a_coloured_logo_keeps_its_hue_and_changes_its_light() {
 
     let [red, green, blue] = drawn_on(Ground::Light, [120, 240, 60]).expect("a green");
     assert!(
-        green > 140 && green < 180 && red < green && blue < red,
+        green > 180 && green < 215 && red < green && blue < red,
         "{red} {green} {blue}"
     );
 }

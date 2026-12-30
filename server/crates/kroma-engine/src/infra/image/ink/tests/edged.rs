@@ -1,0 +1,118 @@
+use tiny_skia::{Color, Paint, Pixmap, Rect, Transform};
+
+use super::{at, logo, seen, whole};
+use crate::infra::image::ink::light::{contrast, linear, luminance};
+use crate::infra::image::ink::{redrawn, Ground};
+
+const GOLD: [u8; 3] = [255, 205, 0];
+const DARK_FILM: f32 = 0.5;
+
+fn filled(size: (u32, u32), parts: &[(Rect, [u8; 4])]) -> Vec<u8> {
+    let mut drawn = Pixmap::new(size.0, size.1).expect("a picture");
+    for (part, [red, green, blue, alpha]) in parts {
+        let mut paint = Paint::default();
+        paint.set_color(Color::from_rgba8(*red, *green, *blue, *alpha));
+        drawn.fill_rect(*part, &paint, Transform::identity(), None);
+    }
+    drawn.encode_png().expect("a png")
+}
+
+fn light_at(png: &[u8], x: u32, y: u32) -> f32 {
+    luminance(linear(seen(png, x, y)))
+}
+
+fn dark_dots_from(png: &[u8], from: u32, y: u32) -> usize {
+    let across = (from..from + 40).take_while(|x| light_at(png, *x, y) < 0.1);
+    across.count()
+}
+
+#[test]
+fn a_gold_logo_keeps_its_gold_inside_a_dark_edge_on_a_light_page() {
+    let png = redrawn(&logo(&[(whole(), GOLD)]), Ground::Light).expect("a gold logo");
+
+    let gold = seen(&png, 100, 40);
+    assert!(
+        gold.red() > 220 && gold.green() > 150 && gold.blue() < 20,
+        "{gold:?}"
+    );
+    for (x, y) in [(10, 40), (189, 40), (100, 10), (100, 69), (10, 10)] {
+        let edge = contrast(light_at(&png, x, y), DARK_FILM);
+        assert!(edge > 4.5, "{edge} at {x}, {y}");
+    }
+}
+
+#[test]
+fn the_edge_keeps_the_hue_of_the_letter() {
+    let png = redrawn(&logo(&[(whole(), GOLD)]), Ground::Light).expect("a gold logo");
+
+    let edge = seen(&png, 10, 40);
+
+    assert!(
+        edge.red() > edge.green() && edge.green() > edge.blue(),
+        "{edge:?}"
+    );
+}
+
+#[test]
+fn a_silver_logo_gets_the_edge_too() {
+    let png = redrawn(&logo(&[(whole(), [185; 3])]), Ground::Light).expect("a silver logo");
+
+    assert!(light_at(&png, 10, 40) < 0.07);
+    assert!(light_at(&png, 100, 40) > 0.2);
+}
+
+#[test]
+fn the_edge_is_as_wide_on_the_screen_whatever_the_shape_of_the_logo() {
+    let gold = [255, 205, 0, 255];
+    let edge_of = |size: (u32, u32)| {
+        let (width, height) = (size.0 as f32, size.1 as f32);
+        let part = at(20.0, 20.0, width - 40.0, height - 40.0);
+        let png = redrawn(&filled(size, &[(part, gold)]), Ground::Light).expect("a gold logo");
+        dark_dots_from(&png, 20, size.1 / 2)
+    };
+
+    assert_eq!(edge_of((200, 80)), 1);
+    assert_eq!(edge_of((500, 160)), 2);
+    assert_eq!(edge_of((500, 420)), 5);
+}
+
+#[test]
+fn a_letter_that_fills_the_picture_has_its_edge_at_the_border() {
+    let full = (at(0.0, 0.0, 200.0, 80.0), [255, 205, 0, 255]);
+
+    let png = redrawn(&filled((200, 80), &[full]), Ground::Light).expect("a gold logo");
+
+    for (x, y) in [(0, 40), (199, 40), (100, 0), (100, 79)] {
+        assert!(light_at(&png, x, y) < 0.07, "at {x}, {y}");
+    }
+    assert!(light_at(&png, 3, 40) > 0.3);
+}
+
+#[test]
+fn a_letter_on_a_plate_has_no_edge_against_the_plate() {
+    let plate = (at(10.0, 10.0, 70.0, 60.0), [0, 0, 0]);
+    let letter = (at(40.0, 25.0, 10.0, 30.0), GOLD);
+    let word = (at(85.0, 10.0, 105.0, 60.0), GOLD);
+
+    let png = redrawn(&logo(&[plate, letter, word]), Ground::Light).expect("a gold word");
+
+    assert_eq!(seen(&png, 40, 40), seen(&png, 45, 40));
+}
+
+#[test]
+fn a_faint_glow_keeps_its_light_around_a_letter() {
+    let glow = (at(5.0, 5.0, 190.0, 70.0), [255, 205, 0, 25]);
+    let letter = (at(40.0, 20.0, 120.0, 40.0), [255, 205, 0, 255]);
+
+    let png = redrawn(&filled((200, 80), &[glow, letter]), Ground::Light).expect("a gold logo");
+
+    assert!(light_at(&png, 15, 40) > 0.3);
+    assert!(light_at(&png, 40, 40) < 0.07);
+}
+
+#[test]
+fn a_logo_on_a_dark_page_has_no_edge() {
+    let png = redrawn(&logo(&[(whole(), [90, 0, 10])]), Ground::Dark).expect("a dark red");
+
+    assert_eq!(seen(&png, 10, 40), seen(&png, 100, 40));
+}

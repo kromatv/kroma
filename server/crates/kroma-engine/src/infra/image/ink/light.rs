@@ -3,7 +3,8 @@ use std::sync::LazyLock;
 use tiny_skia::ColorU8;
 
 pub(super) const SOFT: f32 = 0.26;
-const VIVID: f32 = 0.34;
+const VIVID: f32 = 0.45;
+const RIM: f32 = 0.06;
 
 pub(super) type Rgb = [f32; 3];
 
@@ -36,9 +37,10 @@ pub(super) fn brightened(light: Rgb, wanted: f32) -> Rgb {
     light.map(|c| c + (1.0 - c) * white)
 }
 
-pub(super) fn dimmed(light: Rgb, vividness: f32) -> Rgb {
+pub(super) fn dimmed(light: Rgb, vividness: f32, rim: f32) -> Rgb {
     let light = gilded(light, vividness);
-    let wanted = SOFT + (VIVID - SOFT) * vividness;
+    let inside = SOFT + (VIVID - SOFT) * vividness;
+    let wanted = inside + (RIM - inside) * rim;
     let scale = (wanted / luminance(light)).min(1.0);
     light.map(|c| c * scale)
 }
