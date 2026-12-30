@@ -8,6 +8,7 @@ mod changes;
 mod channels;
 mod collapse;
 mod costs;
+mod emphasis;
 mod energy;
 mod piece;
 mod pitch;
@@ -22,6 +23,7 @@ mod waves;
 use allocation::Allocation;
 use bands::{Lower, Plan};
 use collapse::Loudness;
+use emphasis::Emphasis;
 use energy::Levels;
 use pitch::{FURTHEST, Pitch, Pitches};
 pub(super) use shape::Shape;
@@ -36,9 +38,6 @@ use super::range::Packed;
 const LONGEST: usize = 960;
 const SILENT: f32 = -28.0;
 const LOUDEST: f32 = 32.0;
-const EMPHASIS: f32 = 0.850_006_1;
-/// No sound is louder than this, but for what is damaged.
-const MOST: f32 = 4.0 * 32_768.0;
 
 // How the blocks of each band are cut or put together, for each length of a
 // frame: of long blocks or short ones, by the two things a frame says of it.
@@ -53,7 +52,7 @@ const CHANGES: [[[[i32; 2]; 2]; 2]; 4] = [
 struct Channel {
     samples: Vec<f32>,
     tail: Tail,
-    last: f32,
+    emphasis: Emphasis,
 }
 
 impl Channel {
@@ -61,7 +60,7 @@ impl Channel {
         Self {
             samples: vec![0.0; FURTHEST],
             tail: [0.0; 120],
-            last: 0.0,
+            emphasis: Emphasis::default(),
         }
     }
 }
@@ -240,10 +239,8 @@ impl Celt {
             let new = &mut channel.samples[FURTHEST..];
             self.waves.play(lines, &mut channel.tail, new);
             self.pitches.strengthen(heading.pitch, &mut channel.samples);
-            sound.extend(channel.samples[FURTHEST..].iter().map(|sample| {
-                channel.last = (sample + EMPHASIS * channel.last).clamp(-MOST, MOST);
-                channel.last
-            }));
+            let new = &channel.samples[FURTHEST..];
+            channel.emphasis.take_away(new, sound);
         }
         self.pitches.follow(heading.pitch, shape);
     }
