@@ -16,6 +16,7 @@ use crate::services::account_cache::AccountCache;
 use crate::services::activity;
 use crate::services::jobs::JobManager;
 use crate::services::listings::Listings;
+use crate::services::live_clips::LiveClips;
 use crate::services::pairing::{handoff, quickconnect, Handoff, QuickConnect};
 use crate::services::playback::{Registry, Viewings};
 use crate::services::progress::ProgressWriter;
@@ -66,6 +67,7 @@ pub struct AppState {
     pub activity: activity::Shared,
     pub hls: hls::HlsEngine,
     pub storyboard: Storyboard,
+    pub live_clips: LiveClips,
     pub external_subtitles: ExternalSubtitles,
     pub quickconnect: QuickConnect,
     pub sso: crate::services::sso::Sso,
@@ -150,10 +152,9 @@ impl AppState {
         let (instance_id, media_ticket_key) = mint_identities(&settings, &db);
         recover_interrupted_work(&db);
         let network = Arc::new(
-            network_points(&db, &settings, &contributions)
+            network_points(&db, (&config, &settings), &contributions)
                 .with_providers(network_providers)
                 .with_listeners(network_listeners)
-                .with_core_ports(config.port, config.https.port)
                 .with_declared(permissions),
         );
         let events = Bus::new();
@@ -162,6 +163,7 @@ impl AppState {
             direct: crate::services::direct::Direct::new(config.public_ip_url.clone()),
             relay: crate::services::relay::Relay::default(),
             storyboard: Storyboard::new(&config.data_dir),
+            live_clips: LiveClips::default(),
             image_cache: Arc::new(crate::services::image_cache::ImageCache::new(&config.data_dir)),
             downloads: crate::services::offline::Downloads::new(&config.data_dir, &settings),
             viewings: Viewings::new(events.clone()),
@@ -217,13 +219,14 @@ impl AppState {
 
 fn network_points(
     db: &Pool,
-    settings: &Settings,
+    (config, settings): (&Config, &Settings),
     contributions: &Contributions,
 ) -> crate::services::network::Network {
     use crate::services::network::{NETWORK_POINT, Network, POLICY_POINT};
     let point = |name| crate::point::Point::new(name, contributions.clone());
     Network::new(db.clone(), settings.clone(), point(NETWORK_POINT))
         .with_middleware(point(POLICY_POINT))
+        .with_core_ports(config.port, config.https.port)
 }
 
 fn job_manager(

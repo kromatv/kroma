@@ -102,3 +102,14 @@ fn sound_that_is_held_down_is_made_into_other_frames() {
         assert!(held.bytes != plain.bytes, "{form:?}");
     }
 }
+
+#[test]
+fn a_silent_frame_is_much_shorter_than_one_with_sound() {
+    let (stream, blocks) = track();
+    let heard = converted(Converter::new(&stream, STEREO, (0, 0)), &blocks);
+
+    let silent = Making::from(STEREO).silence(stream.rate());
+
+    let longest = heard.sizes.iter().max().copied().unwrap_or(0) as usize;
+    assert!((1..longest / 4).contains(&silent.len()), "{} of {longest}", silent.len());
+}

@@ -7,6 +7,7 @@ mod faithful;
 mod listening;
 mod loudness;
 mod opening;
+mod passages;
 mod smaller;
 mod stills;
 mod support;

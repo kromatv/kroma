@@ -159,6 +159,14 @@ impl Mp4 {
         Ok(start.unwrap_or_default().to_vec())
     }
 
+    /// How much sooner than `key` the first picture that comes after it is shown.
+    pub(crate) fn leading(&self, key: Key, picture: &Track) -> i64 {
+        let table = self.tables.get(picture.number as usize);
+        let after = table.and_then(|table| table.times.get(key.place as usize + 1..));
+        let leading = after.unwrap_or_default().iter().take_while(|time| **time < key.time);
+        leading.min().map_or(0, |first| key.time - first)
+    }
+
     // The samples of a track of sound that begin within `times`.
     fn heard(&self, sound: &Track, times: Range<i64>) -> Range<usize> {
         let table = self.tables.get(sound.number as usize);

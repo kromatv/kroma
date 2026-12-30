@@ -39,10 +39,7 @@ impl Voice {
 /// track whose language the file does not say counts only as the default one:
 /// nobody can ask for it.
 pub(super) fn voices(item: &MediaItem) -> Vec<Voice> {
-    let tracks = match item.audio_tracks.as_slice() {
-        [] => item.audio.as_slice(),
-        tracks => tracks,
-    };
+    let tracks = tracks(item);
     let default = tracks.iter().find(|track| track.default).or(tracks.first());
     let known = tracks.iter().map(Voice::of).filter(|voice| voice.language != UNSAID);
     let mut voices: Vec<Voice> = Vec::new();
@@ -52,6 +49,14 @@ pub(super) fn voices(item: &MediaItem) -> Vec<Voice> {
         }
     }
     voices
+}
+
+/// Every track of sound `item` is known to have.
+pub(super) fn tracks(item: &MediaItem) -> &[AudioStream] {
+    match item.audio_tracks.as_slice() {
+        [] => item.audio.as_slice(),
+        tracks => tracks,
+    }
 }
 
 /// What a viewer who prefers `wanted` hears, as the player picks it: their

@@ -1,5 +1,6 @@
 mod anew;
 mod clock;
+mod moved;
 mod smaller;
 
 use std::ops::Range;

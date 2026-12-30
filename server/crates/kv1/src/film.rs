@@ -234,6 +234,11 @@ impl Film {
         first.map_or(0, |key| self.shown(key))
     }
 
+    /// How much sooner than `key` the first picture that comes after it is shown.
+    pub(crate) fn leading(&self, key: Key) -> io::Result<i64> {
+        self.source.leading(key, &self.picture)
+    }
+
     /// What the samples of `track` come to as a player is given them, where the
     /// file says.
     pub(crate) fn weight(&self, track: &Track) -> Option<Weight> {

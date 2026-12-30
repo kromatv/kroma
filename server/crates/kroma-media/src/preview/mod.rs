@@ -7,6 +7,7 @@
 
 mod encode;
 mod joined;
+mod live;
 mod moments;
 mod scene;
 mod score;
@@ -24,6 +25,7 @@ use scene::{apart, Found};
 
 pub use encode::Format;
 pub use joined::joined;
+pub use live::{Heard, Live};
 pub use sound::sounds;
 
 /// Changes with what a preview is, so that the ones made before are made again.
@@ -96,6 +98,13 @@ pub fn pick(sheet: &Sheet, desk: &Desk) -> Result<Vec<Scene>, Broken> {
         }
         _ => Ok(picked),
     }
+}
+
+/// The best second of each part of the film to show, in the film's order. This is all
+/// that is known of its scenes before the film itself is read.
+pub fn moments(sheet: &Sheet, desk: &Desk) -> Result<Vec<f64>, Broken> {
+    let offered = moments::best(sheet, desk)?;
+    Ok(offered.iter().filter_map(|part| part.first().copied()).collect())
 }
 
 /// Writes the picture of the preview `cut` describes to `out`. A scene made before

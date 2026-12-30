@@ -123,6 +123,13 @@ impl Storyboard {
             .into()
     }
 
+    /// The sheet `item`'s scrub bar is drawn from, once it is written. Blocking, as
+    /// [`Self::files`] is.
+    pub fn drawn(&self, item: &MediaItem) -> Option<PathBuf> {
+        let mut files = self.files(item).into_iter();
+        files.find(|file| file.extension() != Some("json".as_ref()) && file.exists())
+    }
+
     /// Whether `item`'s storyboard is already on disk.
     pub fn is_cached(&self, item: &MediaItem) -> bool {
         let abs = item.abs_path.as_deref();

@@ -12,7 +12,7 @@ use serde::Deserialize;
 
 use super::byte_sink;
 use crate::api::error::json_error;
-use crate::api::media_ticket::MediaViewer;
+use crate::api::media_ticket::{MediaViewer, TicketQuery};
 use crate::api::util::query;
 use crate::api::visibility::{gate, item_in_scope, Title};
 use crate::db;
@@ -26,8 +26,8 @@ const KEPT_A_DAY: HeaderValue = HeaderValue::from_static("private, max-age=86400
 #[derive(Debug, Deserialize)]
 pub struct PreviewQuery {
     #[serde(default)]
-    av1: bool,
-    audio: Option<String>,
+    pub(super) av1: bool,
+    pub(super) audio: Option<String>,
 }
 
 impl PreviewQuery {
@@ -43,11 +43,30 @@ impl PreviewQuery {
 #[derive(FromRequestParts)]
 #[from_request(state(SharedState))]
 pub struct Asked {
-    viewer: MediaViewer,
+    pub(super) viewer: MediaViewer,
     id: Path<String>,
-    wanted: Query<PreviewQuery>,
-    addr: ConnectInfo<SocketAddr>,
-    headers: HeaderMap,
+    pub(super) wanted: Query<PreviewQuery>,
+    pub(super) ticket: Query<TicketQuery>,
+    pub(super) addr: ConnectInfo<SocketAddr>,
+    pub(super) headers: HeaderMap,
+}
+
+impl Asked {
+    /// The title whose clip is asked for.
+    pub(super) async fn item(&self, state: &SharedState) -> Result<MediaItem, Response> {
+        item_in_scope(state, &self.viewer.0, self.id.0.clone()).await
+    }
+
+    /// The opening episode of the show whose clip is asked for.
+    pub(super) async fn opening(&self, state: &SharedState) -> Result<MediaItem, Response> {
+        let id = self.id.0.clone();
+        gate(state, &self.viewer.0, Title::Show(&id)).await?;
+        let opening = query(&state.db, move |pool| match db::opening_episode(&pool, &id)? {
+            Some(episode) => db::get_item(&pool, &episode),
+            None => Ok(None),
+        });
+        opening.await?.ok_or_else(not_made)
+    }
 }
 
 /// `GET /api/items/:id/preview` → the title's clip, in AV1 with `?av1=true` where
@@ -57,7 +76,7 @@ pub async fn item_preview(
     State(state): State<SharedState>,
     asked: Asked,
 ) -> Result<Response, Response> {
-    let item = item_in_scope(&state, &asked.viewer.0, asked.id.0.clone()).await?;
+    let item = asked.item(&state).await?;
     Ok(clip(&state, &item, &asked).await)
 }
 
@@ -66,13 +85,7 @@ pub async fn show_preview(
     State(state): State<SharedState>,
     asked: Asked,
 ) -> Result<Response, Response> {
-    let id = asked.id.0.clone();
-    gate(&state, &asked.viewer.0, Title::Show(&id)).await?;
-    let opening = query(&state.db, move |pool| match db::opening_episode(&pool, &id)? {
-        Some(episode) => db::get_item(&pool, &episode),
-        None => Ok(None),
-    });
-    let episode = opening.await?.ok_or_else(not_made)?;
+    let episode = asked.opening(&state).await?;
     Ok(clip(&state, &episode, &asked).await)
 }
 
@@ -102,6 +115,6 @@ async fn heard(picture: &PathBuf, sound: Option<PathBuf>) -> Option<Vec<u8>> {
     joined(&tokio::fs::read(picture).await.ok()?, &sound)
 }
 
-fn not_made() -> Response {
+pub(super) fn not_made() -> Response {
     json_error(StatusCode::NOT_FOUND, "no preview")
 }

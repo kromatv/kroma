@@ -294,6 +294,21 @@ export default function mediaApi(ctx: RequestContext) {
         query: { ...chosen(choice), ...ticket(ctx) },
       }),
 
+    /** The HLS playlist of a clip read from the title's film as it plays, for one
+     * whose own is not made yet. The server answers 404 where it makes none. */
+    livePreviewUrl: (id: ItemId, choice: PreviewChoice = {}) =>
+      ctx.url('/items/:id/preview/live.m3u8', {
+        params: { id },
+        query: { ...chosen(choice), ...ticket(ctx) },
+      }),
+
+    /** `livePreviewUrl` for a show, which plays the one of its opening episode. */
+    showLivePreviewUrl: (id: ShowId, choice: PreviewChoice = {}) =>
+      ctx.url('/shows/:id/preview/live.m3u8', {
+        params: { id },
+        query: { ...chosen(choice), ...ticket(ctx) },
+      }),
+
     storyboardUrl: (id: ItemId) =>
       ctx.url('/items/:id/storyboard', { params: { id }, query: ticket(ctx) }),
 

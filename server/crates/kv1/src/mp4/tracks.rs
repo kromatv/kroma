@@ -8,6 +8,7 @@ use super::tables::Tables;
 const PICTURE_ENTRY: usize = 78;
 const SOUND_ENTRY: usize = 28;
 const QUICKTIME_SOUND_ENTRY: usize = SOUND_ENTRY + 16;
+const LATER_QUICKTIME_SOUND_ENTRY: usize = 64;
 const DESCRIBED: [&[u8; 4]; 7] = [
     b"colr", b"pasp", b"mdcv", b"clli", b"dvcC", b"dvvC", b"dvwC",
 ];
@@ -138,22 +139,33 @@ fn picture(kind: [u8; 4], entry: &[u8]) -> Option<Track> {
     })
 }
 
+// Sound that does not say how it is decoded is a track all the same: a film without it
+// would be silent, and the tracks after it would each be taken for the one before.
 fn sound(kind: [u8; 4], entry: &[u8]) -> Option<Track> {
-    let is_quicktime = read_u16(entry, 8)? == 1;
-    let boxes_at = if is_quicktime {
-        QUICKTIME_SOUND_ENTRY
-    } else {
-        SOUND_ENTRY
+    let (boxes_at, rate, channels) = match read_u16(entry, 8)? {
+        2 => later_quicktime(entry)?,
+        version => (
+            if version == 1 { QUICKTIME_SOUND_ENTRY } else { SOUND_ENTRY },
+            read_u32(entry, 24)? >> 16,
+            read_u16(entry, 16)?,
+        ),
     };
-    let (codec, config) = coded(kind, entry.get(boxes_at..).unwrap_or_default())?;
+    let held = entry.get(boxes_at..).unwrap_or_default();
+    let (codec, config) = coded(kind, held).unwrap_or((Codec::Other, NOTHING));
     Some(Track {
         codec,
         kind: Kind::Sound,
         config: config.to_vec(),
-        channels: read_u16(entry, 16)?,
-        rate: read_u32(entry, 24)? >> 16,
+        channels,
+        rate,
         ..blank()
     })
+}
+
+fn later_quicktime(entry: &[u8]) -> Option<(usize, u32, u16)> {
+    let rate = f64::from_bits(read_u64(entry, 32)?);
+    let channels = u16::try_from(read_u32(entry, 40)?).ok()?;
+    Some((LATER_QUICKTIME_SOUND_ENTRY, rate as u32, channels))
 }
 
 fn coded(kind: [u8; 4], held: &[u8]) -> Option<(Codec, &[u8])> {

@@ -30,6 +30,7 @@ pub mod last_seen;
 pub mod library_counts;
 pub mod library_missing;
 pub mod listings;
+pub mod live_clips;
 pub mod llm;
 pub mod loginguard;
 pub mod markers;

@@ -7,6 +7,7 @@ type Told = (event: { status: string }) => void;
 
 class FakePlayer {
   muted = false;
+  volume = 1;
   audioMixingMode = 'auto';
   allowsExternalPlayback = true;
   showNowPlayingNotification = true;
@@ -123,12 +124,19 @@ describe('ClipFilm on the platform player', () => {
     });
   });
 
-  it('is heard when it is given its sound', () => {
-    const { turn } = mount();
+  it('reads a playlist as it comes, and keeps none of it', () => {
+    mount({ src: 'https://kroma.test/live.m3u8', streamed: true });
 
-    turn({ sound: true });
+    expect(expo.source).toEqual({ uri: 'https://kroma.test/live.m3u8', contentType: 'hls' });
+  });
 
-    expect(player.muted).toBe(false);
+  it('is heard when it is given its sound, once its picture is there', () => {
+    const { turn } = mount({ sound: true });
+    expect([player.muted, player.volume]).toEqual([false, 0]);
+
+    turn({ shown: true });
+
+    expect(player.volume).toBe(1);
   });
 
   it('holds its picture when it no longer plays', () => {

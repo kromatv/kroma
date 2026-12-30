@@ -11,6 +11,8 @@ import { ScreenMotionContext } from '#ui/lib/scroll/page-turns';
 export interface PreviewClipProps {
   /** A short film. Without one the still comes back, in a fade when a clip covered it. */
   src: string | null;
+  /** An HLS playlist played in its place where `src` cannot be read. */
+  live?: string | null;
   /** How long the still is looked at before the clip starts, in ms. Defaults to 1000. */
   delay?: number;
   /** Holds the clip on the picture it is at, and keeps one that waits from starting. */
@@ -74,28 +76,47 @@ function usePlayed(props: Readonly<ClipProps>) {
   return { ...stage, playing: mine && inFront && !paused, end, setInSight };
 }
 
+function useFilm({
+  src,
+  live,
+  shown,
+  end,
+}: Pick<ClipProps, 'src' | 'live'> & { shown: boolean; end: () => void }) {
+  const [unread, setUnread] = useState(false);
+  const streamed = unread && Boolean(live);
+  const onOver = () => {
+    if (shown || unread || !live) {
+      end();
+      return;
+    }
+    setUnread(true);
+  };
+  return { src: streamed && live ? live : src, streamed, onOver };
+}
+
 function Clip(props: Readonly<ClipProps>) {
   const { shown, drawn, ended, playing, show, end, setInSight } = usePlayed(props);
   const sound = useHeard({ ...props, ended });
+  const film = useFilm({ ...props, shown, end });
   useToldOfShow({ shown, onShow: props.onShow });
-  const film = drawn ? (
+  const drawnFilm = drawn ? (
     <ClipFilm
-      src={props.src}
+      key={film.src}
+      {...film}
       playing={playing}
       shown={shown}
       fadeMs={FADE_MS}
       sound={sound}
       onSilenced={() => props.onSilenced?.()}
       onPicture={show}
-      onOver={end}
     >
       {props.children}
     </ClipFilm>
   ) : null;
-  return film || !ended ? (
+  return drawnFilm || !ended ? (
     <>
       <InSight onChange={setInSight} />
-      {film}
+      {drawnFilm}
     </>
   ) : null;
 }

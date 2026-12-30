@@ -59,10 +59,29 @@ fn sound_is_known_by_the_name_of_its_entry() {
 }
 
 #[test]
-fn sound_that_does_not_say_how_it_is_decoded_is_no_track() {
-    assert!(sound(*b"Opus", &entry(0, &[])).is_none());
-    assert!(sound(*b"fLaC", &entry(0, &[])).is_none());
-    assert!(sound(*b"mp4a", &entry(0, &[])).is_none());
+fn sound_that_does_not_say_how_it_is_decoded_is_a_track_all_the_same() {
+    for kind in [b"Opus", b"fLaC", b"mp4a"] {
+        let track = sound(*kind, &entry(0, &[])).expect("a track");
+
+        assert_eq!((track.kind, track.codec), (Kind::Sound, Codec::Other));
+    }
+}
+
+#[test]
+fn quicktime_says_the_rate_and_the_channels_of_later_films_elsewhere() {
+    let mut boxes = Writer::default();
+    boxes.zeros(8);
+    boxes.u16(2);
+    boxes.zeros(22);
+    boxes.u64(48_000f64.to_bits());
+    boxes.u32(6);
+    boxes.zeros(20);
+    boxes.bytes(&boxed(b"wave", &decoder(0x40)));
+
+    let track = sound(*b"mp4a", &boxes.into_bytes()).expect("a track");
+
+    assert_eq!((track.rate, track.channels), (48_000, 6));
+    assert_eq!((track.codec, &track.config[..]), (Codec::Aac, &[0x11, 0x90][..]));
 }
 
 #[test]

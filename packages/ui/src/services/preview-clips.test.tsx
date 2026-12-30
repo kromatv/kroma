@@ -22,14 +22,19 @@ const viewer = (id: string, audioLanguage: string | null = null) => ({
   audioLanguage,
 });
 
-const under = ({
-  offered = true,
-  ...props
-}: { offered?: boolean; av1?: boolean; first?: ClipMode; user?: Viewer } = {}) => {
+interface Under {
+  offered?: boolean;
+  kv1?: boolean;
+  av1?: boolean;
+  first?: ClipMode;
+  user?: Viewer;
+}
+
+const under = ({ offered = true, kv1 = false, ...props }: Under = {}) => {
   const ada: Viewer = viewer('ada');
   const now = { av1: false, first: 'silent' as const, user: ada, ...props };
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <FlagsProvider value={{ previewClips: offered }}>
+    <FlagsProvider value={{ previewClips: offered, kv1 }}>
       <PreviewClipsProvider {...now}>{children}</PreviewClipsProvider>
     </FlagsProvider>
   );
@@ -39,6 +44,7 @@ const under = ({
       show: usePreviewClip(client, show).src,
       none: usePreviewClip(client, null).src,
       clip: usePreviewClip(client, film),
+      live: [film, show, null].map((title) => usePreviewClip(client, title).live),
       choice: usePreviewClips(),
     }),
     { wrapper },
@@ -98,6 +104,24 @@ describe('usePreviewClip', () => {
     expect(under({ user: null }).result.current.film).toBe(
       'http://kroma.test/api/items/f1/preview',
     );
+  });
+
+  it('has scenes read from the film to play in its place where the server has KV1', () => {
+    const { result } = under({ kv1: true, av1: true, user: viewer('ada', 'fr-FR') });
+
+    expect(result.current.live).toEqual([
+      'http://kroma.test/api/items/f1/preview/live.m3u8?av1=true&audio=fr-FR',
+      'http://kroma.test/api/shows/s1/preview/live.m3u8?av1=true&audio=fr-FR',
+      null,
+    ]);
+  });
+
+  it('has no such scenes without KV1, nor for a profile without clips', () => {
+    const { result: withoutKv1 } = under();
+    const { result: withoutClips } = under({ kv1: true, first: 'off' });
+
+    expect(withoutKv1.current.live).toEqual([null, null, null]);
+    expect(withoutClips.current.live).toEqual([null, null, null]);
   });
 
   it('has none while the server offers none, or with nobody to say so', () => {

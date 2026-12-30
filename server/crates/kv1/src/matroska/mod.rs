@@ -87,11 +87,20 @@ impl Matroska {
         picture: &Track,
         goes_on: &mut dyn FnMut() -> bool,
     ) -> io::Result<Option<Index>> {
-        let reads = Reads {
+        let first = self.head.first_cluster;
+        survey::survey(&self.reads()?, (first, picture), goes_on)
+    }
+
+    /// How much sooner than `key` the first picture that comes after it is shown.
+    pub(crate) fn leading(&self, key: Key, picture: &Track) -> io::Result<i64> {
+        survey::leading(&self.reads()?, (key, picture))
+    }
+
+    fn reads(&self) -> io::Result<Reads> {
+        Ok(Reads {
             file: self.file.try_clone()?,
             len: self.len,
-        };
-        survey::survey(&reads, (self.head.first_cluster, picture), goes_on)
+        })
     }
 
     pub(crate) fn opening(&self, chosen: &Chosen<'_>, buf: &mut Vec<u8>) -> io::Result<Opening> {

@@ -57,6 +57,35 @@ fn a_viewer_hears_the_clip_in_the_language_they_prefer() {
 }
 
 #[test]
+fn a_viewer_hears_scenes_read_from_the_film_in_the_track_they_prefer() {
+    let track = |index, language: &str| AudioStream {
+        index,
+        language: Some(language.to_owned()),
+        ..AudioStream::default()
+    };
+    let film = MediaItem {
+        audio_tracks: vec![track(0, "eng"), track(1, "fre")],
+        ..item(None)
+    };
+
+    let heard = [Some("fr"), Some("ja"), None].map(|language| heard_in(&film, language));
+
+    assert_eq!(heard, [Some(1), Some(0), Some(0)]);
+    assert_eq!(heard_in(&item(None), Some("fr")), None);
+}
+
+#[test]
+fn a_film_out_of_reach_has_no_scenes_to_read() {
+    let nowhere = MediaItem {
+        abs_path: None,
+        ..item(Some(7_200_000))
+    };
+
+    assert!(live(&item(Some(7_200_000)), 0, || None).is_none());
+    assert!(live(&nowhere, 0, || None).is_none());
+}
+
+#[test]
 fn clips_are_known_by_the_film_they_were_made_from_until_they_are_invalidated() {
     let (_dir, previews) = store();
     let item = item(Some(7_200_000));

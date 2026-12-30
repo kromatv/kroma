@@ -38,6 +38,13 @@ pub(super) fn best(sheet: &Sheet, desk: &Desk) -> Result<Vec<Vec<f64>>, Broken> 
     Ok(best_of_each(&scored))
 }
 
+/// The middle of each stretch, for a film with no sheet.
+pub(super) fn evenly(film: Duration) -> Vec<f64> {
+    let stretch = (LAST - FIRST) / SCENES as f64;
+    let middle = |scene: usize| FIRST + stretch * (scene as f64 + 0.5);
+    (0..SCENES).map(|scene| film.as_secs_f64() * middle(scene)).collect()
+}
+
 fn shown(plan: Plan) -> impl Iterator<Item = u32> {
     let within = f64::from(plan.count) * FIRST..=f64::from(plan.count) * LAST;
     (0..plan.count).filter(move |index| within.contains(&f64::from(*index)))
@@ -104,6 +111,14 @@ mod tests {
         let shown: Vec<u32> = shown(plan).collect();
 
         assert_eq!([shown[0], shown[shown.len() - 1]], [20, 144]);
+    }
+
+    #[test]
+    fn a_film_with_no_sheet_is_shown_at_the_middle_of_each_stretch() {
+        let shown = evenly(Duration::from_secs(1000));
+
+        let expected = [145.0, 275.0, 405.0, 535.0];
+        assert!(shown.iter().zip(expected).all(|(at, due)| (at - due).abs() < 0.001));
     }
 
     #[test]

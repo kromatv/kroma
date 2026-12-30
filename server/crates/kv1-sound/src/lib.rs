@@ -21,6 +21,7 @@ mod transform;
 pub mod truehd;
 mod writer;
 
+pub use aac::silent_aac;
 pub use converter::{Converter, Frames};
 pub use form::Form;
 pub use leveller::Levels;
