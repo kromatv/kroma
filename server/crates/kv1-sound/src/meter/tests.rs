@@ -3,6 +3,8 @@ use std::f64::consts::PI;
 use super::*;
 
 const RATE: u32 = 48_000;
+/// Enough for a tone of 1 kHz, and four times less to go through.
+const LOW_RATE: u32 = 12_000;
 const HERTZ: f64 = 1000.0;
 const LEFT: usize = 0;
 const MIDDLE: usize = 1;
@@ -61,7 +63,7 @@ fn heard(tones: &[Tone], (rate, hertz, late): (u32, f64, f64)) -> Loudness {
 }
 
 fn of(tones: &[Tone]) -> Loudness {
-    heard(tones, (RATE, HERTZ, 0.0))
+    heard(tones, (LOW_RATE, HERTZ, 0.0))
 }
 
 fn is_near(one: f64, other: f64, within: f64) -> bool {
@@ -72,7 +74,7 @@ fn is_near(one: f64, other: f64, within: f64) -> bool {
 fn a_tone_in_both_front_speakers_is_as_loud_as_it_says_at_any_rate() {
     for rate in [44_100, 48_000, 96_000] {
         for decibels in [-23.0, -33.0] {
-            let loudness = heard(&[Tone::in_front(20.0, decibels)], (rate, HERTZ, 0.0));
+            let loudness = heard(&[Tone::in_front(2.0, decibels)], (rate, HERTZ, 0.0));
 
             assert!(is_near(loudness.all, decibels, 0.1), "{rate} {loudness:?}");
         }
@@ -81,7 +83,7 @@ fn a_tone_in_both_front_speakers_is_as_loud_as_it_says_at_any_rate() {
 
 #[test]
 fn low_tones_count_less_and_high_ones_more() {
-    let at = |hertz| heard(&[Tone::in_front(5.0, -23.0)], (RATE, hertz, 0.0)).all;
+    let at = |hertz| heard(&[Tone::in_front(2.0, -23.0)], (RATE, hertz, 0.0)).all;
 
     let heard = [25.0, 38.0, 100.0, 10_000.0].map(at);
 
@@ -119,7 +121,7 @@ fn a_room_is_as_loud_as_its_speakers_together_but_for_the_bass() {
     speakers.extend(AROUND.map(|speaker| (speaker, -30.0)));
 
     let loudness = of(&[Tone {
-        lasting: 20.0,
+        lasting: 4.0,
         speakers,
     }]);
 
@@ -153,7 +155,7 @@ fn the_peak_is_found_between_two_samples() {
         (1000.0, 0.0, -1.0),
     ] {
         let alone = Tone {
-            lasting: 1.0,
+            lasting: 0.2,
             speakers: vec![(AROUND[1], decibels)],
         };
         let loudness = heard(&[alone], (RATE, hertz, late));
@@ -167,7 +169,7 @@ fn the_peak_is_found_between_two_samples() {
 
 #[test]
 fn a_loud_sample_after_quiet_ones_is_the_peak() {
-    let mut sound = Tone::in_front(1.0, -40.0).bytes((RATE, HERTZ, 0.0));
+    let mut sound = Tone::in_front(0.1, -40.0).bytes((RATE, HERTZ, 0.0));
     sound.extend(
         [0f32, 0.0, 0.0, 0.0, 0.0, -20_000.0]
             .map(f32::to_le_bytes)
@@ -184,7 +186,7 @@ fn a_loud_sample_after_quiet_ones_is_the_peak() {
 #[test]
 fn silence_has_no_range_and_no_peak() {
     let silent = Tone {
-        lasting: 10.0,
+        lasting: 4.0,
         speakers: Vec::new(),
     };
     let nothing_yet = Meter::of(Box::new(AsItIs), RATE).loudness();
@@ -196,15 +198,30 @@ fn silence_has_no_range_and_no_peak() {
 }
 
 #[test]
+fn a_track_is_as_loud_as_its_reader_plays_it() {
+    let block = &include_bytes!("../dolby/decoder/six-tones.ac3")[..896];
+    let stream = Stream::Dolby(crate::dolby::Stream::of(block).expect("a block of AC-3"));
+    let blocks = std::iter::repeat_n(block, 40);
+    let mut read = Meter::of(stream.reader(Form::Cinema), stream.rate());
+    let mut meter = Meter::new(&stream);
+
+    meter.hear(blocks.clone());
+    read.hear(blocks);
+
+    assert!(meter.loudness().middle > SILENT);
+    assert_eq!(meter.loudness(), read.loudness());
+}
+
+#[test]
 fn sound_is_as_loud_however_it_is_cut_in_blocks() {
-    let sound = Tone::in_front(2.0, -20.0).bytes((RATE, 440.0, 0.0));
+    let sound = Tone::in_front(1.0, -20.0).bytes((RATE, 440.0, 0.0));
     let in_blocks_of = |moments: usize| {
         let mut meter = Meter::of(Box::new(AsItIs), RATE);
         meter.hear(sound.chunks(moments * CINEMA * size_of::<f32>()));
         meter.loudness()
     };
 
-    let at_once = in_blocks_of(2 * RATE as usize);
+    let at_once = in_blocks_of(RATE as usize);
 
     assert_eq!(in_blocks_of(1536), at_once);
     assert_eq!(in_blocks_of(7), at_once);
