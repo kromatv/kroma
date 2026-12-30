@@ -118,3 +118,34 @@ fn part_of(after: f32) -> [f32; REACH] {
     let all: f32 = part.iter().sum();
     part.map(|by| by / all)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_places_between_two_samples_mirror_each_other_and_add_nothing() {
+        let parts = Between::new().parts;
+
+        for (part, mirrored) in parts.iter().zip(parts.iter().rev()) {
+            let mut pairs = part.iter().zip(mirrored.iter().rev());
+            let all: f32 = part.iter().sum();
+            assert!(pairs.all(|(one, other)| (one - other).abs() < 1e-5));
+            assert!((all - 1.0).abs() < 1e-5, "{all}");
+        }
+    }
+
+    #[test]
+    fn a_peak_is_found_in_the_first_samples() {
+        let mut sound = [0f32; 200 * CINEMA];
+        let high = [1000.0, 1000.0, -1000.0, -1000.0].into_iter().cycle();
+        for (at, sample) in high.take(12).enumerate() {
+            sound[at * CINEMA] = sample;
+        }
+        let mut peak = Peak::new();
+
+        peak.hear(&sound);
+
+        assert!(peak.loudest() > 1300.0, "{}", peak.loudest());
+    }
+}

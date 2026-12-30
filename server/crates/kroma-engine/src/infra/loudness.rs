@@ -202,6 +202,9 @@ fn verdict(mix_i: f64, lra: f64, dialog_i: Option<f64>) -> AudioVerdict {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::thread;
+
     use super::*;
 
     const SURROUND: &str = r#"
@@ -336,5 +339,28 @@ mod tests {
         let dialog = LoudnessStats { integrated: -27.1, ..LoudnessStats::SILENT };
         assert_eq!((surround.mix, surround.dialog), (mix, Some(dialog)));
         assert_eq!((stereo.mix, stereo.dialog), (mix, None));
+    }
+
+    // KV1 reads a film on a thread of its own, behind everything else.
+    fn is_read_apart(film: &Path, engine: VideoEngine) -> bool {
+        let here = thread::current().id();
+        let apart = AtomicBool::new(false);
+        let stop = || {
+            apart.fetch_or(thread::current().id() != here, Ordering::Relaxed);
+            false
+        };
+        let track = AudioStream { channels: Some(2), ..AudioStream::default() };
+        measure(film, &track, (engine, &stop)).expect("a film both read");
+        apart.into_inner()
+    }
+
+    #[test]
+    fn a_film_is_measured_by_the_engine_it_is_given_to() {
+        let dir = kroma_testing::temp_dir("measured");
+        let film = dir.path().join("film.mkv");
+        crate::test_support::write_test_film(&film, 2.0, 2);
+
+        assert!(is_read_apart(&film, VideoEngine::Kv1));
+        assert!(!is_read_apart(&film, VideoEngine::Ffmpeg));
     }
 }

@@ -116,6 +116,15 @@ fn parts_much_quieter_than_the_rest_do_not_count() {
 }
 
 #[test]
+fn nothing_under_the_quietest_that_counts_does_however_long_it_lasts() {
+    let faint = of(&[Tone::in_front(2.0, -69.5)]);
+    let mostly_under = of(&[Tone::in_front(20.0, -75.0), Tone::in_front(4.0, -60.0)]);
+
+    assert!(is_near(faint.all, -69.5, 0.1), "{faint:?}");
+    assert!(is_near(mostly_under.all, -60.0, 0.5), "{mostly_under:?}");
+}
+
+#[test]
 fn a_room_is_as_loud_as_its_speakers_together_but_for_the_bass() {
     let mut speakers = vec![(LEFT, -28.0), (RIGHT, -28.0), (MIDDLE, -24.0), (BASS, 0.0)];
     speakers.extend(AROUND.map(|speaker| (speaker, -30.0)));

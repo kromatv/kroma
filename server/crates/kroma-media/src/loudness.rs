@@ -14,6 +14,7 @@ pub use kv1::Loudness;
 /// How loud the sound number `track` of the film at `path` is. It is read behind
 /// everything a viewer waits on, in one of the turns ffmpeg takes. A film KV1 does
 /// not read is an error, and so is one `stop` calls off.
+#[tracing::instrument(level = "trace", skip_all, name = "kv1::loudness")]
 pub fn measure(path: &Path, track: usize, stop: Cancel<'_>) -> Result<Loudness, String> {
     let goes_on = || !stop();
     let film = indexes::open_made(path, &[(track, Form::Stereo.into())], &goes_on);
@@ -34,16 +35,17 @@ fn read_last(film: &Film, goes_on: &dyn Fn() -> bool) -> Result<Loudness, String
 mod tests {
     use std::process::Command;
 
-    use kroma_testing::{TempDir, temp_dir};
+    use kroma_testing::{temp_dir, TempDir};
 
     use super::*;
+    use crate::input;
 
     fn film(sound: &str) -> TempDir {
         let dir = temp_dir("loudness");
         let made = Command::new("ffmpeg")
-            .args(["-v", "error", "-nostdin", "-f", "lavfi"])
-            .args(["-i", "testsrc=size=64x36:rate=25:duration=4", "-f", "lavfi"])
-            .args(["-i", "sine=frequency=1000:duration=4:sample_rate=48000"])
+            .args(["-v", "error", "-nostdin"])
+            .args(input::generated("testsrc=size=64x36:rate=25:duration=4"))
+            .args(input::generated("sine=frequency=1000:duration=4:sample_rate=48000"))
             .args(["-c:v", "libx264", "-g", "25", "-c:a", sound])
             .arg(dir.path().join("film.mkv"))
             .status();

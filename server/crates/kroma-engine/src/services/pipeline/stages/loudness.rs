@@ -234,25 +234,12 @@ mod tests {
         assert!(dialog.is_some(), "5.1 earns a centre-channel measurement");
     }
 
-    fn film_of(wav: &Path) -> std::path::PathBuf {
-        let film = wav.with_extension("mkv");
-        let made = std::process::Command::new("ffmpeg")
-            .args(["-v", "error", "-nostdin", "-f", "lavfi"])
-            .args(["-i", "testsrc=size=64x36:rate=25:duration=2", "-i"])
-            .arg(wav)
-            .args(["-c:v", "libx264", "-g", "25"])
-            .args(["-c:a", "ac3", "-ar", "48000", "-b:a", "640k"])
-            .arg(&film)
-            .status();
-        assert!(made.is_ok_and(|status| status.success()));
-        film
-    }
-
     #[test]
     fn a_film_reads_the_same_with_kv1_switched_on() {
         let tracks = r#"[{"index":0,"codec":"ac3","channels":6,"default":true}]"#;
         let (state, dir) = seeded_with_wav("both", 6, tracks);
-        let film = film_of(&dir.path().join("tone.wav"));
+        let film = dir.path().join("film.mkv");
+        test_support::write_test_film(&film, 2.0, 6);
         set_target(&state, "both-f", &film.to_string_lossy(), tracks);
         let read = || {
             process(&JobContext::for_test(state.clone()), "both-f").unwrap();

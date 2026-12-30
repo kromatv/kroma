@@ -441,6 +441,22 @@ pub(crate) fn write_test_wav(path: &std::path::Path, secs: f32, channels: u16) {
     write_wav(path, channels, &samples);
 }
 
+/// Write a film whose sound is that of [`write_test_wav`], in Dolby Digital.
+pub(crate) fn write_test_film(path: &std::path::Path, secs: f32, channels: u16) {
+    let wav = path.with_extension("wav");
+    write_test_wav(&wav, secs, channels);
+    let picture = format!("testsrc=size=64x36:rate=25:duration={secs}");
+    let made = std::process::Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin"])
+        .args(kroma_media::input::generated(&picture))
+        .args(kroma_media::input::file(&wav))
+        .args(["-c:v", "libx264", "-g", "25"])
+        .args(["-c:a", "ac3", "-ar", "48000", "-b:a", "640k"])
+        .arg(path)
+        .status();
+    assert!(made.is_ok_and(|status| status.success()));
+}
+
 /// Write interleaved `samples` as a `channels`-channel 16-bit PCM WAV at 11025 Hz,
 /// the rate the fingerprint decodes at.
 pub(crate) fn write_wav(path: &std::path::Path, channels: u16, samples: &[i16]) {
