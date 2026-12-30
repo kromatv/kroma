@@ -37,6 +37,17 @@ describe('planStream', () => {
     expect(planStream(item, rung(GOOGLE_TV), NO_SUBTITLE).aac).toBe(true);
   });
 
+  it('copies the chosen sound when another language alone needs AAC', () => {
+    const item = castItem({
+      audioTracks: [
+        { index: 0, codec: 'eac3', channels: 6, language: 'eng', default: true },
+        { index: 1, codec: 'aac', channels: 2, language: 'fre', default: false },
+      ],
+    });
+
+    expect(planStream(item, rung(GOOGLE_TV), NO_SUBTITLE).aac).toBe(false);
+  });
+
   it('holds a film to 1080p on the second rung', () => {
     const { declaration } = planStream(castItem(), rung(GOOGLE_TV_1080), NO_SUBTITLE);
 

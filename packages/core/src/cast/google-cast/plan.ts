@@ -27,7 +27,7 @@ export function planStream(
 ): GoogleCastStream {
   const { caps, maxFrame } = rung;
   return {
-    aac: masterNeedsAac(item, caps),
+    aac: masterNeedsAac(item, caps, choice.audioIndex),
     declaration: {
       videoCodecs: decodableVideoCodecs(caps),
       copyCodecs: decodableAudioCodecs(caps).filter((codec) => FMP4_COPY_CODECS.has(codec)),

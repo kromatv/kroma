@@ -225,6 +225,27 @@ describe('masterNeedsAac', () => {
     expect(masterNeedsAac(item, SAFARI_CAPS)).toBe(false);
   });
 
+  it('says so of the played track alone when the master carries one', () => {
+    const item = makeItem({
+      audio: [
+        track({ index: 0, codec: 'dts', channels: 6 }),
+        track({ index: 1, codec: 'eac3', channels: 6 }),
+        track({ index: 2, codec: 'aac', channels: 2 }),
+      ],
+    });
+    const needed = (caps: typeof MSE_CAPS) =>
+      [0, 1, 2].map((audioIndex) => masterNeedsAac(item, caps, audioIndex));
+
+    expect(needed(MSE_CAPS)).toEqual([true, true, false]);
+    expect(needed(SAFARI_CAPS)).toEqual([true, false, false]);
+  });
+
+  it('asks it of every track when the title has none at that index', () => {
+    const item = makeItem({ audio: [track({ index: 0, codec: 'dts', channels: 6 })] });
+
+    expect(masterNeedsAac(item, SAFARI_CAPS, 7)).toBe(true);
+  });
+
   it('forces AAC when the audio is unknown (unprobed file, no track list)', () => {
     const item = makeItem({ audio: [] });
     expect(masterNeedsAac(item, MSE_CAPS)).toBe(true);

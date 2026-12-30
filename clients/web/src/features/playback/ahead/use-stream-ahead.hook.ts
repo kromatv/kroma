@@ -11,8 +11,8 @@ import { useAuth } from '#web/shared/lib/providers/auth';
 /** Asks for the beginning of `item` while its page is read. */
 export function useStreamAhead(item: MovieView): void {
   const { client, user } = useAuth();
-  const { decision, throughShaka } = useEngineDecision(item);
   const { audioIndex } = useAudioChoice(item);
+  const { decision, throughShaka } = useEngineDecision(item, audioIndex);
   const anchor = usePlaceLeft(item, user?.id);
   const wanted = isWorthAsking(item, decision);
 

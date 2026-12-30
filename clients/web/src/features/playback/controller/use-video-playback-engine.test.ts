@@ -302,7 +302,7 @@ describe('useVideoPlayback on Safari', () => {
     act(() => result.current.setEnginePref('remux'));
     await settle();
 
-    expect(H.masterNeedsAac).toHaveBeenCalledWith(item, H.safariCaps);
+    expect(H.masterNeedsAac).toHaveBeenCalledWith(item, H.safariCaps, 0);
     expect(lastAttach().useNativeHls).toBe(true);
     expect(lastAttach().useShaka).toBe(false);
   });

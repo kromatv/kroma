@@ -86,11 +86,6 @@ function decodableAudioCodecs(caps: PlaybackCapabilities): Set<string> {
   return new Set(Object.entries(caps.audio).flatMap(([codec, ok]) => (ok ? [codec] : [])));
 }
 
-export interface SourceDecision {
-  direct: boolean;
-  aacMaster: boolean;
-}
-
 /** The `?copy=` set for `/download`: codecs this runtime decodes natively AND
  * ffmpeg can stream-copy into fMP4. The rest transcode to stereo AAC
  * server-side, since offline playback has no fallback for an unplayable track. */
@@ -127,7 +122,7 @@ function offersItsAudio(tracks: readonly AudioTrack[]): boolean {
 }
 
 /** Whether the ORIGINAL file can be downloaded raw (byte-identical, zero
- * server work) and still play FULLY offline. Stricter than {@link decideSource}
+ * server work) and still play FULLY offline. Stricter than {@link opensAsFile}
  * because offline has no master fallback. On iOS a multi-audio file still goes
  * through the remux: AVFoundation only exposes local audio selection for
  * alternate-grouped tracks, which files in the wild do not guarantee. */
@@ -149,14 +144,16 @@ function audioPlaysDirectly(item: MediaItem, caps: PlaybackCapabilities): boolea
   return offersItsAudio(tracks) && canDecodeAudioCodec(tracks[0]?.codec, caps);
 }
 
-/** How this phone opens a title: the original as it is, or the server's HLS
- * master, `aacMaster` when that one has to carry AAC. Android opens directly
- * whatever the audio, and falls back to the AAC master on one it cannot
- * decode. */
-export function decideSource(item: MediaItem): SourceDecision {
+/** Whether this phone opens the original file as it is, and not the server's HLS
+ * master. Android does whatever the audio, and falls back to an AAC master on one
+ * it cannot decode. */
+export function opensAsFile(item: MediaItem): boolean {
   const caps = streamingCaps();
-  return {
-    direct: picturePlays(item, caps) && audioPlaysDirectly(item, caps),
-    aacMaster: masterNeedsAac(item, caps),
-  };
+  return picturePlays(item, caps) && audioPlaysDirectly(item, caps);
+}
+
+/** Whether the server's master has to carry the track at `audioIndex` as AAC for
+ * this phone to play it. */
+export function soundNeedsAac(item: MediaItem, audioIndex: number): boolean {
+  return masterNeedsAac(item, mobileCaps(), audioIndex);
 }

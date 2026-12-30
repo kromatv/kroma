@@ -137,7 +137,7 @@ export function nativeHlsCaps(
   return { ...caps, audio };
 }
 
-function webEngine(item: MediaItem, env: PlayEnv): EngineDecision {
+function webEngine(item: MediaItem, env: PlayEnv, audioIndex?: number): EngineDecision {
   const caps = env.safari ? SAFARI_CAPS : MSE_CAPS;
   // The probe before the table: a recent Chromium decodes HEVC in a bare `<video>` where the
   // hardware does.
@@ -146,15 +146,16 @@ function webEngine(item: MediaItem, env: PlayEnv): EngineDecision {
   if (!streamed && plainCompatibleMp4(item, probed)) {
     return { kind: 'direct', aacMaster: false };
   }
-  return { kind: 'web-mse', aacMaster: masterNeedsAac(item, caps) };
+  return { kind: 'web-mse', aacMaster: masterNeedsAac(item, caps, audioIndex) };
 }
 
 /**
  * Pick the playback engine and master variant for an item in an environment.
  * Engines that keep a direct→master error fallback (mpv, AVPlay, bare `<video>`)
- * may be chosen optimistically.
+ * may be chosen optimistically. `audioIndex` is the track played, which alone says
+ * what a browser's master carries.
  */
-export function selectEngine(item: MediaItem, env: PlayEnv): EngineDecision {
+export function selectEngine(item: MediaItem, env: PlayEnv, audioIndex?: number): EngineDecision {
   if (env.platform === 'desktop') {
     return { kind: 'desktop-mpv', aacMaster: false };
   }
@@ -168,5 +169,5 @@ export function selectEngine(item: MediaItem, env: PlayEnv): EngineDecision {
     // webOS cannot decode AC3 or EAC3 through MSE; its native pipeline can.
     return { kind: 'webos', aacMaster: !env.nativeHls };
   }
-  return webEngine(item, env);
+  return webEngine(item, env, audioIndex);
 }
