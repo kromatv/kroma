@@ -52,7 +52,7 @@ mod tests {
     #[test]
     fn a_film_without_an_index_is_gone_through_before_it_is_measured() {
         let dir = film("ac3");
-        let unindexed = kroma_testing::unindexed(&dir.path().join("film.mkv"));
+        let unindexed = crate::test_support::unindexed(&dir.path().join("film.mkv"));
 
         assert!(measure(&unindexed, 0, &|| false).is_ok());
     }

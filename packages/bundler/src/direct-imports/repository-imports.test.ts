@@ -106,6 +106,24 @@ describe('repositoryImports', () => {
     );
   });
 
+  it('leaves a package of ours that was built as it is, though its source lies beside it', async () => {
+    const code = "import { a } from '@kromatv/built';";
+    write('../node_modules/@kromatv/built/package.json', '{ "exports": "./index.js" }');
+    write('../node_modules/@kromatv/built/index.js', "export { a } from './a';");
+    write('../node_modules/@kromatv/built/a.ts', 'export const a = 1;');
+
+    expect(await rewrite(code)).toBe(code);
+  });
+
+  it('takes no type for markup in a file that can hold none', async () => {
+    const same = 'export const same = <T>(one: T) => one;\n';
+    const code = `${same}export { near } from '#tv/shared';`;
+
+    const sent = await repositoryImports({ root, own: [] }).rewrite(code, at('tv/src/same.ts'));
+
+    expect(sent).toBe(`${same}export { near as near } from "./shared/near";`);
+  });
+
   it('leaves a file that is not TypeScript as it is', async () => {
     const code = "import { Box } from '#ui/kit';";
 

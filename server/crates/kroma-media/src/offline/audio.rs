@@ -110,5 +110,6 @@ mod tests {
         assert_eq!(copied.args(), ["-map", "0:a:0?", "-c:a", "copy"]);
         assert_eq!(made.args()[..4], ["-map", "0:a:0?", "-c:a", "aac"]);
         assert_eq!(made.wanted(), [(0, Form::Stereo.into())]);
+        assert_eq!(made.made(), copied);
     }
 }

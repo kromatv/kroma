@@ -1,8 +1,9 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use kroma_testing::{TempDir, clip, temp_dir, unindexed};
+use kroma_testing::{TempDir, clip, temp_dir};
 
 use super::*;
+use crate::test_support::unindexed;
 
 const KEPT: [(usize, Wanted); 1] = [(0, Wanted::Kept)];
 

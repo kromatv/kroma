@@ -9,7 +9,7 @@ use super::watched::{unless_full, Watched};
 use super::{is_taken, signature, trigger_if_changed, watch_interval, woken};
 use crate::services::jobs::TriggerError;
 use crate::services::scan::scan_all;
-use crate::services::settings::LibraryDef;
+use crate::services::settings::{library_defs, LibraryDef};
 use crate::test_support::{test_state, test_state_reading};
 
 fn library(root: &Path) -> Vec<LibraryDef> {
@@ -211,6 +211,18 @@ async fn a_change_of_the_files_is_taken_once_and_only_while_the_watch_is_on() {
     set(true);
     trigger_if_changed(&state, &mut last);
     assert_ne!(last, 0);
+}
+
+#[tokio::test]
+async fn files_that_are_as_they_were_start_no_job() {
+    let root = kroma_testing::temp_dir("watch-unchanged");
+    put(root.path(), "Film (2020).mkv", b"film");
+    let state = test_state_reading(root.path());
+    let defs = library_defs(&state.settings, &state.config).unwrap();
+
+    trigger_if_changed(&state, &mut signature(&scan_all(&defs)));
+
+    assert_eq!(state.jobs.running_count(), 0);
 }
 
 #[tokio::test]

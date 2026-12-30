@@ -3,7 +3,7 @@ use std::path::Path;
 use std::process::Stdio;
 use std::time::Duration;
 
-use kroma_testing::{alone, film, is_alive, is_paused, temp_dir};
+use kroma_testing::{alone, film, is_paused, temp_dir};
 
 use super::super::{Asked, AudioMode, HlsEngine, StreamMode, VideoMode};
 use super::*;
@@ -76,6 +76,10 @@ fn soon(holds: impl Fn() -> bool) -> bool {
         std::thread::sleep(Duration::from_millis(100));
         holds()
     })
+}
+
+fn is_alive(pid: u32) -> bool {
+    fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|stat| !stat.contains(") Z "))
 }
 
 fn ends(pid: u32) -> bool {

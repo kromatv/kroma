@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use kroma_testing::{TempDir, temp_dir};
 
-use super::super::by_ffmpeg;
+use super::super::{by_ffmpeg, fingerprint_window};
 use super::*;
 use crate::services::markers::test_support::{episode_wav, melody, with_a_picture};
 
@@ -50,6 +50,20 @@ fn kv1_hears_what_ffmpeg_does_at_both_ends_of_an_episode() {
         assert!((ours.window_start_s - theirs.window_start_s).abs() < 0.1);
         assert!((ours.len_s - theirs.len_s).abs() < 0.1);
     }
+}
+
+#[test]
+fn a_sound_kv1_reads_is_heard_by_it_and_any_other_by_ffmpeg() {
+    let episode = episode();
+    let bare = episode.path.with_extension("wav");
+    let opening = window(20, false);
+    let asked = |path| fingerprint_window(path, opening, (Some(0), &|| false)).unwrap();
+
+    let by_kv1 = heard(&episode.path, opening, (0, &|| false)).unwrap();
+
+    assert_eq!(asked(&episode.path), by_kv1);
+    assert_ne!(by_ffmpeg(&episode.path, opening, &|| false).unwrap(), by_kv1);
+    assert_eq!(asked(&bare), by_ffmpeg(&bare, opening, &|| false).unwrap());
 }
 
 #[test]

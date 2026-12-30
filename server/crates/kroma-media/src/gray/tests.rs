@@ -53,7 +53,7 @@ fn a_film_without_an_index_is_gone_through_before_its_pictures_are_drawn() {
     let dir = kroma_testing::temp_dir("gray-unindexed");
     let film = film(dir.path(), "keyint=24:min-keyint=24:scenecut=0");
 
-    let pictures = read(&kroma_testing::unindexed(&film), 0.0..12.0);
+    let pictures = read(&crate::test_support::unindexed(&film), 0.0..12.0);
 
     assert_eq!(pictures.map(|pictures| pictures.len()), Ok(4));
 }

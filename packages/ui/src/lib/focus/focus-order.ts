@@ -9,7 +9,7 @@ export function placesOf(keys: readonly string[], held: Places): Places {
   let last = 0;
   each.forEach((key, at) => {
     const kept = each.slice(at).map((other) => held.get(other) ?? 0);
-    const [own = 0] = kept;
+    const own = held.get(key) ?? 0;
     const next = kept.find((place) => place > last) ?? last + 2;
     last = own > last ? own : (last + next) / 2;
     places.set(key, last);
