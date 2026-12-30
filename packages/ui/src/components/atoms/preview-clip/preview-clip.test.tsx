@@ -92,15 +92,31 @@ describe('PreviewClip', () => {
     expect(onShow.mock.calls).toEqual([[true], [false]]);
   });
 
+  it('says once that it has ended, as it starts to fade out', () => {
+    const onEnd = vi.fn();
+    render(<Laid onEnd={onEnd} />);
+    pass(1000);
+    fireEvent.playing(clip());
+    expect(onEnd).not.toHaveBeenCalled();
+
+    fireEvent.ended(clip());
+
+    expect(onEnd).toHaveBeenCalledOnce();
+    pass(FADED);
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
   it('never covers the still when the clip cannot be read', () => {
     const onShow = vi.fn();
-    render(<Laid onShow={onShow} />);
+    const onEnd = vi.fn();
+    render(<Laid onShow={onShow} onEnd={onEnd} />);
     pass(1000);
 
     fireEvent.error(clip());
 
     expect(clips()).toHaveLength(0);
     expect(onShow).not.toHaveBeenCalled();
+    expect(onEnd).not.toHaveBeenCalled();
   });
 
   it('draws nothing without a clip, and starts again from the still for another one', () => {

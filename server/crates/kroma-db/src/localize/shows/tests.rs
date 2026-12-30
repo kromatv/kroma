@@ -149,6 +149,34 @@ fn what_nobody_translated_keeps_the_words_it_was_stored_with() {
     assert_eq!(season.missing[0].title.as_deref(), Some("Listed"));
 }
 
+#[test]
+fn each_season_is_given_the_names_kept_for_it() {
+    let p = pool();
+    let mut detail = two_seasons();
+    for season in &mut detail.seasons {
+        season.cast = meta("Season").cast;
+        season.missing = vec![ListedEpisode {
+            episode: 1,
+            title: Some("Listed".into()),
+            overview: None,
+            air_date: None,
+            still_url: None,
+        }];
+    }
+    put_french(&p, "episode_guide", "s1:2:1", &td("Deux", vec![]));
+    for (id, name) in [("s1:1", "Un"), ("s1:2", "Deux")] {
+        let characters = vec![Some(name.to_string())];
+        put_french(&p, "season_cast", id, &td("", characters));
+    }
+
+    overlay_show_detail(&p, &mut detail, "fr").unwrap();
+
+    let named = |at: usize| detail.seasons[at].cast[0].character.as_deref();
+    let listed = |at: usize| detail.seasons[at].missing[0].title.as_deref();
+    assert_eq!((named(0), named(1)), (Some("Un"), Some("Deux")));
+    assert_eq!((listed(0), listed(1)), (Some("Listed"), Some("Deux")));
+}
+
 fn two_seasons() -> ShowDetail {
     ShowDetail {
         show: show("s1"),

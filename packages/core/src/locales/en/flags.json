@@ -7,6 +7,8 @@
   "flags.newLayoutsHint": "The home opens on a slideshow, and each of its sections has a shape of its own.",
   "flags.newTitlePages": "New film and series pages",
   "flags.newTitlePagesHint": "A film and a series are told in new shapes, from their story to the night you will finish.",
+  "flags.newTv": "New TV look",
+  "flags.newTvHint": "Hold OK on a title to open it over the whole screen, with movement between pages.",
   "flags.previewClips": "Preview clips",
   "flags.previewClipsHint": "A few seconds of a title play when you stop on it. The server makes these clips while nobody uses KROMA.",
   "flags.watchTogether": "Watch together",

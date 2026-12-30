@@ -54,6 +54,7 @@ const PLATFORM_LABELS: Record<string, string> = {
   ios: 'AppleTV',
   tizen: 'Tizen',
   webos: 'webOS',
+  linux: 'Linux',
 };
 
 const PLATFORM = PLATFORM_LABELS[Platform.OS] ?? 'AndroidTV';
@@ -68,13 +69,17 @@ async function readKept(): Promise<Kept> {
   return { deviceStore, sessionAhead: openKeptSession(PLATFORM, deviceStore) };
 }
 
+// Nobody touches a television during a film, so nothing else keeps it awake. A handheld runs on its
+// battery, and its player keeps the screen on by itself.
+const HANDHELD: string = 'linux';
+const useAlwaysAwake = Platform.OS === HANDHELD ? () => undefined : () => useKeepAwake();
+
 export function App() {
   const [frameLimits] = useState(decoderFrameLimits);
   const [deepLinks] = useState(createDeepLinks);
   const [searchRequests] = useState(createSearchRequests);
   useVoiceKey(searchRequests.requestListening);
-  // Nobody touches a television during a film, so nothing else keeps it awake.
-  useKeepAwake();
+  useAlwaysAwake();
   // The session seeds the first render: one that arrives later shows a profile picker first.
   const [kept, setKept] = useState<Kept | null>(null);
   useEffect(() => whenAnswered(readKept(), setKept), []);

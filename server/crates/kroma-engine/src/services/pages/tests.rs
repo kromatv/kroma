@@ -83,6 +83,65 @@ fn a_list_is_the_same_body_until_the_account_plays_on() {
     }
 }
 
+fn row<'a>(rows: &'a Value, item: &str) -> &'a Value {
+    let mut rows = rows.as_array().unwrap().iter();
+    rows.find(|row| row["item"]["id"] == item).unwrap()
+}
+
+#[test]
+fn the_held_list_is_the_one_read_whole() {
+    let (state, page) = a_household_midway();
+
+    let held = json(&state.listings.pages.continuing(&state.db, &page).unwrap());
+
+    let whole = continuing(&state.db, &page).unwrap();
+    assert_eq!(held, serde_json::to_value(whole).unwrap());
+}
+
+#[test]
+fn a_position_saved_since_has_no_title_read_again() {
+    kroma_perf::install();
+    let (state, page) = a_household_midway();
+    let ask = || json(&state.listings.pages.continuing(&state.db, &page).unwrap());
+    let before = ask();
+    stopped_at(&state, "pilot", 300_000);
+
+    let opened = tables_read(&state.db, "pages.test.played_on", || {
+        let after = ask();
+        assert_eq!(row(&after, "pilot")["positionMs"], 300_000);
+        assert_eq!(row(&after, "pilot")["item"], row(&before, "pilot")["item"]);
+    });
+
+    assert!(opened.iter().any(|table| table == "progress"));
+    assert!(opened.iter().all(|table| table != "files"));
+}
+
+#[test]
+fn a_title_written_since_is_read_again() {
+    let (state, page) = a_household_midway();
+    let ask = || json(&state.listings.pages.continuing(&state.db, &page).unwrap());
+    let before = ask();
+
+    state.sql("UPDATE items SET title = 'Renamed' WHERE id = 'film'");
+    let after = ask();
+
+    assert_ne!(row(&before, "film")["item"]["title"], "Renamed");
+    assert_eq!(row(&after, "film")["item"]["title"], "Renamed");
+}
+
+#[test]
+fn a_title_begun_since_joins_the_ones_held() {
+    let (state, page) = a_household_midway();
+    let ask = || json(&state.listings.pages.continuing(&state.db, &page).unwrap());
+    let before = ask();
+
+    stopped_at(&state, "second", 60_000);
+    let after = ask();
+
+    assert_eq!(row(&before, "second")["positionMs"], 0);
+    assert_eq!(row(&after, "second")["positionMs"], 60_000);
+}
+
 #[test]
 fn each_account_and_each_language_is_sent_its_own_list() {
     let (state, page) = a_household_midway();

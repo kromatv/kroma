@@ -59,6 +59,13 @@ describe('nativeDevice', () => {
     expect(nativeDevice()).toEqual({ model: 'LG TV', os: 'webOS' });
   });
 
+  it('names a steam deck by its model and its system', () => {
+    rn.os = 'linux';
+    rn.constants = { Model: 'Steam Deck', Release: '6.16.12' };
+
+    expect(nativeDevice()).toEqual({ model: 'Steam Deck', os: 'Linux 6.16.12' });
+  });
+
   it('names an android tv by its own constants', () => {
     rn.os = 'android';
     rn.constants = { Model: 'BRAVIA 4K', Release: '14', uiMode: 'tv' };

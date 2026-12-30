@@ -7,6 +7,8 @@
   "flags.newLayoutsHint": "El inicio se abre con una presentación, y cada una de sus secciones tiene su propia forma.",
   "flags.newTitlePages": "Nuevas páginas de películas y series",
   "flags.newTitlePagesHint": "Cada película y cada serie se cuenta con formas nuevas, desde su historia hasta la noche en que la terminarás.",
+  "flags.newTv": "Nueva interfaz de TV",
+  "flags.newTvHint": "Al mantener pulsado OK sobre un título, este se abre a pantalla completa, con movimiento entre las páginas.",
   "flags.previewClips": "Clips de los títulos",
   "flags.previewClipsHint": "Al detenerse en un título, se reproducen unos segundos. El servidor crea estos clips cuando nadie usa KROMA.",
   "flags.watchTogether": "Ver en grupo",

@@ -1,14 +1,16 @@
-import { type Dispatch, type SetStateAction, startTransition, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { type Ahead, createAhead } from './ahead';
 import { filledAhead, madeAhead, type NavStack } from './nav-stack';
 
-/** The screens to make before they are opened, put in the stack that `setStack` changes. `front`
- *  is the key of the screen the viewer sees. */
-export function useAhead(setStack: Dispatch<SetStateAction<NavStack>>, front: string): Ahead {
+type Step = (stack: NavStack) => NavStack;
+
+/** The screens to make before they are opened, put in the stack by `beside`, which leaves the one
+ *  the viewer sees where it is. `front` is the key of that one. */
+export function useAhead(beside: (step: Step) => void, front: string): Ahead {
   const [ahead] = useState(() =>
     createAhead({
-      make: (route) => startTransition(() => setStack((held) => madeAhead(held, route))),
-      fill: (route) => startTransition(() => setStack((held) => filledAhead(held, route))),
+      make: (route) => beside((held) => madeAhead(held, route)),
+      fill: (route) => beside((held) => filledAhead(held, route)),
     }),
   );
   useEffect(() => ahead.front(front), [ahead, front]);

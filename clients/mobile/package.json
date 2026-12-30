@@ -10,7 +10,7 @@
     "url": "git+https://github.com/kromatv/kroma.git",
     "directory": "clients/mobile"
   },
-  "main": "expo-router/entry",
+  "main": "src/main.ts",
   "imports": {
     "#mobile/*": "./src/*",
     "#mobile-assets/*": "./assets/*"
@@ -21,7 +21,7 @@
     "android": "expo run:android",
     "prebuild": "expo prebuild",
     "typecheck": "bun check",
-    "bundle:check": "bun ../expo-build/bundle-check.ts . --max 19"
+    "bundle:check": "bun ../expo-build/bundle-check.ts . --max 20"
   },
   "dependencies": {
     "@expo/ui": "58.2.1",

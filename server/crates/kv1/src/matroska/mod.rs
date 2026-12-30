@@ -5,10 +5,13 @@ mod blocks;
 mod ebml;
 mod head;
 mod lace;
+mod reads;
+mod survey;
 mod tags;
 #[cfg(test)]
 pub(crate) mod testing;
 mod tracks;
+mod walk;
 mod written;
 
 use std::fs::File;
@@ -16,11 +19,13 @@ use std::io;
 use std::ops::Range;
 
 use crate::bytes::{LARGEST_READ, believed, read_into};
+use crate::index::Index;
 use crate::source::{Chosen, Opening, Span};
 use crate::track::{Key, Kind, Sample, Track};
 
 use blocks::{Block, Blocks};
 use head::Head;
+use reads::Reads;
 pub(crate) use written::Written;
 
 const PAST_THE_END: usize = 16 << 10;
@@ -56,6 +61,37 @@ impl Matroska {
 
     pub(crate) fn lasting(&self) -> i64 {
         self.head.lasting
+    }
+
+    /// Has the film go by `index` in place of what its file says, unless the file was
+    /// cut long before the end it tells of.
+    pub(crate) fn go_by(&mut self, index: &Index) {
+        const ASIDE: u64 = 5_000_000_000;
+        let scale = self
+            .head
+            .tracks
+            .iter()
+            .find(|track| track.kind == Kind::Picture);
+        let aside = scale.map_or(0, |picture| ticks(ASIDE, picture.scale));
+        if index.lasting() + aside < self.head.lasting {
+            return;
+        }
+        self.head.keys = index.keys().to_vec();
+        self.head.lasting = self.head.lasting.max(index.lasting());
+    }
+
+    /// The index of `picture` as going through the film tells it, or `None` once
+    /// `goes_on` says no.
+    pub(crate) fn survey(
+        &self,
+        picture: &Track,
+        goes_on: &mut dyn FnMut() -> bool,
+    ) -> io::Result<Option<Index>> {
+        let reads = Reads {
+            file: self.file.try_clone()?,
+            len: self.len,
+        };
+        survey::survey(&reads, (self.head.first_cluster, picture), goes_on)
     }
 
     pub(crate) fn opening(&self, chosen: &Chosen<'_>, buf: &mut Vec<u8>) -> io::Result<Opening> {

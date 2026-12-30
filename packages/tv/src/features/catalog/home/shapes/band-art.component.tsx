@@ -1,5 +1,6 @@
 import { entryBackdrop, entryId, posterColors } from '@kromatv/core';
 import { colors, Img, tintGradient, Veil } from '@kromatv/ui/kit';
+import { EntryClip } from '#tv/features/catalog/entry-clip.component';
 import { useClient } from '#tv/shared/navigation/router';
 import type { SectionTitle } from './shape-props';
 
@@ -13,10 +14,12 @@ const RAMP = [
 
 interface BandArtProps {
   entry: SectionTitle;
+  /** Whether a few seconds of the title play over its picture. */
+  plays?: boolean;
 }
 
 /** The picture of `entry` across the whole page, melting into the page above and under it. */
-export function BandArt({ entry }: Readonly<BandArtProps>) {
+export function BandArt({ entry, plays = false }: Readonly<BandArtProps>) {
   const client = useClient();
 
   return (
@@ -30,6 +33,9 @@ export function BandArt({ entry }: Readonly<BandArtProps>) {
         fill
       />
       <Veil ramp={RAMP} />
+      <EntryClip entry={entry} watched={plays}>
+        <Veil ramp={RAMP} />
+      </EntryClip>
     </>
   );
 }

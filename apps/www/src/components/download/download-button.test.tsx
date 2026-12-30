@@ -15,20 +15,18 @@ const file = (over: Partial<BuildFile> = {}): BuildFile => ({
 
 describe('DownloadButton', () => {
   it('names the real file for a reader who cannot see the pill', () => {
-    render(<DownloadButton file={file()} withPlatform />);
+    render(<DownloadButton file={file()} />);
 
     expect(screen.getByRole('link').getAttribute('aria-label')).toContain(
       'KROMA_0.1.38_aarch64.dmg',
     );
   });
 
-  it('shows the platform only when a list has no heading to say which', () => {
-    const withIt = render(<DownloadButton file={file()} withPlatform />);
-    expect(screen.getByText('macOS')).toBeDefined();
-    withIt.unmount();
-
+  it('says which platform the file is for, and what kind of file it is', () => {
     render(<DownloadButton file={file()} />);
-    expect(screen.queryByText('macOS')).toBeNull();
+
+    expect(screen.getByText('macOS')).toBeDefined();
+    expect(screen.getByText('.dmg')).toBeDefined();
   });
 
   it('carries no download attribute, which a cross-origin asset would ignore', () => {

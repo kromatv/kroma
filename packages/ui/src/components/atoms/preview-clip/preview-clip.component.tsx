@@ -1,10 +1,12 @@
-import { type ReactNode, useEffect, useEffectEvent, useState } from 'react';
+import { type ReactNode, useContext, useEffect, useEffectEvent, useState } from 'react';
 import { ClipFilm } from '#ui/lib/clip/clip-film.component';
 import { useClipStage } from '#ui/lib/clip/clip-stage.hook';
 import { useClipTurn } from '#ui/lib/clip/clip-turn.hook';
 import { speak } from '#ui/lib/clip/clip-voice';
 import { useForeground } from '#ui/lib/device/use-foreground.hook';
+import { InSight } from '#ui/lib/layout/in-sight.component';
 import { useReducedMotion } from '#ui/lib/motion/reduced-motion.hook';
+import { ScreenMotionContext } from '#ui/lib/scroll/page-turns';
 
 export interface PreviewClipProps {
   /** A short film. Without one the still comes back, in a fade when a clip covered it. */
@@ -19,6 +21,8 @@ export interface PreviewClipProps {
   onSilenced?: () => void;
   /** Told `true` once the clip covers the still, and `false` when the still is back. */
   onShow?: (shown: boolean) => void;
+  /** Told once a clip that was seen has played to its end, as it starts to fade out. */
+  onEnd?: () => void;
   /** Laid on the clip and fades with it: the veil the still has, where the clip covers that too. */
   children?: ReactNode;
 }
@@ -52,35 +56,48 @@ function useHeard({
   return sound;
 }
 
-function Clip(props: Readonly<ClipProps>) {
-  const { delay = LOOKED_AT_MS, paused = false, leaving } = props;
-  const { shown, drawn, ended, show, finish } = useClipStage({
-    delay,
-    paused,
-    leaving,
-    fadeMs: FADE_MS,
-  });
-  const mine = useClipTurn({ wanted: drawn && !ended });
+function usePlayed(props: Readonly<ClipProps>) {
+  const { delay = LOOKED_AT_MS, leaving } = props;
+  const [inSight, setInSight] = useState(true);
+  const still = useContext(ScreenMotionContext) === 'still';
+  const paused = props.paused || !inSight || !still;
+  const { finish, ...stage } = useClipStage({ delay, paused, leaving, fadeMs: FADE_MS });
+  const { shown, drawn, ended } = stage;
+  const mine = useClipTurn({ wanted: drawn && !ended && !paused });
   const inFront = useForeground();
+  const end = () => {
+    finish();
+    if (shown) {
+      props.onEnd?.();
+    }
+  };
+  return { ...stage, playing: mine && inFront && !paused, end, setInSight };
+}
+
+function Clip(props: Readonly<ClipProps>) {
+  const { shown, drawn, ended, playing, show, end, setInSight } = usePlayed(props);
   const sound = useHeard({ ...props, ended });
   useToldOfShow({ shown, onShow: props.onShow });
-  if (!drawn) {
-    return null;
-  }
-  return (
+  const film = drawn ? (
     <ClipFilm
       src={props.src}
-      playing={mine && inFront && !paused}
+      playing={playing}
       shown={shown}
       fadeMs={FADE_MS}
       sound={sound}
       onSilenced={() => props.onSilenced?.()}
       onPicture={show}
-      onOver={finish}
+      onOver={end}
     >
       {props.children}
     </ClipFilm>
-  );
+  ) : null;
+  return film || !ended ? (
+    <>
+      <InSight onChange={setInSight} />
+      {film}
+    </>
+  ) : null;
 }
 
 /** A few seconds of a film, played once over the still picture it is laid on.

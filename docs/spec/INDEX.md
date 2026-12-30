@@ -519,6 +519,13 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-140** (SHIPPED) - With the beta, a film's page tells its story first, then who plays in it, <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-141** (SHIPPED) - With the beta, a series shows the episode the viewer goes on with, named <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-142** (SHIPPED) - With the beta, the episodes of every season are one list: the next season <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-143** (SHIPPED) - The movement between the television's pages and the title a held OK opens <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-144** (SHIPPED) - With the beta, OK on a title grows its picture until it is the picture of <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-145** (SHIPPED) - With the beta, a held OK opens the title over the whole screen, with its <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-146** (SHIPPED) - With the beta, Back from far down a section of the top bar first goes to <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-147** (AGREED) - The slideshow a home opens on plays the clip of the title in view. It <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-148** (AGREED) - A themed collection plays the clip of its first title over its picture. <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-149** (AGREED) - The new home of a television plays the clip of the title it opens on while <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-150** (SHIPPED) - The Films and Series pages can be narrowed to one library, ahead of <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-151** (SHIPPED) - The library filter is there only when the titles on the page come from <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-152** (SHIPPED) - With the beta, what is like a film or a series is a slideshow: one title <sub>[README.md](browse/README.md)</sub>
@@ -527,6 +534,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-157** (SHIPPED) - An order the admin chose stands for everyone, whatever the server <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-158** (SHIPPED) - An app released before the home could be arranged follows the <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-159** (SHIPPED) - Once a library is picked, the page offers the genres and the languages <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-160** (AGREED) - A title opened over the screen by a held OK plays its clip behind what is <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-161** (AGREED) - A clip starts once the page has come in, and holds its picture while the <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 
 ## DISC - [discovery](discovery/)
 

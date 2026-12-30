@@ -1,4 +1,5 @@
 import type { MessageKey } from '@kromatv/i18n';
+import { useFlag } from '@kromatv/core/react';
 import { useT } from '@kromatv/ui';
 import {
   Avatar,
@@ -14,6 +15,8 @@ import {
   style,
   styles,
 } from '@kromatv/ui/kit';
+import { useContext } from 'react';
+import { TopBarCtx } from '#tv/shared/navigation/focus-places';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useConnection } from '#tv/shared/providers/connection';
 import { type TvNav, useNav } from '#tv/shared/navigation/router';
@@ -71,6 +74,7 @@ export function TvTopNav({ active, scrim = true }: Readonly<{ active?: NavKey; s
   const t = useT();
   const { user } = useAuth();
   const { client, online } = useConnection();
+  const homing = useFlag('newTv');
 
   return (
     <Box absolute start={0} end={0} top={0} z={10} px={64} py={32}>
@@ -96,19 +100,22 @@ export function TvTopNav({ active, scrim = true }: Readonly<{ active?: NavKey; s
             <KromaMark size={28} kids={user?.kids === true} />
           </Box>
         </FocusSlot>
-        <NavPill.Root size="tv" label={t('nav.menu')}>
-          <NavPill.Backdrop amount={16} />
-          {ENTRIES.map(({ key, icon, label, go, expect }) => (
-            <NavPill.Item
-              key={key}
-              icon={icon}
-              label={t(label)}
-              active={active === key}
-              onPress={() => go(nav)}
-              onFocus={() => expect?.(nav)}
-            />
-          ))}
-        </NavPill.Root>
+        <FocusRegion ref={useContext(TopBarCtx)}>
+          <NavPill.Root size="tv" label={t('nav.menu')}>
+            <NavPill.Backdrop amount={16} />
+            {ENTRIES.map(({ key, icon, label, go, expect }) => (
+              <NavPill.Item
+                key={key}
+                icon={icon}
+                label={t(label)}
+                active={active === key}
+                preferred={homing && active === key}
+                onPress={() => go(nav)}
+                onFocus={() => expect?.(nav)}
+              />
+            ))}
+          </NavPill.Root>
+        </FocusRegion>
         <Box row align="center" gap={18}>
           <CastRemotes />
           <ConnectionStatus online={online} label={t('connection.reconnecting')} />

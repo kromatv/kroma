@@ -94,6 +94,16 @@ export const AVPLAY_HLS_CAPS: PlaybackCapabilities = {
   audio: AVPLAY_HLS_AUDIO,
 };
 
+/** mpv inside the TV app on Linux: FFmpeg's own decoders behind what the
+ * graphics chip takes. Its OpenGL renderer maps HDR10 and HLG to the screen and
+ * does not reshape Dolby Vision. */
+export const LINUX_TV_CAPS: PlaybackCapabilities = {
+  ...NATIVE_TV_CAPS,
+  h26410bit: true,
+  av1: true,
+  hdr: { hdr10: true, hdr10Plus: true, dolbyVision: false, hlg: true },
+};
+
 /** mpv on the desktop shell: ffmpeg's own decoders behind whatever the box
  * accelerates, so a profile no silicon takes falls to software rather than to a
  * black picture. */

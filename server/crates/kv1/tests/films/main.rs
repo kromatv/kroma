@@ -5,4 +5,5 @@ mod damaged;
 mod faithful;
 mod stills;
 mod support;
+mod unindexed;
 mod whole;

@@ -15,11 +15,11 @@
 //! A poster or a backdrop a scan found beside a title's files is put in front
 //! of the fetched one last, whatever the language (see [`super::art_beside`]).
 
-use super::translations::{self, Subjects, TransData};
-use super::{metadata_core, Connection, Pool, Result};
+use super::translations::TransData;
+use super::{metadata_core, Pool, Result};
 use crate::art_beside::wear;
 
-use kroma_domain::{CastMember, Metadata, Season, Show};
+use kroma_domain::{CastMember, Metadata, Show};
 
 use layer::Ask;
 
@@ -65,28 +65,6 @@ pub fn overlay_show_metadata(
     Ask::new(&conn, locale)?
         .layer(metadata_core::SHOW, &[show_id])?
         .on_metadata(show_id, meta);
-    Ok(())
-}
-
-// Overlay one season's cast character names from its `season_cast` translation.
-fn overlay_season_cast(
-    conn: &Connection,
-    show_id: &str,
-    season: &mut Season,
-    languages: &[&str],
-) -> Result<()> {
-    if season.cast.is_empty() {
-        return Ok(());
-    }
-    let sc_id = format!("{show_id}:{}", season.number);
-    let cast = Subjects {
-        kind: "season_cast",
-        ids: &[sc_id.as_str()],
-    };
-    let texts = translations::resolve_in(conn, cast, languages)?;
-    if let Some(t) = texts.get(&sc_id) {
-        apply_characters(&mut season.cast, &t.characters);
-    }
     Ok(())
 }
 

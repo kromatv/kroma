@@ -7,7 +7,7 @@ nothing is written to disk.
 
 | In a film | Read here |
 | --- | --- |
-| Files | Matroska, WebM, MP4, MOV, with their index |
+| Files | Matroska, WebM, MP4, MOV |
 | Pictures | H.264, H.265, AV1, VP9, with their HDR and Dolby Vision |
 | Sounds | AAC, AC-3, E-AC-3, DTS, FLAC, Opus, TrueHD |
 | Subtitles | SubRip, ASS and WebVTT, those of a Blu-ray and of a DVD |
@@ -42,6 +42,12 @@ costs what the first one does. `Wanted::Made(Form::Stereo.into())` makes stereo
 AAC of a sound the player has no decoder for, and `Form::Cinema` AC-3 for the six
 speakers of a home cinema. It goes on from piece to piece without a seam, and in a
 piece asked for out of order it begins as if the one before had been made.
+
+A Matroska file may hold no index, as one that was written while it was watched.
+`Film::open` says so with `Unread::Unindexed`, and [`Index::of`] goes through the
+film for one: it takes a few bytes of each second, or all of a file whose parts do
+not say how long they are. An index is kept with `Index::kept`, and used by
+[`Film::open_by`].
 
 ## A film as one file
 

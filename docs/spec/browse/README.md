@@ -441,7 +441,7 @@ all of them are drawn the same size.
 
 ## The page of a film and of a series, as a beta
 
-Status: **SHIPPED** on web and mobile, behind a switch an owner turns on
+Status: **SHIPPED**, behind a switch an owner turns on
 
 **BROWSE-139** (SHIPPED) - The new pages of a film and of a series are a beta an owner turns on for
 the accounts they choose. An account without it keeps the pages it knows.
@@ -458,9 +458,28 @@ it, from a small picture or a mark for each title. It never turns by itself.
 by its season and its number in words, then who plays in it, then its episodes.
 
 **BROWSE-142** (SHIPPED) - With the beta, the episodes of every season are one list: the next season
-follows the last episode of the one before as the viewer scrolls. The posters of the seasons lead to
-each one. A season says how many of its episodes the server holds, and carries the one button that
-asks for the others.
+follows the last episode of the one before as the viewer scrolls. The posters of the seasons, or
+their names beside the list on a television, lead to each one. On a phone and on the web, a season
+says how many of its episodes the server holds, and carries the one button that asks for the others.
+
+## Moving between pages on a television, as a beta
+
+Status: **SHIPPED** on the television, behind a switch an owner turns on
+
+**BROWSE-143** (SHIPPED) - The movement between the television's pages and the title a held OK opens
+are a beta an owner turns on for the accounts they choose. An account without it keeps the panel
+and the pages it knows.
+
+**BROWSE-144** (SHIPPED) - With the beta, OK on a title grows its picture until it is the picture of
+its page, and Back shrinks it to the tile it came from. A viewer who asked for less motion sees the
+page at once.
+
+**BROWSE-145** (SHIPPED) - With the beta, a held OK opens the title over the whole screen, with its
+picture, what it is about and what can be done with it. Back closes it, and the focus is on the tile
+again.
+
+**BROWSE-146** (SHIPPED) - With the beta, Back from far down a section of the top bar first goes to
+its top, with the focus on the bar, and leaves it only from there.
 
 ## A person's page
 

@@ -73,6 +73,17 @@ fn the_tiles_are_those_ffmpeg_finds_by_itself() {
 }
 
 #[test]
+fn a_film_with_no_index_has_the_tiles_it_would_have_with_one() {
+    let dir = kroma_testing::temp_dir("stills-unindexed");
+    let film = h264(dir.path(), ON_THEIR_OWN);
+    let without = kroma_testing::unindexed(&film);
+
+    let ours = [&film, &without].map(|film| tiles(film, |by, plan, to| by.grab_found(plan, to)));
+
+    assert!(ours[0] == ours[1]);
+}
+
+#[test]
 fn what_kv1_does_not_read_is_left_to_ffmpeg() {
     let dir = kroma_testing::temp_dir("stills-unread");
     let film = dir.path().join("film.avi");

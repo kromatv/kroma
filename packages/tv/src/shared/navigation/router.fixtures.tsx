@@ -32,10 +32,13 @@ export function stubScreens(screens: Partial<TvScreens> = {}): TvScreens {
   };
 }
 
-const HIDDEN = '[style*="display: none"]';
+function isDrawn(node: Element | null): boolean {
+  const drawn = node?.ownerDocument.defaultView?.getComputedStyle(node).display !== 'none';
+  return !node || (drawn && isDrawn(node.parentElement));
+}
 
 /** The element that draws `text` on the screen in front, or null while only a
  * screen kept behind it, or none, draws it. */
 export function inFront(text: string): HTMLElement | null {
-  return screen.queryAllByText(text).find((node) => !node.closest(HIDDEN)) ?? null;
+  return screen.queryAllByText(text).find(isDrawn) ?? null;
 }

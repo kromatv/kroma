@@ -63,11 +63,16 @@ allowed too, for [a hotfix](#hotfixes).
 The org runs on GitHub's Free plan: 20 jobs at once across every workflow, 5
 of them on macOS, and a merge to main starts Build & Release, Synology and
 the CI run below together. A job therefore earns its own runner only when it
-runs long enough to gain from one. The five fleet builds share one job, a
-step each, since each built in under a minute behind half a minute of `bun
-install`; every step runs when an earlier one fails, so the log names each
-target that broke. The requirement index is a step of `required`, and the
-Rust coverage is merged by the scan that reads it.
+runs long enough to gain from one. A Mac costs more than its minutes: GitHub
+serves about one at a time, and a job that waits for a Mac holds one of the 20
+places until it gets one or is given up. On 2026-12-29 the jobs that waited held
+four to five places all day, and the 15 or so left ran everything on Linux. So
+both Mac builds of the TV installer share one job, and only what needs a Mac
+asks for one. The five fleet builds share one job, a step each, since each built
+in under a minute behind half a minute of `bun install`; every step runs when an
+earlier one fails, so the log names each target that broke. The requirement
+index is a step of `required`, and the Rust coverage is merged by the scan that
+reads it.
 
 `checks` also reads every shell script with shellcheck (`.shellcheckrc`) and
 every workflow, with the scripts inside it, with actionlint
@@ -254,11 +259,11 @@ same way on each system; `Rust (module host)` runs the same suite on Linux.
 Its tests build a guest component for `wasm32-wasip2`, so the job and the
 server's two test jobs install that target. A pull request runs it for what can
 move that claim: the crate itself, `server/Cargo.lock` (wasmtime), the toolchain
-and the workflow. Main runs it once a night and not on a push, since a Mac it
-holds is one the archives wait for. It keeps no cache, since two more entries
-would push the 10 GB budget below over, and it is not part of `required`.
-Locally, run `rustup target add wasm32-wasip2` once before `cargo test
---workspace` in `server/`.
+and the workflow, on Windows alone. Main runs both systems once a night and not
+on a push, since a Mac it holds is one the archives wait for. It keeps no cache,
+since two more entries would push the 10 GB budget below over, and it is not
+part of `required`. Locally, run `rustup target add wasm32-wasip2` once before
+`cargo test --workspace` in `server/`.
 
 `Mobile iOS compile` builds the phone app for the iOS simulator, Debug and
 unsigned, on `xcode-27`, the image the archives build on, so both compile
@@ -362,11 +367,13 @@ the Gradle home without writing a copy, and there is one Rust tree.
 
 ## codeql.yml and snyk.yml: the security scans
 
-`codeql.yml` runs on every push that is not prose, on a pull request that changes
-JS/TS, a workflow or a lockfile, and each Monday for advisories published against
-unchanged code. CodeQL reads the JS/TS
-and the workflows, `cargo audit` every shipped `Cargo.lock`, and `bun audit`
-the `bun.lock`.
+`codeql.yml` runs on a pull request that changes JS/TS, a workflow or a lockfile,
+and on main once a day, for advisories published against unchanged code. CodeQL
+reads the JS/TS and the workflows, `cargo audit` every shipped `Cargo.lock`, and
+`bun audit` the `bun.lock`. A push to main that is not prose runs the two audits
+alone: CodeQL read the same change in its pull request, and its six minutes on
+each of the 28 pushes of one afternoon kept other jobs waiting. An alert a merge
+fixed closes at the next daily scan, or when the workflow is run by hand.
 
 The two audits fail on different things. `cargo audit` fails on any advisory
 its known list does not name. `bun run ci advisories` fails only when `bun
@@ -670,6 +677,15 @@ native code, so a push that changes none builds nothing. Each system is a run of
 jobs run the install scripts of dependencies and only read the repository; the
 `publish` jobs, which write the release, run none.
 
+`steamdeck.yml` compiles the same app for the
+[Steam Deck](setup/steam-deck.md) with `rn-tv linux package`, on a push to main
+that changes it, and swaps the result in as the `steamdeck-latest` prerelease:
+one `.AppImage`, the `latest.json` an installed app updates itself from, and an
+install script. The version is `<X.Y.Z>-<build>`, as for the desktop's canary. It
+is not part of a release or of its candidate. The compiler cache is one entry,
+written on main and pruned to the newest: a first build takes over an hour, the
+next ones a few minutes.
+
 The web apps are still built beside them. Samsung's ships as four files from
 one build (`clients/tizen/scripts/package-all.ts`): `KROMA-tizen-<v>.wgt` with
 every engine tier for the Store, and one package per Tizen version for
@@ -685,8 +701,8 @@ and not on the page: the native `.ipk` reaches every set it did.
 `apps/www` (kroma.tv) is prerendered. At build time `vite/releases.ts` fetches
 the releases feed once: `vX.Y.Z` tags become the stable downloads
 (`lib/releases.ts`, one file per platform, the newest release must carry every
-platform or the build fails), and the assets on the `canary` and
-`desktop-latest` tags become the archive's canary builds (`lib/channels.ts`,
+platform or the build fails), and the assets on the `canary`,
+`desktop-latest` and `steamdeck-latest` tags become the archive's canary builds (`lib/channels.ts`,
 grouped by the version each file name carries). `lib/release-targets.ts`
 classifies an asset by its file name, so the files the `canary` job uploads
 appear on `/download/archive` with no site change.
@@ -872,6 +888,7 @@ copies go before anything a run still reads.
 | `ccache-androidtv-release-v2-*`, `ccache-mobile-release-v2-*`, `ccache-androidtv-debug-v2-*` | measured on their first save, at most 1 GB each | the release Android jobs, ci.yml on main |
 | `ccache-mobile-ios-sim-v1-*`, `ccache-tvnative-debug-v1-*` | measured on their first save, at most 1 GB each | ci.yml on main |
 | `synology-v4`, `synology-aarch64-v1` | measured on their first save | synology.yml |
+| `steamdeck-v1-*` | at most 0.8 GB, one entry | steamdeck.yml on main |
 | `rust-server-clippy`, `modules-crates`, `modules-components`, `modules-audit` | measured on their first save | ci.yml on main |
 
 About 9 GB with every entry warm, down from 11.9 GB, and the run that used

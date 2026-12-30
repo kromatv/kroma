@@ -11,6 +11,7 @@ pub mod external_subtitles;
 pub mod ffmpeg_gate;
 pub mod ffmpeg_run;
 pub mod hls;
+pub mod indexes;
 pub mod input;
 pub mod machine;
 pub mod offline;

@@ -105,9 +105,11 @@ Sans la source de paquets, DSM ne peut pas proposer les mises à jour dans le
 Centre de paquets, mais KROMA se met quand même à jour lui-même (voir
 [Mises à jour](#mises-à-jour)).
 
-1. Téléchargez `kroma-VERSION-x86_64.spk` depuis
-   [kroma.tv/download](https://kroma.tv/download) ou depuis les
-   [versions publiées](https://github.com/kromatv/kroma/releases).
+1. Téléchargez le fichier de votre processeur depuis
+   [kroma.tv/fr/download](https://kroma.tv/fr/download#synology) ou depuis les
+   [versions publiées](https://github.com/kromatv/kroma/releases) :
+   `kroma-VERSION-x86_64.spk` pour Intel ou AMD, `kroma-VERSION-aarch64.spk`
+   pour ARM.
 2. Dans le **Centre de paquets**, sélectionnez **Installation manuelle**,
    choisissez le fichier et suivez le même assistant.
 

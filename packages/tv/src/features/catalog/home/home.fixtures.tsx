@@ -1,7 +1,9 @@
+import { UserId } from '@kromatv/client/accounts';
 import type { FlagValues } from '@kromatv/client/flags';
 import type { CardSection } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { FlagsProvider } from '@kromatv/core/react';
+import { PreviewClipsProvider } from '@kromatv/ui';
 import { onScreen } from '@kromatv/ui/testing';
 import type { ReactNode } from 'react';
 import { TvClientProvider, type TvNav, TvNavProvider, useNav } from '#tv/shared/navigation/router';
@@ -14,9 +16,13 @@ function NavHandle({ onReady }: Readonly<{ onReady: (nav: TvNav) => void }>) {
   return null;
 }
 
+const VIEWER = { id: UserId.parse('ada'), audioLanguage: 'fr' };
+
 const client = fakeClient({
   media: {
     item: (id) => Promise.resolve(mediaItem({ id })),
+    previewUrl: (id) => `film:${id}`,
+    showPreviewUrl: (id) => `show:${id}`,
     artwork: {
       backdropFor: () => 'backdrop',
       posterFor: (m) => `poster:${m.id}`,
@@ -32,14 +38,16 @@ export function homeOnScreen(part: ReactNode, flags: FlagValues = {}) {
   const drawn = onScreen(
     <FlagsProvider value={flags}>
       <TvClientProvider client={client}>
-        <TvNavProvider screens={stubScreens()}>
-          <NavHandle
-            onReady={(nav) => {
-              at.nav = nav;
-            }}
-          />
-          {part}
-        </TvNavProvider>
+        <PreviewClipsProvider user={VIEWER} av1={false} first="sound">
+          <TvNavProvider screens={stubScreens()}>
+            <NavHandle
+              onReady={(nav) => {
+                at.nav = nav;
+              }}
+            />
+            {part}
+          </TvNavProvider>
+        </PreviewClipsProvider>
       </TvClientProvider>
     </FlagsProvider>,
     { remote: true },

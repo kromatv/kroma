@@ -25,9 +25,8 @@ tactile, et se met à jour toute seule.
 2. Ouvrez Firefox depuis la barre en bas de l'écran. S'il n'est pas sur le
    Deck, la même icône l'installe d'abord.
 3. Ouvrez
-   [kroma.tv/fr/download?channel=canary](https://kroma.tv/fr/download?channel=canary).
-4. Dans la partie TV, sélectionnez **Steam Deck**, puis le bouton de
-   téléchargement.
+   [kroma.tv/fr/download#steam-deck](https://kroma.tv/fr/download#steam-deck).
+4. Sélectionnez le bouton de téléchargement.
 
 Le fichier s'appelle `KROMA-VERSION-x86_64.AppImage`. Il va dans le dossier des
 téléchargements.
@@ -114,6 +113,14 @@ choisissez le modèle **Manette**.
 Le Deck et le serveur sont sur des réseaux différents, ou le serveur utilise un
 autre port que `4040`. Saisissez l'adresse du serveur dans KROMA, par exemple
 `192.168.1.50:4040`.
+
+### Un autre problème
+
+KROMA garde le journal de ses deux derniers lancements. Sur le bureau, faites un
+clic droit sur **KROMA** dans le menu des applications, puis sélectionnez
+**Open the logs of KROMA**. Joignez `log.txt` quand vous
+[signalez le problème](https://github.com/kromatv/kroma/issues), ou
+`log.previous.txt` si vous avez relancé KROMA depuis.
 
 ## Étapes suivantes
 

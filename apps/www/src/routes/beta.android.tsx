@@ -3,8 +3,8 @@ import { createFileRoute } from '@tanstack/react-router';
 import { BackLink } from '#site/components/back-link.component';
 import { ContactCard } from '#site/components/contact/contact-card.component';
 import { Container } from '#site/components/container.component';
-import { JoinButton } from '#site/components/download/join-button.component';
 import { join } from '#site/components/download/links.component';
+import { MainAction } from '#site/components/download/main-action.component';
 import { StepList } from '#site/components/download/step-list.component';
 import { Lead, PageTitle } from '#site/components/title.component';
 import { getLocale } from '#site/lib/i18n';
@@ -42,15 +42,22 @@ function Device({
 function Join() {
   return (
     <div className="my-12 grid gap-3 sm:my-16 sm:grid-cols-3">
-      <JoinButton
+      <MainAction
+        kind="page"
         href={join.playGroup}
-        channel="Google Groups"
+        note="Google Groups"
         label={m.android_beta_join_group()}
       />
-      <JoinButton href={join.playOptIn} channel="Google Play" label={m.android_beta_join_play()} />
-      <JoinButton
+      <MainAction
+        kind="page"
+        href={join.playOptIn}
+        note="Google Play"
+        label={m.android_beta_join_play()}
+      />
+      <MainAction
+        kind="page"
         href={join.playStore}
-        channel="Google Play"
+        note="Google Play"
         label={m.android_beta_install_play()}
       />
     </div>

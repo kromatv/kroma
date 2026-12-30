@@ -18,7 +18,7 @@ kv1-subtitles = { workspace = true }
 # Subtitles a film holds packed.
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 # Reading a film into memory that nothing emptied first.
-rustix = { version = "1", features = ["mm", "std"] }
+rustix = { version = "1", features = ["fs", "mm", "std"] }
 
 [dev-dependencies]
 # The scratch files the readers' tests open.

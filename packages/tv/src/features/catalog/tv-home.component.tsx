@@ -4,6 +4,7 @@ import {
   Box,
   FocusScroll,
   FocusSlot,
+  type NodeHandle,
   ScrollMask,
   styles,
   TopFade,
@@ -17,6 +18,7 @@ import { useMyList } from '#tv/shared/providers/mylist.component';
 import { useRecommend } from '#tv/shared/providers/recommend';
 import { useWatched } from '#tv/shared/providers/watched.component';
 import { useClient, useNav } from '#tv/shared/navigation/router';
+import { useTopFirst } from '#tv/shared/navigation/top-first.hook';
 import { useRootBack } from '#tv/shared/navigation/use-root-back.hook';
 import { usePlayTitle } from '#tv/features/catalog/full-item';
 import { ContinueTitles } from '#tv/features/catalog/home/continue-titles.component';
@@ -59,7 +61,8 @@ export function TvHome() {
     const calm = setTimeout(() => expect('grid', { kind: 'films' }), CALM_MS);
     return () => clearTimeout(calm);
   }, [expect]);
-  const titleMenu = useTitleMenu(useRootBack());
+  const { start, onScrolledChange, onBack } = useTopFirst<NodeHandle>(useRootBack());
+  const titleMenu = useTitleMenu(onBack);
   useFocusNav({ onBack: titleMenu.onBack });
   const hold = titleMenu.open;
 
@@ -100,10 +103,15 @@ export function TvHome() {
   return (
     <Box fill overflow="hidden">
       <TopFade inset={NAV_BOTTOM} masked style={s.pageScroll}>
-        <FocusScroll style={s.pageScroll} contentStyle={s.pageContent} offsetFromStart={FOCUS_REST}>
+        <FocusScroll
+          style={s.pageScroll}
+          contentStyle={s.pageContent}
+          offsetFromStart={FOCUS_REST}
+          onScrolledChange={onScrolledChange}
+        >
           {/* The hero comes after the first rails, and the navigator orders rows by when they
               mount. */}
-          <FocusSlot>
+          <FocusSlot ref={start} at={0}>
             <Opening
               slides={slides}
               onPlay={playTitle}
@@ -113,7 +121,7 @@ export function TvHome() {
           </FocusSlot>
 
           <ScrollMask inset={NAV_BOTTOM} ground>
-            <FocusSlot>
+            <FocusSlot at={1}>
               <RoomsRail onHold={hold} />
             </FocusSlot>
             {/* Rails mount as the focus comes near: 480 controls run at 46 fps on a throttled CPU,
@@ -122,6 +130,7 @@ export function TvHome() {
               <FocusSlot
                 // oxlint-disable-next-line react/no-array-index-key -- the index IS the slot - see <FocusSlot>.
                 key={index}
+                at={index + 2}
                 onActive={nearLastRow(index) ? growRows : undefined}
               >
                 {row}

@@ -10,9 +10,15 @@ type Device = Parameters<typeof screenshot>[0];
 
 const shotsOf = (device: Device) => ofEachScene(({ id }) => screenshot(device, id));
 
-const SHOTS = { laptop: shotsOf('laptop'), tablet: shotsOf('tablet'), phone: shotsOf('phone') };
+const SHOTS = {
+  laptop: shotsOf('laptop'),
+  tablet: shotsOf('tablet'),
+  phone: shotsOf('phone'),
+  handheld: [screenshot('handheld', 'sintel')],
+} as const satisfies Record<Device, readonly [string, ...string[]]>;
 
-/** What a device shows: KROMA, with the film of the reel that is on. */
+/** What a device shows: KROMA, with the film of the reel that is on. A handheld always shows the
+ *  same one. */
 export function useScreen(device: Device, outline: Outline, on: number): ScreenPicture {
   const shot = useSlides(SHOTS[device], on);
   const screen = useMemo(() => new ScreenPicture(outline), [outline]);

@@ -1,8 +1,6 @@
 //! What a player is given of a film, held against the film itself by ffmpeg.
 
-use std::path::PathBuf;
-
-use crate::support::{Made, PICTURE, Packet, coded_as, film, is_the_same, packets};
+use crate::support::{Made, PICTURE, Packet, coded_as, film, is_the_same, packets, written};
 use kv1::{Film, Form, Levels, Making, Showing, Unread, Wanted};
 
 const SOUND: &str = "a:0";
@@ -10,18 +8,6 @@ const SOUND: &str = "a:0";
 fn showing(made: &Made, (wanted, secs): (Wanted, f64)) -> Showing {
     let film = Film::open(&made.at, &[(0, wanted)]).expect("a film read here");
     film.from(secs).expect("a showing of it")
-}
-
-fn written(made: &Made, showing: &Showing) -> PathBuf {
-    let at = made.dir.path().join("given.mp4");
-    let pieces =
-        (0..showing.len()).map(|index| showing.piece(index).expect("read").expect("a piece"));
-    let all: Vec<u8> = std::iter::once(showing.init())
-        .chain(pieces)
-        .flatten()
-        .collect();
-    std::fs::write(&at, all).expect("write the pieces");
-    at
 }
 
 fn after(packets: Vec<Packet>, secs: f64) -> Vec<Packet> {

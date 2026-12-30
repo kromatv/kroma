@@ -2,6 +2,9 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { Activity } from 'react';
 import { AppState } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FocusScreen } from '#ui/lib/focus/focus-screen.component';
+import type { ScreenMotion } from '#ui/lib/scroll/page-turns';
+import { onScreen } from '#ui/testing';
 import { clip, clips, FADED, Laid, opacityOf, pass, stageFilms } from './preview-clip.fixture';
 
 let films = stageFilms();
@@ -17,6 +20,29 @@ const Page = ({ mode }: Readonly<{ mode: 'visible' | 'hidden' }>) => (
     <Laid />
   </Activity>
 );
+
+const screenAt = (motion: ScreenMotion) =>
+  onScreen(
+    <FocusScreen shown motion={motion}>
+      <Laid />
+    </FocusScreen>,
+    { remote: true },
+  );
+
+function stageSight(): (ratio: number) => void {
+  const watching: { tell?: (ratio: number) => void } = {};
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe = vi.fn();
+      disconnect = vi.fn();
+      constructor(told: (seen: { intersectionRatio: number }[]) => void) {
+        watching.tell = (ratio) => told([{ intersectionRatio: ratio }]);
+      }
+    },
+  );
+  return (ratio) => act(() => watching.tell?.(ratio));
+}
 
 describe('a PreviewClip that has to leave, or wait', () => {
   it('gives the still back in a fade when its clip is taken away, and its sound goes with it', () => {
@@ -156,26 +182,58 @@ describe('a PreviewClip that has to leave, or wait', () => {
   });
 
   it('holds while its picture is scrolled out of the window', () => {
-    let look: ((ratio: number) => void) | undefined;
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe = vi.fn();
-        disconnect = vi.fn();
-        constructor(told: (seen: { intersectionRatio: number }[]) => void) {
-          look = (ratio) => act(() => told([{ intersectionRatio: ratio }]));
-        }
-      },
-    );
+    const scroll = stageSight();
     render(<Laid />);
     pass(1000);
     films.pause.mockClear();
     films.play.mockClear();
 
-    look?.(0.1);
+    scroll(0.1);
     expect([films.pause.mock.calls.length, films.play.mock.calls.length]).toEqual([1, 0]);
-    look?.(1);
+    scroll(1);
 
     expect(films.play).toHaveBeenCalledOnce();
+  });
+
+  it('waits for its screen to have come in, and holds its picture as the screen goes', () => {
+    const view = render(screenAt('in'));
+    pass(5000);
+    expect(clips()).toHaveLength(0);
+    view.rerender(screenAt('still'));
+    pass(1000);
+    fireEvent.playing(clip());
+    films.pause.mockClear();
+
+    view.rerender(screenAt('out'));
+
+    expect(films.pause).toHaveBeenCalledOnce();
+    expect(opacityOf(clip())).toBe('1');
+  });
+
+  it('gets no film for a picture nobody has scrolled to yet', () => {
+    const scroll = stageSight();
+    render(<Laid />);
+    scroll(0);
+
+    pass(5000);
+    expect(clips()).toHaveLength(0);
+    scroll(0.5);
+    pass(1000);
+
+    expect(clips()).toHaveLength(1);
+  });
+
+  it('gives its place to the one before when it is scrolled away', () => {
+    render(<Laid src="https://kroma.test/a.mp4" />);
+    pass(1000);
+    const scroll = stageSight();
+    render(<Laid src="https://kroma.test/b.mp4" />);
+    pass(1000);
+    const [first, second] = clips();
+    expect(played()).toBe(second);
+
+    scroll(0);
+
+    expect(played()).toBe(first);
   });
 });

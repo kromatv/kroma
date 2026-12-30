@@ -11,7 +11,7 @@ export interface DisclosureProps {
 export function Disclosure({ label, children }: Readonly<DisclosureProps>) {
   return (
     <details className="group/disclosure">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-muted transition-colors hover:text-text [&::-webkit-details-marker]:hidden">
+      <summary className="-my-2 inline-flex cursor-pointer list-none items-center gap-1.5 py-2 text-sm font-semibold text-muted transition-colors hover:text-text [&::-webkit-details-marker]:hidden">
         <IconChevronRight
           size={15}
           stroke={2}

@@ -25,6 +25,14 @@ describe('Rich', () => {
     expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
+  it('leads to a place on the same page', () => {
+    render(<Rich to="#steam-deck">On a Steam Deck? [Take its app.]</Rich>);
+
+    const link = screen.getByRole('link', { name: 'Take its app.' });
+    expect(link.getAttribute('href')).toBe('#steam-deck');
+    expect(link.getAttribute('target')).toBeNull();
+  });
+
   it('leaves them as words when there is nowhere to go', () => {
     const { container } = render(<Rich>Read [the guide] on *Linux*.</Rich>);
 

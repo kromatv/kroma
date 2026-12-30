@@ -1,6 +1,6 @@
 import { ModuleInfo } from '@kromatv/client/modules';
 import { nativeEntryUrl } from '@kromatv/module-sdk';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   dependentNative,
   failingSetupNative,
@@ -32,7 +32,7 @@ function serving(base: string, scripts: Record<string, string>) {
       return script ? Promise.resolve(script) : Promise.reject(new Error(`${url} answered 404`));
     },
     baseUrl: base,
-    shared: nativeSharedScope(),
+    shared: nativeSharedScope,
   };
   return { source, listed, fetched };
 }
@@ -126,6 +126,20 @@ describe('createNativeModules', () => {
     expect(fetched).toHaveLength(2);
     expect(fetched[1]).toContain('@22222222/');
     expect(runtime.registry.order()[0]).not.toBe(first);
+  });
+
+  it('gathers what the scripts share only once there is a script to read it', async () => {
+    const shared = vi.fn(nativeSharedScope);
+    const { source, listed } = serving('https://g.example', { 'tv.acme.notes': notesNative() });
+    const runtime = createNativeModules({ ...source, shared });
+
+    await runtime.load();
+    const withNoModule = shared.mock.calls.length;
+    listed.now = [listing({ id: 'tv.acme.notes' })];
+    await runtime.load();
+
+    expect(withNoModule).toBe(0);
+    expect(shared).toHaveBeenCalledOnce();
   });
 
   it('unregisters a module the server no longer lists', async () => {

@@ -9,6 +9,7 @@ pub enum Flag {
     LightDownloads,
     NewLayouts,
     NewTitlePages,
+    NewTv,
     PreviewClips,
     WatchTogether,
 }
@@ -19,6 +20,7 @@ impl Flag {
         Flag::LightDownloads,
         Flag::NewLayouts,
         Flag::NewTitlePages,
+        Flag::NewTv,
         Flag::PreviewClips,
         Flag::WatchTogether,
     ];
@@ -29,6 +31,7 @@ impl Flag {
             Flag::LightDownloads => ("lightDownloads", Stage::Beta),
             Flag::NewLayouts => ("newLayouts", Stage::Beta),
             Flag::NewTitlePages => ("newTitlePages", Stage::Beta),
+            Flag::NewTv => ("newTv", Stage::Beta),
             Flag::PreviewClips => ("previewClips", Stage::Beta),
             Flag::WatchTogether => ("watchTogether", Stage::Released),
         }

@@ -1,8 +1,8 @@
 import type { Show } from '@kromatv/client/media';
-import { useT } from '@kromatv/ui';
-import { FocusSlot, styles, Text } from '@kromatv/ui/kit';
+import { FocusSlot } from '@kromatv/ui/kit';
 import { creditsOnScreen } from '#tv/features/catalog/detail/credits-on-screen';
 import { CastRow } from '#tv/features/catalog/detail/cast-row.component';
+import { LoadStatus } from '#tv/features/catalog/detail/load-status.component';
 import { SeasonEpisodes } from '#tv/features/catalog/detail/season-episodes.component';
 import { SeasonRow } from '#tv/features/catalog/detail/season-row.component';
 import type { ShowDetailState } from '#tv/features/catalog/detail/use-show-detail.hook';
@@ -12,18 +12,6 @@ interface ShowSeasonsProps {
   show: Show;
   page: ShowDetailState;
   backdrop: string;
-}
-
-function LoadStatus({ detail, error }: Readonly<Pick<ShowDetailState, 'detail' | 'error'>>) {
-  const t = useT();
-  if (detail) {
-    return null;
-  }
-  return (
-    <Text variant="headingTv" color="textMuted" style={s.status}>
-      {error ? t('content.loadEpisodesFailed', { error }) : t('content.loadingEpisodes')}
-    </Text>
-  );
 }
 
 function SeasonChoice({ show, page }: Readonly<Omit<ShowSeasonsProps, 'backdrop'>>) {
@@ -52,13 +40,13 @@ export function ShowSeasons({ show, page, backdrop }: Readonly<ShowSeasonsProps>
   return (
     <>
       <LoadStatus {...page} />
-      <FocusSlot>
+      <FocusSlot at={1}>
         <SeasonChoice show={show} page={page} />
       </FocusSlot>
-      <FocusSlot>
+      <FocusSlot at={2}>
         <CastRow {...creditsOnScreen(page)} />
       </FocusSlot>
-      <FocusSlot>
+      <FocusSlot at={3}>
         {season ? (
           <SeasonEpisodes
             season={season}
@@ -71,7 +59,3 @@ export function ShowSeasons({ show, page, backdrop }: Readonly<ShowSeasonsProps>
     </>
   );
 }
-
-const s = styles({
-  status: { mt: 24, fontWeight: '400' },
-});

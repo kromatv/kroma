@@ -73,7 +73,7 @@ rand_core = { version = "0.6", features = ["getrandom"] }
 getrandom = { version = "0.4", features = ["sys_rng"], optional = true }
 base64 = { workspace = true }
 serde = { workspace = true, features = ["rc"] }
-serde_json = { workspace = true }
+serde_json = { workspace = true, features = ["raw_value"] }
 tracing = { workspace = true }
 anyhow = { workspace = true }
 time = { workspace = true }

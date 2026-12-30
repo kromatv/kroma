@@ -170,7 +170,6 @@
     "packages/tv/src/shared/settings/store.test.ts": 2,
     "packages/tv/src/shared/settings/store.ts": 1,
     "packages/tv/src/shared/stage.dom.test.ts": 1,
-    "packages/tv/src/shared/stage.test.ts": 1,
     "packages/tv/src/shared/ui/auth-screen.test.tsx": 2,
     "packages/tv/src/workbench.component.tsx": 4
   },

@@ -64,3 +64,25 @@ show a button that turns it on. The device remembers what its viewer chose.
 **BROWSE-134** (AGREED) - A viewer hears the clip in the audio language of their profile, in the
 dub of their region when the film has one, as when they press Play. A film that does not speak
 their language is heard in the one it opens in.
+
+## On the home
+
+**BROWSE-147** (AGREED) - The slideshow a home opens on plays the clip of the title in view. It
+stays on that title for as long as the clip lasts and turns to the next one as it ends. Its pause
+button holds both.
+
+**BROWSE-148** (AGREED) - A themed collection plays the clip of its first title over its picture.
+A clip waits until half of its picture can be seen, and holds when the viewer scrolls away from
+it, with its sound.
+
+## On a television
+
+**BROWSE-149** (AGREED) - The new home of a television plays the clip of the title it opens on while
+the focus is on that title's buttons, and turns to the next title as the clip ends. A themed
+collection plays the clip of its first title while the focus is on one of its posters.
+
+**BROWSE-160** (AGREED) - A title opened over the screen by a held OK plays its clip behind what is
+said about it, and an episode plays the clip of its series.
+
+**BROWSE-161** (AGREED) - A clip starts once the page has come in, and holds its picture while the
+page goes, so that the movement between two pages stays smooth.
