@@ -23,7 +23,7 @@
   "offline.inProgress": "En curso",
   "offline.inProgressCount": "{count} en curso",
   "offline.keptImages": "Caché de imágenes",
-  "offline.lightOffer": "Tu servidor puede enviar una versión reducida a este teléfono, con un solo idioma de audio. La crea durante la descarga y hace una pausa mientras alguien está viendo algo.",
+  "offline.lightOffer": "Tu servidor puede enviar una versión reducida a este teléfono, con un solo idioma de audio. La crea durante la descarga.",
   "offline.measuring": "Calculando el tiempo restante",
   "offline.noticeEmptyHint": "No se puede conectar con tu servidor y todavía no tienes descargas para ver sin conexión.",
   "offline.noticeHint": "No se puede conectar con tu servidor. Tus descargas se pueden ver igualmente.",

@@ -23,7 +23,7 @@
   "offline.inProgress": "In progress",
   "offline.inProgressCount": "{count} in progress",
   "offline.keptImages": "Image cache",
-  "offline.lightOffer": "Your server can send a smaller version to this phone, with one audio language. It makes it while it downloads, and pauses while anyone is watching.",
+  "offline.lightOffer": "Your server can send a smaller version to this phone, with one audio language. It makes it while it downloads.",
   "offline.measuring": "Working out the time left",
   "offline.noticeEmptyHint": "Your server is out of reach, and you have no downloads to watch offline yet.",
   "offline.noticeHint": "Your server is out of reach. You can still watch your downloads.",

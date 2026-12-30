@@ -23,7 +23,7 @@
   "offline.inProgress": "Em andamento",
   "offline.inProgressCount": "{count} em andamento",
   "offline.keptImages": "Cache de imagens",
-  "offline.lightOffer": "O servidor pode enviar uma versão mais leve para este celular, com um só idioma de áudio. Ele cria essa versão durante o download e faz uma pausa enquanto alguém está assistindo.",
+  "offline.lightOffer": "O servidor pode enviar uma versão mais leve para este celular, com um só idioma de áudio. Ele cria essa versão durante o download.",
   "offline.measuring": "Calculando o tempo restante",
   "offline.noticeEmptyHint": "Não é possível acessar o servidor, e ainda não há downloads para assistir off-line.",
   "offline.noticeHint": "Não é possível acessar o servidor. Seus downloads continuam disponíveis.",
