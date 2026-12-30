@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
+import { Activity } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { styles } from '#ui/core';
 import { declared } from '#ui/testing';
@@ -25,6 +26,12 @@ const s = styles({
 const card = () => screen.getByLabelText('Dune');
 const fill = () => declared(card(), 'backgroundColor');
 
+const screenIn = (mode: 'visible' | 'hidden') => (
+  <Activity mode={mode}>
+    <Focusable label="Dune" style={s.card} onPress={vi.fn()} />
+  </Activity>
+);
+
 describe('a control whose style states what its states change', () => {
   it('paints the hover while the pointer is over it', () => {
     render(<Focusable label="Dune" style={s.card} onPress={vi.fn()} />);
@@ -39,6 +46,16 @@ describe('a control whose style states what its states change', () => {
       'var(--kroma-surface-2)',
       'var(--kroma-surface-1)',
     ]);
+  });
+
+  it('forgets a pointer that never left before its screen gave way to another', () => {
+    const { rerender } = render(screenIn('visible'));
+    fireEvent.pointerEnter(card());
+
+    rerender(screenIn('hidden'));
+    rerender(screenIn('visible'));
+
+    expect(fill()).toBe('var(--kroma-surface-1)');
   });
 
   it('paints the press over the hover while the button is down', async () => {
