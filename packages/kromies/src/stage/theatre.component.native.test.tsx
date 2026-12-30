@@ -290,6 +290,18 @@ describe('Theatre in an app', () => {
     expect(playing()).toBe(0);
   });
 
+  it('goes back to the picture when a frame cannot be drawn', async () => {
+    const logged = vi.spyOn(console, 'error').mockReturnValue(undefined);
+    const { picture } = open();
+    await waitFor(() => expect(picture()).toBe(0));
+
+    act(() => chip.play.mock.lastCall?.[0]('broken', new Error('no context')));
+
+    await waitFor(() => expect(picture()).toBe(1));
+    expect(chip.close).toHaveBeenCalledOnce();
+    expect(logged.mock.calls.flat().map(String).join()).toContain('a frame could not be drawn');
+  });
+
   it('goes back to the picture on a phone that is too slow', async () => {
     vi.spyOn(console, 'error').mockReturnValue(undefined);
     const { picture } = open();

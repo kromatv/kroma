@@ -36,6 +36,17 @@ interface Bar {
   glass?: () => null;
 }
 
+vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
+
+const broken = { now: false };
+
+function Fragile() {
+  if (broken.now) {
+    throw new Error('x is undefined');
+  }
+  return <Text>drawn</Text>;
+}
+
 function pageUnder({ shown = true, glass }: Bar = {}) {
   render(
     <KitProvider config={{ glass }}>
@@ -83,5 +94,18 @@ describe('a page under the bar', () => {
 
   it('is left as it is where no bar is shown', () => {
     expect(pageUnder({ shown: false }).ground).toBeNull();
+  });
+
+  it('that cannot be drawn says so in its place, and is drawn again when asked to', () => {
+    vi.spyOn(console, 'error').mockReturnValue(undefined);
+    broken.now = true;
+    render(<KitProvider>{underBar({ children: <Fragile /> })}</KitProvider>);
+    const said = [screen.queryByText('crash.title'), screen.queryByText('x is undefined')];
+
+    broken.now = false;
+    fireEvent.click(screen.getByText('error.retry'));
+
+    expect(said).not.toContain(null);
+    expect(screen.queryByText('drawn')).not.toBeNull();
   });
 });

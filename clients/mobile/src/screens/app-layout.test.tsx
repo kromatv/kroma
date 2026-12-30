@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MOBILE } from '#mobile/lib/theme';
@@ -63,7 +63,7 @@ vi.mock('#mobile/lib/orientation', () => ({
 vi.mock('#mobile/lib/session', () => ({ useSession: () => phone.session }));
 vi.mock('#mobile/lib/use-kids-routes.hook', () => ({ useKidsRoutes: () => undefined }));
 
-const { default: AppLayout } = await import('../app/(app)/_layout');
+const { default: AppLayout, ErrorBoundary } = await import('../app/(app)/_layout');
 
 function hidesItsBar(options: unknown): boolean {
   const drawn: unknown = typeof options === 'function' ? options({ route: {} }) : options;
@@ -86,6 +86,16 @@ describe('the app behind its sign-in', () => {
 
     expect(screen.getByText('player/[id]')).toBeTruthy();
     expect(screen.getByText('trailer/[kind]/[tmdbId]')).toBeTruthy();
+  });
+
+  it('says what went wrong with a part of it that is no page, and draws it again when asked to', () => {
+    const retry = vi.fn(() => Promise.resolve());
+    render(<ErrorBoundary error={new Error('x is undefined')} retry={retry} />);
+
+    fireEvent.click(screen.getByText('error.retry'));
+
+    expect(screen.getByText('x is undefined')).toBeTruthy();
+    expect(retry).toHaveBeenCalledOnce();
   });
 
   it('draws nothing while the session is still read', () => {

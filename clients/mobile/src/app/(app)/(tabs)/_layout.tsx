@@ -5,6 +5,7 @@ import { PillTabBar } from '#mobile/components/pill-tab-bar.component';
 import { SideTabBar } from '#mobile/components/side-tab-bar.component';
 import { TabSidebar } from '#mobile/components/tab-sidebar.component';
 import { TabsRoom } from '#mobile/components/tabs-room.component';
+import { guarded } from '#mobile/components/under-bar-layout';
 import { roomBeside, tabBarKind, useBarColumn } from '#mobile/lib/bar-column';
 import { useT } from '#mobile/lib/i18n';
 import { TABS } from '#mobile/lib/tab-destinations';
@@ -34,6 +35,7 @@ function TabsNavigator() {
   return (
     <Tabs
       tabBar={renderTabBar}
+      screenLayout={guarded}
       screenOptions={{
         headerShown: false,
         sceneStyle: {

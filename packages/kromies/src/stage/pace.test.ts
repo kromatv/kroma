@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { play, type Sight } from './pace';
+import { type GiveUp, play, type Sight } from './pace';
 
 const SCREEN = 1000 / 60;
 
@@ -25,7 +25,7 @@ function phone() {
   const show = {
     draw: vi.fn((_seconds: number) => undefined),
     drawn: vi.fn(() => new Promise<Sight>((done) => waiting.push(done))),
-    giveUp: vi.fn((_why: 'slow' | 'gone') => undefined),
+    giveUp: vi.fn<GiveUp>(),
   };
   const catchesUp = async () => {
     waiting.at(-1)?.('open');
@@ -130,6 +130,21 @@ describe('play', () => {
 
     expect(giveUp.mock.calls).toEqual([['gone']]);
     expect(draw).toHaveBeenCalledOnce();
+  });
+
+  it('gives up at a frame that cannot be drawn, says why, and draws nothing more', async () => {
+    const lost = new Error('no context');
+    const { show, draw, giveUp } = phone();
+    play(show);
+    await screen(2);
+    draw.mockImplementation(() => {
+      throw lost;
+    });
+
+    await screen(5);
+
+    expect(draw).toHaveBeenCalledTimes(3);
+    expect(giveUp.mock.calls).toEqual([['broken', lost]]);
   });
 
   it('draws nothing more once it is told to stop', async () => {

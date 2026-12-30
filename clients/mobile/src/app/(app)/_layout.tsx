@@ -1,5 +1,5 @@
 import { color, useTheme } from '@kromatv/ui/kit';
-import { Redirect, Stack } from 'expo-router';
+import { type ErrorBoundaryProps, Redirect, Stack } from 'expo-router';
 import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 import type { ComponentProps } from 'react';
 import { SteeredRoom } from '#mobile/components/cast/remote-room.component';
@@ -7,7 +7,9 @@ import { underBar } from '#mobile/components/under-bar-layout';
 import { CompatGate } from '#mobile/components/compat-gate.component';
 import { RemoteActivity } from '#mobile/components/cast/remote-activity.component';
 import { DownloadsActivity } from '#mobile/components/downloads/downloads-activity.component';
+import { Failure } from '#mobile/components/failure-boundary.component';
 import { OfflineNotice } from '#mobile/components/offline-notice.component';
+import { TroublePage } from '#mobile/components/trouble.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { useT } from '#mobile/lib/i18n';
 import { IconShortcuts } from '#mobile/lib/icon-shortcuts/icon-shortcuts.component';
@@ -75,6 +77,11 @@ function AppStack() {
       <Stack.Screen name="trailer/[kind]/[tmdbId]" {...PLAYER_SCREEN} />
     </Stack>
   );
+}
+
+/** In place of everything behind the auth gate, should a part of it that is no page throw. */
+export function ErrorBoundary({ error, retry }: Readonly<ErrorBoundaryProps>) {
+  return <Failure error={error} retry={() => void retry()} as={TroublePage} />;
 }
 
 /** Everything behind the auth gate: tabs, detail pages, the players. */
