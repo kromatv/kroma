@@ -84,15 +84,11 @@ function dateLabel(locale: Locale, then: number): string {
   return format?.format(then) ?? new Date(then).toISOString().slice(0, 10);
 }
 
-/** A time of day as the reader writes one: `10:38 PM`, `22:38`. `shape` adds
- *  the seconds or the weekday, `null` a moment nobody can read. */
-export function formatTime(reader: TimeReader, at: Timestamp, shape?: TimeShape): string | null {
-  const then = readable(at);
-  if (then === null) {
-    return null;
-  }
+/** The time of day at `ms`, as the reader writes one: `10:38 PM`, `22:38`.
+ *  `shape` adds the seconds or the weekday. */
+export function formatTime(reader: TimeReader, ms: number, shape?: TimeShape): string {
   const writer = timeWriter(reader, shape ? [shape] : shapesOf(TIME, reader));
-  return writer?.format(then) ?? plainTime(new Date(then), reader.timeFormat);
+  return writer?.format(ms) ?? plainTime(new Date(ms), reader.timeFormat);
 }
 
 /** A timestamp written out in full: the date and the time of day, in the

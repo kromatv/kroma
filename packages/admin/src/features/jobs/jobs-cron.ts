@@ -123,7 +123,7 @@ function weekdayFormat(locale: Locale): Intl.DateTimeFormat {
 }
 
 function clockText({ hour, minute }: Clock, time: Language['time']): string {
-  return time(new Date(SUNDAY).setHours(hour, minute)) ?? '';
+  return time(new Date(SUNDAY).setHours(hour, minute));
 }
 
 function weekdayText(weekday: number, locale: Locale): string {

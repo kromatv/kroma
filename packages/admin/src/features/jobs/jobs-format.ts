@@ -34,7 +34,7 @@ function ladder(rtf: Intl.RelativeTimeFormat, diff: number): string {
  *  phone's, gets the day and the time instead, e.g. "2 janv., 04:05". */
 export function rel(ms: number, { locale, time }: Reader): string {
   const rtf = relativeTimeFormat(locale, { numeric: 'auto' });
-  return rtf ? ladder(rtf, ms - Date.now()) : (time(ms, DAY_AND_TIME) ?? '');
+  return rtf ? ladder(rtf, ms - Date.now()) : time(ms, DAY_AND_TIME);
 }
 
 /** Compact duration: `820 ms` / `4.3 s` / `2 min 05 s`. */

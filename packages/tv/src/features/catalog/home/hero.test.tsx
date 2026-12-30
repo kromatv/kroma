@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Hero } from '#tv/features/catalog/home/hero.component';
 import type { HeroSlide } from '#tv/features/catalog/home/hero-slides';
 import { useHeroKeys } from '#tv/features/catalog/home/use-hero-keys.hook';
-import { HERO_DWELL_MS } from '#tv/features/catalog/home/use-hero-pager.hook';
+import { HERO_DWELL_MS, useHeroPager } from '#tv/features/catalog/home/use-hero-pager.hook';
 import { mediaItem, metadata } from '#tv/shared/media.fixtures';
 
 const reduceMotion = () =>
@@ -221,6 +221,17 @@ describe('the hero slideshow', () => {
     await waits(HERO_DWELL_MS * 3);
 
     expect(shown('Dune')).toBe(true);
+  });
+
+  it('gives way as its clip ends, until the viewer pages by hand', () => {
+    const { result } = renderHook(() => useHeroPager({ count: 4, held: true }));
+
+    act(() => result.current.clip.onEnd?.());
+    const given = result.current.index;
+    act(() => result.current.page(1));
+    act(() => result.current.clip.onEnd?.());
+
+    expect([given, result.current.index]).toEqual([1, 2]);
   });
 
   it('holds still while the focus is on a row below', async () => {

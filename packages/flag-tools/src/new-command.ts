@@ -14,8 +14,11 @@ interface Draft {
 }
 
 function keyFrom(name: string): string {
-  const [first = '', ...rest] = name.match(/[A-Za-z0-9]+/g) ?? [];
-  return `${first.toLowerCase()}${rest.map((word) => variantOf(word.toLowerCase())).join('')}`;
+  const words = name
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  return words.map((word, at) => (at === 0 ? word : variantOf(word))).join('');
 }
 
 function answered({ ask }: Context, given: string | undefined, question: string): string {

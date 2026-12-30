@@ -144,6 +144,17 @@ describe('a series the phone holds the card of', () => {
     await waitFor(() => expect(phone.play).toHaveBeenCalledWith('s1-s2e1'));
   });
 
+  it('plays nothing when the server then says there is nothing left', async () => {
+    const { give } = answerLater('/shows/s1/up-next', null);
+    openedOnItsCard();
+
+    fireEvent.click(screen.getByText('player.play'));
+    give();
+
+    await waitFor(() => expect(screen.queryByText('player.play')).toBeNull());
+    expect(phone.play).not.toHaveBeenCalled();
+  });
+
   it('names the episode left off while the server is asked, and plays the one it answers', async () => {
     const { give } = answerLater('/shows/s1/up-next', {
       item: episode('s1', 2, 2),

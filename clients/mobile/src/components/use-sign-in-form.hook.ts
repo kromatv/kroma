@@ -33,7 +33,7 @@ function firstPhase(expired: User | null): Phase {
   if (!expired) {
     return { kind: 'gate' };
   }
-  const { username, avatarUrl = null } = expired;
+  const { username, avatarUrl } = expired;
   return { kind: 'password', username, avatarUrl };
 }
 

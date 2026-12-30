@@ -106,6 +106,17 @@ describe('PreviewClip', () => {
     expect(onEnd).toHaveBeenCalledOnce();
   });
 
+  it('does not come back when its film says it plays while it fades out', () => {
+    render(<Laid />);
+    pass(1000);
+    fireEvent.playing(clip());
+    fireEvent.ended(clip());
+
+    fireEvent.playing(clip());
+
+    expect(opacityOf(clip())).toBe('0');
+  });
+
   it('never covers the still when the clip cannot be read', () => {
     const onShow = vi.fn();
     const onEnd = vi.fn();

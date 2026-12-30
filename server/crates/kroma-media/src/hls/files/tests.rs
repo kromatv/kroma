@@ -74,9 +74,11 @@ async fn a_part_ffmpeg_wrote_whole_and_a_file_that_is_no_segment_are_sent_as_wri
     std::fs::write(at.join("fonts.bin"), b"fonts").expect("write the file");
 
     let part = sessions.file(FROM_THE_START, "seg_00001.0of4.m4s").await;
+    let last = sessions.file(FROM_THE_START, "seg_00001.3of4.m4s").await;
     let other = sessions.file(FROM_THE_START, "fonts.bin").await;
 
     assert_eq!(part.map(|(bytes, _)| bytes), Some(b"film".to_vec()));
+    assert_eq!(last.map(|(bytes, _)| bytes), Some(Vec::new()));
     assert_eq!(other.map(|(bytes, _)| bytes), Some(b"fonts".to_vec()));
 }
 

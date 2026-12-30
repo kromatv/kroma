@@ -94,6 +94,14 @@ describe('routePath', () => {
 });
 
 describe('useModuleQuery', () => {
+  it('leaves the place of a parameter it is not given empty', async () => {
+    const { wrapper, calls } = host(() => ({ json: [] }));
+
+    renderHook(() => useModuleQuery(LIST), { wrapper });
+
+    await waitFor(() => expect(calls[0]?.path).toBe('/admin/m/tv.kroma.notes/notes/'));
+  });
+
   it('reads the route of the module the host is rendering, with its parameters filled in', async () => {
     const { wrapper, calls } = host(() => ({ json: [{ body: 'rewatch' }] }));
 
@@ -147,6 +155,15 @@ describe('useModuleMutation', () => {
     const answer = await act(() => result.current.run({ item: 'movie-1', body: ['seen'] }));
 
     expect(answer).toBeUndefined();
+  });
+
+  it('sends a route that takes nothing', async () => {
+    const { wrapper, calls } = host(() => ({ json: { body: 'kept' } }));
+    const { result } = renderHook(() => useModuleMutation({ ...ADD, params: [] }), { wrapper });
+
+    await act(() => result.current.run());
+
+    expect(calls[0]).toMatchObject({ path: '/admin/m/tv.kroma.notes/notes/', body: {} });
   });
 
   it('refreshes the list it touches once it answers', async () => {

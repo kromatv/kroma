@@ -16,7 +16,7 @@ const noClock = () => '';
  *  each minute, and at once when a screen kept behind another one shows again. */
 export function useClock(): string {
   const reader = useTimeReader();
-  return useSyncExternalStore(everyTick, () => formatTime(reader, Date.now()) ?? '', noClock);
+  return useSyncExternalStore(everyTick, () => formatTime(reader, Date.now()), noClock);
 }
 
 /** The time a playback of `remainingMs` started now would end, kept as current

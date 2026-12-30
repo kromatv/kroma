@@ -2,7 +2,6 @@ import type { SectionArrival } from '@kromatv/client/media';
 import { intlLocale, type Translate } from '@kromatv/i18n';
 import { sentenceCase } from '../format/airdate';
 import { relativeTimeFormat } from '../format/relative-time';
-import { episodePlace } from './season-title';
 
 const DAY_MS = 86_400_000;
 const MONTH = 30;
@@ -41,4 +40,10 @@ export function arrivalDay(at: string, { t, locale, now }: Readonly<Reading>): s
 export const arrivalNote = (
   t: Translate,
   { note, arrival }: Readonly<{ note?: string | null; arrival?: SectionArrival }>,
-): string => (!arrival || arrival.count > 1 ? (note ?? '') : (episodePlace(t, arrival) ?? ''));
+): string => {
+  if (!arrival || arrival.count > 1) {
+    return note ?? '';
+  }
+  const { season, episode } = arrival;
+  return t('content.seasonEpisode', { season, episode });
+};

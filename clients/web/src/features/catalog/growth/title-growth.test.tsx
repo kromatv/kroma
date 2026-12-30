@@ -146,11 +146,13 @@ describe('the picture of a title', () => {
     expect(Number.parseFloat(poster?.style.width ?? '')).toBeCloseTo((height * 160) / 240);
   });
 
-  it('has the next page wait until it hides this one', async () => {
-    const { runtime } = await onTheHome();
+  it('has the next page wait until it hides this one, and starts no more inside that page', async () => {
+    const { router, runtime } = await onTheHome();
     const hold = vi.spyOn(runtime.pageCover, 'hold');
 
     fireEvent.click(screen.getByAltText('Heat'));
+    await wait(20);
+    router.history.push('/movies/heat#cast');
     await wait(20);
 
     expect(hold).toHaveBeenCalledExactlyOnceWith(110);
@@ -167,6 +169,16 @@ describe('the picture of a title', () => {
     await wholeMove();
     expect(layer()).toBeNull();
     expect(screen.getByAltText('Heat')).toBeTruthy();
+  });
+
+  it('is nowhere on the way to a title that was opened without its tile', async () => {
+    const { router } = await onTheHome();
+
+    router.history.push('/movies/heat');
+    await wait(20);
+
+    expect(layer()).toBeNull();
+    expect(pageOfTitle()).toBeTruthy();
   });
 
   it('stays where it is for a viewer who asked for less motion', async () => {

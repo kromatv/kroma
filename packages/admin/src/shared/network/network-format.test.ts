@@ -17,11 +17,10 @@ const fr = {
 };
 
 describe('when a connection was made', () => {
-  it('is asked for to the second, with a dash for a moment nobody can read', () => {
-    const asked = vi.fn((at: unknown) => (at === 5 ? '10:38:05' : null));
+  it('is asked for to the second', () => {
+    const asked = vi.fn(() => '10:38:05');
 
     expect(flowTime({ at: 5 }, { time: asked })).toBe('10:38:05');
-    expect(flowTime({ at: Number.NaN }, { time: asked })).toBe('-');
     expect(asked).toHaveBeenCalledWith(5, expect.objectContaining({ second: '2-digit' }));
   });
 });

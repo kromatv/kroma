@@ -110,6 +110,10 @@ describe('the show bundle', () => {
       [...userQueries.home(['hero']).queryKey],
       [{ id: 'row', title: 'Row', items }],
     );
+    void cache.query({
+      ...userQueries.home([]),
+      queryFn: () => new Promise<never>(() => undefined),
+    });
     c.media.show.mockReturnValue(new Promise(() => undefined));
 
     void run(catalogQueries.showBundle(ShowId.parse('s1')), cache);

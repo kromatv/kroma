@@ -58,6 +58,15 @@ describe('a picture that goes in', () => {
     expect(growth?.title).toEqual({ path: '/shows/dark', kind: 'show', id: 'dark' });
   });
 
+  it('knows a visit the router gave no key by the address of its page', () => {
+    const { growths, pressPoster } = onAPage();
+    pressPoster();
+
+    const film = { pathname: HEAT, state: { __TSR_index: 1 } };
+
+    expect(growths.leave({ fromLocation: HOME, toLocation: film })?.visit).toBe(HEAT);
+  });
+
   it('goes to no other page, and from none that was not left', () => {
     const { growths, pressPoster } = onAPage();
     pressPoster();
@@ -94,6 +103,14 @@ describe('a picture that goes back', () => {
     const growth = goBack();
 
     expect(growth && growths.land(growth)).toMatchObject({ home: false, tile: { box: POSTER } });
+  });
+
+  it('comes from no page that was opened without one', () => {
+    const { growths } = onTheFilm();
+
+    const next = at('/movies/ali', 2);
+
+    expect(growths.leave({ fromLocation: next, toLocation: FILM })).toBeNull();
   });
 
   it('stays out of the way of a browser that draws the move itself', () => {

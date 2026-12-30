@@ -1,6 +1,6 @@
 import { useDrawnInSteps } from '@kromatv/app';
 import { useRouterState } from '@tanstack/react-router';
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
+import { type RefCallback, useCallback, useState } from 'react';
 
 const ON_SCREEN = 2;
 
@@ -13,10 +13,10 @@ interface Visit {
   location: { state: { __TSR_key?: string } };
 }
 
-const placesLeft = new Map<string, Place>();
+const placesLeft = new Map<string | undefined, Place>();
 
-const keyOf = ({ location }: Visit): string => {
-  const { __TSR_key: key = '' } = location.state;
+const keyOf = ({ location }: Visit) => {
+  const { __TSR_key: key } = location.state;
   return key;
 };
 
@@ -28,7 +28,7 @@ function placeIn(frame: HTMLElement): Place {
 }
 
 export interface SectionsInSteps {
-  frame: RefObject<HTMLDivElement | null>;
+  frame: RefCallback<HTMLDivElement>;
   /** How many sections to draw now. */
   drawn: number;
   /** The least the frame measures until every section is drawn. */
@@ -40,17 +40,14 @@ export interface SectionsInSteps {
 export function useSectionsInSteps(count: number): SectionsInSteps {
   const visit = useRouterState({ select: keyOf });
   const [left] = useState(() => placesLeft.get(visit));
-  const frame = useRef<HTMLDivElement>(null);
   const drawn = useDrawnInSteps(count, Math.max(ON_SCREEN, left?.seen ?? 0));
 
-  useLayoutEffect(() => {
-    const element = frame.current;
-    return () => {
-      if (element) {
-        placesLeft.set(visit, placeIn(element));
-      }
-    };
-  }, [visit]);
+  const frame = useCallback(
+    (element: HTMLDivElement) => () => {
+      placesLeft.set(visit, placeIn(element));
+    },
+    [visit],
+  );
 
   return { frame, drawn, minHeight: drawn < count ? left?.height : undefined };
 }

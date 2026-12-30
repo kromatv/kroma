@@ -223,9 +223,12 @@ async fn a_provider_that_fails_is_an_error_and_not_an_empty_page() {
 
     let (searched, _) = t.owner().get("/api/discover/search?q=dune").await;
     let (trending, _) = t.owner().get("/api/discover/trending").await;
+    let (further, _) = t.owner().get("/api/discover/trending?page=2").await;
 
-    assert_eq!(searched, StatusCode::INTERNAL_SERVER_ERROR);
-    assert_eq!(trending, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(
+        [searched, trending, further],
+        [StatusCode::INTERNAL_SERVER_ERROR; 3]
+    );
 }
 
 #[tokio::test]

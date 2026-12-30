@@ -30,12 +30,15 @@ it('leaves out an answer that no longer fits, and keeps the ones around it', asy
   expect(reread).toEqual([LIST, keptAt(['media', 'libraries'], [])]);
 });
 
-it.each([['media', 'gone'], ['gone', 'list'], ['media'], ['media', 'titleEdits', 'gone', 'm1']])(
-  'leaves out an answer that nothing asks for any more: %s %s',
-  async (...path) => {
-    expect(await rereadQueries([keptAt(path, []), LIST], BASE)).toEqual([LIST]);
-  },
-);
+it.each([
+  ['media', 'gone'],
+  ['gone', 'list'],
+  ['media'],
+  ['media', 'titleEdits', 'gone', 'm1'],
+  ['baseUrl', 'length'],
+])('leaves out an answer that nothing asks for any more: %s %s', async (...path) => {
+  expect(await rereadQueries([keptAt(path, []), LIST], BASE)).toEqual([LIST]);
+});
 
 it('hands a read its own arguments, and keeps an answer of nothing', async () => {
   const nothing = keptAt(['playback', 'itemProgress', 'm1'], null);

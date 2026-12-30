@@ -33,11 +33,12 @@ describe('the picture that was pressed', () => {
 });
 
 describe('the tile a title goes back to', () => {
-  it('is the nearest to where it was, of all that lead to the title', () => {
+  it('is the nearest to where it was, of all the pictures that lead to the title', () => {
     const near = { ...POSTER, top: POSTER.top - 20 };
     tile({ path: HEAT, pictures: { '/far.jpg': { ...POSTER, top: 20 } } });
     tile({ path: HEAT, pictures: { '/near.jpg': near } });
     tile({ path: '/movies/ali', pictures: { '/ali.jpg': POSTER } });
+    tile({ path: HEAT, pictures: {} });
 
     expect(tileOf(HEAT, LAST)).toEqual({ src: expect.stringContaining('/near.jpg'), box: near });
   });

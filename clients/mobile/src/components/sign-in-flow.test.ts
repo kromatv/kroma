@@ -383,12 +383,4 @@ describe('a PIN only the server can check', () => {
     expect(state.error.at(-1)).toBe('auth.sessionExpiredHint');
     expect(state.busy.at(-1)).toBeNull();
   });
-
-  it('carries a null avatar rather than undefined to the password', async () => {
-    const { d, state } = deps(revoked);
-
-    await enterSavedAccount(d, pinProfile({ avatarUrl: undefined }), '1234');
-
-    expect(state.phase.at(-1)).toMatchObject({ avatarUrl: null });
-  });
 });
