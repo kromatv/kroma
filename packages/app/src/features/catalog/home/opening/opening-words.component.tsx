@@ -19,7 +19,7 @@ function Reason({ note }: Readonly<{ note: string }>) {
   return (
     <Box style={s.reason}>
       <Icon name="sparkles" size={18} color="accentText" />
-      <Text variant="label" color="white" lines={2} onArt style={s.words}>
+      <Text variant="label" lines={2} onArt style={s.words}>
         {note}
       </Text>
     </Box>
@@ -43,11 +43,11 @@ export function OpeningWords({ entry, note, size, level }: Readonly<OpeningWords
         </Slideshow.Drift>
       ) : null}
       <Slideshow.Drift speed={SPEED.name}>
-        <TitleName entry={entry} variant="hero" level={level} {...LOGO[size]} />
+        <TitleName entry={entry} variant="hero" level={level} tone="page" {...LOGO[size]} />
       </Slideshow.Drift>
       <Slideshow.Drift speed={SPEED.facts}>
         <Box style={s.facts}>
-          <EntryFacts entry={entry} />
+          <EntryFacts entry={entry} tone="page" />
         </Box>
       </Slideshow.Drift>
     </>

@@ -25,6 +25,7 @@ const client = fakeClient({
     showPreviewUrl: (id) => `show:${id}`,
     artwork: {
       backdropFor: () => 'backdrop',
+      logoFor: () => null,
       posterFor: (m) => `poster:${m.id}`,
       showPosterFor: (s) => `poster:${s.id}`,
       resolve: (path) => path ?? null,

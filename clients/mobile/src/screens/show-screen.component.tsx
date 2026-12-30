@@ -2,7 +2,7 @@ import { type SeasonFeed, useSeasonFeed } from '@kromatv/app';
 import type { CastMember, Season, Show, ShowId } from '@kromatv/client/media';
 import { type ActionEntry, ageRatingOf } from '@kromatv/core';
 import { useFlag } from '@kromatv/core/react';
-import type { IconName } from '@kromatv/ui/kit';
+import { type IconName, useGround } from '@kromatv/ui/kit';
 import { HeroMeta } from '#mobile/components/hero-meta.component';
 import { CastSection } from '#mobile/components/title-page/cast-section.component';
 import type { ChosenSeason } from '#mobile/components/title-page/chosen-season.hook';
@@ -98,6 +98,7 @@ function useFeed({ seasons, upNext }: ShowPageProps) {
 
 function ShowPage(page: ShowPageProps) {
   const { artwork } = useClient().media;
+  const ground = useGround();
   const { show } = page;
   const feed = useFeed(page);
   const { onSkip, ...ends } = useFeedSkip(feed);
@@ -108,7 +109,7 @@ function ShowPage(page: ShowPageProps) {
       seed={show.id}
       clip={{ show: show.id }}
       title={title}
-      logo={titleLogo(artwork, show)}
+      logo={titleLogo(artwork, show, ground)}
       meta={<ShowMeta show={show} />}
       {...ends}
     >

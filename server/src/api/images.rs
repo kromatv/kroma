@@ -12,7 +12,7 @@ use serde::Deserialize;
 use crate::api::error::json_error;
 use crate::api::splash;
 use crate::api::util::blocking;
-use crate::infra::image::{make_sized_rendition_behind, SizedRendition, WIDTHS};
+use crate::infra::image::{logo_on, make_sized_rendition_behind, Ground, SizedRendition, WIDTHS};
 use crate::state::SharedState;
 use axum::routing::get;
 use axum::Router;
@@ -46,13 +46,16 @@ fn bucket_for(width: u32) -> u32 {
 #[derive(Debug, Deserialize)]
 pub struct ImageQuery {
     pub w: Option<u32>,
+    pub on: Option<Ground>,
 }
 
 /// `GET /api/images/:name?w=` → locally-cached WebP artwork (poster/backdrop).
 /// `?w=` snaps up to the next of [`WIDTHS`] and is capped at the
 /// widest one; omit it for the stored master. Immutable, content-addressed
 /// filenames → cache forever, except the master standing in for a width not
-/// cut yet, which no cache keeps.
+/// cut yet, which no cache keeps. `?on=dark` or `?on=light` asks for a logo
+/// that shows on such a page: one that would vanish into it is redrawn as a
+/// PNG, whole, and any other is answered as it is.
 pub async fn image(
     State(state): State<SharedState>,
     Path(name): Path<String>,
@@ -61,7 +64,7 @@ pub async fn image(
     if !is_cache_name(&name) {
         return json_error(StatusCode::BAD_REQUEST, "invalid image name");
     }
-    if let Some(resp) = on_hand_response(&state, &name, &q).await {
+    if let Some(resp) = ready_response(&state, &name, &q).await {
         return resp;
     }
 
@@ -115,6 +118,21 @@ async fn read_image(state: &SharedState, path: PathBuf) -> Option<Vec<u8>> {
     let data_dir = state.config.data_dir.clone();
     let read = blocking(move || Ok(crate::infra::image::read_picture(&data_dir, &path).ok()));
     read.await.ok().flatten()
+}
+
+async fn ready_response(state: &SharedState, name: &str, q: &ImageQuery) -> Option<Response> {
+    match redrawn_response(state, name, q).await {
+        Some(resp) => Some(resp),
+        None => on_hand_response(state, name, q).await,
+    }
+}
+
+async fn redrawn_response(state: &SharedState, name: &str, q: &ImageQuery) -> Option<Response> {
+    let ground = q.on?;
+    put_master_back(state, name).await;
+    let (data_dir, logo) = (state.config.data_dir.clone(), name.to_string());
+    let drawn = blocking(move || Ok(logo_on(&data_dir, &logo, ground))).await;
+    Some(image_response(drawn.ok()??, "image/png"))
 }
 
 async fn on_hand_response(state: &SharedState, name: &str, q: &ImageQuery) -> Option<Response> {

@@ -1,5 +1,5 @@
 import type { KromaClient } from '@kromatv/client';
-import type { CardSection, ContinueItem } from '@kromatv/client/media';
+import type { CardSection, ContinueItem, LogoGround } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import { titleRuntime } from '../format/format';
 import { titleFacts } from './title-facts';
@@ -57,9 +57,19 @@ export function entryBackdrop(client: KromaClient, entry: HomeEntry, width?: num
   );
 }
 
+/** How a title's logo is drawn: how wide, and on a page of which tone, dark when it is not said. */
+export interface LogoLook {
+  width?: number;
+  ground?: LogoGround;
+}
+
 /** The title's logo, its name as artwork, or null when the provider has none. */
-export function entryLogo(client: KromaClient, entry: HomeEntry, width?: number): string | null {
-  return client.media.artwork.resolve(entryMetadata(entry)?.logoUrl, width);
+export function entryLogo(
+  client: KromaClient,
+  entry: HomeEntry,
+  { width, ground }: LogoLook = {},
+): string | null {
+  return client.media.artwork.logoFor({ metadata: entryMetadata(entry) }, width, ground);
 }
 
 /** The year, a film's runtime and up to two genres, each left out where the catalogue has none. */

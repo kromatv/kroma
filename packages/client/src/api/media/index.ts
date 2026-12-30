@@ -1,3 +1,4 @@
+export type { LogoGround } from './artwork';
 export * from './artwork-scale';
 export type { ArtSlot } from './chosen-art';
 export type { BandAsk, BandPage, HlsMasterDeclaration, PreviewChoice } from './client';

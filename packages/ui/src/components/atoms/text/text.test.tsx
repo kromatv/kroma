@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { declared } from '#ui/testing';
 import { Text } from './text.component';
 
+const halo = (words: string) => declared(screen.getByText(words), 'textShadow');
+
 describe('Text', () => {
   it('leaves the native line-break strategy off the page', () => {
     render(<Text accessibilityRole="header">한국어 문장을 단어 사이에서만 줄바꿈합니다</Text>);
@@ -14,10 +16,23 @@ describe('Text', () => {
     );
   });
 
-  it('lays a dark halo under a string set on artwork', () => {
+  it('lays a halo under a string set on artwork', () => {
     render(<Text onArt>Dune</Text>);
 
     expect(getComputedStyle(screen.getByText('Dune')).textShadow).toContain('8px');
+  });
+
+  it('lays the ground of the page under an ink of the theme, and dark under white', () => {
+    render(
+      <>
+        <Text onArt>Dune</Text>
+        <Text color="white/85" onArt>
+          2021
+        </Text>
+      </>,
+    );
+
+    expect(halo('Dune')).not.toBe(halo('2021'));
   });
 
   it('gives way in a row, as a browser lays text out, rather than pushing its neighbours off', () => {

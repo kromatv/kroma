@@ -59,7 +59,7 @@ interface SpotlightStillProps {
 
 function SpotlightStill({ entry, fallback, style }: Readonly<SpotlightStillProps>) {
   const { client } = useAuth();
-  const logo = entryLogo(client, entry, LOGO_W);
+  const logo = entryLogo(client, entry, { width: LOGO_W });
 
   return (
     <Box style={[s.still, style]}>

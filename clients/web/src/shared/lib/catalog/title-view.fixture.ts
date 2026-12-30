@@ -15,6 +15,7 @@ const client = fakeClient({
       backdropFor: (m) => (idOf(m) === 'nobd' ? null : `bd:${idOf(m)}`),
       showPosterFor: (s) => `spos:${s.id}`,
       resolve: (url) => (url ? `art:${url}` : null),
+      logoFor: ({ metadata }) => (metadata?.logoUrl ? `logo:${metadata.logoUrl}` : null),
       themeFor: (s) => `theme:${idOf(s)}`,
     },
   },

@@ -3,7 +3,7 @@ import { TURN_EVERY_MS } from './use-hero-pager.hook';
 
 const s = styles({
   accent: { fill: true, bg: 'accent' },
-  white: { fill: true, bg: 'white' },
+  text: { fill: true, bg: 'text' },
 });
 
 interface TurnFillProps {

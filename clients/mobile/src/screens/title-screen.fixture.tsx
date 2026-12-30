@@ -1,3 +1,4 @@
+import { KitProvider } from '@kromatv/ui/kit';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { type ReactNode } from 'react';
@@ -52,7 +53,9 @@ export function openPage(page: ReactNode, hold: (queries: QueryClient) => void =
   hold(queries);
   return render(page, {
     wrapper: ({ children }) => (
-      <QueryClientProvider client={queries}>{children}</QueryClientProvider>
+      <KitProvider>
+        <QueryClientProvider client={queries}>{children}</QueryClientProvider>
+      </KitProvider>
     ),
   });
 }

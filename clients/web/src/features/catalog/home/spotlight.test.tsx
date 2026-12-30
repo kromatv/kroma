@@ -7,6 +7,8 @@ import type { HomeSection } from '#web/features/catalog/home/entries';
 
 const artwork = {
   resolve: (url?: string | null) => url ?? null,
+  logoFor: ({ metadata }: Readonly<{ metadata?: Readonly<{ logoUrl?: string }> }>) =>
+    metadata?.logoUrl ?? null,
   backdropFor: () => null,
   posterFor: () => 'p.webp',
   showPosterFor: () => 'p.webp',

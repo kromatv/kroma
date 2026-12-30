@@ -177,10 +177,17 @@ describe('what a title says of itself', () => {
   });
 
   it('is its logo, where the provider has one', () => {
-    expect(entryLogo(client, movie(art({ logoUrl: '/api/logo.png' })), 320)).toContain(
-      '/api/logo.png',
-    );
-    expect(entryLogo(client, movie(), 320)).toBeNull();
+    const heat = movie(art({ logoUrl: '/api/logo.png' }));
+
+    expect(entryLogo(client, heat, { width: 320 })).toContain('/api/logo.png');
+    expect(entryLogo(client, movie(), { width: 320 })).toBeNull();
+  });
+
+  it('is its logo as the page it stands on needs it', () => {
+    const heat = movie(art({ logoUrl: '/api/logo.png' }));
+
+    expect(entryLogo(client, heat)).toContain('on=dark');
+    expect(entryLogo(client, heat, { ground: 'light' })).toContain('on=light');
   });
 });
 

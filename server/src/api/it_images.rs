@@ -11,6 +11,8 @@ use serde_json::json;
 use crate::api::test_support::{TestApp, fetch, test_app};
 use crate::model::{MediaItem, Metadata};
 
+mod logos;
+
 fn demo_episode() -> MediaItem {
     crate::services::demo::demo_data()
         .items
