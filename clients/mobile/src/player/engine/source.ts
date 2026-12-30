@@ -1,5 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { qualityFrame, servedAudioFilter } from '@kromatv/core';
+import { nowPlayingOf, qualityFrame, servedAudioFilter } from '@kromatv/core';
 import type { VideoSource } from 'expo-video';
 import {
   downloadCopyCodecs,
@@ -36,13 +36,5 @@ export function sourceUrl({ client, item, localUri, core }: EngineRig, anchorSec
 
 /** `uri` as the native player takes it, with what the lock screen says. */
 export function nativeSource({ client, item }: EngineRig, uri: string): VideoSource {
-  const { metadata } = item;
-  return {
-    uri,
-    metadata: {
-      title: metadata?.title ?? item.title,
-      artist: item.showTitle ?? undefined,
-      artwork: client.media.artwork.resolve(metadata?.posterUrl) ?? undefined,
-    },
-  };
+  return { uri, metadata: nowPlayingOf(client, item) };
 }

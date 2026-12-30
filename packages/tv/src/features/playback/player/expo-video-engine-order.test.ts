@@ -46,7 +46,7 @@ function opened(over: Partial<EngineOptions>) {
   const made: FakeVideoPlayer[] = [];
   H.create = (source) => {
     journal.push(`createVideoPlayer ${source.uri}`);
-    const player = new FakeVideoPlayer(source.uri);
+    const player = new FakeVideoPlayer(source);
     player.availableAudioTracks = [
       { id: 'a', language: 'en' },
       { id: 'b', language: 'fr' },

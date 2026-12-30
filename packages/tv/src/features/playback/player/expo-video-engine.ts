@@ -2,8 +2,8 @@
 // tvOS). Its view is in the tree, so `kind` is 'video' and there is no `setRect`.
 
 import type { MediaItem } from '@kromatv/client/media';
-import { audioTracksOf } from '@kromatv/core';
-import { nativeFineRate } from '@kromatv/ui/native-player';
+import { audioTracksOf, nowPlayingOf } from '@kromatv/core';
+import { nativeFineRate, nativeNowPlayingPanel } from '@kromatv/ui/native-player';
 import type {
   PlayingChangeEventPayload,
   StatusChangeEventPayload,
@@ -28,13 +28,16 @@ export class ExpoVideoEngine extends ServedFilterEngine implements TvEngine {
   private readonly audio = new ExpoDirectAudio(audioTracksOf(this.item));
   private clockSettled = true;
   private ended = false;
-  private readonly stage = new ExpoPlayerStage({
-    timeUpdate: (update) => this.timeReported(update),
-    playingChange: (change) => this.playingReported(change),
-    statusChange: (change) => this.statusReported(change),
-    playToEnd: () => this.endReported(),
-    availableAudioTracksChange: () => this.tracksReported(),
-  });
+  private readonly stage = new ExpoPlayerStage(
+    {
+      timeUpdate: (update) => this.timeReported(update),
+      playingChange: (change) => this.playingReported(change),
+      statusChange: (change) => this.statusReported(change),
+      playToEnd: () => this.endReported(),
+      availableAudioTracksChange: () => this.tracksReported(),
+    },
+    nativeNowPlayingPanel() ? nowPlayingOf(this.client, this.item) : null,
+  );
   private readonly rescue = new MasterRescue({
     refreshSession: () => this.client.refreshSession(),
     restart: () => this.reanchor(this.position()),
