@@ -11,7 +11,10 @@ const MAX_CAST: usize = 12;
 #[derive(Debug, Clone)]
 pub struct EpisodeArt {
     pub episode: u32,
+    /// Its still, as small as a row of a list draws it.
     pub still_url: Option<String>,
+    /// The same still, as wide as a page draws it.
+    pub wide_still_url: Option<String>,
     pub name: Option<String>,
     pub overview: Option<String>,
     pub air_date: Option<String>,
@@ -70,9 +73,11 @@ impl SeasonResp {
 
 impl From<RawEpisode> for EpisodeArt {
     fn from(e: RawEpisode) -> Self {
+        let still = |width: &str| e.still_path.as_ref().map(|p| format!("{IMG}/{width}{p}"));
         Self {
             episode: e.episode_number,
-            still_url: e.still_path.map(|p| format!("{IMG}/w300{p}")),
+            still_url: still("w300"),
+            wide_still_url: still("w1280"),
             name: filled(e.name),
             overview: filled(e.overview),
             air_date: filled(e.air_date),

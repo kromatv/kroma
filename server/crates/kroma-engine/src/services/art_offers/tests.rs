@@ -120,6 +120,24 @@ fn the_picture_a_title_shows_is_marked_whether_fetched_or_chosen() {
 }
 
 #[test]
+fn the_wide_still_an_episode_was_given_is_marked() {
+    let state = test_state();
+    seed_show_episode(&state, "sh1", "e1");
+    db::set_show_metadata(&state.db, "sh1", &recognized(2317)).unwrap();
+    let cached = short_hash("https://image.tmdb.org/t/p/w1280/auto.jpg");
+    let still = Metadata {
+        backdrop_url: Some(format!("/api/images/{cached}.webp")),
+        ..Metadata::blank()
+    };
+    db::set_item_metadata(&state.db, "e1", &still).unwrap();
+    let _tmdb = listing("stills", vec![image("auto.jpg", None), image("other.jpg", None)]);
+
+    let offered = offers(&state.db, (ITEM, "e1"), FRENCH).unwrap();
+
+    assert_eq!(current(&offered.still), ["auto.jpg"]);
+}
+
+#[test]
 fn a_season_and_an_episode_are_asked_for_under_their_show() {
     let state = test_state();
     seed_show_episode(&state, "sh1", "e1");

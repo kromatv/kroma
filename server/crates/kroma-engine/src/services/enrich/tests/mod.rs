@@ -9,4 +9,5 @@ mod pins;
 mod process;
 mod run;
 mod seasons;
+mod stills;
 mod support;

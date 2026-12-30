@@ -4,6 +4,7 @@ use kroma_media::tmp_file::{publish, with_tmp};
 use kroma_primitives::short_hash;
 
 use super::encode::{encode_webp, Picture, Webp};
+use super::webp_header::width_of;
 use super::{images_dir, PUBLIC_PREFIX};
 
 pub(super) const MAX_TIME_SECS: u32 = 25;
@@ -50,6 +51,13 @@ pub(super) fn stored(
 pub fn local_art_missing(data_dir: &Path, url: &str) -> bool {
     url.strip_prefix(PUBLIC_PREFIX)
         .is_some_and(|name| !images_dir(data_dir).join(name).exists())
+}
+
+/// How wide the cached image `url` names is, or None when it names none on
+/// disk, or one that is no WebP.
+pub fn cached_width(data_dir: &Path, url: &str) -> Option<u32> {
+    let name = url.strip_prefix(PUBLIC_PREFIX)?;
+    width_of(&images_dir(data_dir).join(name))
 }
 
 /// Whether `shown`, the URL a picture is served under, is the image at `remote`

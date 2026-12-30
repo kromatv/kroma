@@ -126,7 +126,7 @@ fn renditions(role: &str) -> Renditions {
     let (preview, fetched, kept) = match role {
         BACKDROP => ("w500", "w1280", "original"),
         LOGO => ("w300", "w500", "original"),
-        STILL => ("w500", "w300", "w780"),
+        STILL => ("w500", "w1280", "w1280"),
         _ => ("w342", "w500", "w780"),
     };
     Renditions {

@@ -50,9 +50,9 @@ pub async fn item_card(
     }
 }
 
-// An episode's own metadata holds only its w300 still (in `backdropUrl`),
-// which upscales badly and has no title logo: art and logo come from the
-// show instead, so an episode card looks like a movie card.
+// An episode's own metadata holds only its still (in `backdropUrl`) and no
+// title logo: art and logo come from the show instead, so an episode card
+// looks like a movie card.
 async fn show_metadata(
     state: &SharedState,
     item: &MediaItem,

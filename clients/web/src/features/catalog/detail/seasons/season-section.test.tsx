@@ -1,3 +1,4 @@
+import { metadata } from '@kromatv/client/test';
 import { declared, windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -49,6 +50,9 @@ const widths = () =>
 
 const banner = () => document.querySelector('img[src*="banner"]');
 
+const still = (name: string) =>
+  document.querySelector(`img[src*="${name}"]`)?.getAttribute('src') ?? '';
+
 beforeAll(() => import('#web/features/catalog/detail/report/report-panel.component'));
 beforeEach(() => {
   titleServer();
@@ -72,6 +76,15 @@ describe('the episodes on disk', () => {
     await show(heldShow({ cast: [{ name: 'Britt Lower', character: 'Helly' }] }));
 
     expect(screen.getByText('Britt Lower')).toBeTruthy();
+  });
+
+  it('ask for their picture at the size of a row', async () => {
+    const art = metadata({ backdropUrl: '/api/images/pilot.webp' });
+    const pilot = { ...episodeOf(1, 1), metadata: art };
+
+    await show(heldShow({ seasons: [heldSeason(1, { episodes: [pilot] })] }));
+
+    expect(still('pilot')).toMatch(/pilot\.webp\?w=240$/);
   });
 
   it('play when pressed', async () => {
@@ -342,6 +355,7 @@ describe('what TMDB says of the episodes a season lacks', () => {
     await show(wantedShow());
 
     expect(await screen.findByText('Good News About Hell')).toBeTruthy();
+    expect(still('hell')).toMatch(/hell\.webp\?w=240$/);
     expect(screen.getByText('A new hire arrives.')).toBeTruthy();
     expect(screen.getByText('Episode 2')).toBeTruthy();
   });

@@ -21,6 +21,9 @@ stage! {
     triggers: &[],
 }
 
+// Stills were once fetched 300 px wide: this visits every show again, once.
+const WIDE_STILLS: &str = "wide-stills";
+
 // Episodes inherit their show's metadata, so they are not enumerated here.
 fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
     let films = crate::db::list_items(&state.db, None)?
@@ -34,7 +37,7 @@ fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
         .into_iter()
         .map(|show| {
             let year = show.year.unwrap_or(0);
-            let read = format!("{}:{year}:{}", show.title, show.episode_count);
+            let read = format!("{}:{year}:{}:{WIDE_STILLS}", show.title, show.episode_count);
             (show.id, show.title, read)
         });
     Ok([signed(state, ITEM, films)?, signed(state, SHOW, shows)?].concat())
@@ -94,6 +97,19 @@ mod tests {
             sig.ends_with(&format!(":r{}", crate::db::translations::REV)),
             "signature {sig} does not carry the revision"
         );
+    }
+
+    #[test]
+    fn every_show_is_visited_again_for_its_wide_stills_and_no_film_is() {
+        let state = test_support::test_state();
+        test_support::seed_movie(&state, "m1");
+        test_support::seed_show_episode(&state, "s1", "e1");
+
+        let signed = enumerate(&state).unwrap();
+
+        let again: Vec<_> = signed.iter().filter(|(_, sig)| sig.contains(WIDE_STILLS)).collect();
+        assert_eq!(again.len(), 1);
+        assert_eq!(again[0].0, "s1");
     }
 
     #[test]
