@@ -135,8 +135,9 @@ pub fn run_read(mut cmd: Command, terms: &Terms) -> Result<Written, Broken> {
     })
 }
 
-/// [`run_timed`] for a pass that stands still, its slot given back, whenever
-/// `rest` says so. The time it stood still is not counted.
+/// [`run_timed`] for a pass someone waits for, which starts whatever background
+/// work runs, and stands still whenever `rest` says so. The time it stood still
+/// is not counted.
 #[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::run")]
 pub fn run_between_rests(
     mut cmd: Command,
@@ -144,7 +145,7 @@ pub fn run_between_rests(
     rest: &dyn Fn() -> bool,
 ) -> Result<Duration, Broken> {
     cmd.stdin(Stdio::null()).stdout(Stdio::null());
-    run(cmd, Turn::given_up(terms, rest), |_| {}).map(|ended| ended.took)
+    run(cmd, Turn::awaited(terms, rest), |_| {}).map(|ended| ended.took)
 }
 
 /// [`run_timed`] for a pass that reads what `feed` writes to it. One that stops

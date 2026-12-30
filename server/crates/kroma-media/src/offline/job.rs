@@ -90,7 +90,6 @@ fn attempt(
         .arg(work.join(progress::FILE))
         .args(["-stats_period", "2"])
         .arg(&out);
-    ffmpeg_gate::behind_playback(&mut cmd);
     let _read = page_cache::release_while_reading(&recipe.input);
     let _written = page_cache::release_while_writing(&out);
     if let Video::Light(light) = &recipe.video {
@@ -99,6 +98,7 @@ fn attempt(
         let film = Duration::from_millis(recipe.duration_ms.unwrap_or_default());
         light::note(&store.root, light, (film, took));
     } else {
+        ffmpeg_gate::behind_playback(&mut cmd);
         run_capturing_cancellable(cmd, LONGEST, recipe.footprint, &|| false)?;
     }
     Ok((out, pass))

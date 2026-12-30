@@ -13,6 +13,7 @@ use super::{lock, shelf};
 use crate::ByteMeter;
 
 const HELD_BACK: u64 = 4 << 20;
+const HELD_BACK_OF_A_LIGHT_ONE: u64 = 1 << 20;
 const CHUNK: u64 = 256 << 10;
 const NAP: Duration = Duration::from_millis(250);
 
@@ -27,6 +28,7 @@ pub struct Follow {
     key: String,
     pass: u64,
     sent: u64,
+    held_back: u64,
     made: bool,
     _counted: Option<Arc<()>>,
 }
@@ -87,7 +89,7 @@ impl Follow {
         Ok(if self.made {
             len
         } else {
-            len.saturating_sub(HELD_BACK)
+            len.saturating_sub(self.held_back)
         })
     }
 
@@ -123,6 +125,10 @@ impl Store {
             pass: *pass,
             key,
             sent: 0,
+            held_back: match light {
+                Some(_) => HELD_BACK_OF_A_LIGHT_ONE,
+                None => HELD_BACK,
+            },
             made: false,
             _counted: light.as_ref().map(|interest| interest.follow()),
         })

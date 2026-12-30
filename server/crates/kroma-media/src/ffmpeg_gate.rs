@@ -51,11 +51,18 @@ struct Gate {
 struct Inner {
     capacity: usize,
     in_use: usize,
+    awaited: usize,
     reserved: usize,
     leased_until: Option<Instant>,
     committed: u64,
     swap: SwapWatch,
     warned: Option<Instant>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Seat {
+    Budget,
+    Awaited,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,7 +85,7 @@ impl Inner {
     }
 
     fn effective(&self, now: Instant) -> usize {
-        if self.is_reserved(now) {
+        if self.is_reserved(now) || self.awaited > 0 {
             RESERVED_FLOOR.min(self.capacity)
         } else {
             self.capacity
@@ -108,20 +115,25 @@ impl Inner {
         }
     }
 
-    fn try_admit(&mut self, need: Footprint, now: Instant) -> bool {
+    fn try_admit(&mut self, asked: (Seat, Footprint), now: Instant) -> bool {
         let host = host::read(&mut self.swap, now);
-        self.admit(need, host, now)
+        self.admit(asked, host, now)
     }
 
-    fn admit(&mut self, need: Footprint, host: Option<Reading>, now: Instant) -> bool {
-        let verdict = if self.in_use < self.effective(now) {
+    fn admit(
+        &mut self,
+        (seat, need): (Seat, Footprint),
+        host: Option<Reading>,
+        now: Instant,
+    ) -> bool {
+        let verdict = if seat == Seat::Awaited || self.in_use < self.effective(now) {
             self.fits(need, host)
         } else {
             Err(Hold::Busy)
         };
         match verdict {
             Ok(()) => {
-                self.in_use += 1;
+                *self.taken(seat) += 1;
                 self.committed += need.bytes();
                 true
             }
@@ -132,8 +144,16 @@ impl Inner {
         }
     }
 
-    fn give_back(&mut self, need: Footprint) {
-        self.in_use = self.in_use.saturating_sub(1);
+    fn taken(&mut self, seat: Seat) -> &mut usize {
+        match seat {
+            Seat::Budget => &mut self.in_use,
+            Seat::Awaited => &mut self.awaited,
+        }
+    }
+
+    fn give_back(&mut self, (seat, need): (Seat, Footprint)) {
+        let taken = self.taken(seat);
+        *taken = taken.saturating_sub(1);
         self.committed = self.committed.saturating_sub(need.bytes());
     }
 
@@ -183,9 +203,9 @@ impl Gate {
         self.changed.notify_all();
     }
 
-    fn wait(&self, need: Footprint, cancelled: &dyn Fn() -> bool) -> bool {
+    fn wait(&self, asked: (Seat, Footprint), cancelled: &dyn Fn() -> bool) -> bool {
         let mut inner = self.inner.lock().unwrap();
-        while !inner.try_admit(need, Instant::now()) {
+        while !inner.try_admit(asked, Instant::now()) {
             if cancelled() {
                 return false;
             }
@@ -236,14 +256,18 @@ pub fn set_capacity(permits: usize) {
 /// yields the disk to requests and playback; the thread's priority comes back
 /// when it drops.
 pub struct Permit {
-    need: Footprint,
+    asked: (Seat, Footprint),
     _lowered: Lowered,
 }
 
 impl Permit {
-    fn admitted(need: Footprint) -> Self {
+    fn once_admitted(asked: (Seat, Footprint), cancel: &dyn Fn() -> bool) -> Option<Self> {
+        gate().wait(asked, cancel).then(|| Self::admitted(asked))
+    }
+
+    fn admitted(asked: (Seat, Footprint)) -> Self {
         Self {
-            need,
+            asked,
             _lowered: Lowered::now(),
         }
     }
@@ -251,7 +275,7 @@ impl Permit {
 
 impl Drop for Permit {
     fn drop(&mut self) {
-        gate().change(|inner| inner.give_back(self.need));
+        gate().change(|inner| inner.give_back(self.asked));
     }
 }
 
@@ -261,8 +285,9 @@ impl Drop for Permit {
 #[must_use]
 #[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::wait_for_a_slot")]
 pub fn acquire(need: Footprint) -> Permit {
-    gate().wait(need, &|| false);
-    Permit::admitted(need)
+    let asked = (Seat::Budget, need);
+    gate().wait(asked, &|| false);
+    Permit::admitted(asked)
 }
 
 /// [`acquire`] that gives up, answering `None`, the moment `cancel` flips, so a
@@ -270,7 +295,15 @@ pub fn acquire(need: Footprint) -> Permit {
 #[must_use]
 #[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::wait_for_a_slot")]
 pub fn acquire_cancellable(need: Footprint, cancel: &dyn Fn() -> bool) -> Option<Permit> {
-    gate().wait(need, cancel).then(|| Permit::admitted(need))
+    Permit::once_admitted((Seat::Budget, need), cancel)
+}
+
+/// [`acquire_cancellable`] for a pass someone waits for: it needs the memory and
+/// no slot, and background work goes one pass at a time until it is done.
+#[must_use]
+#[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::wait_for_a_slot")]
+pub fn acquire_awaited(need: Footprint, cancel: &dyn Fn() -> bool) -> Option<Permit> {
+    Permit::once_admitted((Seat::Awaited, need), cancel)
 }
 
 /// Whether this host could ever hold `need`, with nothing else running. Where

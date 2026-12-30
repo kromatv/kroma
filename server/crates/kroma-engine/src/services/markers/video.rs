@@ -8,6 +8,7 @@ use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result, bail};
+use kroma_media::ffmpeg_gate::behind_playback;
 use kroma_media::ffmpeg_run::{run_read, Terms};
 use kroma_media::{input, page_cache};
 
@@ -203,6 +204,7 @@ pub fn scan_tail(path: &Path, window_start_s: f64, terms: &Terms) -> Result<Vec<
 fn run_scan(args: Vec<OsString>, terms: &Terms, path: &Path) -> Result<Vec<FrameStats>> {
     let mut cmd = Command::new("ffmpeg");
     cmd.args(args);
+    behind_playback(&mut cmd);
     let _released = page_cache::release_while_reading(path);
     let written = run_read(cmd, terms).context("credits scan")?;
     let frames: Vec<FrameStats> = written

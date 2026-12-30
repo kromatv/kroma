@@ -8,7 +8,7 @@ use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result, bail};
-use kroma_media::ffmpeg_gate::Footprint;
+use kroma_media::ffmpeg_gate::{behind_playback, Footprint};
 use kroma_media::ffmpeg_run::{run_read, Terms};
 use kroma_media::{input, page_cache};
 use rusty_chromaprint::{Configuration, Fingerprinter};
@@ -73,6 +73,7 @@ pub fn fingerprint_window(
 fn decode(path: &Path, args: Vec<OsString>, stop: &dyn Fn() -> bool) -> Result<Vec<i16>> {
     let mut cmd = Command::new("ffmpeg");
     cmd.args(args);
+    behind_playback(&mut cmd);
     let _released = page_cache::release_while_reading(path);
     let written =
         run_read(cmd, &Terms::unhurried(Footprint::LIGHT, stop)).context("fingerprint decode")?;

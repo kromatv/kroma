@@ -143,6 +143,20 @@ async fn a_light_download_its_phone_gave_up_is_not_made_and_can_be_asked_again()
     ));
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn a_light_download_keeps_its_share_of_the_processor() {
+    let dir = kroma_testing::temp_dir("offline-light-nice");
+    let printed = dir.path().join("nice");
+    let mut cmd = std::process::Command::new("sh");
+    cmd.args(["-c", "nice > \"$0\""]).arg(&printed);
+
+    crate::offline::light::run(cmd, Footprint::LIGHT, &|| false).unwrap();
+
+    let ours = std::process::Command::new("nice").output().unwrap().stdout;
+    assert_eq!(std::fs::read(printed).unwrap(), ours);
+}
+
 #[test]
 fn a_download_someone_else_takes_or_asks_for_is_still_made() {
     let film = Path::new("film.mkv");

@@ -8,7 +8,7 @@ use std::process::Command;
 
 use anyhow::{ensure, Context, Result};
 use kroma_domain::{AudioAnalysis, AudioStream, AudioVerdict};
-use kroma_media::ffmpeg_gate::Footprint;
+use kroma_media::ffmpeg_gate::{behind_playback, Footprint};
 use kroma_media::ffmpeg_run::{run_read, Terms};
 use kroma_media::{input, page_cache};
 
@@ -79,6 +79,7 @@ fn run_meters(path: &Path, meter_args: &[String], stop: &dyn Fn() -> bool) -> Re
     cmd.args(["-v", "info", "-threads", "1"]);
     cmd.args(input::file(path));
     cmd.args(meter_args);
+    behind_playback(&mut cmd);
     let _released = page_cache::release_while_reading(path);
     let written =
         run_read(cmd, &Terms::unhurried(Footprint::LIGHT, stop)).context("ffmpeg loudness pass")?;
