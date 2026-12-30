@@ -6,7 +6,7 @@ import { useBeams } from '#site/components/cinema/use-beams.hook';
 import { useReel } from '#site/components/cinema/use-reel.hook';
 import { Container } from '#site/components/container.component';
 import { DevicesScene } from '#site/components/devices/devices-scene.component';
-import { NowPlaying } from '#site/components/home/now-playing.component';
+import { NowPlaying } from '#site/components/cinema/now-playing.component';
 import { Platforms } from '#site/components/home/platforms.component';
 import { Lockup, RING_AT } from '#site/components/lockup.component';
 import { m } from '#site/paraglide/messages';

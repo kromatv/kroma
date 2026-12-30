@@ -9,6 +9,7 @@ import { mediaCard, metadata } from '#tv/shared/media.fixtures';
 import { HomeOpening } from './home-opening.component';
 
 const host = createInputTestHost();
+const CLIP_WAIT_MS = 2000;
 
 const slide = (id: string, title: string, note: string | null = null): HeroSlide => ({
   entry: {
@@ -23,10 +24,10 @@ const slide = (id: string, title: string, note: string | null = null): HeroSlide
 const HEAT = slide('m1', 'Heat', 'Because you like heists');
 const RONIN = slide('m2', 'Ronin');
 
-function open(slides: HeroSlide[]) {
+function open(slides: HeroSlide[], flags: { previewClips?: boolean } = {}) {
   const presses = { onPlay: vi.fn(), onSelectEntry: vi.fn() };
   const opening = <HomeOpening slides={slides} maskInset={116} {...presses} />;
-  host.render(homeOnScreen(opening).drawn);
+  host.render(homeOnScreen(opening, flags).drawn);
   return presses;
 }
 
@@ -79,5 +80,27 @@ describe("the home's opening on a television", () => {
     open([]);
 
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('plays the clip of its title, and turns as that ends', async () => {
+    const film = HTMLMediaElement.prototype;
+    vi.spyOn(film, 'play').mockResolvedValue();
+    vi.spyOn(film, 'pause').mockImplementation(() => {});
+    vi.spyOn(film, 'load').mockImplementation(() => {});
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    open([HEAT, RONIN], { previewClips: true });
+    await rest(CLIP_WAIT_MS);
+    const clip = document.querySelector('video');
+    const src = clip?.getAttribute('src');
+
+    fireEvent.playing(clip ?? document.body);
+    await rest(HERO_DWELL_MS * 2);
+    const during = position();
+    fireEvent.ended(clip ?? document.body);
+    await rest(0);
+
+    expect(src).toBe('film:m1');
+    expect(during).toBe('1 of 2');
+    expect(position()).toBe('2 of 2');
   });
 });

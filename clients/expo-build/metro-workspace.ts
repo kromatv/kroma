@@ -82,6 +82,29 @@ function expoWorkspaceConfig(projectRoot, aliases = {}, ui = {}) {
   return kromaUi.metro(config, { repoRoot: workspaceRoot, icons: ui.icons });
 }
 
+// What every component reads: asking for each again at every use only makes the bundle heavier.
+const READ_BY_ALL = [
+  'React',
+  'react',
+  'react/jsx-dev-runtime',
+  'react/jsx-runtime',
+  'react/compiler-runtime',
+  'react-native',
+];
+
+/** Has a module run when what it exports is first used, instead of all of them before the first
+ *  drawing, and remember that it did. */
+function loadsWhenFirstUsed(config) {
+  const transform = {
+    experimentalImportSupport: true,
+    inlineRequires: true,
+    nonInlinedRequires: READ_BY_ALL,
+    unstable_memoizeInlineRequires: true,
+  };
+  config.transformer.getTransformOptions = () => Promise.resolve({ transform });
+  return config;
+}
+
 function exportedSubpath(target, rest) {
   if (!rest) {
     return rest;
@@ -115,4 +138,4 @@ function assertReactNativeMatches(projectRoot, reactNative) {
   );
 }
 
-module.exports = { expoWorkspaceConfig };
+module.exports = { expoWorkspaceConfig, loadsWhenFirstUsed };

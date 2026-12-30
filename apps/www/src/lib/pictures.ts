@@ -28,6 +28,9 @@ export function liveKromie(part: KromiePart): string {
 }
 
 /** Where the picture of KROMA on a screen of this kind is served, with this film. */
-export function screenshot(device: 'laptop' | 'tablet' | 'phone', film: string): string {
+export function screenshot(
+  device: 'laptop' | 'tablet' | 'phone' | 'handheld',
+  film: string,
+): string {
   return address(film, `screens/${device}-${film}.webp`);
 }

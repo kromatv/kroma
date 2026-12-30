@@ -10,7 +10,6 @@
 .scene-picture {
   position: absolute;
   inset: 0;
-  transition: opacity 600ms;
 }
 
 .scene-picture-gone {

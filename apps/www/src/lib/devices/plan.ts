@@ -16,9 +16,11 @@ export const TV: Outline = { wide: 2.6, tall: 1.4625, round: 0.004 };
 export const LAPTOP: Outline = { wide: 0.96, tall: 0.6206, round: 0.022, below: 0.002 };
 export const TABLET: Outline = { wide: 0.66, tall: 0.455, round: 0.0164 };
 export const PHONE: Outline = { wide: 0.226, tall: 0.4914, round: 0.0348 };
+export const HANDHELD: Outline = { wide: 0.48, tall: 0.3, round: 0.004 };
 
-/** How far back each leans, in degrees. The base of the laptop is made for its own. */
-export const LEANS = { laptop: 14, tablet: 9, phone: 5 } as const;
+/** How far back each leans, in degrees. The base of the laptop is made for its own, and so is the
+ *  back of the handheld. */
+export const LEANS = { laptop: 14, tablet: 9, phone: 5, handheld: 14 } as const;
 
 export type Stands = Partial<Record<'laptop' | 'tablet' | 'phone', Stand>>;
 

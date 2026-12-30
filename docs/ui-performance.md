@@ -246,6 +246,11 @@ of it that it had not loaded yet.
 
 ## What the phone app opens without a wait
 
+- A module of the app runs when something it exports is first used, not at start
+  (`loadsWhenFirstUsed` in `clients/expo-build/metro-workspace.ts`, for the native
+  television app too), and the client builds the reads of a domain when they are
+  first asked for. A module that has to run at start is imported for that alone,
+  as `clients/mobile/src/main.ts` does with `import './lib/plain-schemas'`.
 - A profile this phone remembers opens on what the phone kept of it, while its
   server signs it in (`openKept` in
   `clients/mobile/src/lib/session/enter-session.hook.ts`). Every read waits for

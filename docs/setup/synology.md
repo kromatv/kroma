@@ -103,8 +103,8 @@ but KROMA still updates itself (see [Updates](#updates)).
    [packages.kroma.tv](https://packages.kroma.tv/browse) or from the
    [releases](https://github.com/kromatv/kroma/releases):
    `kroma-VERSION-x86_64.spk` for Intel or AMD, `kroma-VERSION-aarch64.spk`
-   for ARM. [kroma.tv/download](https://kroma.tv/download) has the Intel and
-   AMD file.
+   for ARM. [kroma.tv/download](https://kroma.tv/download#synology) has both
+   too.
 2. In **Package Center**, select **Manual Install**, choose the file, and
    follow the same wizard.
 

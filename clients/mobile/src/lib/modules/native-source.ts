@@ -21,6 +21,6 @@ export function nativeSourceOf(client: {
     listModules: () => client.modules.list(),
     fetchSource: fetchText,
     baseUrl: client.baseUrl,
-    shared: nativeSharedScope(),
+    shared: nativeSharedScope,
   };
 }

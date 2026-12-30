@@ -11,6 +11,8 @@ export type { FormFactor, KitConfig } from './configure';
 export { configureKit, KitProvider } from './configure';
 export type { BreakpointScopeProps } from './lib/layout/breakpoint-scope.component';
 export { BreakpointScope } from './lib/layout/breakpoint-scope.component';
+export type { StageFit } from './lib/layout/fit-stage';
+export { fitStage } from './lib/layout/fit-stage';
 export type { SafeInsets } from './lib/layout/safe-insets';
 export { SafeInsetsProvider } from './lib/layout/safe-insets';
 export { useWindowZoom, zoomWindow } from './lib/layout/window-zoom';

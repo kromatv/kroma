@@ -37,9 +37,10 @@ describe('GPU_MASKS', () => {
 });
 
 describe('PAGE_MASKS', () => {
-  it('masks a whole page on Apple TV and webOS', async () => {
+  it('masks a whole page on Apple TV, webOS and Linux', async () => {
     expect(await pageMasksOn('ios')).toBe(true);
     expect(await pageMasksOn('webos')).toBe(true);
+    expect(await pageMasksOn('linux')).toBe(true);
   });
 
   it('keeps a page-sized mask off Tizen, where every rounded clip under it is redrawn each frame', async () => {

@@ -82,6 +82,10 @@
   margin-inline: auto;
 }
 
+.lit-top-short .lit-top-kromie {
+  width: min(48vw, 12rem);
+}
+
 @media (width >= 48rem) {
   .lit-top {
     --lamp: calc(100% + 8rem) 50%;
@@ -104,6 +108,16 @@
   .lit-top-kromie {
     width: 118%;
     margin-inline: -9%;
+  }
+
+  .lit-top-short .lit-top-row {
+    min-height: min(34rem, 66vh);
+    padding-block: 1rem 2.5rem;
+  }
+
+  .lit-top-short .lit-top-kromie {
+    width: min(100%, 27rem);
+    margin-inline: auto;
   }
 }
 

@@ -58,6 +58,16 @@
           "webos": {
             "title": "KROMA",
             "simulatorRuntimes": "https://github.com/kromatv/kroma/releases/download/vendor-tv-simulators"
+          },
+          "linux": {
+            "title": "KROMA",
+            "updates": "https://github.com/kromatv/kroma/releases/download/steamdeck-latest/latest.json",
+            "steam": {
+              "portrait": "./assets/tv/steam-portrait.png",
+              "landscape": "./assets/tv/steam-landscape.png",
+              "hero": "./assets/tv/steam-hero.png",
+              "logo": "./assets/tv/steam-logo.png"
+            }
           }
         }
       ],

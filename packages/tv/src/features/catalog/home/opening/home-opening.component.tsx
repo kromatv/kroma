@@ -1,12 +1,23 @@
-import { Box, colors, gutter, ScrollMask, Slideshow, styles, Veil } from '@kromatv/ui/kit';
+import {
+  Box,
+  colors,
+  gutter,
+  ScrollMask,
+  Slideshow,
+  styles,
+  useSettledValue,
+  Veil,
+} from '@kromatv/ui/kit';
+import { EntryClip } from '#tv/features/catalog/entry-clip.component';
 import { HeroActions } from '#tv/features/catalog/home/hero-actions.component';
 import type { HeroProps } from '#tv/features/catalog/home/hero.component';
-import { useHeroKeys } from '#tv/features/catalog/home/use-hero-keys.hook';
+import { type HeroKeys, useHeroKeys } from '#tv/features/catalog/home/use-hero-keys.hook';
 import { OpeningPicture } from './opening-picture.component';
 import { OpeningStrip } from './opening-strip.component';
 import { OpeningWords } from './opening-words.component';
 
 const HEIGHT = 940;
+const TURN_MS = 1400;
 const VEIL = [
   `linear-gradient(0deg, ${colors.bg} 1%, transparent 52%)`,
   `linear-gradient(90deg, ${colors.bg} 4%, transparent 60%)`,
@@ -45,6 +56,7 @@ export function HomeOpening({ slides, maskInset, ...presses }: Readonly<HeroProp
       <Slideshow.Pictures>
         {(index) => (slides[index] ? <OpeningPicture entry={slides[index].entry} /> : null)}
       </Slideshow.Pictures>
+      <OpeningClip slides={slides} keys={keys} />
       <Veil ramp={VEIL} />
       <ScrollMask inset={maskInset} style={s.fill}>
         <Slideshow.Words style={s.words}>
@@ -57,4 +69,16 @@ export function HomeOpening({ slides, maskInset, ...presses }: Readonly<HeroProp
       </ScrollMask>
     </Slideshow.Root>
   );
+}
+
+interface OpeningClipProps extends Pick<HeroProps, 'slides'> {
+  keys: HeroKeys;
+}
+
+function OpeningClip({ slides, keys }: Readonly<OpeningClipProps>) {
+  const at = useSettledValue(keys.index, TURN_MS);
+  const slide = slides[at];
+  return slide ? (
+    <EntryClip entry={slide.entry} watched={keys.held && at === keys.index} {...keys.clip} />
+  ) : null;
 }

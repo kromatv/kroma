@@ -1,9 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { DownloadChannelProvider } from '#site/components/download/channel';
 import { Closing } from '#site/components/download/closing.component';
+import { DeviceRoom } from '#site/components/download/device-room.component';
 import { DownloadHero } from '#site/components/download/hero.component';
-import { ServerOptions } from '#site/components/download/server-options.component';
-import { Section } from '#site/components/section.component';
 import { getLocale } from '#site/lib/i18n';
 import { seo } from '#site/lib/seo';
 import { m } from '#site/paraglide/messages';
@@ -15,15 +14,11 @@ export const Route = createFileRoute('/download')({
   component: Download,
 });
 
-const SERVER = 'serveur';
-
 function Download() {
   return (
     <DownloadChannelProvider>
-      <DownloadHero serverId={SERVER} />
-      <Section id={SERVER} title={m.download_server_title()} lead={m.download_server_lead()}>
-        <ServerOptions />
-      </Section>
+      <DownloadHero />
+      <DeviceRoom />
       <Closing />
     </DownloadChannelProvider>
   );

@@ -21,8 +21,8 @@ follows the Deck's buttons and its touch screen, and updates itself.
    Deck shows its desktop.
 2. Open Firefox from the bar at the bottom of the screen. If the Deck does not
    have it, the same icon installs it first.
-3. Open [kroma.tv/download?channel=canary](https://kroma.tv/download?channel=canary).
-4. In the TV section, select **Steam Deck**, then **Download for Steam Deck**.
+3. Open [kroma.tv/download#steam-deck](https://kroma.tv/download#steam-deck).
+4. Select **Download for Steam Deck**.
 
 The file is named `KROMA-VERSION-x86_64.AppImage`. It goes in the **Downloads**
 folder.
@@ -102,6 +102,13 @@ your library, open its controller settings, and choose the **Gamepad** template.
 The Deck and the server are on different networks, or the server uses another
 port than `4040`. Type the server's address in KROMA, for example
 `192.168.1.50:4040`.
+
+### Something else goes wrong
+
+KROMA keeps a log of its last two starts. On the desktop, right-click **KROMA**
+in the applications menu, then select **Open the logs of KROMA**. Attach
+`log.txt` when you [report the problem](https://github.com/kromatv/kroma/issues),
+or `log.previous.txt` if you have started KROMA again since.
 
 ## Next steps
 

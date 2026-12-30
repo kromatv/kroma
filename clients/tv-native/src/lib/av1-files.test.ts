@@ -75,6 +75,12 @@ describe('whether a television opens AV1 files', () => {
     expect(playsAv1Files()).toBe(false);
   });
 
+  it('counts on linux, whose player brings its own decoder', () => {
+    tv('linux', undefined);
+
+    expect(playsAv1Files()).toBe(true);
+  });
+
   it('says nothing of android tv and apple tv', () => {
     tv('android', 36, 3840);
     const onAndroid = playsAv1Files();

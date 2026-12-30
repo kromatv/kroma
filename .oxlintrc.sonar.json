@@ -266,12 +266,6 @@
       }
     },
     {
-      "files": ["apps/www/src/components/download/families/nas.component.tsx"],
-      "rules": {
-        "sonarjs/no-clear-text-protocols": "off"
-      }
-    },
-    {
       "files": ["clients/desktop/scripts/**"],
       "rules": {
         "sonarjs/no-os-command-from-path": "off"

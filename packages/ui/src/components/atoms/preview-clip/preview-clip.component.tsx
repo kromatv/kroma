@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useEffectEvent, useState } from 'react';
+import { type ReactNode, useContext, useEffect, useEffectEvent, useState } from 'react';
 import { ClipFilm } from '#ui/lib/clip/clip-film.component';
 import { useClipStage } from '#ui/lib/clip/clip-stage.hook';
 import { useClipTurn } from '#ui/lib/clip/clip-turn.hook';
@@ -6,6 +6,7 @@ import { speak } from '#ui/lib/clip/clip-voice';
 import { useForeground } from '#ui/lib/device/use-foreground.hook';
 import { InSight } from '#ui/lib/layout/in-sight.component';
 import { useReducedMotion } from '#ui/lib/motion/reduced-motion.hook';
+import { ScreenMotionContext } from '#ui/lib/scroll/page-turns';
 
 export interface PreviewClipProps {
   /** A short film. Without one the still comes back, in a fade when a clip covered it. */
@@ -58,7 +59,8 @@ function useHeard({
 function usePlayed(props: Readonly<ClipProps>) {
   const { delay = LOOKED_AT_MS, leaving } = props;
   const [inSight, setInSight] = useState(true);
-  const paused = props.paused || !inSight;
+  const still = useContext(ScreenMotionContext) === 'still';
+  const paused = props.paused || !inSight || !still;
   const { finish, ...stage } = useClipStage({ delay, paused, leaving, fadeMs: FADE_MS });
   const { shown, drawn, ended } = stage;
   const mine = useClipTurn({ wanted: drawn && !ended && !paused });
