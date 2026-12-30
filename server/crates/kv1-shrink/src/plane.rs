@@ -2,6 +2,8 @@
 
 mod rows;
 
+use crate::lanes::soon;
+
 pub(crate) use rows::{Rows, RowsMut, eight_rows, eight_rows_mut};
 
 /// How far round a plane others may be drawn from: as far as the widest block and what
@@ -45,6 +47,21 @@ impl Plane {
             (at[side].clamp(-FARTHEST, last) + ROOM as i32) as usize
         };
         held(1) * self.stride + held(0)
+    }
+
+    /// Has the processor bring `size` samples near that begin at `at`.
+    #[inline(always)]
+    pub(crate) fn soon(&self, at: usize, [across, down]: [usize; 2]) {
+        const LINE: usize = 32;
+        for column in (0..across).step_by(2 * LINE) {
+            let last = (column + LINE).min(across - 1);
+            let mut row = at;
+            for _ in 0..down {
+                soon(&self.each, row + column);
+                soon(&self.each, row + last);
+                row += self.stride;
+            }
+        }
     }
 
     /// Repeats the outermost samples all round the picture.

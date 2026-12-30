@@ -104,11 +104,11 @@ impl Change for Leaf<'_> {
         for block in blocks {
             let parts = &parts[block.parts()];
             let nodes = &mut nodes[block.nodes()];
+            self.draw.follow(block, parts);
             if block.is_alone || self.lending.lends(block.square) {
                 self.draw
                     .block((block, parts, nodes), levels, &mut Unsmoothed);
             } else {
-                self.draw.follow(block, parts);
                 self.undrawn.coarsen((block, parts, nodes), levels);
             }
         }
