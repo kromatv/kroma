@@ -15,7 +15,7 @@ give KROMA access to it.
 | Hardware | Name in the log | Where |
 | --- | --- | --- |
 | Intel graphics, Quick Sync | `qsv` or `vaapi` | most Intel processors, including Intel Synology models |
-| AMD graphics, VA-API | `vaapi` | Linux computers that run KROMA outside Docker, with the AMD driver installed |
+| AMD graphics, VA-API | `vaapi` | Linux computers with an AMD graphics chip, in Docker or with the AMD driver installed |
 | NVIDIA graphics cards | `nvenc` | computers with an NVIDIA card |
 | Apple silicon and Intel Macs | `videotoolbox` | macOS, when KROMA runs outside Docker |
 | Raspberry Pi 4 | `v4l2m2m` | a Raspberry Pi 4, for pictures up to 1080p |
@@ -49,7 +49,7 @@ The package sets it up on Intel models. There is nothing to do. See
 [Synology: hardware transcoding](synology.md#hardware-transcoding) for the
 models that have no graphics chip, or no driver for it.
 
-## Docker with Intel graphics
+## Docker with Intel or AMD graphics
 
 KROMA needs three things, and the log line names the one that is missing.
 
@@ -77,9 +77,8 @@ KROMA needs three things, and the log line names the one that is missing.
 
 Recreate the container with `docker compose up -d` and read the log again.
 
-The image carries Intel's drivers, so nothing else is installed on the
-computer. It carries no driver for AMD graphics: in Docker, an AMD chip is not
-used.
+The image carries the Intel and AMD drivers, so nothing else is installed on the
+computer.
 
 ## Docker with an NVIDIA card
 

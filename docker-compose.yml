@@ -15,7 +15,7 @@ services:
     ports:
       - "4040:4040"
       # - "4443:4443"   # HTTPS, with KROMA_HTTPS below
-    # Intel graphics for video conversion: docs/setup/hardware-transcoding.md
+    # Intel or AMD graphics for video conversion: docs/setup/hardware-transcoding.md
     # devices:
     #   - /dev/dri:/dev/dri
     # group_add:

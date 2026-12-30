@@ -209,7 +209,7 @@ de médias ne sont jamais touchés.
 
 ## Facultatif : transcodage matériel
 
-Si l'ordinateur a un processeur Intel avec puce graphique, KROMA peut s'en
+Si l'ordinateur a une puce graphique Intel ou AMD, KROMA peut s'en
 servir pour convertir les vidéos qu'un écran ne peut pas lire, au lieu
 d'utiliser le processeur lui-même. Ajoutez le périphérique et le groupe qui a le
 droit de l'ouvrir :

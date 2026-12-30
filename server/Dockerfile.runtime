@@ -38,13 +38,28 @@
 #       -e KROMA_MEDIA_DIRS=/media -e KROMA_HTTPS=1 \
 #       -e KROMA_TLS_SANS=192.168.1.50 ghcr.io/kromatv/kroma:latest
 
+# Mesa's VA-API driver for AMD graphics, amd64 only. Unpacked and dated instead of
+# installed: apt writes logs and caches that differ at every build, and an update
+# would pull this whole layer again.
+FROM debian:trixie-slim AS mesa
+ARG TARGETARCH
+RUN mkdir /mesa \
+    && if [ "$TARGETARCH" = amd64 ]; then \
+        apt-get update \
+        && apt-get install -y --no-install-recommends --download-only mesa-va-drivers \
+        && find /var/cache/apt/archives -name '*.deb' -print0 | xargs -0 -I{} dpkg -x {} /mesa; \
+    fi \
+    && find /mesa -exec touch --no-dereference --date=@0 {} +
+
 FROM debian:trixie-slim
 # Which payload to COPY below; set automatically by BuildKit per platform.
 ARG TARGETARCH
 # Layers run from the one that changes least to the one that changes every
-# build: a layer is reused only on top of the same parents, so ffmpeg sits
-# right on the base, where an update that did not move it never pulls it again.
+# build: a layer is reused only on top of the same parents, so the AMD driver and
+# ffmpeg sit right on the base, where an update that did not move them never pulls
+# them again.
 # The binaries find their libraries through RUNPATH $ORIGIN/../lib.
+COPY --from=mesa /mesa/ /
 COPY ${TARGETARCH}/ffmpeg /opt/ffmpeg
 # curl = TMDB lookups + artwork + the managed-cloudflared download;
 # ca-certificates for outbound TLS. openssl is vendored into the binary. On
