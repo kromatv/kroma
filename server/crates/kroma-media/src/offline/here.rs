@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use kv1::{Unread, Whole};
+use kv1::{Text, Unread, Whole};
 use tracing::{debug, info, warn};
 
 use super::lock;
@@ -87,10 +87,7 @@ impl Here {
     pub(super) fn learn(&self, key: &str, recipe: &Recipe) -> Result<(), String> {
         let _turn = lock(&self.turn);
         let _ = indexes::open_made(&recipe.input, &[], &|| true);
-        let input = recipe.input.to_string_lossy();
-        let missing = unread(&recipe.subtitles);
-        Reading { engine: recipe.engine, cancel: &|| false }.write(&input, &missing)?;
-        let silent = unread(&recipe.subtitles).into_iter().map(|(index, _)| index).collect();
+        let silent = read_out(recipe)?;
         let notes = Notes { silent, ..Notes::read(&self.root, key) };
         notes.write(&self.root, key);
         if let Standing::Unknown = self.standing(key, recipe) {
@@ -160,6 +157,23 @@ impl Here {
         let opened = Opened { whole, silent, used: Instant::now() };
         lock(&self.films).entry(key.to_owned()).or_insert(opened).whole.clone()
     }
+}
+
+/// The lines of each of the subtitles of `recipe`, read out of its film first where
+/// that was not done yet.
+pub(super) fn lines(recipe: &Recipe) -> Result<Vec<Text>, String> {
+    let silent = read_out(recipe)?;
+    texts(&recipe.subtitles, &silent).ok_or_else(|| "its lines cannot be read out of it".to_owned())
+}
+
+// The streams of the film that turn out to hold no line.
+fn read_out(recipe: &Recipe) -> Result<Vec<usize>, String> {
+    let missing = unread(&recipe.subtitles);
+    if !missing.is_empty() {
+        let input = recipe.input.to_string_lossy();
+        Reading { engine: recipe.engine, cancel: &|| false }.write(&input, &missing)?;
+    }
+    Ok(unread(&recipe.subtitles).into_iter().map(|(index, _)| index).collect())
 }
 
 fn of(whole: Arc<Whole>) -> Standing {

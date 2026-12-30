@@ -20,6 +20,7 @@ mod light;
 mod made;
 mod recipe;
 mod shelf;
+mod shrunk;
 pub mod small;
 mod store;
 mod transfer;
@@ -32,6 +33,7 @@ pub use audio::{Audio, Sound};
 pub use follow::Follow;
 pub use made::Made;
 pub use recipe::{Recipe, Subtitle, Video};
+pub use shrunk::Shrunk;
 
 use store::Store;
 

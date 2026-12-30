@@ -1195,3 +1195,4 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-92** (SHIPPED) - A sheet that rises from the bottom of a phone has no close button.
 - **SURF-93** (SHIPPED) - For the accounts the owner gives light downloads to, a server with a
 - **SURF-94** (SHIPPED) - A light download stands still while anybody watches and goes on after,
+- **SURF-95** (SHIPPED) - A title already in H.265, of at most 1080p, is made light without a

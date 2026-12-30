@@ -12,6 +12,7 @@ use super::light::{self, Interest};
 use super::made::{Kept, Made};
 use super::recipe::{Recipe, Video};
 use super::transfer::Transfer;
+use super::shrunk::Known;
 use super::{Readiness, job, lock, shelf};
 
 /// How long a download that could not be made one way goes the other.
@@ -20,6 +21,7 @@ pub(super) const RETRY_AFTER: Duration = Duration::from_secs(10 * 60);
 pub(super) struct Store {
     pub(super) root: PathBuf,
     pub(super) here: Here,
+    pub(super) shrinkable: Known,
     pub(super) jobs: Mutex<HashMap<String, Job>>,
     used: Mutex<HashMap<String, Instant>>,
     turn: Mutex<()>,
@@ -63,6 +65,7 @@ impl Store {
         shelf::clear_work(&root);
         Self {
             here: Here::new(&root),
+            shrinkable: Known::default(),
             root,
             jobs: Mutex::default(),
             used: Mutex::default(),
@@ -122,7 +125,7 @@ impl Store {
             return Readiness::StreamOnly;
         }
         shelf::set_aside(self.doomed(room, budget), &shelf::leaving(&self.root, &order.key));
-        let is_light = matches!(recipe.video, Video::Light(_));
+        let is_light = recipe.video.is_made_at_once();
         let running = Job::Running {
             duration_ms: recipe.duration_ms,
             pass: None,
@@ -148,7 +151,7 @@ impl Store {
 
     pub(super) fn turn_for(&self, video: &Video) -> &Mutex<()> {
         match video {
-            Video::Light(_) => &self.light_turn,
+            Video::Light(_) | Video::Shrunk(_) => &self.light_turn,
             Video::Copy { .. } | Video::Reencode(_) | Video::Small(_) => &self.turn,
         }
     }

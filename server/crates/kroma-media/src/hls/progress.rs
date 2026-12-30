@@ -10,9 +10,11 @@
 //! block is the last occurrence of each key before the final `progress=` line.
 //! Only the tail is read: a two-hour session writes about a megabyte of these.
 
-use std::io::{Read, Seek, SeekFrom};
+use std::fs::File;
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::str::FromStr;
+use std::time::Duration;
 
 /// Where a remux points `-progress`, relative to the session directory.
 pub(crate) const FILE: &str = "progress";
@@ -37,8 +39,16 @@ pub(crate) fn read(dir: &Path) -> Option<Progress> {
     parse(&tail(&dir.join(FILE))?)
 }
 
+/// Adds a block to `dir`'s progress file for work done without ffmpeg, which got to
+/// `out_time`.
+pub(crate) fn tell(dir: &Path, out_time: Duration) {
+    let file = File::options().create(true).append(true).open(dir.join(FILE));
+    let block = format!("out_time_us={}\nprogress=continue\n", out_time.as_micros());
+    let _ = file.and_then(|mut file| file.write_all(block.as_bytes()));
+}
+
 fn tail(path: &Path) -> Option<Vec<u8>> {
-    let mut file = std::fs::File::open(path).ok()?;
+    let mut file = File::open(path).ok()?;
     let len = file.metadata().ok()?.len();
     file.seek(SeekFrom::Start(len.saturating_sub(TAIL))).ok()?;
     let mut buf = Vec::new();
