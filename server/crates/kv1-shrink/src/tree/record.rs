@@ -186,6 +186,16 @@ impl Node {
         self.nth == 3
     }
 
+    /// Which levels it has of a plane.
+    #[inline(always)]
+    pub(crate) fn held(&self, plane: usize) -> Which {
+        if self.has[plane] {
+            self.levels[plane]
+        } else {
+            Which::default()
+        }
+    }
+
     /// Says which levels of a plane are left.
     #[inline(always)]
     pub(crate) fn has_left(&mut self, plane: usize, which: Which) {

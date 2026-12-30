@@ -114,13 +114,9 @@ fn both_kinds_choose_alike() {
 
 #[test]
 fn a_row_of_a_small_block_leaves_what_lies_after_it() {
-    let one = ALL[0];
-    let row = |side: usize| {
-        let mut all = [7; 10];
-        super::Eight::of_side(side, &one, 0).put_side(side, &mut all, 1);
-        all
-    };
+    let mut all = [7; 10];
 
-    assert_eq!(row(4), [7, 0, 1, -1, 2, 7, 7, 7, 7, 7]);
-    assert_eq!(row(8), [7, 0, 1, -1, 2, -300, 512, 32767, -32768, 7]);
+    super::Eight::four_at(&ALL[0], 0).put_four(&mut all, 1);
+
+    assert_eq!(all, [7, 0, 1, -1, 2, 7, 7, 7, 7, 7]);
 }

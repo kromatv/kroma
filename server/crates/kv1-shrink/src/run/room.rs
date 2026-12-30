@@ -4,7 +4,7 @@ use super::picture::{Read, Said};
 use super::shelf::Shelf;
 use crate::draw::{Draw, Table};
 use crate::edges::Smoother;
-use crate::leaf::{Drawn, Leaf};
+use crate::leaf::{Leaf, Lending};
 use crate::leaning::{Leaning, Smooth};
 use crate::picture::Kept;
 use crate::slice::{Desk, Written, rewrite};
@@ -16,7 +16,7 @@ pub struct Room {
     shelf: Shelf,
     table: Table,
     smooth: Smooth,
-    drawn: Drawn,
+    lending: Lending,
 }
 
 impl Room {
@@ -45,7 +45,7 @@ impl Room {
             self.shelf.hold(picture.order, kept);
             return Some(smaller);
         }
-        self.drawn.begin(film);
+        self.lending.begin(film);
         let smaller = picture.rewritten(|slice| self.slice(tools, (picture, slice), &mut kept));
         self.shelf.free(kept);
         smaller
@@ -91,7 +91,7 @@ impl Room {
             let mut leaning = Leaning::new(draw, &mut self.smooth, head);
             rewrite(slice, &mut self.desk, &mut leaning)
         } else {
-            let mut leaf = Leaf::new(draw, &mut self.drawn, head);
+            let mut leaf = Leaf::new(draw, &mut self.lending, head);
             rewrite(slice, &mut self.desk, &mut leaf)
         };
         Some((slice.aim, written?))

@@ -1,5 +1,9 @@
 //! The samples of a plane of a picture, with room round it.
 
+mod rows;
+
+pub(crate) use rows::{Rows, RowsMut, eight_rows, eight_rows_mut};
+
 /// How far round a plane others may be drawn from: as far as the widest block and what
 /// is read beside it.
 const ROOM: usize = 80;

@@ -17,10 +17,14 @@ pub(crate) fn coarser(coarseness: i8, more: i32) -> i8 {
     (i32::from(coarseness) + more).min(COARSEST) as i8
 }
 
+/// How coarse levels are whose step is one.
+pub(crate) const EVEN: i32 = 4;
+
 /// The step from one level to the next.
 pub(crate) fn step(coarseness: i32) -> f32 {
     const STEPS: [f32; 6] = [40.0, 45.0, 51.0, 57.0, 64.0, 72.0];
-    STEPS[coarseness.rem_euclid(6) as usize] * 2f32.powi(coarseness.div_euclid(6)) / 64.0
+    let doubled = 1 << coarseness.div_euclid(6).clamp(0, 15);
+    STEPS[coarseness.rem_euclid(6) as usize] * doubled as f32 / 64.0
 }
 
 /// How coarse the levels of the chroma are where those of the luma are `coarseness`

@@ -2,11 +2,11 @@ use super::border::{BORDER, Near, border, near};
 use super::drawn::Edges;
 use super::scale::Scale;
 use super::{Samples, Ways};
-use crate::coarser::{UP, UP_ALONE, below, step};
+use crate::coarser::{EVEN, UP, UP_ALONE, below, step};
 use crate::lanes::Eight;
-use crate::levels::Shape;
+use crate::levels::{Group, Levels, Shape, Which};
 use crate::picture::Both;
-use crate::plane::Plane;
+use crate::plane::{Plane, Rows, RowsMut};
 use crate::tree::{Block, Node};
 
 /// What the luma of a node is.
@@ -54,22 +54,49 @@ impl<'a> Piece<'a> {
         1 << self.size
     }
 
+    /// How far across and down there are coefficients where `groups` hold levels.
+    #[inline(always)]
+    pub(super) fn reach<'b>(&self, groups: impl Iterator<Item = &'b Group>) -> usize {
+        let places = groups.map(|group| self.shape.group(group.number));
+        let farthest = places.map(|(column, row)| column.max(row)).max();
+        let reach = 4 * (farthest.unwrap_or_default() + 1);
+        reach.next_multiple_of(8).min(self.side())
+    }
+
+    /// How far across and down any level may be left of those of `which`. What was lost
+    /// before leaves none further out: it is spread too thin.
+    #[inline(always)]
+    pub(super) fn reach_left(&self, levels: &Levels, which: Which) -> usize {
+        let [was, is] = self.coarseness;
+        let least = ((1.0 - self.up) * step(is - was + EVEN)) as u16;
+        let is_left = |group: &&Group| {
+            let mut levels = levels.of(**group).iter();
+            levels.any(|level| level.unsigned_abs() > least)
+        };
+        self.reach(levels.groups(which).iter().filter(is_left))
+    }
+
     /// How levels become coefficients, as they are and as they become.
     pub(super) fn scales(&self) -> [Scale; 2] {
         self.coarseness
             .map(|coarseness| Scale::new(coarseness, self.depth, self.size))
     }
 
-    /// Calls `step` for each eight samples of each row, or four where it has no more,
-    /// with where they are in the block and in the plane.
+    /// The rows of the piece in `plane`.
     #[inline(always)]
-    pub(super) fn each(&self, mut step: impl FnMut(usize, usize)) {
-        let side = self.side();
-        for row in 0..side {
-            for across in (0..side).step_by(8) {
-                step(row * side + across, self.at + row * self.stride + across);
-            }
-        }
+    fn rows<'b, const SIDE: usize>(
+        &self,
+        plane: &'b [i16],
+    ) -> impl Iterator<Item = &'b [i16; SIDE]> {
+        Rows::<SIDE>::new(plane, (self.at, self.stride), SIDE)
+    }
+
+    #[inline(always)]
+    fn rows_to_change<'b, const SIDE: usize>(
+        &self,
+        plane: &'b mut [i16],
+    ) -> impl Iterator<Item = &'b mut [i16; SIDE]> {
+        RowsMut::<SIDE>::new(plane, (self.at, self.stride), SIDE)
     }
 }
 
@@ -100,34 +127,78 @@ impl Round {
     }
 }
 
+/// Calls what works on blocks of so many samples a side.
+macro_rules! of_side {
+    ($side:expr, $way:ident, ($($with:expr),*)) => {
+        match $side {
+            4 => $way::<4>($($with),*),
+            8 => $way::<8>($($with),*),
+            16 => $way::<16>($($with),*),
+            _ => $way::<32>($($with),*),
+        }
+    };
+}
+
+/// Puts into `row` what `step` makes of its numbers and those of `other`.
+#[inline(always)]
+fn change<const SIDE: usize>(
+    row: &mut [i16; SIDE],
+    other: &[i16; SIDE],
+    mut step: impl FnMut(Eight, Eight) -> Eight,
+) {
+    if SIDE == 4 {
+        step(Eight::four_at(row, 0), Eight::four_at(other, 0)).put_four(row, 0);
+        return;
+    }
+    let eights = row.as_chunks_mut().0.iter_mut();
+    for (eight, other) in eights.zip(other.as_chunks().0) {
+        *eight = step(Eight::of(eight), Eight::of(other)).each();
+    }
+}
+
 /// Puts what is `drawn` of a piece where it belongs.
-pub(super) fn put((plane, piece): (&mut [i16], &Piece), drawn: &Samples) {
-    let side = piece.side();
-    piece.each(|at, place| Eight::of_side(side, drawn, at).put_side(side, plane, place));
+pub(super) fn put(to: (&mut [i16], &Piece), drawn: &Samples) {
+    of_side!(to.1.side(), put_rows, (to, drawn));
+}
+
+fn put_rows<const SIDE: usize>((plane, piece): (&mut [i16], &Piece), drawn: &Samples) {
+    let rows = piece.rows_to_change::<SIDE>(plane);
+    rows.zip(drawn.as_chunks().0)
+        .for_each(|(row, drawn)| *row = *drawn);
 }
 
 /// Adds `more` to a piece.
-pub(super) fn add((plane, piece): (&mut [i16], &Piece), more: &Samples) {
-    let side = piece.side();
+pub(super) fn add(to: (&mut [i16], &Piece), more: &Samples) {
+    of_side!(to.1.side(), add_rows, (to, more));
+}
+
+fn add_rows<const SIDE: usize>((plane, piece): (&mut [i16], &Piece), more: &Samples) {
     let least = Eight::all(0);
     let most = Eight::all((1 << piece.depth) - 1);
-    piece.each(|at, place| {
-        let more = Eight::of_side(side, more, at);
-        let whole = Eight::of_side(side, plane, place).plus_held(more);
-        whole.least(most).most(least).put_side(side, plane, place);
-    });
+    let rows = piece.rows_to_change::<SIDE>(plane);
+    for (row, more) in rows.zip(more.as_chunks().0) {
+        change(row, more, |was, more| {
+            was.plus_held(more).least(most).most(least)
+        });
+    }
 }
 
 /// Finds how far a piece of the second of `both` is from that of the first, and answers
 /// how far the farthest sample is.
 pub(super) fn gap(both: &Both, piece: &Piece, more: &mut Samples) -> i16 {
-    let side = piece.side();
-    let [was, is] = both.each_ref().map(|plane| &plane.each);
+    of_side!(piece.side(), gap_of_rows, (both, piece, more))
+}
+
+fn gap_of_rows<const SIDE: usize>(both: &Both, piece: &Piece, more: &mut Samples) -> i16 {
+    let [was, is] = both.each_ref().map(|plane| piece.rows::<SIDE>(&plane.each));
     let mut farthest = Eight::all(0);
-    piece.each(|at, place| {
-        let gap = Eight::of_side(side, was, place).minus(Eight::of_side(side, is, place));
-        farthest = farthest.most(gap.size());
-        gap.put_side(side, more, at);
-    });
+    for ((was, is), more) in was.zip(is).zip(more.as_chunks_mut().0) {
+        *more = *was;
+        change(more, is, |was, is| {
+            let gap = was.minus(is);
+            farthest = farthest.most(gap.size());
+            gap
+        });
+    }
     farthest.each().into_iter().max().unwrap_or_default()
 }

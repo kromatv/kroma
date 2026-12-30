@@ -1,3 +1,4 @@
+use super::Samples;
 use crate::lanes::Eight;
 
 /// How a level becomes a coefficient, as H.265 says it.
@@ -33,21 +34,29 @@ pub(super) fn plain(coefficients: &[i16], depth: i32, more: &mut [i16]) {
     }
 }
 
-/// Turns coefficients into levels `step` apart, the higher one of two from `up` of a step
-/// under it on. Answers whether any is left.
-pub(super) fn quantised(coefficients: &mut [i16], (step, up): (f32, f32)) -> bool {
+/// Turns the coefficients of a block of `side` samples a side that are among the first
+/// `reach` into levels `step` apart, the higher one of two from `up` of a step under it
+/// on. Answers whether any is left.
+pub(super) fn quantised(
+    coefficients: &mut Samples,
+    (side, reach): (usize, usize),
+    (step, up): (f32, f32),
+) -> bool {
     let share = Eight::all((65536.0 / step).min(65535.0) as u16 as i16);
     let up = Eight::all((step * up) as i16);
     let mut any = Eight::all(0);
-    for at in (0..coefficients.len()).step_by(8) {
-        let coefficient = Eight::at(coefficients, at);
-        let level = coefficient
-            .size()
-            .plus_held(up)
-            .times_high(share)
-            .on_side_of(coefficient);
-        any = any.or(level);
-        level.put(coefficients, at);
+    let rows = side * reach / side.max(8);
+    for row in coefficients.chunks_exact_mut(side.max(8)).take(rows) {
+        for eight in row.as_chunks_mut().0.iter_mut().take(reach.div_ceil(8)) {
+            let coefficient = Eight::of(eight);
+            let level = coefficient
+                .size()
+                .plus_held(up)
+                .times_high(share)
+                .on_side_of(coefficient);
+            any = any.or(level);
+            *eight = level.each();
+        }
     }
     !any.is_nothing()
 }

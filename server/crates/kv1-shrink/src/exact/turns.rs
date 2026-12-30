@@ -6,15 +6,21 @@ use crate::lanes::{Eight, Four};
 pub(super) type Shares = [i16; 8];
 
 /// A transform of H.265 there and back.
-pub(crate) enum Turn {
+#[derive(Clone, Copy)]
+pub(crate) enum Turn<'a> {
     /// One of four samples a side: the shares of each output in turn.
-    Four([[Shares; 8]; 2]),
+    Four(&'a [[Shares; 8]; 2]),
     /// One of so many samples a side.
-    More(usize, [Halves; 2]),
+    More(usize, &'a [Halves; 2]),
 }
 
-/// Those of 4 to 32 samples a side, then the one by sines.
-pub(crate) struct Turns([Turn; 5]);
+/// The transforms there are.
+pub(crate) struct Turns {
+    /// Those of four samples a side: by cosines and by sines.
+    fours: [[[Shares; 8]; 2]; 2],
+    /// Those of 8 to 32.
+    more: [[Halves; 2]; 3],
+}
 
 const SINES: [i32; 16] = [
     29, 55, 74, 84, 74, 74, 0, -74, 84, -29, -74, 55, 55, -84, 74, -29,
@@ -57,54 +63,75 @@ impl Turns {
         let long = |side: usize, row: usize, at: usize| long_cosine(side, row, at).round() as i16;
         let short = |side: usize, row: usize, at: usize| cosine(side, row, at) as i16;
         let sine = |row: usize, at: usize| SINES[4 * row + at];
-        let more = |side: usize| {
-            let there = Halves::there(side, |row, at| long(side, row, at));
-            let back = Halves::back(side, |row, at| short(side, row, at));
-            Turn::More(side, [there, back])
-        };
-        Self([
-            Turn::Four([
-                fours(|row, at| long(4, row, at)),
-                fours(|at, row| short(4, row, at)),
-            ]),
-            more(8),
-            more(16),
-            more(32),
-            Turn::Four([
-                fours(|row, at| (128 * sine(row, at)) as i16),
-                fours(|at, row| sine(row, at) as i16),
-            ]),
-        ])
+        Self {
+            fours: [
+                [
+                    fours(|row, at| long(4, row, at)),
+                    fours(|at, row| short(4, row, at)),
+                ],
+                [
+                    fours(|row, at| (128 * sine(row, at)) as i16),
+                    fours(|at, row| sine(row, at) as i16),
+                ],
+            ],
+            more: [8, 16, 32].map(|side| {
+                [
+                    Halves::there(side, |row, at| long(side, row, at)),
+                    Halves::back(side, |row, at| short(side, row, at)),
+                ]
+            }),
+        }
     }
 
     /// That of blocks of `1 << size` samples a side.
-    pub(crate) fn of(&self, size: u32, is_in_sines: bool) -> &Turn {
-        &self.0[if is_in_sines { 4 } else { size as usize - 2 }]
+    #[inline(always)]
+    pub(crate) fn of(&self, size: u32, is_in_sines: bool) -> Turn<'_> {
+        match size {
+            2 => Turn::Four(&self.fours[usize::from(is_in_sines)]),
+            _ => Turn::More(1 << size, &self.more[size as usize - 3]),
+        }
     }
 }
 
-impl Turn {
-    /// Finds the coefficients of a block, `between` holding what is half done.
-    pub(crate) fn there(&self, samples: &Samples, [between, coefficients]: [&mut Samples; 2]) {
+/// Calls a transform of so many samples a side, of whose coefficients the first of so
+/// many are there.
+macro_rules! by_reach {
+    ($of:expr, $way:ident, ($($with:expr),*)) => {
+        match $of {
+            (8, _) => $way::<8, 8>($($with),*),
+            (16, 8) => $way::<16, 8>($($with),*),
+            (16, _) => $way::<16, 16>($($with),*),
+            (_, 8) => $way::<32, 8>($($with),*),
+            (_, 16) => $way::<32, 16>($($with),*),
+            _ => $way::<32, 32>($($with),*),
+        }
+    };
+}
+
+impl Turn<'_> {
+    /// Finds the coefficients of a block that are among the first `reach` across and
+    /// down, `between` holding what is half done.
+    pub(crate) fn there(
+        self,
+        samples: &Samples,
+        reach: usize,
+        [between, coefficients]: [&mut Samples; 2],
+    ) {
         const WITHOUT: [i32; 2] = [14; 2];
         match self {
             Self::Four([shares, _]) => four_twice(shares, (samples, coefficients), WITHOUT),
             Self::More(side, [halves, _]) => {
-                let way = match side {
-                    8 => there::<8>,
-                    16 => there::<16>,
-                    _ => there::<32>,
-                };
-                way(halves, samples, (between, WITHOUT[0]));
-                way(halves, between, (coefficients, WITHOUT[1]));
+                let to = ([between, coefficients], WITHOUT);
+                by_reach!((side, reach), there, (halves, samples, to));
             }
         }
     }
 
-    /// Finds what `coefficients` add to samples of `depth` bits, to the last bit.
+    /// Finds what `coefficients` add to samples of `depth` bits, to the last bit. All
+    /// after the first `reach` across and down are nothing.
     pub(crate) fn back(
-        &self,
-        coefficients: &Samples,
+        self,
+        (coefficients, reach): (&Samples, usize),
         depth: i32,
         [between, samples]: [&mut Samples; 2],
     ) {
@@ -112,13 +139,8 @@ impl Turn {
         match self {
             Self::Four([_, shares]) => four_twice(shares, (coefficients, samples), without),
             Self::More(side, [_, halves]) => {
-                let way = match side {
-                    8 => back::<8>,
-                    16 => back::<16>,
-                    _ => back::<32>,
-                };
-                way(halves, coefficients, (between, without[0]));
-                way(halves, between, (samples, without[1]));
+                let to = ([between, samples], without);
+                by_reach!((side, reach), back, (halves, coefficients, to));
             }
         }
     }

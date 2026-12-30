@@ -28,7 +28,12 @@ before is made up for wherever a block has levels.
 Half of the pictures of a film or more have none drawn from them. What is lost there
 goes no further than the picture, so they are not drawn: their levels are made
 coarser as they are. Where a block is drawn from the samples beside it, what is lost
-would grow from one block to the next, so its tree and those round it are drawn.
+would grow from one block to the next, so it is drawn, and so are those beside it.
+
+Between the two are the pictures that others are drawn from, and that are themselves
+drawn from one shown after them. They hand little on. They are drawn, but only their
+blocks drawn from the samples beside them make up for what was lost before. The levels
+of the others are made coarser as they are.
 
 Only the luma becomes coarser. The levels of the chroma stay those of the film, which
 says by how much they are finer than those of the luma. Colors take few of its bytes

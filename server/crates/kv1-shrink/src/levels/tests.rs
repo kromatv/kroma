@@ -32,7 +32,7 @@ fn gathered(
 ) -> Which {
     let shape = shapes.of(size, true, order);
     let mark = levels.mark();
-    for number in (0..shape.count()).rev() {
+    for number in (0..shape.count_within(1 << size)).rev() {
         let (column, row) = shape.group(number as u8);
         let at = 4 * ((row << size) + column);
         levels.gather((shape, number), &block[at..], 1 << size);
