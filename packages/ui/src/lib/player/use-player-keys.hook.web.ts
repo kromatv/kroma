@@ -8,11 +8,7 @@ import {
 import { holdsCaret } from '#ui/lib/dom/dom';
 import { useFocusServices } from '#ui/lib/focus/focus-services-context';
 import { type RemoteKey, resolveRemoteKey } from '#ui/lib/keys/remote-keys';
-
-function takeKey(e: KeyboardEvent): void {
-  e.preventDefault();
-  e.stopPropagation();
-}
+import { takeKey } from '#ui/lib/keys/take-key';
 
 type Params = Readonly<PlayerKeysParams>;
 type Shortcut = (params: Params, event: KeyboardEvent) => boolean;

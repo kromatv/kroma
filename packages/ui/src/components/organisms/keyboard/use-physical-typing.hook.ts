@@ -2,6 +2,7 @@ import { type RefObject, useEffect, useEffectEvent, useRef } from 'react';
 import { webWindow } from '#ui/lib/dom/dom';
 import { useHardwareKeys } from '#ui/lib/focus/focus-remote.hook';
 import { useCapturedKeys } from '#ui/lib/keys/captured-keys.hook';
+import { takeKey } from '#ui/lib/keys/take-key';
 
 const isTyped = (key: string) => key === 'Backspace' || key.length === 1;
 
@@ -16,17 +17,12 @@ const isMove = (key: string) => key === 'Tab' || key.startsWith('Arrow');
 const isTyping = (event: KeyboardEvent) =>
   isTyped(event.key) && !isShortcut(event) && !isField(event.target);
 
-function swallow(event: KeyboardEvent) {
-  event.preventDefault();
-  event.stopPropagation();
-}
-
 function useEnterAfter(typingRef: RefObject<boolean>, onKey: ((key: string) => void) | undefined) {
   useCapturedKeys(
     (event) => {
       typingRef.current &&= !isMove(event.key) && !isField(event.target);
       if (typingRef.current && event.key === 'Enter') {
-        swallow(event);
+        takeKey(event);
         typingRef.current = false;
         onKey?.('Enter');
       }
