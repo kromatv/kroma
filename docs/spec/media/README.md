@@ -227,8 +227,10 @@ episode, a **thumb**. These are media too, and are treated with the same discipl
   metadata refresh keeps it.
 - **MEDIA-66** (SHIPPED) - A title's logo reads on the page it stands on. What is too dark for
   a dark page is shown white, or in a lighter tone of its own colour, and what is too light for a
-  light page the other way round. The parts that already read stay as their maker drew them. A
-  silver or gold logo on a light page gets darker as one, never one letter and not the next.
+  light page the other way round. The parts that already read stay as their maker drew them, a
+  white patch inside a coloured letter too. A silver or gold logo on a light page gets darker as
+  one, never one letter and not the next, a yellow one turns gold there, not olive, and a thin
+  dark edge keeps both readable over any picture.
 - **MEDIA-55** (SHIPPED) - A person who manages the library can upload a thumbnail for an
   episode from its row on the show's page. It comes before the thumbnail kept beside the
   episode's file (MEDIA-52) and the fetched still, even on an episode KROMA did not

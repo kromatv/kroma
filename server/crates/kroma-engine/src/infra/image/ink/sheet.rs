@@ -1,6 +1,6 @@
 use tiny_skia::{Pixmap, PremultipliedColorU8};
 
-use super::light::{linear, luminance};
+use super::light::{chroma, linear, luminance};
 use super::Ground;
 
 const CELLS_ACROSS: usize = 24;
@@ -20,12 +20,10 @@ pub(super) struct Dot {
 impl Dot {
     fn of(pixel: PremultipliedColorU8, page: f32) -> Self {
         let colour = pixel.demultiply();
-        let [red, green, blue] = [colour.red(), colour.green(), colour.blue()];
-        let spread = red.max(green).max(blue) - red.min(green).min(blue);
         let (ink, luminance) = (f32::from(pixel.alpha()) / 255.0, luminance(linear(colour)));
         Self {
             ink,
-            chroma: f32::from(spread) / 255.0,
+            chroma: chroma(colour),
             luminance,
             on_page: luminance * ink + page * (1.0 - ink),
         }

@@ -1,47 +1,25 @@
 use super::light::contrast;
 use super::sheet::{Dot, Sheet};
-use super::{Ground, Tone};
+use super::Ground;
 
 const CLEAR: usize = 0;
 const TRACE: f32 = 0.02;
 const SOLID: f32 = 0.5;
 const GREY: f32 = 0.16;
-const PLAIN: f32 = 0.06;
-const PALE: f32 = 0.3;
 const SWALLOWED: f32 = 1.7;
 const BARE: f32 = 1.2;
 const HALF: f32 = 0.5;
 const STEPS_ACROSS: usize = 64;
 const SHORTEST_STEP: usize = 4;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Mend {
-    None,
-    Turn,
-    Tint,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Stand {
-    Lost,
-    Open,
-    Held,
-}
-
-struct Whole {
-    faint: bool,
-    dull: bool,
-    silver: bool,
-}
-
 #[derive(Clone, Copy, Default)]
-struct Part {
-    coloured: bool,
-    ink: f32,
+pub(super) struct Part {
+    pub coloured: bool,
+    pub ink: f32,
+    pub solid: f32,
+    pub weak: f32,
     chroma: f32,
-    solid: f32,
     swallowed: f32,
-    weak: f32,
     edge: f32,
     lost_edge: f32,
     open_edge: f32,
@@ -56,7 +34,7 @@ impl Part {
             let tone = ground.tone();
             self.solid += 1.0;
             self.swallowed += swallowed(dot, tone.page);
-            self.weak += f32::from(!ground.reaches(tone.tint, dot.luminance));
+            self.weak += f32::from(!ground.reaches(tone.weak, dot.luminance));
         }
     }
 
@@ -66,53 +44,25 @@ impl Part {
         self.open_edge += f32::from(contrast(beside, page) < BARE);
     }
 
-    fn stand(&self, most: f32) -> Stand {
-        let lost = self.lost_edge >= most * self.edge && self.swallowed >= most * self.solid;
-        match self.edge > 0.0 {
-            true if lost => Stand::Lost,
-            true if self.open_edge >= HALF * self.edge => Stand::Open,
-            _ => Stand::Held,
-        }
+    pub fn has_edge(&self) -> bool {
+        self.edge > 0.0
     }
 
-    fn is_plain(&self) -> bool {
-        self.chroma <= PLAIN * self.ink
+    pub fn is_swallowed(&self, most: f32) -> bool {
+        let solid = self.solid > 0.0 && self.swallowed >= most * self.solid;
+        solid && self.lost_edge >= most * self.edge
     }
 
-    fn plain_ink(&self) -> f32 {
-        if self.is_plain() {
-            self.ink
-        } else {
-            0.0
-        }
+    pub fn is_beside_the_page(&self, least: f32) -> bool {
+        self.open_edge >= least * self.edge
     }
 
-    fn mend(&self, stand: Stand, whole: &Whole) -> Mend {
-        match stand {
-            Stand::Lost if self.is_plain() && !whole.silver => Mend::Turn,
-            Stand::Lost if self.chroma <= PALE * self.ink => Mend::Tint,
-            Stand::Lost | Stand::Open if whole.dull => Mend::Tint,
-            _ if whole.faint && self.coloured => Mend::Tint,
-            _ => Mend::None,
-        }
+    pub fn is_pale(&self) -> bool {
+        self.weak > HALF * self.solid
     }
-}
 
-impl Whole {
-    fn of(stood: &[(Part, Stand)], tone: &Tone, faint: bool) -> Self {
-        let sum = |of: fn(&Part) -> f32, stands: &[Stand]| -> f32 {
-            let there = stood.iter().filter(|(_, stand)| stands.contains(stand));
-            there.map(|(part, _)| of(part)).sum()
-        };
-        let bare = [Stand::Lost, Stand::Open];
-        let (weak, solid) = (sum(|part| part.weak, &bare), sum(|part| part.solid, &bare));
-        let dull = tone.dull.is_some_and(|share| weak >= share * solid);
-        let silver = sum(Part::plain_ink, &[Stand::Open]) > sum(Part::plain_ink, &[Stand::Lost]);
-        Self {
-            faint,
-            dull,
-            silver: dull && silver,
-        }
+    pub fn has_colour(&self, chroma: f32) -> bool {
+        self.chroma > chroma * self.ink
     }
 }
 
@@ -124,43 +74,34 @@ fn swallowed(dot: &Dot, beside: f32) -> f32 {
     f32::from(contrast(dot.luminance, beside) < SWALLOWED)
 }
 
-pub(super) fn mends(sheet: &Sheet) -> (Vec<usize>, Vec<Mend>) {
-    let (part_of, count) = parted(sheet);
-    let (tone, faint) = (sheet.ground.tone(), sheet.is_faint());
-    let most = if faint { HALF } else { tone.most };
-    let stood: Vec<_> = measured(sheet, &part_of, count)
-        .into_iter()
-        .map(|part| (part, part.stand(most)))
-        .collect();
-    let whole = Whole::of(&stood, tone, faint);
-    let needs = stood
-        .iter()
-        .map(|(part, stand)| part.mend(*stand, &whole))
-        .collect();
-    (part_of, needs)
+pub(super) fn parts(sheet: &Sheet) -> (Vec<usize>, Vec<Part>) {
+    let (part_of, count) = parted(sheet, |dot| (dot.ink > TRACE).then(|| is_coloured(dot)));
+    let parts = measured(sheet, &part_of, count);
+    (part_of, parts)
 }
 
-fn parted(sheet: &Sheet) -> (Vec<usize>, usize) {
+type Kind = fn(&Dot) -> Option<bool>;
+
+pub(super) fn parted(sheet: &Sheet, kind: Kind) -> (Vec<usize>, usize) {
     let mut part_of = vec![CLEAR; sheet.dots.len()];
     let mut count = CLEAR;
     for at in 0..sheet.dots.len() {
-        if part_of[at] == CLEAR && sheet.dots[at].ink > TRACE {
+        if part_of[at] == CLEAR && kind(&sheet.dots[at]).is_some() {
             count += 1;
-            fill(sheet, &mut part_of, (at, count));
+            part_of[at] = count;
+            fill(sheet, &mut part_of, (at, kind));
         }
     }
     (part_of, count)
 }
 
-fn fill(sheet: &Sheet, part_of: &mut [usize], (start, part): (usize, usize)) {
-    let coloured = is_coloured(&sheet.dots[start]);
+fn fill(sheet: &Sheet, part_of: &mut [usize], (start, kind): (usize, Kind)) {
+    let (part, own) = (part_of[start], kind(&sheet.dots[start]));
     let around = (-1..=1).flat_map(|down| (-1..=1).map(move |across| (across, down)));
     let mut reached = vec![start];
-    part_of[start] = part;
     while let Some(at) = reached.pop() {
         for next in around.clone().filter_map(|step| sheet.beside(at, step)) {
-            let dot = &sheet.dots[next];
-            if part_of[next] == CLEAR && dot.ink > TRACE && is_coloured(dot) == coloured {
+            if part_of[next] == CLEAR && kind(&sheet.dots[next]) == own {
                 part_of[next] = part;
                 reached.push(next);
             }
