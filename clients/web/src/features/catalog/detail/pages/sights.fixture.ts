@@ -1,9 +1,11 @@
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
 
-type Told = (sights: { isIntersecting: boolean }[]) => void;
+type Sight = { isIntersecting: boolean; boundingClientRect: { top: number } };
+type Told = (sights: Sight[]) => void;
 
-/** The ends of the lists on the page, which a test brings within reach by hand. */
+/** The ends of the lists on the page, which a test brings within reach by hand, `top` pixels under
+ *  the top of the window. */
 export function watchSights() {
   const watchers = new Set<Told>();
   vi.stubGlobal(
@@ -20,9 +22,9 @@ export function watchSights() {
       }
     },
   );
-  const reach = () =>
+  const reach = (top = window.innerHeight) =>
     act(() => {
-      watchers.forEach((told) => told([{ isIntersecting: true }]));
+      watchers.forEach((told) => told([{ isIntersecting: true, boundingClientRect: { top } }]));
       return Promise.resolve();
     });
   return { reach, watched: () => watchers.size };

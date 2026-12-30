@@ -81,7 +81,7 @@ function Alike({ show, onHold }: Readonly<Omit<EpisodesProps, 'page'>>) {
   ) : null;
 }
 
-/** The page of a series: its opening, its people, the episodes of all its seasons, then what is like
+/** The page of a series: its opening, the episodes of all its seasons, its people, then what is like
  *  it. */
 export function TvSeriesPage() {
   const { show } = useParams('show');
@@ -97,12 +97,12 @@ export function TvSeriesPage() {
           <Opening show={show} page={page} onPopupChange={onPopupChange} />
         </FocusSlot>
         <FocusSlot at={1}>
+          <Episodes show={show} page={page} onHold={held.open} />
+        </FocusSlot>
+        <FocusSlot at={2}>
           <Box style={s.people}>
             <PeopleRow {...creditsOnScreen(page)} />
           </Box>
-        </FocusSlot>
-        <FocusSlot at={2}>
-          <Episodes show={show} page={page} onHold={held.open} />
         </FocusSlot>
         <FocusSlot at={3}>
           <Alike show={show} onHold={held.open} />

@@ -26,9 +26,13 @@ const listedIn = ({ seasons, canRequest }: TitleView) =>
 const ownBanner = ({ bannerUrl }: TitleSeason, seasons: readonly TitleSeason[]) =>
   seasons.filter((other) => other.bannerUrl === bannerUrl).length === 1 ? bannerUrl : null;
 
-type HeadProps = Readonly<{ onSkip: (() => void) | null }>;
+/** The way past the list: what follows it, by name, and how to go there. */
+export interface PastEpisodes {
+  label: string;
+  go: () => void;
+}
 
-function EpisodesHead({ onSkip }: HeadProps) {
+function EpisodesHead({ past }: Readonly<{ past: PastEpisodes | null }>) {
   const t = useT();
   return (
     <div className={classes(page.gutter)}>
@@ -36,13 +40,13 @@ function EpisodesHead({ onSkip }: HeadProps) {
         <h2>
           <Text variant="h2">{t('content.episodes')}</Text>
         </h2>
-        {onSkip ? (
+        {past ? (
           <Button
             variant="ghost"
             size="sm"
             iconRight="arrow-down"
-            label={t('content.similarTitles')}
-            onPress={onSkip}
+            label={past.label}
+            onPress={past.go}
           />
         ) : null}
       </Box>
@@ -55,8 +59,8 @@ type SeriesEpisodesProps = Readonly<{
   /** The season the list begins with. */
   opensOn: number | null;
   onPlay: (id: ItemId) => void;
-  /** Goes past the list, where something follows it. */
-  onSkip: (() => void) | null;
+  /** Null where nothing follows the list. */
+  past: PastEpisodes | null;
 }>;
 
 function useEpisodeList({ view, clearSelection }: TitleRequestState, opensOn: number | null) {
@@ -74,7 +78,7 @@ function useEpisodeList({ view, clearSelection }: TitleRequestState, opensOn: nu
 
 /** Every episode of a series in one list: a season follows the one before it as the viewer scrolls,
  *  and a poster begins the list at its season. */
-export function SeriesEpisodes({ request, opensOn, onPlay, onSkip }: SeriesEpisodesProps) {
+export function SeriesEpisodes({ request, opensOn, onPlay, past }: SeriesEpisodesProps) {
   const { seasons, drawn, isWhole, goOn, begin } = useEpisodeList(request, opensOn);
   const [first] = drawn;
   if (!first) {
@@ -83,7 +87,7 @@ export function SeriesEpisodes({ request, opensOn, onPlay, onSkip }: SeriesEpiso
   const several = seasons.length > 1;
   return (
     <section id={EPISODES_ANCHOR} className={classes(s.section)}>
-      <EpisodesHead onSkip={several ? onSkip : null} />
+      <EpisodesHead past={several ? past : null} />
       {several ? <SeasonSwitcher seasons={seasons} current={first.number} onPick={begin} /> : null}
       <Box style={s.seasons}>
         {drawn.map((season) => (

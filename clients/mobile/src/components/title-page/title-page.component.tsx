@@ -2,8 +2,8 @@ import { sizedImageUrl } from '@kromatv/core';
 import { Box, styles } from '@kromatv/ui/kit';
 import { type NativeStackNavigationOptions, Stack } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
-import { type ReactNode, use } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { type ReactNode, type Ref, use } from 'react';
+import { type ScrollView, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { BarGround } from '#mobile/components/bar-ground.component';
 import { DetailHero, type DetailHeroProps } from '#mobile/components/detail-hero.component';
@@ -19,6 +19,7 @@ export type TitlePageProps = Readonly<
   Omit<DetailHeroProps, 'scrollY'> & {
     /** Runs each time the page comes within a screen of its end. */
     onNearEnd?: () => void;
+    scroller?: Ref<ScrollView>;
     children: ReactNode;
   }
 >;
@@ -33,7 +34,7 @@ function useBarOverArt() {
  *  and stretching it as the page is pulled down, then `children` under it. The
  *  bar stays over it, clear on the artwork, and takes the title over once the
  *  hero has scrolled away. */
-export function TitlePage({ art, onNearEnd, children, ...hero }: TitlePageProps) {
+export function TitlePage({ art, onNearEnd, scroller, children, ...hero }: TitlePageProps) {
   const frame = useWindowDimensions();
   const bar = useBarOverArt();
   const { fade, onScroll } = useBarFade(heroHeight(frame) - bar.height, onNearEnd);
@@ -44,6 +45,7 @@ export function TitlePage({ art, onNearEnd, children, ...hero }: TitlePageProps)
         options={{ ...barOptions({ title: hero.title, fade }), ...(bar.glass ? null : CLEAR_BAR) }}
       />
       <Animated.ScrollView
+        ref={scroller}
         contentContainerStyle={{ paddingBottom: spacing.xl }}
         onScroll={onScroll}
         scrollEventThrottle={16}

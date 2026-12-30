@@ -68,6 +68,11 @@ const film = (id: string, title: string) =>
     metadata: { ...facts, tmdbId: 949, title },
   });
 
+const severance = Show.parse({
+  ...seriesCard('s1', 'Severance'),
+  metadata: { ...facts, tmdbId: 95_396, title: 'Severance' },
+});
+
 const season = (number: number) =>
   Season.parse({ number, episodes: [episode('s1', number, 1), episode('s1', number, 2)] });
 
@@ -80,17 +85,29 @@ const longSeason = (number: number, missing: { episode: number }[] = []) =>
     missing,
   });
 
+const SCROLL_PACE_MS = 20;
+
+const scrollAt = async (top: number) => {
+  scrollTo(top, 4000);
+  await new Promise((resolve) => setTimeout(resolve, SCROLL_PACE_MS));
+};
+
 const seasonNames = () =>
   screen.getAllByRole('heading', { name: /^content\.season \d/ }).map((one) => one.textContent);
 
-const scrollTo = (top: number, height: number) => {
+const pageScroller = () => {
   const [bar] = screen.getAllByRole('banner');
   const scroller = bar?.nextElementSibling;
   if (!scroller) {
     throw new Error('the page has no scroller');
   }
+  return scroller;
+};
+
+const scrollTo = (top: number, height: number) => {
+  const scroller = pageScroller();
   Object.defineProperties(scroller, {
-    scrollTop: { configurable: true, value: top },
+    scrollTop: { configurable: true, writable: true, value: top },
     scrollHeight: { configurable: true, value: height },
     offsetHeight: { configurable: true, value: SCREEN },
   });
@@ -131,12 +148,8 @@ describe('the new page of a film', () => {
 describe('the new page of a series', () => {
   beforeEach(async () => {
     Object.assign(phone, { params: { id: 's1' } });
-    const show = Show.parse({
-      ...seriesCard('s1', 'Severance'),
-      metadata: { ...facts, tmdbId: 95_396, title: 'Severance' },
-    });
     const next = { ...episode('s1', 2, 1), episodeTitle: 'Hello' };
-    phone.answers['/shows/s1'] = { show, seasons: [season(1), season(2)] };
+    phone.answers['/shows/s1'] = { show: severance, seasons: [season(1), season(2)] };
     phone.answers['/shows/s1/up-next'] = { item: MediaItem.parse(next), resume: true };
     open(<ShowRoute />);
     await screen.findByRole('heading', { name: 'Severance' });
@@ -161,8 +174,11 @@ describe('the new page of a series', () => {
     expect(screen.getAllByText(/^content\.episodeN 1/)).not.toHaveLength(0);
   });
 
-  it('names who plays in it', () => {
-    expect(screen.getByText('Al Pacino')).toBeTruthy();
+  it('lists its episodes, then who plays in it', async () => {
+    const episodes = await screen.findByRole('heading', { name: 'content.episodes' });
+    const people = screen.getByText('Al Pacino');
+
+    expect(episodes.compareDocumentPosition(people)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });
 
@@ -170,7 +186,7 @@ describe('the episodes of a long series', () => {
   beforeEach(async () => {
     Object.assign(phone, { params: { id: 's1' } });
     phone.answers['/shows/s1'] = {
-      show: seriesCard('s1', 'Severance'),
+      show: severance,
       seasons: [longSeason(1, [{ episode: 9 }]), longSeason(2)],
     };
     open(<ShowRoute />);
@@ -183,6 +199,21 @@ describe('the episodes of a long series', () => {
     scrollTo(3000, 4000);
 
     expect(above).toEqual(['content.season 1']);
+    expect(await screen.findByRole('heading', { name: 'content.season 2' })).toBeTruthy();
+  });
+
+  it('are passed to who plays in the series, and the next season waits for a return', async () => {
+    await scrollAt(100);
+
+    fireEvent.click(screen.getByRole('button', { name: 'content.cast' }));
+    const reached = pageScroller().scrollTop;
+    await scrollAt(3200);
+    const passed = seasonNames();
+    await scrollAt(100);
+    await scrollAt(3000);
+
+    expect(reached).toBe(4000);
+    expect(passed).toEqual(['content.season 1']);
     expect(await screen.findByRole('heading', { name: 'content.season 2' })).toBeTruthy();
   });
 

@@ -6,6 +6,7 @@ import type { IconName } from '@kromatv/ui/kit';
 import { HeroMeta } from '#mobile/components/hero-meta.component';
 import { CastSection } from '#mobile/components/title-page/cast-section.component';
 import type { ChosenSeason } from '#mobile/components/title-page/chosen-season.hook';
+import { useFeedSkip } from '#mobile/components/title-page/feed-skip.hook';
 import { SeasonPanel } from '#mobile/components/title-page/season-panel.component';
 import { SeriesBody } from '#mobile/components/title-page/series-body.component';
 import { ShowActions } from '#mobile/components/title-page/show-actions.component';
@@ -66,14 +67,15 @@ function castOf(show: Show, season: Season | undefined): CastMember[] {
   return show.metadata?.cast ?? season?.cast ?? [];
 }
 
-type ShowBodyProps = ShowPageProps & Readonly<{ title: string; feed: SeasonFeed<Season> | null }>;
+type ShowBodyProps = ShowPageProps &
+  Readonly<{ title: string; feed: SeasonFeed<Season> | null; onSkip: () => void }>;
 
-function ShowBody({ title, feed, ...page }: ShowBodyProps) {
+function ShowBody({ title, feed, onSkip, ...page }: ShowBodyProps) {
   const { show, isAwaited, seasons, seen, upNext, modules } = page;
   const cast = castOf(show, seasons.season);
   if (feed) {
     const actions = <ShowActions show={show} title={title} upNext={upNext} modules={modules} />;
-    return <SeriesBody {...page} seasons={seasons.all} feed={feed} cast={cast} actions={actions} />;
+    return <SeriesBody {...page} {...{ feed, cast, actions, onSkip }} seasons={seasons.all} />;
   }
   return (
     <>
@@ -98,6 +100,7 @@ function ShowPage(page: ShowPageProps) {
   const { artwork } = useClient().media;
   const { show } = page;
   const feed = useFeed(page);
+  const { onSkip, ...ends } = useFeedSkip(feed);
   const title = show.metadata?.title ?? show.title;
   return (
     <TitlePage
@@ -107,9 +110,9 @@ function ShowPage(page: ShowPageProps) {
       title={title}
       logo={titleLogo(artwork, show)}
       meta={<ShowMeta show={show} />}
-      onNearEnd={feed && !feed.isWhole ? feed.goOn : undefined}
+      {...ends}
     >
-      <ShowBody {...page} title={title} feed={feed} />
+      <ShowBody {...page} title={title} feed={feed} onSkip={onSkip} />
     </TitlePage>
   );
 }

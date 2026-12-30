@@ -4427,7 +4427,7 @@
     "status": "SHIPPED",
     "text": "A person's page lists the titles of the library that credit them,",
     "file": "docs/spec/browse/README.md",
-    "line": 488
+    "line": 489
   },
   {
     "id": "BROWSE-50",
@@ -4437,7 +4437,7 @@
     "status": "AGREED",
     "text": "Under them it lists the rest of the person's filmography, the titles",
     "file": "docs/spec/browse/README.md",
-    "line": 491
+    "line": 492
   },
   {
     "id": "BROWSE-51",
@@ -4447,7 +4447,7 @@
     "status": "SHIPPED",
     "text": "A guest spot as oneself on a talk show is not part of a filmography.",
     "file": "docs/spec/browse/README.md",
-    "line": 498
+    "line": 499
   },
   {
     "id": "BROWSE-52",
@@ -4477,7 +4477,7 @@
     "status": "DESIGN, NOT IMPLEMENTED",
     "text": "Themes read from the provider's keywords. The",
     "file": "docs/spec/browse/README.md",
-    "line": 504
+    "line": 505
   },
   {
     "id": "BROWSE-55",
@@ -4567,7 +4567,7 @@
     "status": "SHIPPED",
     "text": "Under a maturity ceiling, a person's page lists only the titles the",
     "file": "docs/spec/browse/README.md",
-    "line": 495
+    "line": 496
   },
   {
     "id": "BROWSE-64",
@@ -5067,7 +5067,7 @@
     "status": "SHIPPED",
     "text": "The movement between the television's pages and the title a held OK opens",
     "file": "docs/spec/browse/README.md",
-    "line": 469
+    "line": 470
   },
   {
     "id": "BROWSE-144",
@@ -5077,7 +5077,7 @@
     "status": "SHIPPED",
     "text": "With the beta, OK on a title grows its picture until it is the picture of",
     "file": "docs/spec/browse/README.md",
-    "line": 473
+    "line": 474
   },
   {
     "id": "BROWSE-145",
@@ -5087,7 +5087,7 @@
     "status": "SHIPPED",
     "text": "With the beta, a held OK opens the title over the whole screen, with its",
     "file": "docs/spec/browse/README.md",
-    "line": 477
+    "line": 478
   },
   {
     "id": "BROWSE-146",
@@ -5097,7 +5097,7 @@
     "status": "SHIPPED",
     "text": "With the beta, Back from far down a section of the top bar first goes to",
     "file": "docs/spec/browse/README.md",
-    "line": 481
+    "line": 482
   },
   {
     "id": "BROWSE-147",
