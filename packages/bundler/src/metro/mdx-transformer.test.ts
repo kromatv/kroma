@@ -78,6 +78,37 @@ describe('the transformer Metro reaches a .docs.mdx through', () => {
     expect(out).toMatchObject({ src: expect.stringContaining('const s$ = useKitStyles(s);') });
   });
 
+  it('sends the names of a release bundle to the files that declare them, where a client asks', async () => {
+    wraps(ECHO);
+    const input = going(
+      'packages/tv/src/page.ts',
+      "import { Box } from '@kromatv/ui/kit';\nBox();\n",
+    );
+    const options = { projectRoot: REPO, dev: false };
+
+    const asWritten = await transform({ ...input, options });
+    vi.stubEnv('KROMA_METRO_DIRECT_IMPORTS', '[]');
+    const direct = await transform({ ...input, options });
+    const dev = await transform({ ...input, options: { ...options, dev: true } });
+
+    expect(asWritten).toMatchObject({ src: input.src });
+    expect(direct).toMatchObject({
+      src: 'import { Box as Box } from "../../ui/src/components/atoms/box/box.component";\nBox();\n',
+    });
+    expect(dev).toMatchObject({ src: input.src });
+  });
+
+  it('keys the transform cache on what the client answers with its own files', () => {
+    wraps(ECHO);
+    const asWritten = getCacheKey();
+
+    vi.stubEnv('KROMA_METRO_DIRECT_IMPORTS', '[]');
+    const direct = getCacheKey();
+    vi.stubEnv('KROMA_METRO_DIRECT_IMPORTS', '["#tv/shared/device/client-hardware"]');
+
+    expect(new Set([asWritten, direct, getCacheKey()]).size).toBe(3);
+  });
+
   it('names the variable it is missing rather than failing inside require', async () => {
     delete process.env[VARIABLE];
 

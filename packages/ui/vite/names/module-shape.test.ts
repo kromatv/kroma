@@ -100,8 +100,8 @@ describe('what a module runs', () => {
     expect(shapeOf(code, FILE).runs).toBe(false);
   });
 
-  it('is something for a call, a class of its own or a default export', () => {
-    for (const code of ['register();', 'class Own {}', 'export default 1;']) {
+  it('is something for a call, a class of its own, a default export or a bare import', () => {
+    for (const code of ['register();', 'class Own {}', 'export default 1;', "import './a';"]) {
       expect(shapeOf(code, FILE).runs).toBe(true);
     }
   });

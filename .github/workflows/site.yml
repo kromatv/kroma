@@ -23,10 +23,10 @@ on:
       - 'bun.lock'
       - '.bun-version'
       - '.github/workflows/site.yml'
-  # The fleet's canary uploads and the Synology .spk's. Deploy dispatches this
-  # itself once a release is published.
+  # The canary uploads: the fleet's, the Synology .spk's and the Steam Deck
+  # app's. Deploy dispatches this itself once a release is published.
   workflow_run:
-    workflows: [Build & Release, Synology]
+    workflows: [Build & Release, Synology, Steam Deck]
     types: [completed]
     branches: [main]
   pull_request:

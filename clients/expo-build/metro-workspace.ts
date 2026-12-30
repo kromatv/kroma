@@ -49,6 +49,15 @@ function expoWorkspaceConfig(projectRoot, aliases = {}, ui = {}) {
     'packages/bundler/src/metro/mdx-transformer.cjs',
   );
 
+  // Metro ships whatever a module exports, so one button taken from the kit
+  // brings every component of it. A client that sets `directImports` has each
+  // import of a release bundle sent to the file that declares the name.
+  if (ui.directImports) {
+    process.env.KROMA_METRO_DIRECT_IMPORTS = JSON.stringify(
+      Object.keys(aliases).filter((name) => name.includes('/')),
+    );
+  }
+
   const reactNative = path.resolve(projectRoot, 'node_modules/react-native');
   assertReactNativeMatches(projectRoot, reactNative);
 
