@@ -4,6 +4,7 @@
 
 mod crew;
 mod pieces;
+mod tempo;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
