@@ -629,10 +629,11 @@ it refused one. They give out the builds they have first.
 A crash a tester shares from TestFlight is read with `gh workflow run
 testflight-crashes.yml -f days=3`, which runs `ci testflight crashes`: the
 date, build, device and system of each crash shared in that window, with what
-its log says, the exception, the reason (where a React Native fatal writes the
-JavaScript error) and the first frames of each backtrace. It never asks
-Apple for the tester's email or comment, since a public repository's run logs
-are public.
+its log says, how long the app had been open, the exception, the reason (where a
+React Native fatal writes the JavaScript error), the crashed thread's name and
+the first frames of each backtrace. Times are in UTC, and it never asks Apple
+for the tester's email or comment, since a public repository's run logs are
+public.
 
 The App Store page itself, texts and screenshots, is sent by `app-store.yml`: see
 [app-store.md](app-store.md).
