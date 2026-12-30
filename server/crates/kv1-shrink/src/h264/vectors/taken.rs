@@ -111,3 +111,6 @@ fn stilled(nearest: &Motion, lent: &Motion) -> Motion {
     }
     motion
 }
+
+#[cfg(test)]
+mod tests;

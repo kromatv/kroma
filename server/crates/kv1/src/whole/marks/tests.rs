@@ -88,3 +88,16 @@ fn a_part_the_film_does_not_have_is_not_noted() {
     assert_eq!((marks.known(), marks.len()), (1, 5));
     assert_eq!(marks.each().count(), 1);
 }
+
+#[test]
+fn what_is_put_before_a_part_counts_with_it() {
+    let mut marks = marks(&[5, 6]);
+    marks.note(3, mark(8));
+
+    marks.put_before(1, 4);
+    marks.put_before(3, 2);
+
+    assert_eq!((marks.known(), marks.len()), (2, 15));
+    marks.note(2, mark(7));
+    assert_eq!((marks.known(), marks.len()), (4, 32));
+}

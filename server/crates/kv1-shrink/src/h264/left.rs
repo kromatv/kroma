@@ -73,3 +73,6 @@ pub(crate) fn settle(block: &mut Block) {
     }
     block.held = held;
 }
+
+#[cfg(test)]
+mod tests;

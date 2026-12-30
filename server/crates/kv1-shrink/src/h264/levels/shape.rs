@@ -145,3 +145,6 @@ impl Seen {
 
 /// Up to which size, less one, a level is told by flags a state foresees.
 pub(super) const FORESEEN: u32 = 14;
+
+#[cfg(test)]
+mod tests;

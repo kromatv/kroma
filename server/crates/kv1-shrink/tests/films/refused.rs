@@ -110,13 +110,17 @@ fn a_picture_cut_short_is_not_made_smaller() {
 
 #[test]
 fn a_picture_decoded_by_sets_the_file_does_not_name_is_left_as_it_is() {
-    let made = known();
-    let other = film(MOVING, "yuv420p10le", "ctu=16");
-    let shrinker = made.shrinker().expect("a film known here");
+    let others = [
+        film(MOVING, "yuv420p10le", "ctu=16"),
+        film_of_h264(MOVING, "yuv420p", "ref=5"),
+    ];
+    for (made, other) in both().iter().zip(others) {
+        let shrinker = made.shrinker().expect("a film known here");
 
-    let smaller = shrinker.shrink((&mut Room::default(), Effort::More), &other.pictures());
+        let smaller = shrinker.shrink((&mut Room::default(), Effort::More), &other.pictures());
 
-    assert!(smaller.is_none());
+        assert!(smaller.is_none());
+    }
 }
 
 #[test]

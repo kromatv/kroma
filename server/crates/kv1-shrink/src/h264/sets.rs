@@ -146,3 +146,6 @@ fn says(units: &[&[u8]]) -> Vec<Vec<u8>> {
         .map(|unit| plain(unit.get(HEAD..).unwrap_or_default()));
     says.collect()
 }
+
+#[cfg(test)]
+mod tests;

@@ -204,3 +204,6 @@ fn pairs(rows: &[Eight], (first, step): (usize, usize)) -> [[Eight; 2]; 8] {
         }
     })
 }
+
+#[cfg(test)]
+mod tests;

@@ -177,3 +177,6 @@ impl Moves {
             .all(|of| of.cut == Cut::Whole && (takes_corners || !is_foreseen(of.lists)))
     }
 }
+
+#[cfg(test)]
+mod tests;

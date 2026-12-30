@@ -166,3 +166,6 @@ fn since(number: i32, of: i32, numbers: i32) -> i32 {
         number
     }
 }
+
+#[cfg(test)]
+mod tests;

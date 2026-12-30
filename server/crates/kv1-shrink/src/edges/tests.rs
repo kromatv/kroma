@@ -1,4 +1,4 @@
-use super::{A_LITTLE, Edges, Learn, Smoother};
+use super::{A_LITTLE, Edges, Learn, OfChroma, Smoother};
 use crate::plane::Plane;
 use crate::tree::Square;
 use crate::vectors::{Motion, Motions};
@@ -266,4 +266,26 @@ fn parts_that_move_together_have_no_edge_between_them() {
         let strengths = [0, 1].map(|row| strength(&edges, 0, [2, row]));
         assert_eq!(strengths, [if by > 3 { A_LITTLE } else { 0 }; 2]);
     }
+}
+
+#[test]
+fn edges_past_the_end_of_a_plane_are_left_out() {
+    let mut edges = Edges::default();
+    edges.begin([SIDE as i32, 8 * SIDE as i32]);
+    edges.coarseness[0].fill(40);
+    edges.strengths[0].fill(u8::MAX);
+    let mut small = Plane::new([SIDE, 8]);
+    small.each.fill(9);
+    let by = OfChroma {
+        depth: 8,
+        shift: 0,
+        more: 0,
+    };
+
+    edges.smooth_chroma(0, &mut small, by);
+    edges.strengths[1].fill(u8::MAX);
+    let more = [0; 2];
+    edges.smooth(0, &mut small, Smoother { depth: 8, more });
+
+    assert!(small.each.iter().all(|sample| *sample == 9));
 }
