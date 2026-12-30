@@ -118,7 +118,7 @@ mod tests {
         pool.execute("DELETE FROM names WHERE id = ?1", params![1])
             .unwrap();
 
-        assert_eq!(pool.idle.lock().unwrap().len(), 1);
+        assert_eq!(pool.idle.kept(), 1);
     }
 
     #[test]
@@ -177,6 +177,6 @@ mod tests {
         let failed = pool.execute("INSERT INTO missing VALUES (1)", []);
 
         assert!(failed.is_err());
-        assert_eq!(pool.idle.lock().unwrap().len(), 1);
+        assert_eq!(pool.idle.kept(), 1);
     }
 }
