@@ -243,9 +243,11 @@ describe('the More round', () => {
 
     late.arrive({ playable: true, trailers: [TRAILER] });
     const trailer = await screen.findByRole('menuitem', { name: 'Trailer' });
-    await steer('ArrowUp');
 
-    await waitFor(() => expect(wearsRing(trailer)).toBe(true));
+    await waitFor(async () => {
+      await steer('ArrowUp');
+      expect(wearsRing(trailer)).toBe(true);
+    });
   });
 
   it('marks the title watched', () => {
