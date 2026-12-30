@@ -32,7 +32,7 @@ export const story = defineStory({
   ),
 });
 
-The 1920x1080 canvas every 10-foot screen is authored against, scaled to fit whatever the platform actually gives. It is the reason a rail tile looks identical on a Samsung panel and an Apple TV: Tizen and webOS report 1920x1080 CSS px, tvOS reports 1920x1080 points, and Android TV reports **960x540 dp** at density 2.0. Without the stage an Android TV renders the whole design at double size. It also contains, never covers, so an unusual aspect ratio letterboxes rather than losing the overscan-safe gutters.
+The canvas every 10-foot screen is authored against, 1920x1080, scaled to fit whatever the platform actually gives. It is the reason a rail tile looks identical on a Samsung panel and an Apple TV: Tizen and webOS report 1920x1080 CSS px, tvOS reports 1920x1080 points, and Android TV reports **960x540 dp** at density 2.0. Without the stage an Android TV renders the whole design at double size. It contains, never covers, so the overscan-safe gutters always show. A window of another shape earns more canvas, not a bar: a Steam Deck, at 1280x800, gives 1920x1200.
 
 ```tsx
 // Each platform shell wraps the shared app in it, once:
@@ -48,5 +48,5 @@ The 1920x1080 canvas every 10-foot screen is authored against, scaled to fit wha
 
 <Dont>
 - Nest one stage in another. The scale would compound.
-- Reach for a viewport unit inside it; the canvas is fixed, so `82` already means 82.
+- Reach for a viewport unit inside it: a number is already in the canvas's own pixels, so `82` means 82.
 </Dont>

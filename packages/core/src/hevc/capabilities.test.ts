@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const rn = vi.hoisted(() => ({ os: 'web' as 'ios' | 'android' | 'web' }));
+const rn = vi.hoisted(() => ({ os: 'web' as 'ios' | 'android' | 'linux' | 'web' }));
 vi.mock('react-native', () => ({
   Platform: {
     get OS() {
@@ -28,7 +28,7 @@ afterEach(() => {
   }
 });
 
-function asReactNative<T>(os: 'ios' | 'android', fn: () => T): T {
+function asReactNative<T>(os: 'ios' | 'android' | 'linux', fn: () => T): T {
   const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   Object.defineProperty(globalThis, 'navigator', {
     value: { product: 'ReactNative', userAgent: '' },
@@ -193,6 +193,12 @@ describe('detectCapabilities (React Native)', () => {
   it('reports platform-tv on both, since neither probes a video element', () => {
     expect(asReactNative('ios', () => detectCapabilities().source)).toBe('platform-tv');
     expect(asReactNative('android', () => detectCapabilities().source)).toBe('platform-tv');
+  });
+
+  it('knows the player inside the linux app, down to the hdr it draws', () => {
+    const player = asReactNative('linux', () => detectCapabilities());
+
+    expect(player).toMatchObject({ av1: true, h26410bit: true, hdr: { dolbyVision: false } });
   });
 
   it('leaves the TV browsers alone: Tizen still claims every codec', () => {

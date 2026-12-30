@@ -9,7 +9,7 @@ import {
   type PlayEnv,
   selectEngine,
 } from './engine';
-import { MSE_CAPS, NATIVE_TV_CAPS, SAFARI_CAPS } from './runtime-caps';
+import { LINUX_TV_CAPS, MSE_CAPS, NATIVE_TV_CAPS, SAFARI_CAPS } from './runtime-caps';
 
 const aacMp4 = (videoCodec: string) =>
   makeItem({
@@ -29,6 +29,10 @@ describe('nativeHlsCaps', () => {
 
     expect(decodableAudioCodecs(caps)).toEqual(sound);
     expect(caps).toEqual({ ...NATIVE_TV_CAPS, audio: caps.audio });
+  });
+
+  it('asks for every sound as it is on linux, whose player decodes them all', () => {
+    expect(nativeHlsCaps('linux', LINUX_TV_CAPS)).toBe(LINUX_TV_CAPS);
   });
 });
 
@@ -70,6 +74,29 @@ describe('nativeDirectPlayable', () => {
     expect(opened).toEqual([true, true]);
     expect(nativeDirectPlayable(av1, 'tizen', { av1: false })).toBe(false);
     expect(avplayDirectPlayable(av1, { av1: true })).toBe(true);
+  });
+
+  it('opens on linux what the player inside the app reads', () => {
+    const sound = [track({ index: 0, codec: 'truehd', channels: 8, default: true })];
+    const files = [
+      makeItem({ container: 'mkv', videoCodec: 'av1', audio: sound }),
+      makeItem({ container: 'avi', videoCodec: 'h264', audio: [] }),
+      makeItem({ container: 'webm', videoCodec: 'vp9', audio: [] }),
+    ];
+
+    expect(files.map((file) => nativeDirectPlayable(file, 'linux'))).toEqual([true, true, true]);
+  });
+
+  it('leaves to the server a Dolby Vision film with no other picture, on linux', () => {
+    const film = makeItem({
+      container: 'mkv',
+      videoCodec: 'hevc',
+      audio: [],
+      hdrFormat: 'dolbyVision',
+      dolbyVisionProfile: 5,
+    });
+
+    expect(nativeDirectPlayable(film, 'linux')).toBe(false);
   });
 
   it('refuses AV1 where nothing says it plays, whatever the container', () => {

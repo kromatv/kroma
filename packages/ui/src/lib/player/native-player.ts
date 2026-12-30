@@ -17,6 +17,7 @@ const PLAYERS = {
   android: { plane: 'media3', device: 'Android TV', fineRate: true },
   tizen: { plane: 'capi-media-player', device: 'Samsung TV', fineRate: false },
   webos: { plane: 'uMediaServer', device: 'LG TV', fineRate: false },
+  linux: { plane: 'mpv', device: 'Linux', fineRate: true },
 } as const;
 
 type NativePlayerOs = keyof typeof PLAYERS;
@@ -28,7 +29,7 @@ function isNativePlayerOs(os: string): os is NativePlayerOs {
 }
 
 /** The OS whose platform player plays natively: AVPlayer on `ios`, Media3 on
- * `android`, capi-media-player on `tizen`, uMediaServer on `webos`. */
+ * `android`, capi-media-player on `tizen`, uMediaServer on `webos`, mpv on `linux`. */
 export function nativePlayerOs(): NativePlayerOs {
   const os: string = Platform.OS;
   return isNativePlayerOs(os) ? os : 'android';
@@ -40,7 +41,7 @@ export function nativePlayerPlane(): NativePlayer['plane'] {
 }
 
 /** Whether the platform player plays a few percent faster or slower with the
- * pitch kept: AVPlayer and Media3 do, while Samsung's player mutes and LG's does
+ * pitch kept: AVPlayer, Media3 and mpv do, while Samsung's player mutes and LG's does
  * not support any rate but 1 (`docs/reference/tv-playback-rate.md`). */
 export function nativeFineRate(): boolean {
   return PLAYERS[nativePlayerOs()].fineRate;

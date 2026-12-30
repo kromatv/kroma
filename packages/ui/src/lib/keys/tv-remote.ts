@@ -13,11 +13,11 @@ export function isRemoteKeyUp(evt: HWEvent): boolean {
   return Platform.OS === 'android' && evt.eventKeyAction === 1;
 }
 
-const BACK_HANDLER_PLATFORMS: ReadonlySet<string> = new Set(['android', 'tizen', 'webos']);
+const BACK_HANDLER_PLATFORMS: ReadonlySet<string> = new Set(['android', 'tizen', 'webos', 'linux']);
 
 /**
  * Whether the remote's Back reaches JavaScript as `hardwareBackPress` on
- * `BackHandler`, as it does on Android, Tizen and webOS. tvOS reports it as the `menu`
+ * `BackHandler`, as it does on Android, Tizen, webOS and Linux. tvOS reports it as the `menu`
  * remote event instead, and builds its `BackHandler` on top of that event.
  */
 export function backThroughBackHandler(): boolean {

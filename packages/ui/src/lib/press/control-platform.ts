@@ -4,9 +4,9 @@ import { usePressScale } from './focus-transition.hook';
 import { WEB } from '../platform';
 import { useFlatPress } from './press-dip';
 
-const POINTING_TVS: ReadonlySet<string> = new Set(['android', 'webos']);
+const POINTING_TVS: ReadonlySet<string> = new Set(['android', 'webos', 'linux']);
 
-/** True on a television whose remote points: an Android TV box with an air mouse or a trackpad remote, an LG set with its Magic Remote. tvOS has none. */
+/** True on a television whose remote points: an Android TV box with an air mouse or a trackpad remote, an LG set with its Magic Remote, a Steam Deck with its touch screen. tvOS has none. */
 export const TV_HAS_POINTER = Platform.isTV && POINTING_TVS.has(Platform.OS);
 
 /** True where the spatial navigator is the only way in: a native television. */

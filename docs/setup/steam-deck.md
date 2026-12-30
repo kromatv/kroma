@@ -103,6 +103,13 @@ The Deck and the server are on different networks, or the server uses another
 port than `4040`. Type the server's address in KROMA, for example
 `192.168.1.50:4040`.
 
+### Something else goes wrong
+
+KROMA keeps a log of its last two starts. On the desktop, right-click **KROMA**
+in the applications menu, then select **Open the logs of KROMA**. Attach
+`log.txt` when you [report the problem](https://github.com/kromatv/kroma/issues),
+or `log.previous.txt` if you have started KROMA again since.
+
 ## Next steps
 
 - [TVs](tv.md) for more on signing in and connecting to a server.
