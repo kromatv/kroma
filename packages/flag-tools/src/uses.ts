@@ -13,7 +13,7 @@ export interface Use {
   readonly isTest: boolean;
 }
 
-const ASKED = /(?<=(?:useFlag\(|isFlagOn\(|\bflag=)\s*["'])\w+(?=["'])|(?<=\bFlag::)[A-Z]\w*/g;
+const ASKED = /(?<=(?:useFlag\(|isFlagOn\(|\bflag=)\s*["'])\w+|(?<=\bFlag::)[A-Z]\w*/g;
 const TEST = /\.(?:test|fixture)\.tsx?$|\/tests?(?:\/|\.rs$)|\/it_[^/]*(?:\/|\.rs$)/;
 const DECLARED = '/flags/declared.rs';
 
