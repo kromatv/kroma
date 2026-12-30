@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useFocusOrder } from '#ui/lib/focus/focus-order.hook';
 import { type MenuChoices, useMenuChoices } from './menu-choice';
 import type { MenuDismissReason, MenuRowState } from './menu-context';
 import { choiceState, type MenuSurfaceProps } from './menu-entries.component';
@@ -46,6 +47,7 @@ interface ShownLevel extends Picking {
   level: MenuLevel;
   choices: MenuChoices;
   entry: number;
+  places: ReadonlyMap<string, number>;
   push: (row: number) => void;
 }
 
@@ -63,6 +65,7 @@ function rowStateAt(at: Readonly<ShownLevel>, entry: RowEntry): MenuRowState {
     presentation: at.presentation,
     active: false,
     entry: row === at.entry && !spec.disabled,
+    place: at.places.get(spec.id),
     inset: at.level.inset,
     choice: choiceState(spec, at.choices),
     fire: () => fireRow(at, entry),
@@ -75,7 +78,8 @@ export function useMenuLevels(surface: Shown, picking: Picking) {
   const choices = useMenuChoices();
   const { trail, level, deep, push, pop } = useTrail(surface);
   const entry = trail.from ?? firstEnabled(level.rows);
-  const at: ShownLevel = { ...picking, level, choices, entry, push };
+  const places = useFocusOrder(level.rows.map(({ id }) => id));
+  const at: ShownLevel = { ...picking, level, choices, entry, places, push };
   return {
     level,
     deep,

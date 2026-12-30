@@ -11,6 +11,7 @@ import { Text } from '#ui/components/atoms/text';
 import { a11yState } from '#ui/lib/a11y/a11y';
 import { platformRole } from '#ui/lib/a11y/control-role';
 import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { FocusPlace } from '#ui/lib/focus/focus-place.component';
 import { cloneHost } from '#ui/lib/parts/slot.component';
 import type { MenuRowState } from './menu-context';
 import { Lead, type RowFaceSpec, roleOf } from './menu-row-parts';
@@ -143,25 +144,27 @@ function HostPressable({
 function DialogRow({ row, face }: Readonly<RowProps>) {
   const size = useDialogRowSize();
   return (
-    <Focusable
-      role={roleOf(row)}
-      label={face.label || undefined}
-      disabled={face.disabled}
-      checked={row.choice?.checked}
-      autoFocus={row.entry}
-      onPress={row.fire}
-      sv={menuItemVariants}
-      vars={{ danger: face.danger, size }}
-    >
-      {(focus) => (
-        <RowFace
-          row={row}
-          face={{ ...face, trailing: null }}
-          iconSize={ROW_GLYPH[size]}
-          ink={focus.slots.ink}
-        />
-      )}
-    </Focusable>
+    <FocusPlace at={row.place}>
+      <Focusable
+        role={roleOf(row)}
+        label={face.label || undefined}
+        disabled={face.disabled}
+        checked={row.choice?.checked}
+        autoFocus={row.entry}
+        onPress={row.fire}
+        sv={menuItemVariants}
+        vars={{ danger: face.danger, size }}
+      >
+        {(focus) => (
+          <RowFace
+            row={row}
+            face={{ ...face, trailing: null }}
+            iconSize={ROW_GLYPH[size]}
+            ink={focus.slots.ink}
+          />
+        )}
+      </Focusable>
+    </FocusPlace>
   );
 }
 

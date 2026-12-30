@@ -35,7 +35,7 @@ export function TitleMenuHeader({ title }: Readonly<{ title: HeldTitle }>) {
   const facts = factsOf(t, title);
   return (
     <Box gap={8}>
-      <Box aspect={16 / 9} radius="lg" overflow="hidden" mb={12}>
+      <Box aspect={16 / 9} radius="lg" overflow="hidden">
         <Img src={art} background={tintGradient(posterColors(title.item.id))} fill />
         {title.kind === 'resume' ? (
           <Box absolute start={0} end={0} bottom={0}>
@@ -48,7 +48,7 @@ export function TitleMenuHeader({ title }: Readonly<{ title: HeldTitle }>) {
           </Box>
         ) : null}
       </Box>
-      <Text variant="headingTv" lines={2}>
+      <Text variant="headingTv" lines={2} mt={12}>
         {title.item.title}
       </Text>
       {facts ? (
