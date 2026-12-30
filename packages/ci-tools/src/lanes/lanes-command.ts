@@ -40,7 +40,7 @@ export async function main(argv: string[]): Promise<void> {
   const tests = testsOf(event, files);
   const crates = verdict.rust ? affected(files, dependencyGraph()) : [];
   const rust = shards(crates);
-  const modules = moduleLegs({ files, crates, sdk: verdict.sdk });
+  const modules = moduleLegs({ files, crates });
 
   if (values.json) {
     console.log(JSON.stringify({ files, lanes: verdict, tests, rust, modules }, null, 2));

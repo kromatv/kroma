@@ -28,15 +28,16 @@ bun run ci snyk code [--publish]          Snyk Code, as SARIF; --publish adds th
 
 ```
 lanes ─┬─ checks (typecheck + lint, js; else format)    code
-       ├─ test 1..n ──── test-report (merge → lcov)     code
+       ├─ test 1..n (unit tests, a report each)         code
        ├─ build (web, site, tizen, webos, tv-native)    fleet, off on a push to main
        ├─ android (Kotlin compile)                      android
        ├─ ios (phone app, simulator build)              ios, off on most pushes to main
        ├─ desktop (cargo check, Linux mpv path)         desktop
-       ├─ sdk (the npm package, staged and smoked)      sdk, off on a push to main
+       ├─ sdk (the npm package, staged and smoked,
+       │       the pages of kromatv/modules on it)      sdk, off on a push to main
        ├─ rust (server, module host, server clippy)     rust
        ├─ modules (kromatv/modules on this SDK)         modules
-       ├─ sonar ◄── test-report + rust (one lcov)       SONAR_TOKEN present
+       ├─ sonar ◄── checks + test + rust (one lcov)     SONAR_TOKEN present
        └─ required ◄── lanes + every job above but sonar,
                        then the requirement index       spec
 ```
@@ -164,9 +165,12 @@ down ("The runner has received a shutdown signal") twice in three runs.
 checks the formatting and leaves out the typecheck and the lint, which read
 nothing the change touched: 110 of 300 pull requests in December had none.
 
-Unit tests run in shards, each with coverage, and `test-report` merges the
-blobs into one `coverage/lcov.info` and one summary. The shards are not required
-checks; the merge is, so a shard that never ran cannot pass as a green run.
+Unit tests run in shards, each with coverage. `required` waits for the shards
+themselves, so one that failed or never ran turns it red. The two jobs that read
+the coverage, `SonarCloud` and `Quality gate`, each merge the blobs into one
+`coverage/lcov.info` and one summary, in 12 to 30 seconds. Until 2026-12-30 a job
+of its own merged them and `required` waited for that one: with 50 jobs in line
+for 20 machines, it added 7 minutes to every pull request.
 
 A push to main runs every test file, on four machines. A pull request runs the
 ones its change can affect, on one machine per 600 of them: a change to the kit
@@ -301,35 +305,36 @@ install. It is part of `required`.
 `Modules on this SDK` runs the checks of
 [kromatv/modules](https://github.com/kromatv/modules) against the SDK a change
 would publish. The official modules live there, on a pinned `@kromatv/sdk`, so
-nothing here would otherwise say that a change breaks them. The job stages the
+nothing here would otherwise say that a change breaks them. A job stages the
 SDK, clones that repository beside this one, installs the package in it and runs
 one leg of its CI:
 
-- `pages`: the manifests, the types of the pages and their tests. It runs when
-  the `sdk` lane is on.
+- `pages`: the manifests, the types of the pages and their tests. It is a step of
+  `SDK package`, which has staged the SDK already.
 - `crates`: clippy and `cargo test` in every module.
 - `components`: the same tests, each built for `wasm32-wasip2` and run as a
   component on the server's own host. A native build follows an absolute
   symlink and starts threads where a component cannot, and this leg is where
-  that difference fails a test.
-- `audit`: `kroma audit`, which starts each component alone behind a network
-  that records every connection and lets none out, and fails when a module
-  attempted something its manifest does not declare. See "Auditing a module on
-  its own" in [`module-security.md`](module-security.md).
+  that difference fails a test. Then `kroma audit` starts each component alone
+  behind a network that records every connection and lets none out, and fails when
+  a module attempted something its manifest does not declare. See "Auditing a
+  module on its own" in [`module-security.md`](module-security.md).
 
-The last three run when a change reaches a crate the SDK carries, or the `kroma`
-CLI. A change to the test runner alone runs `components`, and one to the audit
-host alone runs `audit`. A leg that fails here is run a second time on the SDK of
-`main`: when that fails too, the change did not cause it, and the job passes with
-a warning. It also passes with a warning when the title says the change breaks
+The last two run when a change reaches a crate the SDK carries, or the `kroma`
+CLI, and `components` also when it reaches the test runner or the audit host.
+Each keeps what the modules link, so a run compiles the SDK and the modules
+alone: `crates` takes 5 and a half minutes in place of 9, and `components` 7 in
+place of 16. A leg that fails here is run a second time on the SDK of `main`:
+when that fails too, the change did not cause it, and the job passes with a
+warning. It also passes with a warning when the title says the change breaks
 something (`feat!:`), since kromatv/modules follows a break in the pull request
-that raises its SDK. The job holds no secret, for it runs code of another
+that raises its SDK. These jobs hold no secret, for they run code of another
 repository. Locally:
 
 ```bash
 bun run ci sdk stage --version 0.0.0-ci.1
 git clone https://github.com/kromatv/modules ../modules
-bun run ci sdk modules pages --dir ../modules   # or crates, components, audit
+bun run ci sdk modules pages --dir ../modules   # or crates, components
 ```
 
 Sonar reads the two lcov files the gates produced. Nothing runs twice. Rust
@@ -889,7 +894,8 @@ copies go before anything a run still reads.
 | `ccache-mobile-ios-sim-v1-*`, `ccache-tvnative-debug-v1-*` | measured on their first save, at most 1 GB each | ci.yml on main |
 | `synology-v4`, `synology-aarch64-v1` | measured on their first save | synology.yml |
 | `steamdeck-v1-*` | at most 0.8 GB, one entry | steamdeck.yml on main |
-| `rust-server-clippy`, `modules-crates`, `modules-components`, `modules-audit` | measured on their first save | ci.yml on main |
+| `rust-server-clippy` | measured on its first save | ci.yml on main |
+| `modules-crates`, `modules-components` | at most 1.3 GB each | ci.yml on main |
 
 About 9 GB with every entry warm, down from 11.9 GB, and the run that used
 to evict the Rust tree no longer does. Half of what is left is two pairs

@@ -17,8 +17,7 @@ const COMMANDS: Readonly<Record<Leg, readonly (readonly string[])[]>> = {
     ['check', '--no-ts'],
     ['cargo', 'test'],
   ],
-  components: [['test', '--component']],
-  audit: [['audit']],
+  components: [['test', '--component'], ['audit']],
 };
 
 const Titled = z
