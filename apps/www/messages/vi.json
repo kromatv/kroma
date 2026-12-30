@@ -263,7 +263,7 @@
   "download_only_canary": "{platform} chưa có bản ổn định. Đây là bản canary: có những thay đổi mới nhất, nhưng ít được kiểm thử hơn.",
   "download_only_stable": "Hiện chưa có bản canary cho {platform}. Đây là bản ổn định.",
   "download_windows_help": "Chọn .exe để cài đặt thông thường, hoặc .msi cho cài đặt có quản lý. Nếu SmartScreen xuất hiện, chọn Thông tin thêm → Vẫn chạy.",
-  "download_windows_new_app": "Dùng thử ứng dụng mới",
+  "download_new_app": "Dùng thử ứng dụng mới",
   "footer_blurb": "Máy chủ phim miễn phí, mã nguồn mở, dành cho phim lẻ và phim bộ của riêng bạn.",
   "footer_col_legal": "Pháp lý",
   "footer_col_product": "KROMA",

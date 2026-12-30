@@ -37,7 +37,7 @@ export function Windows() {
     >
       <AppFile target="windows-exe" label={m.download_for_chip({ chip: 'Windows' })} />
       <OtherFile target="windows-msi" label={fileLabel('windows-msi')} />
-      <OtherFile target="windows-native" label={m.download_windows_new_app()} />
+      <OtherFile target="windows-native" label={m.download_new_app()} />
     </DeviceWords>
   );
 }
@@ -52,6 +52,7 @@ export function Linux() {
     >
       <AppFile target="linux-appimage" label={m.download_for_chip({ chip: 'Linux' })} />
       <OtherFile target="linux-deb" label={fileLabel('linux-deb')} />
+      <OtherFile target="steamdeck" label={m.download_new_app()} />
       <p className="text-sm leading-relaxed text-muted">
         <Rich to="#steam-deck">{m.download_linux_steamdeck()}</Rich>
       </p>

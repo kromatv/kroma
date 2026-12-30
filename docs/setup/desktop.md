@@ -52,7 +52,7 @@ version in your browser instead.
 
 ### Try the new Windows app
 
-KROMA for Windows is getting a new app, which draws its screens on your graphics
+KROMA for computers is getting a new app, which draws its screens on your graphics
 card with no web browser inside. It is half the size, and it is the TV app you
 know from a television. It is in the **canary** channel only for now, which holds
 the newest build of KROMA.
@@ -104,6 +104,39 @@ If something goes wrong, tell us in the
 
 KROMA plays video with mpv, which is inside the app: there is nothing else to
 install.
+
+### Try the new Linux app
+
+The new app of [Windows](#try-the-new-windows-app) runs on Linux too. It is the
+file of the [Steam Deck](steam-deck.md): it opens in a window on a desktop, and
+fills the screen of a Deck. It is in the **canary** channel only for now.
+
+You need a 64-bit Intel or AMD processor, and a distribution as recent as Ubuntu
+24.04, Debian 13 or Fedora 40.
+
+1. Open [kroma.tv/download?channel=canary](https://kroma.tv/download?channel=canary)
+   on your computer.
+2. Select **Linux**, then **Try the new app**. The file is
+   `KROMA-VERSION-x86_64.AppImage`.
+3. Make it executable, then open it:
+
+   ```bash
+   chmod +x KROMA-*-x86_64.AppImage
+   ./KROMA-*-x86_64.AppImage
+   ```
+
+4. KROMA asks whether to install itself. Select **Install**, and find it in your
+   applications menu from then on. You can delete the file you downloaded.
+
+The keys are those of [the new Windows app](#try-the-new-windows-app). The app
+downloads a new build while you use it, and starts it the next time you open
+KROMA. It does not touch the app you have, so sign in again: see
+[Sign in on the TV](tv.md#sign-in-on-the-tv).
+
+To remove it, right-click **KROMA** in the applications menu, then select
+**Remove KROMA**. If something goes wrong, tell us in the
+[issues](https://github.com/kromatv/kroma/issues) and attach
+`~/.local/state/tv.kroma.app/log.txt`.
 
 ## Steam Deck
 

@@ -263,7 +263,7 @@
   "download_only_canary": "Todavía no hay versión estable para {platform}. Esta es la canary: los últimos cambios, menos probados.",
   "download_only_stable": "Ahora mismo no hay versión canary para {platform}. Esta es la estable.",
   "download_windows_help": "Elige .exe para una instalación normal, o .msi para instalaciones administradas. Si aparece SmartScreen, selecciona Más información → Ejecutar de todas formas.",
-  "download_windows_new_app": "Probar la nueva app",
+  "download_new_app": "Probar la nueva app",
   "footer_blurb": "Un servidor multimedia gratuito y de código abierto para las películas y series que son tuyas.",
   "footer_col_legal": "Legal",
   "footer_col_product": "KROMA",

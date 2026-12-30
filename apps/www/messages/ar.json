@@ -263,7 +263,7 @@
   "download_only_canary": "لا توجد نسخة مستقرة لـ {platform} بعد. هذه نسخة canary: أحدث التغييرات، باختبار أقل.",
   "download_only_stable": "لا توجد نسخة canary لـ {platform} حاليًا. هذه هي النسخة المستقرة.",
   "download_windows_help": "اختر ملف .exe للتثبيت العادي، أو .msi لعمليات التثبيت المُدارة. إذا ظهر SmartScreen، فاختر «مزيد من المعلومات» ← «تشغيل على أي حال».",
-  "download_windows_new_app": "جرّب التطبيق الجديد",
+  "download_new_app": "جرّب التطبيق الجديد",
   "footer_blurb": "خادم وسائط مجاني ومفتوح المصدر للأفلام والمسلسلات التي تملكها.",
   "footer_col_legal": "قانوني",
   "footer_col_product": "KROMA",

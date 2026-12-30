@@ -71,7 +71,10 @@ describe('what a device is offered', () => {
     ['android', [join.playGroup, '/beta/android', ...files('android'), '/docs/mobile']],
     ['macos', [...files('macos'), '/docs/desktop']],
     ['windows', [...files('windows-exe', 'windows-msi', 'windows-native'), '/docs/desktop']],
-    ['linux', [...files('linux-appimage', 'linux-deb'), '#steam-deck', '/docs/desktop']],
+    [
+      'linux',
+      [...files('linux-appimage', 'linux-deb', 'steamdeck'), '#steam-deck', '/docs/desktop'],
+    ],
     ['browser', []],
     ['docker', ['/docs/docker']],
     ['synology', [...files('synology', 'synology-arm'), '#docker', '/docs/synology']],

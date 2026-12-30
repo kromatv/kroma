@@ -62,6 +62,7 @@
           "linux": {
             "title": "KROMA",
             "updates": "https://github.com/kromatv/kroma/releases/download/steamdeck-latest/latest.json",
+            "window": {},
             "steam": {
               "portrait": "./assets/tv/steam-portrait.png",
               "landscape": "./assets/tv/steam-landscape.png",
