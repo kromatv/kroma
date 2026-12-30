@@ -135,6 +135,28 @@ fn the_h265_trial_is_ten_seconds_of_a_moving_picture() {
 }
 
 #[test]
+fn the_h265_trial_asks_only_for_filters_the_synology_ffmpeg_has() {
+    let built = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../clients/synology/ffmpeg/configure.args"
+    );
+    let built = std::fs::read_to_string(built).unwrap();
+    let has: Vec<&str> = built
+        .lines()
+        .filter_map(|line| line.strip_prefix("--enable-filter="))
+        .flat_map(|names| names.split(','))
+        .collect();
+
+    let missing: Vec<&str> = TRIAL_SOURCE
+        .split(',')
+        .filter_map(|filter| filter.split('=').next())
+        .filter(|name| !has.contains(name))
+        .collect();
+
+    assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
 fn the_h265_trial_goes_to_the_chip_at_the_bitrate_of_a_film() {
     let of = |accel| {
         let cmd = trial(accel);
