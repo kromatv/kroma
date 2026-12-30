@@ -17,7 +17,7 @@ bun run ci version                        version, triplet, channel, build numbe
 bun run ci canary publish [--rename] ...  files onto the rolling `canary` prerelease, with retention
 bun run ci testflight changed | feed | crashes  whether an Apple app changed since its last upload; a TestFlight group fed; the crashes testers shared
 bun run ci cache prune --prefix X         retire older Actions cache entries under a key prefix
-bun run ci tools ffmpeg | tauri-deps      apt installs with retries
+bun run ci tools ffmpeg | tauri-deps      apt installs, from another mirror after a stall
 bun run ci unstarted                      starts again the jobs of an ended run that never got a runner
 bun run ci sonar prepare                  the tree as the scanner wants it
 bun run ci advisories                     bun audit of bun.lock, as SARIF for code scanning
