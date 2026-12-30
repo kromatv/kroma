@@ -58,6 +58,11 @@ impl Video {
     pub fn is_made_at_once(&self) -> bool {
         matches!(self, Self::Light(_) | Self::Shrunk(_))
     }
+
+    /// Whether it waits for whoever watches now: the video chip is theirs.
+    pub fn stands_still(&self) -> bool {
+        matches!(self, Self::Light(_)) && light::is_held()
+    }
 }
 
 /// A text subtitle the download carries as a track of its own, so the phone's

@@ -6,7 +6,7 @@ use axum::body::{Body, Bytes};
 use tokio::fs::File;
 use tokio::io::AsyncReadExt;
 
-use super::light::{Taker, is_held};
+use super::light::Taker;
 use super::recipe::Recipe;
 use super::store::{Job, Store};
 use super::{lock, shelf};
@@ -118,7 +118,7 @@ impl Store {
         else {
             return None;
         };
-        if light.is_some() && is_held() {
+        if recipe.video.stands_still() {
             return None;
         }
         let file = std::fs::File::open(shelf::written(&self.root, &key, *pass)).ok()?;

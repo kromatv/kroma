@@ -3,11 +3,11 @@
 
 use std::cell::Cell;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use super::dial::Dial;
 use super::pieces::Piece;
-use super::{LONGEST, is_held, to_be_awaited};
+use super::{is_held, to_be_awaited};
 use crate::ffmpeg_gate::Footprint;
 use crate::ffmpeg_run::{Broken, Cancel, Terms, run_read_between_rests};
 use crate::hls::Light;
@@ -82,25 +82,22 @@ impl<'a> Chip<'a> {
         drawn
     }
 
-    // The rest of the film waits for it: it is called off where it takes too long, which it
-    // does not while it stands still for whoever watches.
+    // The rest of the film waits for it: it is called off where it takes too long, or where
+    // someone begins to watch.
     fn pass(&self, scene: &Scene, light: &Light) -> Result<Vec<u8>, Broken> {
         let keys: Vec<String> = scene.parts.iter().map(|part| before(*part)).collect();
         let mut cmd = Piece::between(scene.from, scene.until).drawn(self.film, light);
         cmd.args(["-bf", "0", "-force_key_frames", &keys.join(","), "-"]);
         to_be_awaited(&mut cmd);
-        let since = Cell::new(Instant::now());
+        let is_watched = Cell::new(false);
         let rest = || {
-            let is_held = is_held();
-            if is_held {
-                since.set(Instant::now());
-            }
-            is_held
+            is_watched.set(is_held());
+            is_watched.get()
         };
         let terms = Terms {
-            within: LONGEST,
+            within: PATIENCE,
             need: self.need,
-            stop: &|| (self.gone)() || since.get().elapsed() > PATIENCE,
+            stop: &|| (self.gone)() || is_watched.get(),
         };
         run_read_between_rests(cmd, &terms, &rest)
     }

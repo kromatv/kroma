@@ -1,4 +1,7 @@
+use axum::body::to_bytes;
+
 use super::*;
+use crate::Unmetered;
 use crate::ffmpeg_gate;
 use crate::offline::small::Source;
 use kroma_module_wire::VideoStream;
@@ -10,6 +13,12 @@ pub(in crate::offline) fn film(dir: &Path, name: &str, (told, sound): (&str, &st
     let told = format!("log-level=none:keyint=12:{told}");
     let coded = ["-c:v", "libx265", "-x265-params", &told, "-pix_fmt", "yuv420p10le"];
     coded_film(dir, name, (&coded, sound))
+}
+
+/// Runs a test of the downloads in a process of its own, where nobody watches.
+pub(in crate::offline) fn has_run_alone(test: &str) -> bool {
+    let again = kroma_testing::alone(&format!("offline::{test}"));
+    again.is_some_and(|mut again| again.status().expect("run the test").success() || panic!("{test}"))
 }
 
 fn coded_film(dir: &Path, name: &str, (coded, sound): (&[&str], &str)) -> PathBuf {
@@ -92,6 +101,9 @@ fn codecs_of(file: &Path) -> String {
 
 #[tokio::test]
 async fn an_h265_film_is_made_smaller_and_the_server_learns_how_long_that_takes() {
+    if has_run_alone("tests::shrunk::an_h265_film_is_made_smaller_and_the_server_learns_how_long_that_takes") {
+        return;
+    }
     let dir = kroma_testing::temp_dir("offline-shrunk");
     let input = film(dir.path(), "film.mkv", ("bframes=2", "ac3"));
     let prepared = Prepared::open(dir.path().join("offline"));
@@ -117,6 +129,9 @@ async fn an_h265_film_is_made_smaller_and_the_server_learns_how_long_that_takes(
 
 #[tokio::test]
 async fn an_h264_film_is_made_smaller_and_stays_in_it() {
+    if has_run_alone("tests::shrunk::an_h264_film_is_made_smaller_and_stays_in_it") {
+        return;
+    }
     let dir = kroma_testing::temp_dir("offline-shrunk-h264");
     let coded = ["-c:v", "libx264", "-x264-params", "keyint=12:cabac=1", "-pix_fmt", "yuv420p"];
     let input = coded_film(dir.path(), "film.mkv", (&coded, "ac3"));
@@ -141,6 +156,9 @@ async fn an_h264_film_is_made_smaller_and_stays_in_it() {
 
 #[tokio::test]
 async fn some_scenes_are_light_for_a_player_that_takes_both_and_the_chip_that_fails_draws_none() {
+    if has_run_alone("tests::shrunk::some_scenes_are_light_for_a_player_that_takes_both_and_the_chip_that_fails_draws_none") {
+        return;
+    }
     let dir = kroma_testing::temp_dir("offline-shrunk-beside");
     let input = heavy_film(dir.path(), "film.mkv");
     let prepared = Prepared::open(dir.path().join("offline"));
@@ -182,6 +200,9 @@ fn a_film_in_h264_and_one_that_would_lose_its_colours_have_no_light_scenes() {
 
 #[tokio::test]
 async fn a_sound_that_is_not_read_here_goes_as_the_film_has_it() {
+    if has_run_alone("tests::shrunk::a_sound_that_is_not_read_here_goes_as_the_film_has_it") {
+        return;
+    }
     let dir = kroma_testing::temp_dir("offline-shrunk-sound");
     let input = film(dir.path(), "film.mkv", ("bframes=0", "aac"));
     let prepared = Prepared::open(dir.path().join("offline"));
@@ -198,7 +219,7 @@ async fn a_sound_that_is_not_read_here_goes_as_the_film_has_it() {
 }
 
 #[tokio::test]
-async fn a_film_being_made_smaller_is_followed_and_gives_way_to_whoever_watches() {
+async fn a_film_goes_on_as_it_is_while_someone_watches_and_says_nothing_of_the_next_one() {
     let dir = kroma_testing::temp_dir("offline-shrunk-held");
     let input = film(dir.path(), "film.mkv", ("bframes=2", "ac3"));
     let prepared = Prepared::open(dir.path().join("offline"));
@@ -206,13 +227,20 @@ async fn a_film_being_made_smaller_is_followed_and_gives_way_to_whoever_watches(
     let watched = ffmpeg_gate::reserve();
 
     let _ = prepared.prepare(wanted.clone(), 0).await;
-    tokio::time::sleep(Duration::from_secs(1)).await;
-    let held = prepared.prepare(wanted.clone(), 0).await;
+    let followed = loop {
+        if let Some(followed) = prepared.follow(wanted.clone()).await {
+            break followed;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    };
+    let taken = to_bytes(followed.into_body(Unmetered), usize::MAX).await.unwrap();
+    let path = file_of(&prepared, &wanted).await;
     drop(watched);
-    let made = settled(&prepared, &wanted).await;
 
-    assert!(matches!(held, Readiness::Preparing { .. }), "{held:?}");
-    assert!(matches!(made, Readiness::Ready { .. }), "{made:?}");
+    let shrunk = prepared.small().shrunk(&source(&input)).expect("a film made smaller here");
+    assert_eq!(taken, std::fs::read(&path).unwrap());
+    assert_eq!(weight_of(&path, "v:0"), weight_of(&input, "v:0"));
+    assert_eq!(prepared.small().offer_shrunk(&source(&input), &shrunk).takes, None);
 }
 
 #[tokio::test]

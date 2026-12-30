@@ -8,7 +8,7 @@ use kroma_primitives::now_ms;
 use tracing::{info, warn};
 
 use super::here::{Here, Standing};
-use super::light::{self, Interest};
+use super::light::Interest;
 use super::made::{Kept, Made};
 use super::recipe::{Recipe, Video};
 use super::transfer::Transfer;
@@ -107,7 +107,7 @@ impl Store {
         let Some(key) = shelf::key(&recipe) else {
             return Readiness::StreamOnly;
         };
-        if let Some(standing) = self.standing(&lock(&self.jobs), &key) {
+        if let Some(standing) = self.standing(&lock(&self.jobs), (&key, &recipe.video)) {
             return standing;
         }
         match self.here.standing(&key, &recipe) {
@@ -137,7 +137,7 @@ impl Store {
     fn begin(self: Arc<Self>, order: Order, job: Job) -> Readiness {
         let is_learning = matches!(job, Job::Learning);
         let mut jobs = lock(&self.jobs);
-        if let Some(standing) = self.standing(&jobs, &order.key) {
+        if let Some(standing) = self.standing(&jobs, (&order.key, &order.recipe.video)) {
             return standing;
         }
         jobs.insert(order.key.clone(), job);
@@ -164,7 +164,11 @@ impl Store {
         pass
     }
 
-    pub(super) fn standing(&self, jobs: &HashMap<String, Job>, key: &str) -> Option<Readiness> {
+    pub(super) fn standing(
+        &self,
+        jobs: &HashMap<String, Job>,
+        (key, video): (&str, &Video),
+    ) -> Option<Readiness> {
         let path = shelf::finished(&self.root, key);
         if let Ok(meta) = std::fs::metadata(&path) {
             self.mark_used(key);
@@ -180,7 +184,7 @@ impl Store {
                 let is_written = |pass| shelf::written(&self.root, key, pass).is_file();
                 Some(Readiness::Preparing {
                     progress: self.progress(key, *duration_ms),
-                    follow: pass.is_some_and(is_written) && !(light.is_some() && light::is_held()),
+                    follow: pass.is_some_and(is_written) && !video.stands_still(),
                 })
             }
             Job::Learning => Some(Readiness::Preparing {
