@@ -38,7 +38,9 @@ export function keepCrash(store: DeviceStore, report: CrashReport): void {
 /** Calls `listener` each time an error is kept. */
 export function onCrash(listener: () => void): () => void {
   listeners.add(listener);
-  return () => void listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /** Sends the errors kept on this phone, and forgets each one that the server answered for. */

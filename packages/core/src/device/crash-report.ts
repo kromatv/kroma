@@ -5,9 +5,9 @@ const LONGEST_STACK = 16_000;
 
 interface Failure {
   message: string;
-  stack?: string | null | undefined;
+  stack?: string | null;
   /** The components it was thrown under, as React lists them. */
-  componentStack?: string | null | undefined;
+  componentStack?: string | null;
 }
 
 /** The report of `failure` on the app and the device `place` names, cut to what a server takes.
