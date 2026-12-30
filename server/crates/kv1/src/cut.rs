@@ -38,6 +38,20 @@ impl Film {
             .collect()
     }
 
+    /// How long a part is for one who goes through all of the film, for what is held
+    /// of it at once to stay small.
+    pub(crate) fn seconds_of_a_part(&self) -> i64 {
+        const BYTES: u64 = 4 << 20;
+        const SECONDS: (u64, u64) = (1, 8);
+        let lasting = self.milliseconds(self.end()).max(1);
+        let a_second = (self.size().saturating_mul(1000) / lasting).max(1);
+        (BYTES / a_second).clamp(SECONDS.0, SECONDS.1) as i64
+    }
+
+    pub(crate) fn milliseconds(&self, time: i64) -> u64 {
+        time.max(0) as u64 * 1000 / u64::from(self.picture().scale)
+    }
+
     /// The piece of film `span` is, its sound as the file has it.
     pub(crate) fn piece(&self, span: Span) -> io::Result<Piece> {
         let mut read = vec![0; ROOM_FOR_HEADS];

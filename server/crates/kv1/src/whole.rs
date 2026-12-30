@@ -25,9 +25,6 @@ pub use text::{Line, Style, Text};
 /// of its bytes, for no device to go on with a file begun in another way.
 pub const LAYOUT: u32 = 1;
 
-const PART_BYTES: u64 = 4 << 20;
-const PART_SECONDS: (u64, u64) = (1, 8);
-
 /// A film with some of its sounds and lines of text, as one file.
 pub struct Whole {
     film: Arc<Film>,
@@ -42,8 +39,8 @@ impl Whole {
     /// `learned` is what another one of the same film [learned](Self::learned), or
     /// nothing.
     pub fn new(film: Arc<Film>, texts: Vec<Text>, learned: &[u8]) -> Arc<Self> {
-        let spans = film.spans(0, seconds(&film));
-        let lasting = milliseconds(&film, film.end());
+        let spans = film.spans(0, film.seconds_of_a_part());
+        let lasting = film.milliseconds(film.end());
         let texts: Vec<Track> = texts
             .into_iter()
             .map(|text| Track::of(text, lasting))
@@ -196,7 +193,7 @@ impl Whole {
     // When the part at `index` begins and ends, in milliseconds.
     fn edges(&self, index: usize) -> (u64, u64) {
         let span = self.spans[index];
-        let at = |time| milliseconds(&self.film, time);
+        let at = |time| self.film.milliseconds(time);
         let from = if index == 0 {
             0
         } else {
@@ -211,15 +208,4 @@ impl Whole {
     fn marks(&self) -> MutexGuard<'_, Marks> {
         self.marks.lock().unwrap_or_else(PoisonError::into_inner)
     }
-}
-
-// How long a part is, for what is held of a film at once to stay small.
-fn seconds(film: &Film) -> i64 {
-    let lasting = milliseconds(film, film.end()).max(1);
-    let a_second = (film.size().saturating_mul(1000) / lasting).max(1);
-    (PART_BYTES / a_second).clamp(PART_SECONDS.0, PART_SECONDS.1) as i64
-}
-
-fn milliseconds(film: &Film, time: i64) -> u64 {
-    time.max(0) as u64 * 1000 / u64::from(film.picture().scale)
 }

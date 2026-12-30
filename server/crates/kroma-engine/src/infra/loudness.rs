@@ -1,7 +1,8 @@
-//! EBU R128 loudness measurement via ffmpeg's `ebur128` filter (decode + meter,
-//! never transcodes). One pass over the file measures the full mix; for 5.1+
-//! tracks the same decode also measures the centre channel alone (where
-//! dialogue lives) through an `asplit` fork, so the file is read once.
+//! EBU R128 loudness measurement: KV1's own meter where it has the switch and
+//! reads the film, ffmpeg's `ebur128` filter otherwise (decode + meter, never
+//! transcodes). One pass over the file measures the full mix; for 5.1+ tracks the
+//! same decode also measures the centre channel alone (where dialogue lives),
+//! which ffmpeg does through an `asplit` fork, so the file is read once.
 
 use std::path::Path;
 use std::process::Command;
@@ -9,8 +10,10 @@ use std::process::Command;
 use anyhow::{ensure, Context, Result};
 use kroma_domain::{AudioAnalysis, AudioStream, AudioVerdict};
 use kroma_media::ffmpeg_gate::{behind_playback, Footprint};
-use kroma_media::ffmpeg_run::{run_read, Terms};
-use kroma_media::{input, page_cache};
+use kroma_media::ffmpeg_run::{run_read, Cancel, Terms};
+use kroma_media::loudness::{self, Loudness};
+use kroma_media::{input, page_cache, VideoEngine};
+use tracing::debug;
 
 // LRA above this (LU) = the "quiet dialogue, loud explosions" mix.
 const LRA_HIGH: f64 = 15.0;
@@ -19,7 +22,7 @@ const DIALOG_GAP: f64 = 8.0;
 
 /// One `ebur128` summary: integrated loudness (LUFS), loudness range (LU) and
 /// true peak (dBTP).
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LoudnessStats {
     pub integrated: f64,
     pub range: f64,
@@ -36,15 +39,26 @@ pub struct LoudnessResult {
 const MIX_METER: &str = "ebur128=peak=true:framelog=verbose";
 const CENTRE_METER: &str = "ebur128=framelog=verbose";
 
-/// Measure the loudness of `track` of `path`, until `stop` calls it off. Its
-/// channels decide whether a centre-channel measurement is worth forking off
-/// (5.1 and up). Audio-only decode, gated on the process-wide ffmpeg budget.
+/// Measure the loudness of `track` of `path` by `engine`, until `stop` calls it off.
+/// Its channels decide whether a centre-channel measurement is worth having (5.1 and
+/// up). Audio-only decode, gated on the process-wide ffmpeg budget. What KV1 does not
+/// read goes to ffmpeg.
 pub fn measure(
     path: &Path,
     track: &AudioStream,
-    stop: &dyn Fn() -> bool,
+    (engine, stop): (VideoEngine, Cancel<'_>),
 ) -> Result<LoudnessResult> {
-    let stderr = run_meters(path, &meter_args(track.index, track.channels), stop)?;
+    if engine == VideoEngine::Kv1 {
+        match loudness::measure(path, track.index as usize, stop) {
+            Ok(found) => return Ok(LoudnessResult::of(&found, track)),
+            Err(why) => debug!(input = %path.display(), why, "its loudness is left to ffmpeg"),
+        }
+    }
+    measure_by_ffmpeg(path, track, stop)
+}
+
+fn measure_by_ffmpeg(path: &Path, track: &AudioStream, stop: Cancel<'_>) -> Result<LoudnessResult> {
+    let stderr = run_meters(path, &meter_args(track), stop)?;
     let mut summaries = parse_summaries(&stderr);
     ensure!(!summaries.is_empty(), "no ebur128 summary in ffmpeg output for {}", path.display());
     summaries.sort_by_key(|(idx, _)| *idx);
@@ -54,11 +68,16 @@ pub fn measure(
     })
 }
 
+fn has_centre(track: &AudioStream) -> bool {
+    track.channels.is_some_and(|channels| channels >= 5)
+}
+
 // The graph is built mix-first, so the mix meter always has the LOWER filter
 // index: summaries are matched by index, not print order (ffmpeg flushes them
 // in nondeterministic order).
-fn meter_args(audio_rel: u32, channels: Option<u32>) -> Vec<String> {
-    let (graph, outputs): (String, &[&str]) = if channels.is_some_and(|c| c >= 5) {
+fn meter_args(track: &AudioStream) -> Vec<String> {
+    let audio_rel = track.index;
+    let (graph, outputs): (String, &[&str]) = if has_centre(track) {
         (
             format!("[0:a:{audio_rel}]asplit=2[full][c];[full]{MIX_METER}[fo];[c]pan=mono|c0=FC,{CENTRE_METER}[co]"),
             &["[fo]", "[co]"],
@@ -73,7 +92,7 @@ fn meter_args(audio_rel: u32, channels: Option<u32>) -> Vec<String> {
     args
 }
 
-fn run_meters(path: &Path, meter_args: &[String], stop: &dyn Fn() -> bool) -> Result<String> {
+fn run_meters(path: &Path, meter_args: &[String], stop: Cancel<'_>) -> Result<String> {
     let mut cmd = Command::new("ffmpeg");
     cmd.args(["-hide_banner", "-nostats", "-nostdin"]);
     cmd.args(["-v", "info", "-threads", "1"]);
@@ -105,6 +124,25 @@ fn summary_index(line: &str) -> Option<u32> {
         return None;
     }
     idx.parse().ok()
+}
+
+impl LoudnessResult {
+    fn of(found: &Loudness, track: &AudioStream) -> Self {
+        let dialog = LoudnessStats { integrated: to_a_tenth(found.middle), ..LoudnessStats::SILENT };
+        Self {
+            mix: LoudnessStats {
+                integrated: to_a_tenth(found.all),
+                range: to_a_tenth(found.range),
+                true_peak: to_a_tenth(found.peak.max(LoudnessStats::SILENT.true_peak)),
+            },
+            dialog: has_centre(track).then_some(dialog),
+        }
+    }
+}
+
+// As far as ffmpeg tells it, for a file not to change its verdict with what read it.
+fn to_a_tenth(value: f64) -> f64 {
+    (value * 10.0).round() / 10.0
 }
 
 impl LoudnessStats {
@@ -276,10 +314,27 @@ mod tests {
 
     #[test]
     fn the_centre_is_measured_alone_from_five_channels_up() {
-        let centre = |channels| meter_args(0, channels)[1].contains("FC");
+        let centre = |channels| {
+            let track = AudioStream { channels, ..AudioStream::default() };
+            meter_args(&track)[1].contains("FC")
+        };
 
         assert!(centre(Some(5)));
         assert!(!centre(Some(4)));
         assert!(!centre(None));
+    }
+
+    #[test]
+    fn what_kv1_found_is_told_as_ffmpeg_tells_it() {
+        let found = Loudness { all: -23.04, middle: -27.06, range: 7.96, peak: f64::NEG_INFINITY };
+        let track = |channels| AudioStream { channels: Some(channels), ..AudioStream::default() };
+
+        let surround = LoudnessResult::of(&found, &track(6));
+        let stereo = LoudnessResult::of(&found, &track(2));
+
+        let mix = LoudnessStats { integrated: -23.0, range: 8.0, true_peak: -99.0 };
+        let dialog = LoudnessStats { integrated: -27.1, ..LoudnessStats::SILENT };
+        assert_eq!((surround.mix, surround.dialog), (mix, Some(dialog)));
+        assert_eq!((stereo.mix, stereo.dialog), (mix, None));
     }
 }

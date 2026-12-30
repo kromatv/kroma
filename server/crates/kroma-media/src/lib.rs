@@ -13,6 +13,7 @@ pub mod ffmpeg_run;
 pub mod hls;
 pub mod indexes;
 pub mod input;
+pub mod loudness;
 pub mod machine;
 pub mod offline;
 pub mod page_cache;

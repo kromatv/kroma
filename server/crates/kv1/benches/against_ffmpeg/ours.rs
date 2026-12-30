@@ -67,6 +67,11 @@ fn pieces(film: &Path, wanted: Wanted, which: impl Fn(usize) -> Range<usize>) ->
     Ok(bytes)
 }
 
+pub fn loudness(film: &Path) -> Done {
+    let loudness = Film::open(film, &[(0, Form::Stereo.into())])?.loudness(|| true)?;
+    Ok(usize::from(loudness.is_some()))
+}
+
 pub fn file(film: &Path) -> Done {
     let whole = Whole::new(Film::open(film, &[(0, Wanted::Kept)])?, Vec::new(), &[]);
     let (mut parts, _) = whole.from(0)?;

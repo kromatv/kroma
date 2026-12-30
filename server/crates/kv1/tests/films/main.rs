@@ -3,6 +3,7 @@
 mod captions;
 mod damaged;
 mod faithful;
+mod loudness;
 mod opening;
 mod stills;
 mod support;

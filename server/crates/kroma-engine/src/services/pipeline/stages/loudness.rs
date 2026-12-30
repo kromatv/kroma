@@ -8,6 +8,7 @@ use anyhow::Result;
 
 use crate::infra::loudness;
 use crate::services::jobs::{JobContext, JobKey, Trigger};
+use crate::services::video_engine;
 use crate::state::SharedState;
 
 use super::common::stage;
@@ -39,7 +40,8 @@ fn process(ctx: &JobContext, file_id: &str) -> Result<()> {
     let Some(track) = track_to_measure(&tracks) else {
         return Ok(());
     };
-    let result = loudness::measure(Path::new(&abs_path), track, &|| ctx.cancelled())?;
+    let engine = video_engine::offered(&ctx.state);
+    let result = loudness::measure(Path::new(&abs_path), track, (engine, &|| ctx.cancelled()))?;
     let analysis = loudness::to_analysis(&result);
     crate::db::set_audio_analysis(&ctx.state.db, file_id, track.index, &analysis)?;
     ctx.info(format!(
@@ -65,6 +67,8 @@ mod tests {
     use kroma_domain::AudioStream;
 
     use super::*;
+    use crate::domain::flags::{Audience, Flag};
+    use crate::services::flags;
     use crate::services::jobs::JobContext;
     use crate::test_support;
 
@@ -228,6 +232,54 @@ mod tests {
         let (lufs, dialog) = measured(&state, "surround-f");
         assert!(lufs.is_finite());
         assert!(dialog.is_some(), "5.1 earns a centre-channel measurement");
+    }
+
+    fn film_of(wav: &Path) -> std::path::PathBuf {
+        let film = wav.with_extension("mkv");
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-v", "error", "-nostdin", "-f", "lavfi"])
+            .args(["-i", "testsrc=size=64x36:rate=25:duration=2", "-i"])
+            .arg(wav)
+            .args(["-c:v", "libx264", "-g", "25"])
+            .args(["-c:a", "ac3", "-ar", "48000", "-b:a", "640k"])
+            .arg(&film)
+            .status();
+        assert!(made.is_ok_and(|status| status.success()));
+        film
+    }
+
+    #[test]
+    fn a_film_reads_the_same_with_kv1_switched_on() {
+        let tracks = r#"[{"index":0,"codec":"ac3","channels":6,"default":true}]"#;
+        let (state, dir) = seeded_with_wav("both", 6, tracks);
+        let film = film_of(&dir.path().join("tone.wav"));
+        set_target(&state, "both-f", &film.to_string_lossy(), tracks);
+        let read = || {
+            process(&JobContext::for_test(state.clone()), "both-f").unwrap();
+            measured(&state, "both-f")
+        };
+
+        let by_ffmpeg = read();
+        flags::choose(&state, Flag::Kv1, &Audience::Everyone);
+        let by_kv1 = read();
+
+        let near = |one: f64, other: f64| (one - other).abs() < 0.15;
+        assert!(near(by_kv1.0, by_ffmpeg.0), "{by_kv1:?} {by_ffmpeg:?}");
+        assert!(near(by_kv1.1.unwrap(), by_ffmpeg.1.unwrap()));
+    }
+
+    #[test]
+    fn what_kv1_does_not_read_is_left_to_ffmpeg() {
+        let (state, _dir) = seeded_with_wav(
+            "left",
+            1,
+            r#"[{"index":0,"codec":"pcm","channels":2,"default":true}]"#,
+        );
+        flags::choose(&state, Flag::Kv1, &Audience::Everyone);
+
+        process(&JobContext::for_test(state.clone()), "left-f").unwrap();
+
+        assert!(measured(&state, "left-f").0 > -70.0);
     }
 
     #[test]
