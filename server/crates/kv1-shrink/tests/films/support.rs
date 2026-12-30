@@ -157,8 +157,7 @@ impl Film {
         self.pictures.iter().map(Vec::len).sum()
     }
 
-    /// The luma of each picture as it is shown, of eight bits.
-    pub fn shown(&self) -> Vec<Vec<u8>> {
+    fn shown_in(&self, format: &str) -> Vec<u8> {
         let mut stream = Vec::new();
         let pictures = self.pictures.iter().flat_map(|picture| units_of(picture));
         for unit in sets_of(&self.record).into_iter().chain(pictures) {
@@ -166,9 +165,25 @@ impl Film {
             stream.extend_from_slice(unit);
         }
         let args = ["-f", "hevc", "-i", "-", "-fps_mode", "passthrough"];
-        let raw = ["-pix_fmt", "gray", "-f", "rawvideo", "-"];
-        let shown = ffmpeg(&[&args[..], &raw].concat(), &stream);
+        let raw = ["-pix_fmt", format, "-f", "rawvideo", "-"];
+        ffmpeg(&[&args[..], &raw].concat(), &stream)
+    }
+
+    /// The luma of each picture as it is shown, of eight bits.
+    pub fn shown(&self) -> Vec<Vec<u8>> {
+        let shown = self.shown_in("gray");
         shown.chunks(SAMPLES).map(<[u8]>::to_vec).collect()
+    }
+
+    /// How far the mean of each color of the last picture is from that of `other`.
+    pub fn colors_apart(&self, other: &Self) -> [f64; 2] {
+        let [last, others] = [self, other].map(|film| {
+            let shown = film.shown_in("yuv420p");
+            let colors = shown[shown.len() - SAMPLES / 2..].chunks(SAMPLES / 4);
+            let sums = colors.map(|color| color.iter().map(|it| f64::from(*it)).sum::<f64>());
+            sums.collect::<Vec<f64>>()
+        });
+        [0, 1].map(|color| (others[color] - last[color]) / (SAMPLES / 4) as f64)
     }
 
     /// How close each picture shown is to that of `other`, in decibels.

@@ -1,17 +1,22 @@
 //! The trees of a picture drawn from others made smaller: its blocks are moved as the
 //! film says, and their levels take back what the picture has drifted.
 
+mod finer;
+mod left;
 mod levels;
 mod smallest;
 
 use crate::coarser::{Coarser, Steps, coarser};
 use crate::drift::{Plane, Rect, border, draw, near};
+use crate::exact::{Exact, Ways};
 use crate::levels::{Levels, Shapes};
 use crate::picture::Kept;
 use crate::sets::OfFilm;
-use crate::tree::{Block, Cut, Node, Part, Tree};
+use crate::tree::{Block, Node, Part, Tree};
 use crate::vectors::{Motion, Vectors};
 use smallest::Manner;
+
+pub(crate) use left::settle;
 
 /// What the trees of a slice are made smaller by.
 #[derive(Clone, Copy)]
@@ -28,6 +33,9 @@ pub(crate) struct Follow<'a> {
     /// The pictures of both lists it is drawn from.
     pub(crate) others: &'a [Vec<&'a Kept>; 2],
     pub(crate) kept: &'a mut Kept,
+    /// What the trees that are mostly drawn from their own picture are followed in.
+    pub(crate) exact: &'a mut Exact,
+    pub(crate) ways: Ways<'a>,
 }
 
 /// A block of numbers `STEP` apart in a plane.
@@ -76,53 +84,9 @@ fn coarsen_node(node: &mut Node, steps: &[Steps; 3], levels: &mut Levels) {
     }
 }
 
-/// Says of a block what is left of its levels.
-pub(crate) fn settle(block: &mut Block, nodes: &mut [Node], parts: &[Part]) {
-    let mut had = Had::default();
-    let mut has_any = false;
-    for node in nodes.iter_mut().rev() {
-        had.settle(node);
-        has_any |= node.has != [false; 3];
-    }
-    if !block.is_alone && !has_any {
-        block.has_levels = false;
-        block.is_skipped = block.cut == Cut::Whole && parts[0].taken.is_some();
-    }
-}
-
-/// How deep a block is split at most, and one more.
-const DEEPEST: usize = 6;
-
-/// Which planes of the chroma have levels among the nodes that were gone over, from
-/// the last on.
-#[derive(Default)]
-struct Had {
-    /// Those as deep as each depth, since the last one that was split there.
-    below: [[bool; 2]; DEEPEST],
-    /// The four smallest of the luma that tell the chroma together.
-    together: [bool; 2],
-}
-
-impl Had {
-    /// Has `node` say what those it is split into have, or those it is told with.
-    fn settle(&mut self, node: &mut Node) {
-        let depth = usize::from(node.square.depth);
-        if node.is_split {
-            let [first, second] = std::mem::take(&mut self.below[depth + 1]);
-            node.has = [false, first, second];
-        } else if node.square.size == 2 {
-            if node.is_last() {
-                self.together = [node.has[1], node.has[2]];
-            }
-            node.has = [node.has[0], self.together[0], self.together[1]];
-        }
-        let below = &mut self.below[depth];
-        *below = [below[0] || node.has[1], below[1] || node.has[2]];
-    }
-}
-
 impl Follow<'_> {
     pub(crate) fn tree(&mut self, tree: &mut Tree) {
+        let is_finer = finer::is_worth(&tree.blocks);
         let Tree {
             blocks,
             parts,
@@ -136,14 +100,19 @@ impl Follow<'_> {
             for (nth, part) in parts.iter().enumerate() {
                 self.part(block, (nth, part));
             }
-            if !block.has_levels {
-                continue;
+            if block.has_levels {
+                let nodes = &mut nodes[block.nodes()];
+                for node in nodes.iter_mut().filter(|node| !node.is_split) {
+                    self.node((block, is_finer), node, levels);
+                }
+                settle(block, nodes, parts);
             }
-            let nodes = &mut nodes[block.nodes()];
-            for node in nodes.iter_mut().filter(|node| !node.is_split) {
-                self.node(block, node, levels);
+            if is_finer && !block.is_alone {
+                self.lend(block.square);
             }
-            settle(block, nodes, parts);
+        }
+        if !is_finer {
+            self.lend(self.whole_tree());
         }
     }
 
@@ -205,7 +174,10 @@ impl Follow<'_> {
     }
 
     #[inline(never)]
-    fn node(&mut self, block: &Block, node: &mut Node, levels: &mut Levels) {
+    fn node(&mut self, (block, is_finer): (&Block, bool), node: &mut Node, levels: &mut Levels) {
+        if is_finer && block.is_alone {
+            return self.finer(block, node, levels);
+        }
         for plane in 0..3 {
             let Some(size) = node.size_of(plane) else {
                 continue;
@@ -267,10 +239,10 @@ impl Follow<'_> {
         } = spot(&mut self.kept.drift, (plane, begins), size);
         if plane == 0 {
             let border = border::<1>(near, (all, stride, at), (side, shrunk, 0));
-            draw::<1>((&border, mode), side, (all, stride, at));
+            draw::<1, 16>((&border, mode), side, (all, stride, at));
         } else {
             let border = border::<2>(near, (all, stride, at), (side, shrunk, 0));
-            draw::<2>((&border, mode), side, (all, stride, at));
+            draw::<2, 16>((&border, mode), side, (all, stride, at));
         }
     }
 }

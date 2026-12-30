@@ -1,14 +1,20 @@
-use super::Samples;
+use super::drawn::Edges;
+use super::scale::Scale;
+use super::{Samples, Ways};
+use crate::drift::{BORDER, Near, border, near};
 use crate::lanes::Eight;
 use crate::levels::Shape;
+use crate::tree::{Block, Node};
 
 /// What one plane of a node is.
-pub(super) struct Piece<'a> {
+pub(crate) struct Piece<'a> {
     pub(super) plane: usize,
     /// Its size, as an exponent.
-    pub(super) size: u32,
+    pub(crate) size: u32,
     pub(super) at: usize,
     pub(super) stride: usize,
+    /// Where the luma it goes with begins.
+    pub(super) begins: [i32; 2],
     pub(super) shape: &'a Shape,
     /// How coarse its levels are and become.
     pub(super) coarseness: [i32; 2],
@@ -26,6 +32,12 @@ impl Piece<'_> {
         1 << self.size
     }
 
+    /// How levels become coefficients, as they are and as they become.
+    pub(super) fn scales(&self) -> [Scale; 2] {
+        self.coarseness
+            .map(|coarseness| Scale::new(coarseness, self.depth, self.size))
+    }
+
     /// Calls `step` for each eight samples of each row, or four where it has no more,
     /// with where they are in the block and in the plane.
     #[inline(always)]
@@ -36,6 +48,36 @@ impl Piece<'_> {
                 step(row * side + across, self.at + row * self.stride + across);
             }
         }
+    }
+}
+
+/// What a piece is drawn from, and how.
+pub(super) struct Round {
+    near: Near,
+    pub(super) edges: Edges,
+}
+
+impl Round {
+    pub(super) fn of(ways: &Ways, piece: &Piece, (block, node): (&Block, &Node)) -> Self {
+        let is_luma = piece.plane == 0;
+        let side = 1 << (piece.size + u32::from(!is_luma));
+        Self {
+            near: near(ways.film, ways.around, (piece.begins, side)),
+            edges: Edges {
+                mode: block.mode(is_luma, node.square.at),
+                size: piece.size,
+                is_luma,
+                depth: piece.depth,
+                straightens: ways.film.straightens,
+            },
+        }
+    }
+
+    /// What is round a piece of `plane`, or `nothing` where none of it is there.
+    pub(super) fn border(&self, plane: &[i16], piece: &Piece, nothing: i16) -> [i16; BORDER] {
+        let shrunk = u32::from(!self.edges.is_luma);
+        let place = (plane, piece.stride, piece.at);
+        border::<1>(self.near, place, (piece.side(), shrunk, nothing))
     }
 }
 

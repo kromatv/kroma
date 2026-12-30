@@ -22,7 +22,9 @@ and so are all those drawn from it. That difference is the drift. It is followed
 from picture to picture at half the size, through the same vectors, and wherever a
 block has levels of its own they take it back. A key picture is drawn from nothing
 but itself, so there it is worked out to the last bit, at full size: what every
-other picture leans on does not drift.
+other picture leans on does not drift. A new scene may begin without one. Where a
+picture drawn from others has mostly blocks of its own, the drift of those is followed
+at full size too.
 
 The smaller pictures say of themselves how coarse they are by a set of their own,
 which is added to those the file holds. Smaller pictures and those of the film as
@@ -71,8 +73,9 @@ four times. Few films have any of them.
   decoder decides from the samples round it. In a picture drawn from others that is
   not followed: about one in 25 of these blocks is then a little too bright or too
   dark until the next key picture.
-- A picture that is drawn from others but has mostly blocks of its own, as at a cut
-  the encoder missed, drifts more than the rest.
+- Where a picture drawn from others has some blocks of its own among blocks that move,
+  the drift is known at half the size only. In a film with strong noise those blocks
+  can then be too bright or too dark until the next key picture.
 - The pictures shown before the key picture a run begins with lean on the run
   before it, which is not looked at. They count as if it had not drifted.
 

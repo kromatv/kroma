@@ -107,16 +107,19 @@ impl Room {
         } else if kept.motions.lists != lists {
             return None;
         }
-        let of = |list: &Vec<i32>| {
-            let kept = list.iter().filter_map(|order| self.shelf.of(*order));
-            kept.collect()
-        };
+        let of = |order: &i32| self.shelf.of(*order);
         let others = Others {
-            kept: lists.each_ref().map(of),
+            kept: lists
+                .each_ref()
+                .map(|list| list.iter().filter_map(of).collect()),
             lists,
         };
+        let film = &drawing.way.film;
+        let exact = self.exact.get_or_insert_with(|| Exact::new(film));
         rewrite(slice, &mut self.desk, |tree, place| {
             Follow {
+                exact,
+                ways: drawing.ways(place.1),
                 means,
                 vectors: drawing.vectors(&others, place),
                 others: &others.kept,
