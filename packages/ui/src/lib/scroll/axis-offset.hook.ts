@@ -8,6 +8,8 @@ import { useScrollOffset } from '#ui/lib/scroll/use-scroll-offset.hook';
 interface AxisOffsetOptions {
   inner: RefObject<View | null>;
   extentRef: RefObject<ScrollExtent>;
+  /** Told after every offset the scroller reports. */
+  onMove?: () => void;
   onScrolledChange: ((scrolled: boolean) => void) | undefined;
 }
 
@@ -15,7 +17,7 @@ interface AxisOffsetOptions {
  *  the `position` it answers with, and says when the start is left or reached. */
 export function useAxisOffset(
   axis: ScrollAxis,
-  { inner, extentRef, onScrolledChange }: AxisOffsetOptions,
+  { inner, extentRef, onMove, onScrolledChange }: AxisOffsetOptions,
 ) {
   const wasScrolled = useRef(false);
   const [position] = useState<ScrollPosition>(() => ({
@@ -25,6 +27,7 @@ export function useAxisOffset(
   const driven = WEB || axis === 'x' ? null : position.offset;
   const report = (offset: number) => {
     extentRef.current.offset = offset;
+    onMove?.();
     if (!driven) {
       position.offset.setValue(offset);
     }

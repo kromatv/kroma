@@ -11,6 +11,7 @@ import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
 import { FocusRail } from '#ui/lib/scroll/focus-scroll.component';
 import { FocusScrollView } from '#ui/lib/scroll/focus-scroll-view.component';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
+import { ScrollEdge } from '#ui/lib/scroll/scroll-edge.component';
 import { useGrowingCount } from '#ui/lib/scroll/use-growing-count.hook';
 import { useRail } from './rail-context';
 
@@ -67,7 +68,7 @@ function GrowingRow({
 }: Readonly<{ grow: boolean | number; children: readonly ReactNode[] }>) {
   const { gap, inset, report } = useRail('Root');
   const chunk = chunkOf(growing, children.length);
-  const { count, isNearEnd, grow } = useGrowingCount(children.length, chunk);
+  const { count, isNearEnd, grow, hasMore } = useGrowingCount(children.length, chunk);
   const isWanted = (index: number) =>
     typeof growing === 'number' ? index + chunk >= count : isNearEnd(index);
   const scoped = useInsideFocusScope();
@@ -98,6 +99,7 @@ function GrowingRow({
             {child as ReactElement}
           </TileSlot>
         ))}
+        {hasMore ? <ScrollEdge axis="x" onNear={grow} /> : null}
       </NavigatorView>
     </FocusRail>
   );

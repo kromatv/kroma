@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import { View } from 'react-native';
-import { clipStyles } from '#ui/components/organisms/virtual/clip';
+import { clipStyles, FOCUS_BLEED } from '#ui/components/organisms/virtual/clip';
 import { styles } from '#ui/core';
+import { StripScroller } from '#ui/lib/scroll/strip-scroller.component';
 import { GridStrip } from './grid-strip.component';
 import { useGridFocus } from './use-grid-focus.hook';
 import { useGridLayout } from './use-grid-layout.hook';
@@ -10,8 +11,8 @@ import { usePrefetchRows } from './use-prefetch-rows.hook';
 import type { VirtualGridProps } from './virtual-grid-props';
 
 const boxes = styles({
-  noPointer: { pointerEvents: 'none' },
   viewport: { flex: true, minHeight: 0 },
+  inset: { pe: FOCUS_BLEED, pb: FOCUS_BLEED, ps: FOCUS_BLEED },
 });
 
 /**
@@ -30,19 +31,20 @@ function VirtualGrid<T>({
 }: Readonly<VirtualGridProps<T>>) {
   const { data, art, style } = props;
   const viewport = useRef<View>(null);
-  const { geometry, metrics, onLayout } = useGridLayout({ ...props, ratio, gap, px });
-  const { count: columns, cell, pitch } = geometry;
+  const { geometry, metrics, onLayout } = useGridLayout({ ...props, ratio, gap, px, pt });
+  const { count: columns, cell } = geometry;
   const focus = useGridFocus({ ...props, count: metrics.count });
-  const travel = useGridTravel({ ...props, viewport, focus, metrics, pitch });
-  const { shown, wheeling } = travel;
+  const { shown, scroll } = useGridTravel({ ...props, focus, metrics });
+  const grid = { geometry, metrics, focus, shown, gap, px, pt };
   usePrefetchRows({ data, art, focusedRow: focus.focusedRow, shown, metrics, columns, cell });
 
   return (
     <View style={style ?? boxes.viewport} ref={viewport} onLayout={onLayout}>
-      {/* Inert on the inner clip: on the viewport, the wheel listener would hear nothing. */}
-      <View style={[clipStyles.column, wheeling ? boxes.noPointer : null]}>
+      <View style={clipStyles.column}>
         {cell > 0 ? (
-          <GridStrip {...props} {...{ geometry, metrics, focus, travel, gap, px, pt }} />
+          <StripScroller axis="y" {...scroll} surface={viewport} inset={boxes.inset}>
+            {(strip) => <GridStrip {...props} {...grid} strip={strip} />}
+          </StripScroller>
         ) : null}
       </View>
     </View>

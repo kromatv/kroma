@@ -12,6 +12,7 @@ interface GridLayoutOptions extends Pick<
   ratio: number;
   gap: number;
   px: number;
+  pt: number;
 }
 
 interface GridLayout {
@@ -21,7 +22,7 @@ interface GridLayout {
 }
 
 export function useGridLayout(options: GridLayoutOptions): GridLayout {
-  const { data, min, columns, itemHeight, ratio, gap, px } = options;
+  const { data, min, columns, itemHeight, ratio, gap, px, pt: lead } = options;
   const { rowGap = gap, headerHeight = 0 } = options;
   const { width: measured, height: viewport, onLayout } = useGridBox();
   const width = measured > 0 ? measured : (options.width ?? 0);
@@ -32,8 +33,9 @@ export function useGridLayout(options: GridLayoutOptions): GridLayout {
   const rows = Math.ceil(data.length / count);
   const header = Boolean(options.header) && Boolean(headerHeight);
   const metrics = useMemo(
-    () => rowMetrics({ rows, pitch, gap: rowGap, header, headerSize: headerHeight, viewport }),
-    [rows, pitch, rowGap, header, headerHeight, viewport],
+    () =>
+      rowMetrics({ rows, pitch, gap: rowGap, header, headerSize: headerHeight, viewport, lead }),
+    [rows, pitch, rowGap, header, headerHeight, viewport, lead],
   );
 
   return { geometry, metrics, onLayout };

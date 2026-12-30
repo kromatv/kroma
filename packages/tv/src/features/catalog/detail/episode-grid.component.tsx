@@ -1,5 +1,5 @@
 import type { ItemId, MediaItem } from '@kromatv/client/media';
-import { Grid, useGrowingCount } from '@kromatv/ui/kit';
+import { Box, Grid, ScrollEdge, useGrowingCount } from '@kromatv/ui/kit';
 import { EpisodeRow } from '#tv/features/catalog/detail/episode-row.component';
 import { CONTENT_W } from '#tv/shared/stage';
 
@@ -22,23 +22,26 @@ interface EpisodeGridProps {
  * comes down to them: a long season holds more controls than a television can
  * draw at once. */
 export function EpisodeGrid({ episodes, ...grid }: Readonly<EpisodeGridProps>) {
-  const { count, isNearEnd, grow } = useGrowingCount(episodes.length, CHUNK);
+  const { count, isNearEnd, grow, hasMore } = useGrowingCount(episodes.length, CHUNK);
   return (
-    <Grid width={CONTENT_W} columns={1} gap={ROW_GAP}>
-      {episodes.slice(0, count).map((episode, index) => (
-        <EpisodeRow
-          key={episode.id}
-          episode={episode}
-          still={grid.stillFor(episode, STILL_ART_W)}
-          watched={grid.isWatched(episode.id)}
-          progress={grid.progressOf(episode.id)}
-          onPlay={() => grid.onPlay(episode)}
-          onToggleWatched={() => grid.onToggleWatched(episode.id)}
-          onReport={() => grid.onReport(episode)}
-          onRead={() => grid.onRead(episode)}
-          onFocus={isNearEnd(index) ? grow : undefined}
-        />
-      ))}
-    </Grid>
+    <Box>
+      <Grid width={CONTENT_W} columns={1} gap={ROW_GAP}>
+        {episodes.slice(0, count).map((episode, index) => (
+          <EpisodeRow
+            key={episode.id}
+            episode={episode}
+            still={grid.stillFor(episode, STILL_ART_W)}
+            watched={grid.isWatched(episode.id)}
+            progress={grid.progressOf(episode.id)}
+            onPlay={() => grid.onPlay(episode)}
+            onToggleWatched={() => grid.onToggleWatched(episode.id)}
+            onReport={() => grid.onReport(episode)}
+            onRead={() => grid.onRead(episode)}
+            onFocus={isNearEnd(index) ? grow : undefined}
+          />
+        ))}
+      </Grid>
+      {hasMore ? <ScrollEdge onNear={grow} /> : null}
+    </Box>
   );
 }

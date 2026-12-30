@@ -1,5 +1,7 @@
+import { FocusScroll } from '@kromatv/ui/kit';
 import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { scrollByHand } from '#tv/shared/hand-scroll.fixture';
 import { mediaItem } from '#tv/shared/media.fixtures';
 import { openCatalog, pick, remote, walk } from '#tv/features/catalog/catalog-stage.fixture';
 import { EpisodeGrid } from '#tv/features/catalog/detail/episode-grid.component';
@@ -29,6 +31,12 @@ const open = () => openCatalog({ screens: { home: SeasonScreen } }, (nav) => nav
 const PLAY_DISCS = '.tabler-icon-player-play-filled[fill*="accent-ink"]';
 const litDiscs = () => document.querySelectorAll(PLAY_DISCS).length;
 
+const SeasonPage = () => (
+  <FocusScroll>
+    <SeasonScreen />
+  </FocusScroll>
+);
+
 describe('the episodes of a season', () => {
   it('are walked button by button across and line by line down', async () => {
     await open();
@@ -53,6 +61,16 @@ describe('the episodes of a season', () => {
     const drawn = screen.queryByText('Chapter 12');
 
     await walk(Array.from({ length: 8 }, () => 'ArrowDown'));
+
+    expect(drawn).toBeNull();
+    expect(screen.getByText('Chapter 12')).toBeTruthy();
+  });
+
+  it('mount more as a hand scrolls down to the last one drawn', async () => {
+    await openCatalog({ screens: { home: SeasonPage } }, (nav) => nav.go('home'));
+    const drawn = screen.queryByText('Chapter 12');
+
+    await scrollByHand('Chapter 1', 40);
 
     expect(drawn).toBeNull();
     expect(screen.getByText('Chapter 12')).toBeTruthy();

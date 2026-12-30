@@ -22,6 +22,8 @@ export interface RowSpec {
   headerSize: number;
   /** The height of the box that clips the strip. */
   viewport: number;
+  /** The room the strip keeps above its first row. */
+  lead?: number;
 }
 
 export interface RowMetrics {
@@ -34,6 +36,11 @@ export interface RowMetrics {
    *  moves by, so a row that is on screen is a row a press can reach without
    *  the list moving. */
   visible: number;
+  /** The room above the first row. */
+  lead: number;
+  /** What the rows on screen have to fit in: the viewport, and the gap the
+   *  bottom one goes without. */
+  room: number;
   /** Everything the strip holds, in px. */
   height: number;
 }
@@ -42,6 +49,9 @@ export interface RowWindow {
   start: number;
   end: number;
 }
+
+// A view is laid on whole pixels of a screen of another size.
+const ROUNDING_PX = 1;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
@@ -52,6 +62,7 @@ export function rowMetrics({
   header,
   headerSize,
   viewport,
+  lead = 0,
 }: RowSpec): RowMetrics {
   const size = Math.max(1, pitch);
   const head = header ? headerSize : 0;
@@ -61,6 +72,8 @@ export function rowMetrics({
     pitch: size,
     headerSize: head,
     visible: Math.max(1, Math.floor((viewport + gap) / size)),
+    lead,
+    room: viewport + gap,
     height: head + rows * size,
   };
 }
@@ -83,17 +96,32 @@ export function stripOffset(focused: number, metrics: RowMetrics): number {
   return rowTop(pageRow(focused, metrics), metrics);
 }
 
-/** The same offset for a FRACTIONAL row, which is where a wheel leaves the
- *  strip mid-gesture. Read off the same page-aligned offsets, so letting go
- *  glides on from where the wheel stopped instead of hauling the strip back
- *  through a page. */
-export function freeOffset(fraction: number, metrics: RowMetrics): number {
-  const last = Math.max(metrics.count - 1, 0);
-  const at = clamp(fraction, 0, last);
-  const low = Math.floor(at);
-  const from = stripOffset(low, metrics);
-  const to = stripOffset(Math.min(low + 1, last), metrics);
-  return from + (to - from) * (at - low);
+/** The furthest the strip travels: the last page of rows on screen. */
+export function stripReach(metrics: RowMetrics): number {
+  return stripOffset(Math.max(metrics.count - 1, 0), metrics);
+}
+
+/** The rows wholly on screen with the strip at `offset`, which is any place a
+ *  hand left it at. One at least. */
+export function rowsInView(offset: number, metrics: RowMetrics): RowWindow {
+  const { count, headerRows, headerSize, pitch, lead, room } = metrics;
+  const gone = offset - lead - ROUNDING_PX;
+  const past = Math.max(0, Math.ceil((gone - headerSize) / pitch));
+  const first = gone <= 0 ? 0 : past + headerRows;
+  const below = offset - lead + ROUNDING_PX + room - headerSize;
+  const last = Math.floor(below / pitch) + headerRows - 1;
+  const start = clamp(first, 0, Math.max(count - 1, 0));
+  return { start, end: clamp(last, start, Math.max(count - 1, 0)) };
+}
+
+/** The rows to mount with the strip at `offset`: those on screen, whole or
+ *  not, and `overscan - 1` more on either side. */
+export function freeWindow(offset: number, metrics: RowMetrics, overscan: number): RowWindow {
+  const { start, end } = rowsInView(offset, metrics);
+  return {
+    start: Math.max(0, start - overscan),
+    end: Math.min(metrics.count - 1, end + overscan),
+  };
 }
 
 /** The rows to mount around `focused`, sliding one row per press so a held D-pad mounts a row at a time. */

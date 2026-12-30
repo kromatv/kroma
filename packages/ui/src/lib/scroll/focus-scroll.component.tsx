@@ -5,6 +5,8 @@ import {
   type ReactNode,
   type Ref,
   type RefObject,
+  useContext,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -13,6 +15,7 @@ import { FocusLiftView } from '#ui/lib/focus/focus-lift';
 import { ringRoom } from '#ui/lib/focus-ring/scroll-ring-room';
 import { useAxisOffset } from '#ui/lib/scroll/axis-offset.hook';
 import { useAxisReveal } from '#ui/lib/scroll/axis-reveal.hook';
+import { EdgeWatchContext } from '#ui/lib/scroll/edge-watch';
 import {
   type Anchor,
   PageScrollContext,
@@ -66,7 +69,7 @@ function useAxisScroller(
   }: Readonly<Omit<FocusScrollProps, 'children'>>,
 ) {
   const content = flat(contentStyle);
-  const { scroller, inner, extent, reveal, handlers } = useAxisReveal({
+  const { scroller, inner, extent, reveal, onMove, watch, handlers } = useAxisReveal({
     axis,
     mode,
     lead: leadOf(content),
@@ -75,10 +78,14 @@ function useAxisScroller(
   const { position, onScroll, Scroller } = useAxisOffset(axis, {
     inner,
     extentRef: extent,
+    onMove,
     onScrolledChange,
   });
   const room = ringRoom({ box: flat(style), content, horizontal: axis === 'x' });
-  return { scroller, inner, reveal, position, room, Scroller, handlers: { ...handlers, onScroll } };
+  const around = useContext(EdgeWatchContext);
+  const edges = useMemo(() => ({ ...around, [axis]: watch }), [around, axis, watch]);
+  const drawn = { edges, position, room, Scroller, handlers: { ...handlers, onScroll } };
+  return { scroller, inner, reveal, ...drawn };
 }
 
 function AxisScroll({
@@ -87,7 +94,7 @@ function AxisScroll({
   children,
   ...props
 }: Readonly<AxisScrollProps>) {
-  const { scroller, inner, reveal, position, room, Scroller, handlers } = useAxisScroller(
+  const { scroller, inner, reveal, edges, position, room, Scroller, handlers } = useAxisScroller(
     axis,
     props,
   );
@@ -104,7 +111,7 @@ function AxisScroll({
           style={room.box}
           contentContainerStyle={room.content}
         >
-          {children}
+          <EdgeWatchContext value={edges}>{children}</EdgeWatchContext>
         </Scroller>
       </ScrollPositionContext>
     </RevealContext>

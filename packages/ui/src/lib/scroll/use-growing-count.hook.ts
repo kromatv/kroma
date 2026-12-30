@@ -12,6 +12,9 @@ interface GrowingCount {
   isNearEnd: (index: number) => boolean;
   /** Render the next chunk. */
   grow: () => void;
+  /** False once everything is rendered. While it is true, a `<ScrollEdge onNear={grow}>` after the
+   *  last item brings the next chunk under a wheel or a finger. */
+  hasMore: boolean;
 }
 
 /** How early the next chunk starts, as a share of the chunk: a grid of 120 looks ahead 30, a rail
@@ -35,7 +38,7 @@ function useGrowingCount(total: number, step: number, first = step): GrowingCoun
   const ahead = Math.max(2, Math.round(step * LOOKAHEAD));
   const isNearEnd = (index: number) => index >= count - ahead;
 
-  return { count, isNearEnd, grow };
+  return { count, isNearEnd, grow, hasMore: count < total };
 }
 
 export type { GrowingCount };

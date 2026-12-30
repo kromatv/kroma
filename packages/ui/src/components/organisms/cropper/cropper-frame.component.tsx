@@ -119,8 +119,11 @@ function Frame({ label = 'Crop', style }: Readonly<CropperFrameProps>) {
   };
 
   const surface = useRef<View>(null);
-  const onWheel = (delta: number) => zoomBy(-delta * WHEEL_ZOOM);
-  useWheelTravel(surface, onWheel, cropper.src !== null);
+  const onWheel = (delta: number) => {
+    zoomBy(-delta * WHEEL_ZOOM);
+    return true;
+  };
+  useWheelTravel(surface, onWheel, { enabled: cropper.src !== null });
   const { handlers, dragging } = useCropGestures(cropper, box);
 
   return (

@@ -1,20 +1,22 @@
 import { Text } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { LINE_H, SlidingList } from './sliding-list.component';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SlidingList } from './sliding-list.component';
+import { LINE_H } from './use-list-travel.hook';
 
 const { render } = createInputTestHost();
 
 const ROWS = 5;
 const lines = (count: number) => Array.from({ length: count }, (_, place) => `Line ${place}`);
 
-const list = (count: number, at: number) =>
+const list = (count: number, at: number, asked = 0) =>
   onScreen(
     <SlidingList
       data={lines(count)}
       at={at}
       rows={ROWS}
+      asked={asked}
       renderLine={(line, place) => <Text key={place}>{line}</Text>}
     />,
     { remote: true },
@@ -29,6 +31,17 @@ function glide(): HTMLElement {
   }
   return node;
 }
+
+/** Whether the page got the turn too. */
+const turn = (deltaY: number): boolean =>
+  fireEvent.wheel(screen.getAllByText(/^Line /)[0] ?? document.body, { deltaY });
+
+const press = () => fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+
+const standsAt = () => Number(/translateY\((-?[\d.]+)px\)/.exec(glide().style.transform)?.[1]) * -1;
+
+/** Past the last turn of a wheel, which holds the page back a moment. */
+const rested = () => act(() => void vi.advanceTimersByTime(1000));
 
 describe('a list that slides under the remote', () => {
   it('mounts the lines on screen and six on either side of them', () => {
@@ -57,5 +70,66 @@ describe('a list that slides under the remote', () => {
     rerender(list(100, at));
 
     expect(glide().style.transitionDuration).toBe(takes);
+  });
+});
+
+describe('a list under a wheel', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  it('goes as far as the wheel turned, and stays there', () => {
+    render(list(100, 40));
+
+    turn(LINE_H * 20);
+    turn(30);
+    rested();
+
+    expect(standsAt()).toBe(LINE_H * 59 + 30);
+  });
+
+  it('keeps the line the remote is at mounted, with the one on either side', () => {
+    render(list(100, 40));
+
+    turn(LINE_H * 30);
+
+    expect(mounted()).toEqual([...lines(100).slice(39, 42), ...lines(100).slice(63, 80)]);
+  });
+
+  it.each([
+    ['stays for a line it shows', 62, 60],
+    ['goes back to a line it does not', 41, 40],
+    ['goes on to a line it shows a part of', 65, 64],
+  ])('%s once the remote comes to it', (_, at, stands) => {
+    const { rerender } = render(list(100, 40));
+    turn(LINE_H * 21 + (stands === 60 ? 0 : 1));
+    rested();
+
+    press();
+    rerender(list(100, at));
+
+    expect(standsAt()).toBe(LINE_H * stands);
+  });
+
+  it('goes back to the line of the remote when asked to', () => {
+    const { rerender } = render(list(100, 40));
+    turn(LINE_H * 3);
+    rested();
+
+    rerender(list(100, 40, 1));
+
+    expect(standsAt()).toBe(LINE_H * 39);
+  });
+
+  it('stops at its last line, and leaves the page the next turn', () => {
+    render(list(7, 0));
+
+    const first = turn(LINE_H * 5);
+    const same = turn(LINE_H);
+    rested();
+    const next = turn(LINE_H);
+
+    expect(standsAt()).toBe(LINE_H * 2);
+    expect([first, same, next]).toEqual([false, false, true]);
   });
 });

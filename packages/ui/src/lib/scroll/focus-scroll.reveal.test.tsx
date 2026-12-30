@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
@@ -8,6 +9,7 @@ import { type FrostLayer, FrostLayerContext } from '#ui/lib/gl-frost/context';
 import { type NodeBox, reportSizes, sizedBy } from '#ui/testing-sizes';
 import { FocusColumn, FocusRegion, FocusScope } from '../focus/focus-scope.component';
 import { FocusRail, FocusScroll, type FocusScrollProps } from './focus-scroll.component';
+import { ScrollEdge } from './scroll-edge.component';
 
 const STEP = 100;
 const COUNT = 10;
@@ -46,13 +48,18 @@ const items = Array.from({ length: COUNT }, (_, at) => (
   <Focusable key={at} label={`Item ${at}`} autoFocus={at === 0} />
 ));
 
-function Page(props: Readonly<Omit<FocusScrollProps, 'children'>>) {
+interface PageProps extends Omit<FocusScrollProps, 'children'> {
+  edge?: ReactNode;
+}
+
+function Page({ edge, ...props }: Readonly<PageProps>) {
   return (
     <FocusScope>
       <FocusScroll {...props}>
         <Box testID="items">
           <FocusColumn>{items}</FocusColumn>
         </Box>
+        {edge}
       </FocusScroll>
     </FocusScope>
   );
@@ -185,6 +192,21 @@ describe('a page scrolled by the focus', () => {
     await settle();
 
     expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('draws what comes next as a hand nears the end, and not as the focus does', async () => {
+    const onNear = vi.fn();
+    render(<Page edge={<ScrollEdge onNear={onNear} />} />);
+    const { content, scroller } = await laidOut();
+    geometry.set(content.lastElementChild ?? content, boxAt(STEP * 8, 0));
+
+    await press('ArrowDown', 3);
+    await scrolledTo(scroller, 3 * STEP);
+    const byFocus = onNear.mock.calls.length;
+    await scrolledTo(scroller, 3 * STEP + 20);
+
+    expect(byFocus).toBe(0);
+    expect(onNear).toHaveBeenCalledOnce();
   });
 
   it('says when it leaves its start and when it is back', async () => {

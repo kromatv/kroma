@@ -124,6 +124,33 @@ describe('a rail a D-pad walks', () => {
     expect(strip(container)).toBe(before);
   });
 
+  it('goes as far as a sideways wheel turns, and no further than its last tile', () => {
+    const { container } = under('pad', { data: DATA.slice(0, 10) });
+    const surface = contentRoot(container);
+
+    fireEvent.wheel(surface, { deltaX: 330, deltaY: 40 });
+    const turned = strip(container);
+    fireEvent.wheel(surface, { deltaX: 5000 });
+
+    expect(turned).toContain('translateX(-330px)');
+    expect(strip(container)).toContain(`translateX(-${PITCH * 10 - VIEWPORT}px)`);
+    expect(ringed()).toBe('Tile 0');
+  });
+
+  it('mounts what a wheel brings in, and leaves the page a wheel that turns down', () => {
+    const { container } = under('pad');
+    const surface = contentRoot(container);
+    const before = strip(container);
+
+    const kept = fireEvent.wheel(surface, { deltaX: 40, deltaY: 330 });
+    const still = strip(container);
+    fireEvent.wheel(surface, { deltaX: 1200 });
+
+    expect(kept).toBe(true);
+    expect(still).toBe(before);
+    expect(tiles()).toHaveLength((1200 + VIEWPORT) / PITCH + OVERSCAN + 1);
+  });
+
   it('comes back onto its tiles when their width changes', () => {
     const { container, redraw } = under('pad');
     pressKey('ArrowRight', 6);
