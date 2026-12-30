@@ -181,3 +181,13 @@ async fn a_signal_sent_before_anybody_waits_for_it_stops_the_server() {
         assert!(stopped.is_ok(), "{kind}");
     }
 }
+
+#[cfg(unix)]
+#[tokio::test(start_paused = true)]
+async fn a_signal_no_program_can_listen_for_asks_for_no_stop() {
+    let kill = tokio::signal::unix::SignalKind::from_raw(9);
+
+    let stopped = tokio::time::timeout(ANSWERS_DRAIN, next(kill)).await;
+
+    assert!(stopped.is_err());
+}

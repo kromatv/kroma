@@ -1,5 +1,6 @@
 use tiny_skia::{Color, ColorU8, FillRule, Paint, PathBuilder, Pixmap, Rect, Transform};
 
+use super::light::brightened;
 use super::{logo_on, redrawn, Ground};
 use crate::infra::image::images_dir;
 
@@ -201,4 +202,9 @@ fn a_kept_logo_is_read_by_its_name_and_an_opaque_picture_is_no_logo() {
     assert_eq!(kept("black.png"), redrawn(&black, Ground::Dark));
     assert_eq!(kept("poster.webp"), None);
     assert_eq!(kept("gone.png"), None);
+}
+
+#[test]
+fn a_black_halo_made_brighter_is_grey() {
+    assert_eq!(brightened([0.0; 3], 0.3), [0.3; 3]);
 }

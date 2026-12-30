@@ -8,7 +8,7 @@ import { type Event, readEvent, readRepo, readRun } from '../github/event';
 import { lastSuccess } from '../github/last-success';
 import { root } from '../root';
 import { forPush, LANE_NAMES, type LaneName, matchLanes } from './lanes';
-import { affected, type Shard, shards } from '../rust/rust-affected';
+import { affected, type Shard, shards, shardsOnMain } from '../rust/rust-affected';
 import { dependencyGraph } from '../rust/rust-graph';
 import { type Leg, moduleLegs } from './module-legs';
 
@@ -38,8 +38,7 @@ export async function main(argv: string[]): Promise<void> {
   }
 
   const tests = testsOf(event, files);
-  const crates = verdict.rust ? affected(files, dependencyGraph()) : [];
-  const rust = shards(crates);
+  const { crates, rust } = rustOf(event, files, verdict);
   const modules = moduleLegs({ files, crates });
 
   if (values.json) {
@@ -73,6 +72,12 @@ const testsOf = (event: Event, files: Changed): Changed =>
   event.kind === 'pull_request' || event.kind === 'local'
     ? affectedTests(files, trackedTree(root))
     : 'all';
+
+function rustOf(event: Event, files: Changed, verdict: Verdict) {
+  const graph = verdict.rust ? dependencyGraph() : {};
+  const crates = affected(files, graph);
+  return { crates, rust: event.kind === 'push' ? shardsOnMain(crates, graph) : shards(crates) };
+}
 
 function answerLane(verdict: Verdict, lane: string): void {
   if (!isLane(lane)) {
