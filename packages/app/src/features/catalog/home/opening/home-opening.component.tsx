@@ -2,6 +2,7 @@ import { entryId, type HomeEntry } from '@kromatv/core';
 import { useBreakpoint, useTheme } from '@kromatv/ui/kit';
 import { useWindowDimensions } from 'react-native';
 import { usePageWidth } from '#app/shared/layout/page-width.hook';
+import { footShade } from '#app/shared/look/foot-shade';
 import { headShade } from '#app/shared/look/head-shade';
 import { themeRamp } from '#app/shared/look/theme-ramp';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
@@ -13,10 +14,6 @@ import { OpeningFoot } from './opening-foot.component';
 import { useOpeningTurns } from './opening-turns.hook';
 import { type SlidesSize, TitleSlides } from './title-slides.component';
 
-const footRamp = themeRamp((bg) => [
-  `linear-gradient(0deg, ${bg('bg')} 0%, ${bg('bg/84')} 24%, ${bg('bg/48')} 46%, ${bg('bg/0')} 68%)`,
-]);
-
 const startRamp = themeRamp((bg) => [
   `linear-gradient(90deg, ${bg('bg/62')} 0%, ${bg('bg/0')} 52%)`,
 ]);
@@ -25,7 +22,7 @@ const bareTop = themeRamp((bg) => [
   `linear-gradient(180deg, ${bg('bg/56')} 0, ${bg('bg/0')} 150px)`,
 ]);
 
-const SHADES = { narrow: [footRamp], wide: [footRamp, startRamp] };
+const SHADES = { narrow: [footShade(330)], wide: [footShade(350), startRamp] };
 
 export interface HomeOpeningProps extends HeroCarouselProps {
   /** How far down a bar of the page stands over the pictures, which are shaded under it. */
