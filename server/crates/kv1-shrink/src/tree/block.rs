@@ -30,9 +30,12 @@ impl<C: Coder> Walk<'_, C> {
         } else {
             self.drawn(&mut block);
         }
-        block.coarseness = self.beside.end_block(square);
+        let coarseness = self.beside.end_block(square);
         if C::READS {
+            block.coarseness = coarseness;
             self.tree.blocks.push(block);
+        } else {
+            self.tree.blocks[self.tree.next.block - 1].aim = coarseness;
         }
     }
 

@@ -1,8 +1,10 @@
 use crate::bits::{Bits, Written};
+use crate::coarser::MORE;
 
 /// How many sets of a kind a film may have.
 pub(super) const MOST: u32 = 64;
-const FARTHEST_SHIFT: i32 = 13;
+/// How much coarser or finer than told the levels of the chroma may be.
+pub(super) const MOST_SHIFT: i32 = 12;
 
 /// What some pictures of a film are decoded by.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -46,12 +48,27 @@ pub(crate) struct OfPictures {
 pub(crate) struct Smoothing {
     pub(crate) is_told_by_slices: bool,
     pub(crate) is_off: bool,
+    /// How much sooner than usual an edge is smoothed, and how much more.
+    pub(crate) more: [i32; 2],
+}
+
+impl Smoothing {
+    /// Reads whether edges are smoothed, and how much more than usual where they are.
+    pub(super) fn read(&mut self, bits: &mut Bits) {
+        const FARTHEST: i32 = 7;
+        self.is_off = bits.is_set();
+        self.more = [0; 2];
+        if !self.is_off {
+            self.more = [(); 2].map(|()| 2 * bits.signed(FARTHEST));
+        }
+    }
 }
 
 /// Where a set says what is said otherwise once its pictures are smaller.
 struct Marks {
     after_number: usize,
     hides_signs: usize,
+    shifts: [usize; 2],
     end: usize,
 }
 
@@ -63,19 +80,34 @@ impl OfPictures {
         Some((number, set))
     }
 
-    /// The same set as number `number`, for slices that tell every sign.
-    pub(crate) fn telling_signs(plain: &[u8], number: u32) -> Option<Vec<u8>> {
-        let (_, _, marks) = read(plain)?;
+    /// How much coarser the levels of the luma can become while those of the chroma stay
+    /// as they are: slices tell both together, and the set how far apart they are. `None`
+    /// where that is not worth it.
+    pub(super) fn more(&self) -> Option<i32> {
+        const LEAST: i32 = 6;
+        let room = self.shifts.map(|shift| shift + MOST_SHIFT);
+        let more = MORE.min(room[0]).min(room[1]);
+        (more >= LEAST).then_some(more)
+    }
+
+    /// The same set as number `number`, for slices that tell every sign and whose luma
+    /// is `more` coarser.
+    pub(super) fn smaller(plain: &[u8], number: u32, more: i32) -> Option<Vec<u8>> {
+        let (_, set, marks) = read(plain)?;
         let bits = Bits::of(plain);
         let mut written = Written::default();
         written.small(number);
         written.copy(&bits, (marks.after_number, marks.hides_signs));
         written.bit(false);
-        written.copy(&bits, (marks.hides_signs + 1, marks.end));
+        written.copy(&bits, (marks.hides_signs + 1, marks.shifts[0]));
+        for shift in set.shifts {
+            written.signed(shift - more);
+        }
+        written.copy(&bits, (marks.shifts[1], marks.end));
         Some(written.end())
     }
 
-    fn read_levels(&mut self, bits: &mut Bits) {
+    fn read_levels(&mut self, bits: &mut Bits) -> [usize; 2] {
         self.chooses_states = bits.is_set();
         self.listed = [(); 2].map(|()| bits.small(15) + 1);
         self.coarseness = 26 + bits.signed(39);
@@ -83,22 +115,22 @@ impl OfPictures {
         bits.lose_if(draws_apart);
         self.skips_transforms = bits.is_set();
         self.varies = bits.is_set().then(|| bits.small(4));
-        self.shifts = [(); 2].map(|()| bits.signed(FARTHEST_SHIFT));
+        let before = bits.at();
+        self.shifts = [(); 2].map(|()| bits.signed(MOST_SHIFT + 1));
+        let after = bits.at();
         self.has_shifts_by_slice = bits.is_set();
         self.weighs = [(); 2].map(|()| bits.is_set());
         let [is_kept_whole, has_tiles] = [(); 2].map(|()| bits.is_set());
         bits.lose_if(is_kept_whole || has_tiles);
         self.has_rows_apart = bits.is_set();
+        [before, after]
     }
 
     fn read_rest(&mut self, bits: &mut Bits) {
         self.smooths_across = bits.is_set();
         if bits.is_set() {
-            self.smoothing = Smoothing {
-                is_told_by_slices: bits.is_set(),
-                is_off: bits.is_set(),
-            };
-            bits.skip_small(if self.smoothing.is_off { 0 } else { 2 });
+            self.smoothing.is_told_by_slices = bits.is_set();
+            self.smoothing.read(bits);
         }
         let has_scales = bits.is_set();
         bits.lose_if(has_scales);
@@ -121,11 +153,12 @@ fn read(plain: &[u8]) -> Option<(u32, OfPictures, Marks)> {
     };
     let hides_signs = bits.at();
     set.hides_signs = bits.is_set();
-    set.read_levels(&mut bits);
+    let shifts = set.read_levels(&mut bits);
     set.read_rest(&mut bits);
     let marks = Marks {
         after_number,
         hides_signs,
+        shifts,
         end: last_set(plain)?,
     };
     (!bits.is_lost()).then_some((number, set, marks))

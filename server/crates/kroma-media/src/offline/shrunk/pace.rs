@@ -6,8 +6,8 @@ use std::time::Duration;
 const FILM_PER_SECOND: f64 = 25.0;
 /// How many seconds the shortest film is given, and the longest.
 const WITHIN: [f64; 2] = [30.0, 270.0];
-/// What a second of film takes whatever it weighs, as so many megabits of it.
-const EACH_SECOND: f64 = 1.1;
+/// What a second of film in 1080p takes whatever it weighs, as so many megabits of it.
+const EACH_SECOND: f64 = 9.0;
 
 /// The time a film is made in, and what was found of it so far. Times are in
 /// seconds.
@@ -148,7 +148,7 @@ mod tests {
 
     #[test]
     fn a_fast_machine_makes_every_part_smaller() {
-        let (took, taken) = made(60.0, |_| 24.0);
+        let (took, taken) = made(120.0, |_| 24.0);
 
         assert_eq!(share_of(&taken), 1.0);
         assert!(took < 240.0, "{took}");
@@ -156,11 +156,11 @@ mod tests {
 
     #[test]
     fn a_slow_machine_is_done_in_time_all_the_same() {
-        for speed in [8.0, 12.0, 20.0] {
+        for speed in [16.0, 27.0, 45.0] {
             let (took, taken) = made(speed, |nth| 20.0 + (nth * 7 % 11) as f64);
 
             assert!((200.0..255.0).contains(&took), "{speed}: {took}");
-            assert!(share_of(&taken) > speed / 60.0, "{speed}: {}", share_of(&taken));
+            assert!(share_of(&taken) > speed / 100.0, "{speed}: {}", share_of(&taken));
         }
     }
 
@@ -168,7 +168,7 @@ mod tests {
     fn the_heaviest_parts_are_those_made_smaller() {
         let is_heavy = |nth: usize| nth.is_multiple_of(3);
 
-        let (_, taken) = made(18.0, |nth| if is_heavy(nth) { 60.0 } else { 8.0 });
+        let (_, taken) = made(45.0, |nth| if is_heavy(nth) { 60.0 } else { 8.0 });
 
         let after = taken.iter().enumerate().skip(50);
         let (heavy, others): (Vec<_>, Vec<_>) = after.partition(|(nth, _)| is_heavy(*nth));

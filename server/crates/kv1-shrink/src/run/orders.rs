@@ -81,8 +81,7 @@ mod tests {
                 order_width: 4,
                 ..OfFilm::default()
             }),
-            pictures: Arc::default(),
-            smaller: 1,
+            ..Way::default()
         }
     }
 

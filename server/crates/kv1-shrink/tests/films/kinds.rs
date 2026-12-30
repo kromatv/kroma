@@ -1,9 +1,9 @@
 use crate::support::{MOVING, film, units_of};
 
 /// How close to the film the worst of its pictures may come, in decibels.
-const FARTHEST: f64 = 26.5;
+const FARTHEST: f64 = 28.0;
 /// How much of that may be lost from the first picture to the last.
-const LOST: f64 = 3.8;
+const LOST: f64 = 2.0;
 
 /// Makes `picture`, coded in `format` as `told`, smaller: every picture is still
 /// shown, and none strays from the film.
@@ -15,7 +15,7 @@ fn stays_close((picture, format): (&str, &str), told: &str) {
     let close = made.closeness(&smaller);
     let farthest = close.iter().copied().fold(f64::MAX, f64::min);
     let share = smaller.bytes() as f64 / made.bytes() as f64;
-    assert!(share < 0.7, "{told}: {share:.2} of it is left");
+    assert!(share < 0.82, "{told}: {share:.2} of it is left");
     assert!(farthest > FARTHEST, "{told}: {farthest:.1} dB");
     assert!(close[0] - farthest < LOST, "{told}: {close:.1?}");
 }
@@ -112,8 +112,8 @@ fn a_film_coded_finely() {
         .closeness(&smaller)
         .into_iter()
         .fold(f64::MAX, f64::min);
-    assert!(farthest > 33.0, "{farthest:.1} dB");
-    assert!(smaller.bytes() * 5 < made.bytes() * 2);
+    assert!(farthest > 36.0, "{farthest:.1} dB");
+    assert!(smaller.bytes() * 5 < made.bytes() * 3);
 }
 
 #[test]
@@ -160,6 +160,6 @@ fn a_film_that_shows_something_new_in_each_picture() {
     let smaller = made.smaller().expect("a film known here");
 
     let close = made.closeness(&smaller);
-    assert!(smaller.bytes() * 10 < made.bytes() * 7);
-    assert!(close.iter().all(|decibels| *decibels > 12.0), "{close:.1?}");
+    assert!(smaller.bytes() * 5 < made.bytes() * 4);
+    assert!(close.iter().all(|decibels| *decibels > 27.0), "{close:.1?}");
 }

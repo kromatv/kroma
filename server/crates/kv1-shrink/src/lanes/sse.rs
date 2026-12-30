@@ -67,31 +67,8 @@ impl Eight {
     }
 
     #[inline(always)]
-    pub(crate) fn minus_held(self, other: Self) -> Self {
-        Self(lanes!(_mm_subs_epi16(self.0, other.0)))
-    }
-
-    #[inline(always)]
     pub(crate) fn or(self, other: Self) -> Self {
         Self(lanes!(_mm_or_si128(self.0, other.0)))
-    }
-
-    /// Each times `by`, whose one is `1 << 15`, rounded to the nearest.
-    #[inline(always)]
-    pub(crate) fn part(self, by: Self) -> Self {
-        let high = lanes!(_mm_mulhi_epi16(self.0, by.0));
-        let low = lanes!(_mm_mullo_epi16(self.0, by.0));
-        let below = lanes!(_mm_srli_epi16::<1>(_mm_add_epi16(
-            _mm_srli_epi16::<14>(low),
-            _mm_set1_epi16(1)
-        )));
-        Self(lanes!(_mm_add_epi16(_mm_add_epi16(high, high), below)))
-    }
-
-    /// The high half of each times `by`.
-    #[inline(always)]
-    pub(crate) fn share(self, by: Self) -> Self {
-        Self(lanes!(_mm_mulhi_epi16(self.0, by.0)))
     }
 
     /// The low half of each times `by`.
@@ -127,6 +104,63 @@ impl Eight {
     #[inline(always)]
     pub(crate) fn halved(self) -> Self {
         Self(lanes!(_mm_srai_epi16::<1>(self.0)))
+    }
+
+    /// Each without its lowest `bits`.
+    #[inline(always)]
+    pub(crate) fn lowered(self, bits: i32) -> Self {
+        Self(lanes!(_mm_sra_epi16(self.0, _mm_cvtsi32_si128(bits))))
+    }
+
+    /// Each with `bits` more under it.
+    #[inline(always)]
+    pub(crate) fn raised(self, bits: i32) -> Self {
+        Self(lanes!(_mm_sll_epi16(self.0, _mm_cvtsi32_si128(bits))))
+    }
+
+    /// Every bit of each that is over that of `other`, and nothing elsewhere.
+    #[inline(always)]
+    pub(crate) fn over(self, other: Self) -> Self {
+        Self(lanes!(_mm_cmpgt_epi16(self.0, other.0)))
+    }
+
+    /// Those that `are_there`, every bit of which is set, and nothing elsewhere.
+    #[inline(always)]
+    pub(crate) fn only(self, are_there: Self) -> Self {
+        Self(lanes!(_mm_and_si128(self.0, are_there.0)))
+    }
+
+    /// Itself with those of `other` that `are_there` in their places.
+    #[inline(always)]
+    pub(crate) fn replaced(self, other: Self, are_there: Self) -> Self {
+        Self(lanes!(_mm_or_si128(
+            _mm_andnot_si128(are_there.0, self.0),
+            _mm_and_si128(are_there.0, other.0)
+        )))
+    }
+
+    /// The first of each half in all of that half, and the last of each.
+    #[inline(always)]
+    pub(crate) fn outer(self) -> [Self; 2] {
+        const FIRST: i32 = 0b00_00_00_00;
+        const LAST: i32 = 0b11_11_11_11;
+        lanes!([
+            Self(_mm_shufflehi_epi16::<FIRST>(_mm_shufflelo_epi16::<FIRST>(
+                self.0
+            ))),
+            Self(_mm_shufflehi_epi16::<LAST>(_mm_shufflelo_epi16::<LAST>(
+                self.0
+            ))),
+        ])
+    }
+
+    /// Those of `other` where these are `wanted`, and nothing elsewhere.
+    #[inline(always)]
+    pub(crate) fn where_is(self, wanted: Self, other: Self) -> Self {
+        Self(lanes!(_mm_and_si128(
+            _mm_cmpeq_epi16(self.0, wanted.0),
+            other.0
+        )))
     }
 
     /// Each without its lowest `bits`, taken as more than nothing.
@@ -181,23 +215,6 @@ impl Eight {
     #[inline(always)]
     pub(crate) fn woven_halves(self, other: Self) -> [Self; 2] {
         in_turn!(self, other, _mm_unpacklo_epi64, _mm_unpackhi_epi64)
-    }
-
-    /// Every second number from the first on, of both.
-    #[inline(always)]
-    pub(crate) fn evens(self, other: Self) -> Self {
-        let even = |all: __m128i| lanes!(_mm_srai_epi32::<16>(_mm_slli_epi32::<16>(all)));
-        Self(lanes!(_mm_packs_epi32(even(self.0), even(other.0))))
-    }
-
-    /// Itself with every second number from the first on replaced by one of `other`.
-    #[inline(always)]
-    pub(crate) fn with_evens(self, other: Self) -> Self {
-        let odd = lanes!(_mm_slli_epi32::<16>(_mm_srli_epi32::<16>(self.0)));
-        Self(lanes!(_mm_or_si128(
-            odd,
-            _mm_srli_epi32::<16>(_mm_slli_epi32::<16>(other.0))
-        )))
     }
 
     /// Which numbers are not nothing, a bit for each of these and then of `other`.

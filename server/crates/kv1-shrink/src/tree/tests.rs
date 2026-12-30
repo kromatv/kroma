@@ -118,7 +118,9 @@ fn whatever_bytes_say_of_trees_is_written_so_that_the_same_is_read() {
             lab.head.offsets = [seed != 1, seed != 2];
             lab.head.drawn.foresees_second = seed == 3;
 
-            let once = lab.written(lab.read(&any_bytes(seed)));
+            let trees = lab.read(&any_bytes(seed));
+            lab.head.offsets[0] = false;
+            let once = lab.written(trees);
             let twice = lab.written(lab.read(&once));
 
             assert!(once.len() > 1000, "{} bytes", once.len());
@@ -131,6 +133,7 @@ fn whatever_bytes_say_of_trees_is_written_so_that_the_same_is_read() {
 fn trees_whose_coarseness_is_told_once_are_said_in_one_way_only() {
     let mut lab = Lab::new(4, Kind::Both);
     lab.pictures.varies = None;
+    lab.head.offsets[0] = false;
     let bytes = any_bytes(5);
 
     let again = lab.written(lab.read(&bytes));

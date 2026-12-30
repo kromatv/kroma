@@ -29,8 +29,7 @@ fn both_kinds_of_eight_say_the_same() {
         };
     }
 
-    same!(plus minus plus_held minus_held or times times_high share most least);
-    same!(on_side_of evens with_evens);
+    same!(plus minus plus_held or times times_high most least on_side_of);
 }
 
 #[test]
@@ -88,13 +87,28 @@ fn both_kinds_add_pairs_alike() {
 }
 
 #[test]
-fn a_part_is_rounded_to_the_nearest() {
-    let parts = [16384, -16384, 1, 32767, 11529, -8192, 23, 0];
+fn both_kinds_choose_alike() {
+    each_pair(|one, other| {
+        let fast = [one, other, one.map(|one| one / 3)].map(|each| sse::Eight::of(&each));
+        let plain = [one, other, one.map(|one| one / 3)].map(|each| plain::Eight::of(&each));
+        let there = (fast[0].over(fast[1]), plain[0].over(plain[1]));
 
-    each_pair(|one, _| {
-        let fast = sse::Eight::of(&one).part(sse::Eight::of(&parts)).each();
-        let plain = plain::Eight::of(&one).part(plain::Eight::of(&parts)).each();
-        assert_eq!(fast, plain);
+        assert_eq!(there.0.each(), there.1.each());
+        assert_eq!(fast[2].only(there.0).each(), plain[2].only(there.1).each());
+        assert_eq!(
+            fast[2].replaced(fast[1], there.0).each(),
+            plain[2].replaced(plain[1], there.1).each()
+        );
+        assert_eq!(
+            fast[0].where_is(fast[1], fast[2]).each(),
+            plain[0].where_is(plain[1], plain[2]).each()
+        );
+        assert_eq!(
+            fast[0].outer().map(sse::Eight::each),
+            plain[0].outer().map(plain::Eight::each)
+        );
+        assert_eq!(fast[0].lowered(3).each(), plain[0].lowered(3).each());
+        assert_eq!(fast[2].raised(1).each(), plain[2].raised(1).each());
     });
 }
 

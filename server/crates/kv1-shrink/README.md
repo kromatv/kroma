@@ -1,14 +1,15 @@
 # KV1 shrink
 
-The picture of an H.265 film made to less than half of its bytes without being
-decoded. A decoder and an encoder take a small server about as long as the film
-lasts. This takes minutes, on a processor of any kind, and starts no program.
+The picture of an H.265 film made to about 40 % of its bytes without an encoder.
+An encoder searches for the best way to draw each block, and a small server takes
+about as long for that as the film lasts. Here the film's own choices are kept, so
+this takes minutes, on a processor of any kind, and starts no program.
 
 | | |
 | --- | --- |
 | Read here | H.265, Main and Main 10, 4:2:0 |
-| Made here | the same, with about 40 % of its bytes where the film was coded with care |
-| Left as it was | its size, its blocks, vectors and modes, the order of its pictures, HDR |
+| Made here | the same, with 13 to 47 % of its bytes, the fewest where the film has the most |
+| Left as it was | its size, its blocks, vectors and modes, its colors, the order of its pictures, HDR |
 
 ## How it works
 
@@ -18,13 +19,20 @@ written again with the rest as it was. Nothing is searched for, which is what an
 encoder spends its time on.
 
 A level that changes makes a picture a little different from the one the film had,
-and so are all those drawn from it. That difference is the drift. It is followed
-from picture to picture at half the size, through the same vectors, and wherever a
-block has levels of its own they take it back. A key picture is drawn from nothing
-but itself, so there it is worked out to the last bit, at full size: what every
-other picture leans on does not drift. A new scene may begin without one. Where a
-picture drawn from others has mostly blocks of its own, the drift of those is followed
-at full size too.
+and so are all those drawn from it. What is lost in one would be handed on to the
+next, and grow. So each picture that others are drawn from is drawn twice, to the
+last bit: as the film has it, and as it becomes. The levels of a block are then
+those of what the film had there, less what it is drawn from now. Whatever was lost
+before is made up for wherever a block has levels.
+
+Half of the pictures of a film or more have none drawn from them. What is lost there
+goes no further than the picture, so they are not drawn: their levels are made
+coarser as they are. Where a block is drawn from the samples beside it, what is lost
+would grow from one block to the next, so its tree and those round it are drawn.
+
+Only the luma becomes coarser. The levels of the chroma stay those of the film, which
+says by how much they are finer than those of the luma. Colors take few of its bytes
+and are where a loss is seen first, and nothing has to be drawn for them.
 
 The smaller pictures say of themselves how coarse they are by a set of their own,
 which is added to those the file holds. Smaller pictures and those of the film as
@@ -64,29 +72,24 @@ is damaged. It is then left as it is: a player reads both.
 These are refused, by the record or by the run they are in: 4:2:2, 4:4:4 and
 pictures without colors, scaling lists, tiles, samples told as they are, blocks
 told without loss, slices that lean on the one before, constrained intra
-prediction, pictures kept for long, and a picture that weighs another more than
-four times. Few films have any of them.
+prediction, pictures kept for long, slices of one picture that are smoothed in
+different ways or drawn from different pictures, and a chroma so much finer than the
+luma that the two cannot be told further apart. Few films have any of them.
 
-## What it does not get right
-
-- A large even block drawn from its own picture may be drawn as a slope, which a
-  decoder decides from the samples round it. In a picture drawn from others that is
-  not followed: about one in 25 of these blocks is then a little too bright or too
-  dark until the next key picture.
-- Where a picture drawn from others has some blocks of its own among blocks that move,
-  the drift is known at half the size only. In a film with strong noise those blocks
-  can then be too bright or too dark until the next key picture.
-- The pictures shown before the key picture a run begins with lean on the run
-  before it, which is not looked at. They count as if it had not drifted.
-
-On films of 1080p this comes to about 97 of 100 on a phone's screen and 86 on a
-television's, by VMAF.
+The pictures shown before the key picture a run begins with lean on the run before
+it, which is not looked at. They stay as they are.
 
 ## What it is held against
 
-Films made by x265 in every way it codes them, in `tests/`: each is seen through a
-decoder before and after, picture by picture. Both ways of adding eight numbers at
-once, that of x86-64 and the one for everything else, are held against each other.
-Of the 188 streams the JCT-VC publishes to test decoders, 106 are refused. All but
-four of the others come out as they were meant to, and those four are made of the
-blocks of the second point above.
+- Films made by x265 in every way it codes them, in `tests/`: each is seen through a
+  decoder before and after, picture by picture.
+- The samples of moved parts, the edges between blocks, what is added to a tree and
+  what is round a block: each against a second version, written for the test from the
+  text of the standard and as slow as that is.
+- Both ways of adding eight numbers at once, that of x86-64 and the one for
+  everything else, against each other.
+
+By hand, both drawings of 1,100 small films of every kind were compared with those of
+a decoder, and so were those of the 72 streams made smaller here out of the 188 the
+JCT-VC publishes to test decoders: every sample was the same. At the same size its
+pictures are 0.6 to 0.9 dB behind those x265 makes from the film.

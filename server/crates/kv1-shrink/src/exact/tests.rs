@@ -1,7 +1,6 @@
 use super::scale::{Scale, plain, quantised};
-use super::{MOST, Samples, Turns, aim};
-use crate::coarser::step;
-use crate::tree::{Block, Square};
+use super::{MOST, Samples, Turns};
+use crate::coarser::{UP_ALONE, step};
 
 const KINDS: [(u32, bool); 5] = [(2, false), (3, false), (4, false), (5, false), (2, true)];
 
@@ -22,7 +21,7 @@ fn farthest((size, is_in_sines): (u32, bool), coarseness: i32) -> i16 {
     let was = noise(1 << size);
     let [mut between, mut coefficients, mut is] = [[0; MOST]; 3];
     turn.there(&was, [&mut between, &mut coefficients]);
-    let has_any = quantised(&mut coefficients[..len], step(coarseness));
+    let has_any = quantised(&mut coefficients[..len], (step(coarseness), UP_ALONE));
     let scale = Scale::new(coarseness, 8, size);
     coefficients[..len]
         .iter_mut()
@@ -58,11 +57,11 @@ fn nothing_is_left_of_what_is_under_a_part_of_a_step() {
     let mut coefficients = [0; 16];
     coefficients[..4].copy_from_slice(&[11, -11, 13, -33]);
 
-    let has_any = quantised(&mut coefficients, 20.0);
+    let has_any = quantised(&mut coefficients, (20.0, UP_ALONE));
 
     assert!(has_any);
     assert_eq!(coefficients[..4], [0, 0, 1, -2]);
-    assert!(!quantised(&mut [11; 8], 20.0));
+    assert!(!quantised(&mut [11; 8], (20.0, UP_ALONE)));
 }
 
 #[test]
@@ -74,28 +73,4 @@ fn samples_told_as_they_are_come_back_by_their_depth() {
     plain(&[4, -4, 2, 1], 10, &mut more);
 
     assert_eq!((eight, more), ([0; 4], [1, 0, 0, 0]));
-}
-
-#[test]
-fn blocks_that_tell_together_how_coarse_they_are_come_to_what_the_last_is() {
-    let block = |at: [i16; 2], coarseness: i8| {
-        let mut block = Block::default();
-        block.square = Square {
-            at,
-            size: 3,
-            depth: 0,
-        };
-        block.coarseness = coarseness;
-        block
-    };
-    let mut blocks = [
-        block([0, 0], 20),
-        block([8, 0], 24),
-        block([16, 0], 30),
-        block([24, 0], 50),
-    ];
-
-    aim(&mut blocks, 4);
-
-    assert_eq!(blocks.map(|block| block.aim), [34, 34, 51, 51]);
 }

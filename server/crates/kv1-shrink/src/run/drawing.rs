@@ -1,19 +1,20 @@
 use super::Tools;
-use crate::coarser::Coarser;
+use super::picture::{Read, Said};
+use super::shelf::Shelf;
+use crate::coarser::COARSEST;
 use crate::exact::Ways;
-use crate::follow::Means;
 use crate::picture::Kept;
 use crate::sets::{Head, Way};
+use crate::slice::Slice;
 use crate::tree::Around;
 use crate::vectors::{Motions, Vectors};
 
 /// What a slice is drawn with.
 pub(super) struct Drawing<'a> {
-    pub(super) tools: &'a Tools,
-    /// The place of its picture among those shown.
-    pub(super) order: i32,
-    pub(super) head: &'a Head,
-    pub(super) way: &'a Way,
+    tools: &'a Tools,
+    picture: &'a Read<'a>,
+    head: &'a Head,
+    way: &'a Way,
 }
 
 /// The pictures of both lists a slice is drawn from.
@@ -23,12 +24,46 @@ pub(super) struct Others<'a> {
     pub(super) kept: [Vec<&'a Kept>; 2],
 }
 
-impl Drawing<'_> {
+impl<'a> Others<'a> {
+    /// Those `drawing` names, or `None` where one is not on the `shelf`.
+    pub(super) fn new(drawing: &Drawing, shelf: &'a Shelf) -> Option<Self> {
+        let lists = drawing.lists();
+        let of = |list: &Vec<i32>| list.iter().map(|order| shelf.of(*order)).collect();
+        let [first, second]: [Option<Vec<&Kept>>; 2] = lists.each_ref().map(of);
+        Some(Self {
+            kept: [first?, second?],
+            lists,
+        })
+    }
+}
+
+impl<'a> Drawing<'a> {
+    pub(super) fn new(tools: &'a Tools, picture: &'a Read<'a>, said: &'a Said<'a>) -> Self {
+        Self {
+            tools,
+            picture,
+            head: &said.head,
+            way: said.way,
+        }
+    }
+
+    /// The slice, of which `plain` is all it says.
+    pub(super) fn slice(&self, plain: &'a [u8]) -> Slice<'a> {
+        Slice {
+            way: self.way,
+            head: self.head,
+            shapes: &self.tools.shapes,
+            plain,
+            aim: (self.head.coarseness + self.way.more).min(COARSEST),
+        }
+    }
+
     /// The places of the pictures of both lists.
     pub(super) fn lists(&self) -> [Vec<i32>; 2] {
         let leans = self.head.leans.iter().filter(|lean| lean.is_drawn_from);
-        let places = leans.map(|lean| self.order + lean.after);
-        let (before, after): (Vec<i32>, Vec<i32>) = places.partition(|place| *place < self.order);
+        let places = leans.map(|lean| self.picture.order + lean.after);
+        let (before, after): (Vec<i32>, Vec<i32>) =
+            places.partition(|place| *place < self.picture.order);
         let both = [
             [&before[..], &after].concat(),
             [&after[..], &before].concat(),
@@ -39,59 +74,50 @@ impl Drawing<'_> {
             let nth = |at: usize| chosen.map_or(at, |chosen| chosen[at]) % all.len().max(1);
             let count = self.head.drawn.counts[list];
             let places = (0..count).map(|at| all.get(nth(at)).copied());
-            places.map(|place| place.unwrap_or(self.order)).collect()
+            places
+                .map(|place| place.unwrap_or(self.picture.order))
+                .collect()
         })
     }
 
-    pub(super) fn means<'a>(&'a self, coarser: &'a Coarser) -> Means<'a> {
-        Means {
-            film: &self.way.film,
-            shapes: &self.tools.shapes,
-            coarser,
-        }
-    }
-
-    /// What the vectors of the tree at `at` are found by.
-    pub(super) fn vectors<'a>(
-        &'a self,
-        others: &'a Others,
-        (at, around): ([usize; 2], Around),
-    ) -> Vectors<'a> {
+    /// What its vectors are found by, from its first tree on.
+    pub(super) fn vectors<'b>(&'b self, others: &'b Others) -> Vectors<'b> {
         let film = &self.way.film;
         Vectors {
             drawn: &self.head.drawn,
             kind: self.head.kind,
             sizes: [self.way.pictures.together, film.blocks[1]],
             picture: film.size,
-            order: self.order,
+            order: self.picture.order,
             lists: &others.lists,
             is_forward: others
                 .lists
                 .iter()
                 .flatten()
-                .all(|order| *order <= self.order),
+                .all(|order| *order <= self.picture.order),
             lender: self.lender(others),
-            around,
-            tree: at.map(|at| at as i32),
+            around: Around::default(),
+            tree: [0; 2],
             is_one_slice: self.head.address == 0,
         }
     }
 
-    fn lender<'a>(&self, others: &Others<'a>) -> Option<&'a Motions> {
+    fn lender<'b>(&self, others: &Others<'b>) -> Option<&'b Motions> {
         let (list, number) = self.head.drawn.lender?;
         others.kept[list].get(number).map(|kept| &kept.motions)
     }
 
-    /// What a tree is drawn exactly by.
-    pub(super) fn ways(&self, around: Around) -> Ways<'_> {
+    /// What its trees are drawn by, from its first on.
+    pub(super) fn ways(&self) -> Ways<'_> {
         let film = &self.way.film;
         Ways {
             film,
             shapes: &self.tools.shapes,
             turns: &self.tools.turns,
+            more: self.way.more,
             shifts: self.head.shifts,
-            around,
-            together: film.blocks[1] - self.way.pictures.varies.unwrap_or_default(),
+            around: Around::default(),
+            together: self.way.together(),
         }
     }
 }

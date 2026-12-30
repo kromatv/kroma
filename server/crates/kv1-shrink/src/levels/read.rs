@@ -164,7 +164,7 @@ impl Reading<'_, '_> {
     fn deep(&mut self, sizes: &Sizes, levels: &mut [i16]) -> i32 {
         let first = sizes.deep.trailing_zeros() as usize;
         let mut parts = 0;
-        let mut sum = 0;
+        let mut sum = 0i32;
         for (nth, level) in levels.iter_mut().enumerate() {
             let (told, most) = match nth {
                 _ if nth == first => (2 + u32::from(sizes.is_deeper), 3),
@@ -176,7 +176,7 @@ impl Reading<'_, '_> {
                 size += self.rest(parts);
                 parts = (parts + u32::from(size > 3 << parts)).min(4);
             }
-            sum += size as i32;
+            sum = sum.wrapping_add(size as i32);
             *level = size as i16;
         }
         sum

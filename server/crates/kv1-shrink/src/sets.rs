@@ -11,7 +11,7 @@ use std::sync::Arc;
 use crate::bits::Bits;
 use crate::units::{HEAD, plain, stuff};
 
-pub(crate) use drawn::Drawn;
+pub(crate) use drawn::{Drawn, Weight};
 pub(crate) use film::OfFilm;
 pub(crate) use leans::Lean;
 pub(crate) use pictures::OfPictures;
@@ -20,13 +20,24 @@ pub(crate) use slice::{Head, Kind};
 const OF_FILM: u8 = 33;
 const OF_PICTURES: u8 = 34;
 
-/// One way the pictures of a film are decoded, and the number of the one in which
-/// the smaller ones are.
-#[derive(Clone, Debug)]
+/// One way the pictures of a film are decoded, and the number of the one in which the
+/// smaller ones are.
+#[derive(Clone, Debug, Default)]
 pub(crate) struct Way {
     pub(crate) film: Arc<OfFilm>,
     pub(crate) pictures: Arc<OfPictures>,
     pub(crate) smaller: u32,
+    /// How much coarser the levels of the luma are in them. Those of the chroma stay as
+    /// they are.
+    pub(crate) more: i32,
+}
+
+impl Way {
+    /// The size, as an exponent, of the squares whose blocks tell together how coarse
+    /// their levels are.
+    pub(crate) fn together(&self) -> u32 {
+        self.film.blocks[1] - self.pictures.varies.unwrap_or_default()
+    }
 }
 
 /// How films are decoded, by its number.
@@ -137,12 +148,14 @@ impl Sets {
     fn learn(&mut self, plain: &[u8], films: &[Film], smaller: u32) -> Option<Vec<u8>> {
         let (number, pictures) = OfPictures::read(plain)?;
         let (_, film) = films.iter().find(|(number, _)| *number == pictures.film)?;
+        let more = pictures.more()?;
         let mut unit = vec![OF_PICTURES << 1, 1];
-        stuff(&OfPictures::telling_signs(plain, smaller)?, &[], &mut unit);
+        stuff(&OfPictures::smaller(plain, smaller, more)?, &[], &mut unit);
         let way = Way {
             film: film.clone(),
             pictures: Arc::new(pictures),
             smaller,
+            more,
         };
         self.ways.push((number, way));
         Some(unit)

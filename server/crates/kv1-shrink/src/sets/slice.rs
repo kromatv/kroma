@@ -1,5 +1,6 @@
 use super::leans::leans;
-use super::{Drawn, Lean, OfFilm, OfPictures, Way};
+use super::pictures::{MOST_SHIFT, Smoothing};
+use super::{Drawn, Lean, OfFilm, Way};
 use crate::bits::{Bits, Written, width};
 use crate::coarser::{COARSEST, below};
 
@@ -32,6 +33,9 @@ pub(crate) struct Head {
     pub(crate) coarseness: i32,
     /// How much coarser the levels of each plane of the chroma are.
     pub(crate) shifts: [i32; 2],
+    pub(crate) smoothing: Smoothing,
+    /// Whether what it is drawn beside in the slice before is smoothed with it.
+    pub(crate) goes_across: bool,
     /// Where its trees begin, in bytes.
     pub(crate) body: usize,
     marks: Marks,
@@ -40,7 +44,9 @@ pub(crate) struct Head {
 #[derive(Clone, Copy, Debug, Default)]
 struct Marks {
     set: [usize; 2],
+    offsets: [usize; 2],
     coarseness: [usize; 2],
+    across: usize,
     rows: usize,
 }
 
@@ -107,9 +113,11 @@ impl Head {
     }
 
     fn read_drawing(&mut self, bits: &mut Bits, Way { film, pictures, .. }: &Way) {
+        let before = bits.at();
         if film.has_offsets {
             self.offsets = [bits.is_set(), bits.is_set()];
         }
+        self.marks.offsets = [before, bits.at()];
         if self.kind == Kind::Alone {
             return;
         }
@@ -118,20 +126,20 @@ impl Head {
         self.drawn.read(bits, pictures, (is_both, leant_on));
     }
 
-    fn read_end(&mut self, bits: &mut Bits, Way { film, pictures, .. }: &Way) {
+    fn read_end(&mut self, bits: &mut Bits, way: &Way) {
+        let Way { pictures, more, .. } = way;
         let before = bits.at();
         self.coarseness = pictures.coarseness + bits.signed(80);
-        bits.lose_if(!(-below(film.depth)..=COARSEST).contains(&self.coarseness));
+        bits.lose_if(!(-below(way.film.depth)..=COARSEST).contains(&self.coarseness));
         self.marks.coarseness = [before, bits.at()];
         self.shifts = pictures.shifts;
         if pictures.has_shifts_by_slice {
-            self.shifts
-                .iter_mut()
-                .for_each(|shift| *shift += bits.signed(13));
+            for shift in &mut self.shifts {
+                *shift += bits.signed(13);
+                bits.lose_if(*shift - more < -MOST_SHIFT);
+            }
         }
-        let is_smooth = is_smoothed(bits, pictures) || self.offsets.contains(&true);
-        bits.skip(usize::from(pictures.smooths_across && is_smooth));
-        self.marks.rows = bits.at();
+        self.read_smoothing(bits, way);
         if pictures.has_rows_apart {
             skip_rows(bits);
         }
@@ -140,6 +148,19 @@ impl Head {
             bits.skip(8 * more as usize);
         }
         self.body = bits.at() / 8 + 1;
+    }
+
+    fn read_smoothing(&mut self, bits: &mut Bits, Way { film, pictures, .. }: &Way) {
+        self.smoothing = pictures.smoothing;
+        if pictures.smoothing.is_told_by_slices && bits.is_set() {
+            self.smoothing.read(bits);
+        }
+        let is_smooth = !self.smoothing.is_off || self.offsets.contains(&true);
+        self.marks.across = bits.at();
+        self.goes_across = !is_smooth || pictures.smooths_across && bits.is_set();
+        let begins_a_row = self.address.is_multiple_of(film.trees()[0].max(1));
+        bits.lose_if(!self.goes_across && !begins_a_row);
+        self.marks.rows = bits.at();
     }
 
     /// What is said of this head before the trees of a slice decoded in `way` with
@@ -155,9 +176,16 @@ impl Head {
         let mut written = Written::default();
         written.copy(&bits, (0, self.marks.set[0]));
         written.small(way.smaller);
-        written.copy(&bits, (self.marks.set[1], self.marks.coarseness[0]));
+        written.copy(&bits, (self.marks.set[1], self.marks.offsets[0]));
+        if way.film.has_offsets {
+            written.bit(false);
+            written.bit(self.offsets[1]);
+        }
+        written.copy(&bits, (self.marks.offsets[1], self.marks.coarseness[0]));
         written.signed(coarseness - way.pictures.coarseness);
-        written.copy(&bits, (self.marks.coarseness[1], self.marks.rows));
+        let is_smooth = !self.smoothing.is_off || self.offsets[1];
+        let ends = [self.marks.across, self.marks.rows][usize::from(is_smooth)];
+        written.copy(&bits, (self.marks.coarseness[1], ends));
         if way.pictures.has_rows_apart {
             tell_rows(&mut written, rows);
         }
@@ -166,17 +194,6 @@ impl Head {
         }
         written.end()
     }
-}
-
-/// Whether the edges of the blocks of a slice are smoothed.
-fn is_smoothed(bits: &mut Bits, pictures: &OfPictures) -> bool {
-    let is_told = pictures.smoothing.is_told_by_slices && bits.is_set();
-    if !is_told {
-        return !pictures.smoothing.is_off;
-    }
-    let is_off = bits.is_set();
-    bits.skip_small(if is_off { 0 } else { 2 });
-    !is_off
 }
 
 fn skip_rows(bits: &mut Bits) {
@@ -201,122 +218,4 @@ fn tell_rows(written: &mut Written, rows: &[usize]) {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::sync::Arc;
-
-    use super::super::pictures::Smoothing;
-    use super::*;
-
-    const BEGINS_A_FILM: u8 = 20;
-
-    fn is_read(coarseness: i32) -> bool {
-        let film = OfFilm {
-            depth: 10,
-            ..OfFilm::default()
-        };
-        let way = Way {
-            film: Arc::new(film),
-            pictures: Arc::default(),
-            smaller: 0,
-        };
-        let mut written = Written::default();
-        written.bit(true);
-        written.bit(false);
-        written.small(0);
-        written.small(2);
-        written.signed(coarseness);
-        Head::read(BEGINS_A_FILM, &written.end(), |_| Some(&way)).is_some()
-    }
-
-    #[test]
-    fn a_slice_is_as_coarse_as_a_film_may_be_or_is_not_read() {
-        assert_eq!([-13, -12, 51, 52].map(is_read), [false, true, true, false]);
-    }
-
-    const DRAWN_FROM_ONE: u8 = 1;
-
-    /// One way that lets slices tell all there is, as number 5 of which they are smaller.
-    fn telling_all() -> Way {
-        let lean = |after: i32| Lean {
-            after,
-            is_drawn_from: true,
-        };
-        let film = OfFilm {
-            depth: 10,
-            order_width: 8,
-            leans: vec![vec![lean(-1)], vec![lean(-3)], vec![lean(-1), lean(-2)]],
-            long: Some(2),
-            ..OfFilm::default()
-        };
-        let pictures = OfPictures {
-            coarseness: 26,
-            listed: [1; 2],
-            has_shifts_by_slice: true,
-            shifts: [1, -1],
-            smoothing: Smoothing {
-                is_told_by_slices: true,
-                is_off: true,
-            },
-            smooths_across: true,
-            has_more_in_slices: true,
-            ..OfPictures::default()
-        };
-        Way {
-            film: Arc::new(film),
-            pictures: Arc::new(pictures),
-            smaller: 5,
-        }
-    }
-
-    fn telling(long: u32, is_off: bool) -> Vec<u8> {
-        let mut written = Written::default();
-        written.bit(true);
-        [0, 1].into_iter().for_each(|number| written.small(number));
-        written.number(77, 8);
-        written.bit(true);
-        written.number(2, 2);
-        [long, 0].into_iter().for_each(|count| written.small(count));
-        written.bit(false);
-        written.small(0);
-        [4, 2, 3]
-            .into_iter()
-            .for_each(|number| written.signed(number));
-        [true, is_off].into_iter().for_each(|bit| written.bit(bit));
-        if !is_off {
-            [0, 0].into_iter().for_each(|by| written.signed(by));
-            written.bit(true);
-        }
-        written.small(2);
-        written.number(0xBEEF, 16);
-        written.end()
-    }
-
-    #[test]
-    fn a_slice_that_tells_all_there_is_tells_it_again_but_for_what_means_nothing() {
-        let way = telling_all();
-
-        for is_off in [false, true] {
-            let plain = telling(0, is_off);
-            let read = |plain: &[u8]| Head::read(DRAWN_FROM_ONE, plain, |_| Some(&way));
-            let (head, _) = read(&plain).expect("a head known here");
-            let again = head.told_again(&plain, (&way, 40), &[9]);
-            let (smaller, _) = read(&again).expect("a head known here");
-
-            assert_eq!((head.order, head.kind), (Some(77), Kind::One));
-            assert_eq!(head.leans, way.film.leans[2]);
-            assert_eq!((head.coarseness, smaller.coarseness), (30, 40));
-            assert_eq!([head.shifts, smaller.shifts], [[3, 2]; 2]);
-            assert_eq!([head.body, smaller.body], [plain.len(), again.len()]);
-            assert!(again.len() < plain.len());
-        }
-    }
-
-    #[test]
-    fn a_slice_drawn_from_pictures_kept_for_long_is_not_read() {
-        let way = telling_all();
-
-        let read = Head::read(DRAWN_FROM_ONE, &telling(1, true), |_| Some(&way));
-
-        assert!(read.is_none());
-    }
-}
+mod tests;

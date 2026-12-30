@@ -25,7 +25,8 @@ pub(crate) struct Block {
     /// of its chroma.
     pub(crate) modes: [u8; 4],
     pub(crate) chroma_mode: u8,
-    /// How coarse its levels are, and how coarse they are to become.
+    /// How coarse its levels are, and how coarse they are to become. Once it is written
+    /// again, how coarse a player takes them to be.
     pub(crate) coarseness: i8,
     pub(crate) aim: i8,
     parts: (u32, u32),
@@ -71,7 +72,10 @@ pub(crate) struct Node {
 
 /// One tree of blocks.
 pub(crate) struct Tree {
-    pub(super) offsets: Vec<u32>,
+    /// What is told of the offsets, one number after another.
+    pub(crate) offsets: Vec<u32>,
+    /// Where those of the chroma begin.
+    pub(super) of_chroma: usize,
     pub(crate) blocks: Vec<Block>,
     pub(crate) parts: Vec<Part>,
     pub(crate) nodes: Vec<Node>,
@@ -190,6 +194,19 @@ impl Node {
         self.is_plain[plane] &= self.has[plane];
     }
 
+    /// Makes the levels of a plane those of another `step`.
+    pub(crate) fn coarsen(&mut self, plane: usize, step: impl Fn(i16) -> i16, levels: &mut Levels) {
+        if !self.has[plane] || self.size_of(plane).is_none() {
+            return;
+        }
+        let mark = levels.mark();
+        let which = self.levels[plane];
+        for nth in 0..which.len() {
+            levels.coarsen(levels.group(which, nth), &step);
+        }
+        self.has_left(plane, levels.since(mark));
+    }
+
     /// The size, as an exponent, of what it holds of a plane, or `None` where another
     /// quarter holds it: the smallest squares have their chroma together.
     #[inline(always)]
@@ -201,23 +218,13 @@ impl Node {
             _ => Some(size - 1),
         }
     }
-
-    /// Where the square of the luma begins that what it holds of a plane covers.
-    #[inline(always)]
-    pub(crate) fn begins(&self, plane: usize) -> [i32; 2] {
-        let mask = if plane > 0 && self.square.size == 2 {
-            !7
-        } else {
-            !0
-        };
-        self.square.at.map(|at| i32::from(at) & mask)
-    }
 }
 
 impl Tree {
     pub(crate) fn new() -> Self {
         Self {
             offsets: Vec::new(),
+            of_chroma: 0,
             blocks: Vec::new(),
             parts: Vec::new(),
             nodes: Vec::new(),
