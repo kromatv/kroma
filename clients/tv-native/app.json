@@ -77,6 +77,19 @@
               "feed": "https://github.com/kromatv/kroma/releases/download/windows-latest/latest.json",
               "publicKey": "RWTtzma1p+IbNlMiHH3hp6hrYvkOq1dPDvf2+btU5TFZxaT3D3sMGknE"
             }
+          },
+          "macos": {
+            "package": "tv.kroma.desktop",
+            "title": "KROMA",
+            "icon": "./assets/icon-macos.png",
+            "updates": {
+              "feed": "https://github.com/kromatv/kroma/releases/download/macos-latest/latest.json",
+              "publicKey": "RWTtzma1p+IbNlMiHH3hp6hrYvkOq1dPDvf2+btU5TFZxaT3D3sMGknE"
+            },
+            "infoPlist": {
+              "LSApplicationCategoryType": "public.app-category.entertainment",
+              "NSLocalNetworkUsageDescription": "KROMA plays straight from your media server when it is on the same network as this computer."
+            }
           }
         }
       ],

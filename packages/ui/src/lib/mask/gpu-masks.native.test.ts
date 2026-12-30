@@ -42,6 +42,7 @@ describe('PAGE_MASKS', () => {
     expect(await pageMasksOn('webos')).toBe(true);
     expect(await pageMasksOn('linux')).toBe(true);
     expect(await pageMasksOn('windows')).toBe(true);
+    expect(await pageMasksOn('macos')).toBe(true);
   });
 
   it('keeps a page-sized mask off Tizen, where every rounded clip under it is redrawn each frame', async () => {

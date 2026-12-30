@@ -96,6 +96,11 @@ if-addrs = "0.15"
 # which is already here.
 roxmltree = { version = "0.21", default-features = false, features = ["std"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# Asking the system for a file's bytes before anybody reads them. Already in the
+# tree under tempfile.
+rustix = { version = "1", features = ["fs"] }
+
 [dev-dependencies]
 # The shared HostCtx doubles: `testing::Recording` taps a real app host's bus,
 # `testing::StubHost` stands in where there is no app at all.

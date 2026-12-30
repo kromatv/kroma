@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use tokio::task::JoinHandle;
@@ -32,19 +32,17 @@ impl Measure {
 /// The image cache of one data folder, and the last measure of it.
 pub struct ImageCache {
     data_dir: PathBuf,
-    last: Mutex<Option<Measure>>,
+    last: OnceLock<Mutex<Option<Measure>>>,
     measuring: AtomicBool,
 }
 
 impl ImageCache {
-    /// The cache under `data_dir`, with the measure an earlier start left.
+    /// The cache under `data_dir`. The measure an earlier start left is read
+    /// the first time somebody asks for it: nothing here waits for the disk.
     pub fn new(data_dir: &Path) -> Self {
-        let last = std::fs::read(data_dir.join(LAST_MEASURE))
-            .ok()
-            .and_then(|kept| serde_json::from_slice(&kept).ok());
         Self {
             data_dir: data_dir.to_path_buf(),
-            last: Mutex::new(last),
+            last: OnceLock::new(),
             measuring: AtomicBool::new(false),
         }
     }
@@ -86,7 +84,13 @@ impl ImageCache {
     }
 
     fn last(&self) -> MutexGuard<'_, Option<Measure>> {
-        self.last.lock().unwrap_or_else(PoisonError::into_inner)
+        let last = self.last.get_or_init(|| Mutex::new(self.left_before()));
+        last.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn left_before(&self) -> Option<Measure> {
+        let kept = std::fs::read(self.data_dir.join(LAST_MEASURE)).ok()?;
+        serde_json::from_slice(&kept).ok()
     }
 }
 

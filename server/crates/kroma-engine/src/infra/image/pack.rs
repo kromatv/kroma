@@ -16,6 +16,10 @@ use crate::infra::folder_usage::FolderUsage;
 use crate::infra::read_through::read_through;
 use crate::infra::workers::share_out;
 
+mod batches;
+
+pub use batches::{batches_within, Batch};
+
 const FOLDER: &str = "side-by-side";
 const PICTURES: &str = "pictures";
 const PLACES: &str = "places";
@@ -72,8 +76,7 @@ pub(super) fn read_together(data_dir: &Path, files: &[PathBuf], at_once: usize) 
         }
     }
     copies.sort_unstable_by_key(|copy| copy.at);
-    let runs: Vec<&[Place]> = copies.chunk_by(|a, b| b.at <= a.end() + GAP).collect();
-    let read = share_out(&runs, at_once, |run| pack.read_run(run));
+    let read = share_out(&near_each_other(&copies), at_once, |run| pack.read_run(run));
     read.into_iter().flatten().sum::<u64>() + read_through(&alone, at_once)
 }
 
@@ -169,8 +172,7 @@ impl Pack {
     }
 
     fn read_run(&self, run: &[Place]) -> io::Result<u64> {
-        let from = run.first().map_or(0, |first| first.at);
-        let to = run.last().map_or(0, Place::end);
+        let (from, to) = ends_of(run);
         let mut chunk = vec![0; CHUNK];
         for at in (from..to).step_by(CHUNK) {
             let left = usize::try_from(to - at).unwrap_or(CHUNK);
@@ -221,6 +223,15 @@ impl Place {
     fn end(&self) -> u64 {
         self.at + self.len as u64
     }
+}
+
+fn near_each_other(copies: &[Place]) -> Vec<&[Place]> {
+    copies.chunk_by(|a, b| b.at <= a.end() + GAP).collect()
+}
+
+fn ends_of(run: &[Place]) -> (u64, u64) {
+    let from = run.first().map_or(0, |first| first.at);
+    (from, run.last().map_or(0, Place::end))
 }
 
 fn placed(line: &str) -> Option<(String, Place)> {

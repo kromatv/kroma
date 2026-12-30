@@ -9,7 +9,7 @@ use kroma_module_wire::VideoStream;
 
 use super::{Desk, Film, SHOT};
 use crate::ffmpeg_gate::{self, Footprint};
-use crate::ffmpeg_run::{run_timed, Broken, Terms};
+use crate::ffmpeg_run::{run_aside, Broken, Terms};
 use crate::{input, page_cache};
 
 const LONGEST: Duration = Duration::from_secs(600);
@@ -83,7 +83,7 @@ impl Format {
             need: Footprint::encoding_av1(desk.film.video.as_ref()),
             stop: desk.stop,
         };
-        run_timed(cmd, &terms)?;
+        run_aside(cmd, &terms)?;
         Ok(std::fs::rename(part, out)?)
     }
 
@@ -129,7 +129,7 @@ pub(super) fn join(pieces: &[PathBuf], desk: &Desk, out: &Path) -> Result<(), Br
         need: Footprint::LIGHT,
         stop: desk.stop,
     };
-    run_timed(cmd, &terms).map(drop)
+    run_aside(cmd, &terms).map(drop)
 }
 
 fn listed(pieces: &[PathBuf]) -> String {

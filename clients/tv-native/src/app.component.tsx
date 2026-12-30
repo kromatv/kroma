@@ -57,9 +57,12 @@ const PLATFORM_LABELS: Record<string, string> = {
   webos: 'webOS',
   linux: 'Linux',
   windows: 'Windows',
+  macos: 'macOS',
 };
 
 const PLATFORM = PLATFORM_LABELS[Platform.OS] ?? 'AndroidTV';
+const COMPUTER = isComputer(Platform.OS);
+const CAPABILITIES = { pointer: COMPUTER };
 
 interface Kept {
   deviceStore: DeviceStore;
@@ -73,7 +76,7 @@ async function readKept(): Promise<Kept> {
 
 // Nobody touches a television during a film, so nothing else keeps it awake. A computer may sleep,
 // and its player keeps the screen on by itself.
-const useAlwaysAwake = isComputer(Platform.OS) ? () => undefined : () => useKeepAwake();
+const useAlwaysAwake = COMPUTER ? () => undefined : () => useKeepAwake();
 
 export function App() {
   const [frameLimits] = useState(decoderFrameLimits);
@@ -110,6 +113,7 @@ export function App() {
           launcher={nativeLauncher}
           serverBrowse={browseForServers}
           platform={PLATFORM}
+          capabilities={CAPABILITIES}
           sessionAhead={kept.sessionAhead}
           lan={lanBeacon ?? undefined}
           deviceName={DEVICE_NAME}

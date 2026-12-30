@@ -73,6 +73,16 @@ describe('nativeDevice', () => {
     expect(nativeDevice()).toEqual({ model: 'Surface Laptop 7', os: 'Windows 11.0.26200' });
   });
 
+  it('names a mac by its model and its system', () => {
+    rn.os = 'macos';
+    rn.constants = { Model: 'MacBook Air (13-inch, M3, 2024)', Release: '26.1' };
+
+    expect(nativeDevice()).toEqual({
+      model: 'MacBook Air (13-inch, M3, 2024)',
+      os: 'macOS 26.1',
+    });
+  });
+
   it('names an android tv by its own constants', () => {
     rn.os = 'android';
     rn.constants = { Model: 'BRAVIA 4K', Release: '14', uiMode: 'tv' };

@@ -18,7 +18,7 @@ function github(tags: string[], released: string[] = tags) {
   return fetch;
 }
 
-const ROLLING = ['canary', 'desktop-latest', 'steamdeck-latest', 'windows-latest'];
+const ROLLING = ['canary', 'desktop-latest', 'steamdeck-latest', 'windows-latest', 'macos-latest'];
 
 describe('publishedReleases', () => {
   it('asks for every product release by its tag, the newest version first', async () => {
@@ -35,6 +35,7 @@ describe('publishedReleases', () => {
       { tag_name: 'desktop-latest' },
       { tag_name: 'steamdeck-latest' },
       { tag_name: 'windows-latest' },
+      { tag_name: 'macos-latest' },
     ]);
   });
 
@@ -50,6 +51,7 @@ describe('publishedReleases', () => {
       '/releases/tags/desktop-latest',
       '/releases/tags/steamdeck-latest',
       '/releases/tags/windows-latest',
+      '/releases/tags/macos-latest',
     ]);
   });
 

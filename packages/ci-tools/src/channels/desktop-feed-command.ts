@@ -7,7 +7,7 @@ import { summary } from '../github/actions';
 import { feed, signedBundles } from './desktop-feed';
 
 const USAGE =
-  'usage: bun run ci desktop-feed publish --tag T --version V --sha SHA [--platform P ...] [--title T] [--notes N] [--dry-run] <dir>';
+  'usage: bun run ci desktop-feed publish --tag T --version V --sha SHA [--platform P ...] [--title T] [--notes N] [--attach FILE ...] [--dry-run] <dir>';
 
 interface Rolling {
   tag: string;
@@ -50,6 +50,7 @@ export async function main(argv: string[]): Promise<void> {
       platform: { type: 'string', multiple: true },
       title: { type: 'string', default: 'KROMA desktop (auto-update)' },
       notes: { type: 'string' },
+      attach: { type: 'string', multiple: true, default: [] },
       'dry-run': { type: 'boolean', default: false },
     },
   });
@@ -79,7 +80,7 @@ export async function main(argv: string[]): Promise<void> {
 
   const out = join(mkdtempSync(join(tmpdir(), 'kroma-feed-')), 'latest.json');
   writeFileSync(out, json);
-  const uploads = [...pairs.flatMap(({ bundle, sig }) => [bundle, sig]), out];
+  const uploads = [...pairs.flatMap(({ bundle, sig }) => [bundle, sig]), out, ...values.attach];
   const notes =
     values.notes ?? `Self-update feed for KROMA ${version}: the bytes of the promoted candidate.`;
   await swap({ tag, sha, title: values.title, notes }, uploads);

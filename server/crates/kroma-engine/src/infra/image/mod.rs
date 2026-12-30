@@ -23,7 +23,7 @@ pub use embedded::{cache_picture_embedded, embedded_name, Attached, EMBEDDED_PRE
 pub(crate) use encode::{encode_webp, Picture, Webp};
 pub use link::fetch_link;
 pub use localize::{localize, localize_title_art};
-pub use pack::{drop_copies, left_alone, put_beside_others, read_picture};
+pub use pack::{batches_within, drop_copies, left_alone, put_beside_others, read_picture, Batch};
 pub use rendition::{card_base_png, card_logo_png, jpeg_rendition};
 pub use sized::{
     cut_files, forget_sized_rendition, held_files, held_sized_rendition, hold_cut_renditions,

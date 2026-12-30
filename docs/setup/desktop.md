@@ -34,6 +34,46 @@ If you prefer the terminal, this command does steps 2 to 4 at once:
 xattr -dr com.apple.quarantine /Applications/KROMA.app
 ```
 
+### Try the new Mac app
+
+The new app of [Windows](#try-the-new-windows-app) runs on the Mac too. It draws
+its screens on the graphics chip and plays films on the media engine, with no web
+browser inside. It is in the **canary** channel only for now.
+
+You need a Mac with Apple silicon and macOS 14 or later.
+
+1. Open [kroma.tv/download?channel=canary](https://kroma.tv/download?channel=canary)
+   on your Mac.
+2. Select **macOS**, then **Try the new app**. The file is
+   `KROMA-VERSION-arm64.dmg`.
+3. Quit KROMA if it is open. Open the file, drag **KROMA** into
+   **Applications**, and select **Replace**.
+4. Open it as in steps 2 to 4 above.
+
+You stay signed in when the KROMA you had was a canary build or 0.1.41 and
+later. After an older one, sign in again: see
+[Sign in on the TV](tv.md#sign-in-on-the-tv).
+
+| Key | Action |
+| --- | --- |
+| Arrow keys | Move |
+| Return | Select |
+| Esc | Back |
+| Space | Play or pause |
+| Letters and digits | Type in the search and a PIN |
+| Control + Command + F | Full screen, and back to the window |
+
+The trackpad, a mouse and a game controller work too. The app downloads a new
+build while you use it, and installs it when you quit it.
+
+To go back, install the stable version from
+[kroma.tv/download](https://kroma.tv/download) the same way. It still has your
+sign-in.
+
+If something goes wrong, tell us in the
+[issues](https://github.com/kromatv/kroma/issues) and attach
+`~/Library/Application Support/tv.kroma.desktop/logs/log.txt`.
+
 ## Windows
 
 There are two files. Use `KROMA_VERSION_x64-setup.exe` unless your IT department
@@ -130,7 +170,8 @@ You need a 64-bit Intel or AMD processor, and a distribution as recent as Ubuntu
 
 The keys are those of [the new Windows app](#try-the-new-windows-app). The app
 downloads a new build while you use it, and starts it the next time you open
-KROMA. It does not touch the app you have, so sign in again: see
+KROMA. It does not touch the app you have, and starts signed in when that one is a
+canary build or 0.1.41 and later. Otherwise sign in: see
 [Sign in on the TV](tv.md#sign-in-on-the-tv).
 
 To remove it, right-click **KROMA** in the applications menu, then select

@@ -64,6 +64,18 @@ fn classify_result_maps_every_outcome() {
     );
 }
 
+#[test]
+fn an_error_in_a_run_the_stop_cut_short_is_no_failure_but_a_panic_still_is() {
+    let handle = RunHandle::new("run-1".into(), "job".into());
+    handle.interrupt();
+
+    let gone = classify_result(Ok(Err(anyhow::anyhow!("the module is gone"))), &handle);
+    let panicked = classify_result(Err(Box::new("splat")), &handle);
+
+    assert_eq!(gone, ("cancelled", Some(db::INTERRUPTED.to_string())));
+    assert_eq!(panicked, ("failed", Some("panicked: splat".to_string())));
+}
+
 fn start(id: &str) -> db::RunStart<'_> {
     db::RunStart {
         id,
