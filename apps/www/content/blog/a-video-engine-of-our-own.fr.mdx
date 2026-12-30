@@ -74,7 +74,7 @@ Sur les deux mêmes minutes de film, en temps de processeur :
 | Dolby Digital Plus | 0,39 s | 2,7 s |
 | DTS | 0,44 s | 3,4 s |
 | TrueHD | 0,56 s | 9,3 s |
-| Opus | 1,2 s | 3,3 s |
+| Opus | 0,92 s | 3,1 s |
 
 Il est facile d'aller vite en abîmant le son, alors on a vérifié. ViSQOL, un outil
 de Google qui note un son comme le feraient des auditeurs, donne 4,68 à notre AAC.
@@ -153,3 +153,11 @@ votre machine. Si c'est plus lent chez vous que ce qu'on annonce,
 
 On travaille sur KV1 tous les jours. Quand on trouve quelque chose qui vaut la
 peine d'être raconté, on l'ajoute ici.
+
+**30 décembre 2026.** Convertir du silence prenait plus de temps que convertir du
+son. Quand un son s'arrête dans une piste Opus, ce qu'il en reste perd 15 % à chaque
+échantillon, sans jamais tomber tout à fait à zéro. Un centième de seconde plus
+tard, le nombre est si petit que le processeur ne sait plus le calculer que très
+lentement, et ça dure jusqu'à la prochaine réplique. Trois minutes de silence
+demandaient 6 secondes de processeur. Maintenant, dès que plus personne ne peut
+l'entendre, on dit que c'est zéro, et une demi-seconde suffit.
