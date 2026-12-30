@@ -31,7 +31,7 @@ describe('nativeHlsCaps', () => {
     expect(caps).toEqual({ ...NATIVE_TV_CAPS, audio: caps.audio });
   });
 
-  it.each(['linux', 'windows'] as const)(
+  it.each(['linux', 'macos', 'windows'] as const)(
     'asks for every sound as it is on %s, whose player decodes them all',
     (os) => {
       expect(nativeHlsCaps(os, COMPUTER_TV_CAPS)).toBe(COMPUTER_TV_CAPS);
@@ -79,7 +79,7 @@ describe('nativeDirectPlayable', () => {
     expect(avplayDirectPlayable(av1, { av1: true })).toBe(true);
   });
 
-  it.each(['linux', 'windows'] as const)(
+  it.each(['linux', 'macos', 'windows'] as const)(
     'opens on %s what the player inside the app reads',
     (os) => {
       const sound = [track({ index: 0, codec: 'truehd', channels: 8, default: true })];

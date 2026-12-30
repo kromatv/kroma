@@ -711,6 +711,14 @@ The app takes only an update signed with the desktop update key, so a job apart,
 which runs no script of a dependency, signs the installer and writes the feed
 with `bun run ci desktop-feed publish --platform windows-x86_64`.
 
+`macos.yml` does it for Apple silicon Macs with `rn-tv macos package`, which needs
+a Mac: a disk image, and the `.app.tar.gz` an installed app updates itself from,
+on the `macos-latest` prerelease. Its second job signs the app with the Developer
+ID when there is a valid one, packs the styled disk image of `clients/desktop`,
+starts the app from it, and signs the update. It runs at night and on a push that
+changes `clients/tv-native`, not on every push: a pull request waits for the same
+few Macs.
+
 The web apps are still built beside them. Samsung's ships as four files from
 one build (`clients/tizen/scripts/package-all.ts`): `KROMA-tizen-<v>.wgt` with
 every engine tier for the Store, and one package per Tizen version for
@@ -739,7 +747,7 @@ tag that path is redundant: the tag's `browser_download_url`s need no token,
 no zip wrapper and no thirty-day expiry.
 
 `site.yml` deploys it: on a change to the site's own sources, on a
-`workflow_run` after Build & Release, Synology, Steam Deck or Windows app, and
+`workflow_run` after Build & Release, Synology, Steam Deck, Windows app or Mac app, and
 from Deploy's `site` job as soon as the Release is published, because each of
 those changes what a visitor sees. Deploy dispatches it rather than waiting for its own run to end:
 a `workflow_run` deploys only after a green run, and v0.1.39's red TestFlight
@@ -923,6 +931,7 @@ copies go before anything a run still reads.
 | `synology-v4`, `synology-aarch64-v1` | measured on their first save | synology.yml |
 | `steamdeck-v1-*` | at most 0.8 GB, one entry | steamdeck.yml on main |
 | `windows-app-v1-*` | at most 0.8 GB, one entry | windows.yml on main |
+| `macos-app-v1-*` | at most 0.8 GB, one entry | macos.yml on main |
 | `rust-server-clippy` | measured on its first save | ci.yml on main |
 | `modules-crates`, `modules-components` | at most 1.3 GB each | ci.yml on main |
 

@@ -8,6 +8,7 @@ export const ROLLING_TAG = {
   desktop: 'desktop-latest',
   steamdeck: 'steamdeck-latest',
   windows: 'windows-latest',
+  macos: 'macos-latest',
 } as const;
 
 export interface ChannelBuild {
@@ -105,10 +106,11 @@ export function toChannelBuilds(raw: Release | undefined): ChannelBuild[] {
  * Every build CI has published that no version carries, newest first.
  *
  * Every rolling tag in one list: the fleet a push cut and the server package,
- * desktop installers, Steam Deck app and Windows app it left behind are the same kind of
- * thing, and the version each one names is what tells them apart. Read from the same feed the
- * archive is built from, so the channel is part of the prerendered page and
- * costs neither a request nor a token.
+ * desktop installers and the apps of the Steam Deck, of Windows and of the Mac
+ * it left behind are the same kind of thing, and the version each one names is
+ * what tells them apart. Read from the same feed the archive is built from, so
+ * the channel is part of the prerendered page and costs neither a request nor a
+ * token.
  */
 export function toCanaryBuilds(feed: readonly Release[]): ChannelBuild[] {
   return Object.values(ROLLING_TAG)

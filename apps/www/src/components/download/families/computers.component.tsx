@@ -23,6 +23,7 @@ export function Macos() {
       guide={GUIDE}
     >
       <AppFile target="macos" label={chipLabel('macos')} />
+      <OtherFile target="macos-native" label={m.download_new_app()} />
     </DeviceWords>
   );
 }

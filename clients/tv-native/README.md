@@ -118,6 +118,20 @@ bunx rn-tv windows package                         # windows/release/KROMA-<v>-x
 publishes it on the rolling release `windows-latest`. Its installer removes the
 Tauri app of [`clients/desktop`](../desktop) and takes its place.
 
+## Mac
+
+The same runtime once more, drawn through Metal, for a Mac with Apple silicon. It
+reads the `macos` block in `app.json`. On such a Mac, with Xcode's command line
+tools and the packages `.github/workflows/macos.yml` installs:
+
+```bash
+bunx rn-tv macos package                           # macos/release/KROMA.app and KROMA-<v>-arm64.dmg
+```
+
+`macos.yml` builds it on the same pushes, signs it and publishes it on the rolling
+release `macos-latest`. Its bundle identifier is the one of the Tauri app, whose
+place it takes in Applications.
+
 ## Testing the voice and launcher doors
 
 Siri does not exist in the tvOS simulator, so `kroma://search?q=...` is the only

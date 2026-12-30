@@ -14,8 +14,7 @@ BUNDLE="$DESKTOP/src-tauri/target/release/bundle"
 APP="${1:-$(find "$BUNDLE/macos" -maxdepth 1 -name '*.app' 2>/dev/null | head -n1)}"
 [[ -n "$APP" && -d "$APP" ]] || { echo "package-dmg-macos: no .app at '${APP}', build it first." >&2; exit 1; }
 
-VERSION=$(sed -nE 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' \
-  "$DESKTOP/src-tauri/tauri.conf.json" | head -1)
+VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")
 DMG="${2:-$BUNDLE/dmg/$(bash "$DESKTOP/scripts/artifact-name-macos.sh").dmg}"
 
 WORK="$(mktemp -d)"
@@ -41,7 +40,7 @@ mkdir -p "$(dirname "$DMG")"
   -D app="$APP" \
   -D background="$DESKTOP/dmg/background.png" \
   -D icon="$DESKTOP/src-tauri/icons/icon.icns" \
-  "KROMA${VERSION:+ $VERSION}" "$DMG" >&2
+  "KROMA $VERSION" "$DMG" >&2
 
 mkdir "$WORK/mnt"
 hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$WORK/mnt" "$DMG" >/dev/null
