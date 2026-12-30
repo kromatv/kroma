@@ -172,4 +172,20 @@ describe('a long list', () => {
     expect(data).toEqual(['m1', 'm2', 'm3']);
     expect(order).toEqual(['m1', 'm2', 'key', 'm3']);
   });
+
+  it('is read on in an idle moment, without waiting for a timer', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('requestIdleCallback', (run: () => void) => queueMicrotask(run));
+    const Slow = z.string().transform((id) => {
+      vi.setSystemTime(Date.now() + 8);
+      return id;
+    });
+
+    const { data } = await createHeldLists().read(
+      { target: '/movies', schema: Slow.array(), init: {} },
+      async () => answerOf({ films: ['m1', 'm2', 'm3'] }),
+    );
+
+    expect(data).toEqual(['m1', 'm2', 'm3']);
+  });
 });

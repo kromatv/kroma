@@ -3,6 +3,7 @@
 mod captions;
 mod damaged;
 mod faithful;
+mod opening;
 mod stills;
 mod support;
 mod unindexed;
