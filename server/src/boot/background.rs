@@ -13,11 +13,16 @@ use kroma_module_supervisor::Supervisor;
 use super::wiring::enabled_in;
 use super::{profiling, scan, startup, warm::FirstPass};
 
-/// Start everything that runs for the life of the process and does not read the
-/// disk before there is something to do, once a call to a module waits for it,
-/// and read the two small things every page asks for: what the modules declare
-/// and the messages of each language.
-pub fn spawn(state: &state::SharedState, supervisor: &Supervisor) {
+/// Start everything that runs for the life of the process, once a call to a
+/// module waits for it. What reads the disk comes when the first pass is over,
+/// but for the two small things every page asks for: what the modules declare
+/// and the messages of each language. A server that is not ready to answer yet
+/// would wait behind all of it.
+pub fn spawn(
+    state: &state::SharedState,
+    supervisor: &Supervisor,
+    (read, plan): (FirstPass, scan::Plan),
+) {
     supervisor.expect_enabled(&*enabled_in(&state.settings));
     read_what_a_page_asks_first(state.clone());
     state.hls.spawn_reaper();
@@ -33,12 +38,10 @@ pub fn spawn(state: &state::SharedState, supervisor: &Supervisor) {
     services::web_builds::spawn(&state.config);
     state.jobs.clone().spawn_scheduler(state.clone());
     state.jobs.clone().resume_interrupted(state.clone());
+    tokio::spawn(read_the_disk_after(read, state.clone(), plan));
 }
 
-/// Start the work that reads the disk once `first` is over, the homes of the
-/// viewers seen last before the rest and the owed walk of `plan` last: until
-/// then the disk is for whoever asks the server for a page.
-pub async fn read_the_disk_after(first: FirstPass, state: state::SharedState, plan: scan::Plan) {
+async fn read_the_disk_after(first: FirstPass, state: state::SharedState, plan: scan::Plan) {
     first.over().await;
     services::sections::warm_up(state.clone());
     tokio::spawn(profiling::keep_history(
