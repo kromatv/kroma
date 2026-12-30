@@ -1,5 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import { normalizeServerUrl } from '@kromatv/client/accounts';
+import { answerWithin } from './answer-within';
 
 const PROBE_TIMEOUT_MS = 5000;
 const SCHEME = /^https?:\/\//i;
@@ -13,14 +14,10 @@ interface FoundServer {
 
 async function probe(address: string, requestClient: HealthClient): Promise<FoundServer> {
   const url = normalizeServerUrl(address);
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), PROBE_TIMEOUT_MS);
-  try {
-    const health = await requestClient(url).media.health({ signal: abort.signal });
-    return { url, name: health.name };
-  } finally {
-    clearTimeout(timer);
-  }
+  const { name } = await answerWithin(PROBE_TIMEOUT_MS, (signal) =>
+    requestClient(url).media.health({ signal }),
+  );
+  return { url, name };
 }
 
 /** The KROMA server behind what a person typed. A bare host

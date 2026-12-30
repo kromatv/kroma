@@ -238,6 +238,10 @@ KROMA's own stands for all of them.
   opens an account on another.
 - **SURF-83** (SHIPPED) - A link to a server the phone is not signed in to opens its page once
   the person has signed in there.
+- **SURF-97** (SHIPPED) - A link to a server that a profile of the phone is on asks no question.
+  It opens on the profile in use, by whichever address of its server the link names, or else on
+  the profile of that server, once its lock and its PIN are passed. The person chooses when
+  several are there.
 - **SURF-85** (SHIPPED) - A film's or a show's page offers *Share* on a phone and in the
   browser, and hands over such a link to it. The link names the address of the server that works
   away from home, when the server knows one.

@@ -143,14 +143,22 @@ describe('a link to a server this phone has never been to', () => {
 });
 
 describe('a link to a server a profile of this phone is on', () => {
-  it('leads to the profiles, without calling the server itself', async () => {
-    await saveAccounts([account(mia, HOME), account(leo, OTHER)]);
+  beforeEach(() => saveAccounts([account(mia, HOME), account(leo, OTHER)]));
+
+  it('leads to the profiles with no question, without calling the server itself', async () => {
     await open(FILM);
 
-    await proceed();
-
+    expect(await screen.findByText(`signedOut on ${OTHER}`)).toBeTruthy();
     expect(router.startOver).toHaveBeenCalledExactlyOnceWith('/sign-in');
+    expect(held()).toEqual({ page: new URL(FILM), approved: true });
     expect(sentToOther()).toEqual([]);
+  });
+
+  it('still asks before an invitation', async () => {
+    await open(`${OTHER}/join?invite=i1`);
+
+    expect(screen.getByText("You're invited")).toBeTruthy();
+    expect(router.startOver).not.toHaveBeenCalled();
   });
 });
 

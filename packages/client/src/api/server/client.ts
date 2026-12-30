@@ -10,7 +10,7 @@ export default function serverApi(ctx: RequestContext) {
       ctx.get('/server/direct', DirectOffer, { canonical: true, signal: opts?.signal }),
 
     /** Where the server answers away from home, for a link another device opens. */
-    address: () => ctx.get('/server/address', ServerAddress),
+    address: (opts?: { signal?: AbortSignal }) => ctx.get('/server/address', ServerAddress, opts),
 
     /** On the route in use, whose round trip a player's timing depends on. */
     time: (opts?: { signal?: AbortSignal }) => ctx.get('/server/time', ServerTime, opts),
