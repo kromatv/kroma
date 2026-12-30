@@ -3,7 +3,7 @@
 
 use kroma_primitives::now_ms;
 use rusqlite::types::FromSql;
-use rusqlite::Params;
+use rusqlite::{Params, TransactionBehavior};
 
 use crate::{params, Pool, Result, Statements};
 
@@ -46,7 +46,7 @@ fn read<T: FromSql>(pool: &Pool, sql: &str, values: impl Params) -> Result<T> {
 /// Ends the wait for `item_id`: the accounts that waited, the first to ask first.
 pub fn settle(pool: &Pool, item_id: &str) -> Result<Vec<String>> {
     let mut conn = pool.get()?;
-    let tx = conn.transaction()?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let asked = "SELECT user_id FROM small_downloads WHERE item_id = ?1 ORDER BY at, user_id";
     let waited = tx.column(asked, [item_id])?;
     tx.execute("DELETE FROM small_downloads WHERE item_id = ?1", [item_id])?;

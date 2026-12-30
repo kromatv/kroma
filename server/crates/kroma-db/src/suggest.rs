@@ -6,6 +6,8 @@
 
 use std::collections::HashMap;
 
+use rusqlite::TransactionBehavior;
+
 use super::translations::{self, TransData};
 use super::{params, Pool, Result};
 use crate::Statements;
@@ -103,7 +105,7 @@ pub fn set_suggestion(
 /// row is left without one.
 pub fn mark_suggestion_asked(pool: &Pool, item_id: &str, asked: &[&str]) -> Result<()> {
     let mut conn = pool.get()?;
-    let tx = conn.transaction()?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let recorded = tx.optional_value::<Option<String>>(
         "SELECT asked_langs FROM item_suggestions WHERE item_id = ?1",
         params![item_id],
