@@ -2,6 +2,9 @@
 //! to whoever watches: its pass stands still, and no transfer of it begins,
 //! until they are done. It is called off once the phone gave it up.
 
+mod crew;
+mod pieces;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
@@ -12,6 +15,9 @@ use super::small::{Offer, SHORTEST, SOUND_BYTES_PER_SECOND, Small, Source};
 use crate::ffmpeg_gate::{self, Footprint};
 use crate::ffmpeg_run::{Broken, Terms, run_between_rests};
 use crate::hls::{Light, process};
+
+pub(super) use crew::Work;
+pub(super) use pieces::cut;
 
 const LONGEST: Duration = Duration::from_secs(24 * 3600);
 
@@ -71,14 +77,18 @@ pub(super) fn run(
     need: Footprint,
     gone: &dyn Fn() -> bool,
 ) -> Result<Duration, Broken> {
-    process::tie(&mut cmd);
-    ffmpeg_gate::behind_the_disk(&mut cmd);
+    to_be_awaited(&mut cmd);
     let terms = Terms {
         within: LONGEST,
         need,
         stop: gone,
     };
     run_between_rests(cmd, &terms, &is_held)
+}
+
+fn to_be_awaited(cmd: &mut Command) {
+    process::tie(cmd);
+    ffmpeg_gate::behind_the_disk(cmd);
 }
 
 /// Writes down that `film` took `took` to be made `light`, for the next one to say
