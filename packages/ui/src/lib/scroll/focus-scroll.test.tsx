@@ -32,6 +32,12 @@ describe('pageOffset', () => {
     expect(pageOffset({ top: 367, size: 420, lead: 367, offsetFromStart: 120, ...page })).toBe(0);
   });
 
+  it('knows the first row where a smaller screen laid it on a whole pixel', () => {
+    const measured = { top: 196.5, size: 700, lead: 196, offsetFromStart: 150 };
+
+    expect(pageOffset({ ...measured, ...page })).toBe(0);
+  });
+
   it('rests the first row like any other when it is taller than the screen', () => {
     expect(pageOffset({ top: 367, size: 900, lead: 367, offsetFromStart: 120, ...page })).toBe(247);
   });

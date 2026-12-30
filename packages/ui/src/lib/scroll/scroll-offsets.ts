@@ -9,8 +9,10 @@ interface PageMetrics {
   lead?: number;
 }
 
+const PIXEL_SNAP = 1;
+
 function pageOffset({ top, offsetFromStart, viewport, content, size, lead }: PageMetrics): number {
-  if (lead != null && size != null && top <= lead && top + size <= viewport) {
+  if (lead != null && size != null && top <= lead + PIXEL_SNAP && top + size <= viewport) {
     return 0;
   }
   const last = Math.max(0, content - viewport);
