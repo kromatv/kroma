@@ -3,6 +3,7 @@ import { mountTv } from '@kromatv/tv/mount';
 import { installStage } from '@kromatv/tv/stage';
 import { desktopDeviceName } from './device-name';
 import { startGamepadBridge } from './gamepad';
+import { keepStore } from './keep-store';
 import { tauriInvoke } from './tauri-invoke';
 import { startUpdater } from './updater';
 import { installVideoHole, nativePlane } from './video-hole';
@@ -25,4 +26,5 @@ if (fixedScreen) {
   tauriInvoke()?.('webview_boot_ok').catch(() => undefined);
 }
 
+keepStore();
 startUpdater();
