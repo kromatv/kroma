@@ -5,7 +5,7 @@ use std::process::Command;
 use std::sync::Arc;
 
 use crate::support::{Made, PICTURE, SOUND, film, film_in_h265, is_the_same, packets};
-use kv1::{Effort, Film, Part, Room, Wanted, Whole};
+use kv1::{Aside, Effort, Film, Form, Part, Room, Wanted, Whole};
 
 fn opened(made: &Made) -> Arc<Film> {
     Film::open(&made.at, &[(0, Wanted::Kept)]).expect("a film read here")
@@ -21,7 +21,13 @@ fn written(made: &Made, whole: &Arc<Whole>, is_taken: impl Fn(usize) -> bool) ->
     let (mut parts, _) = whole.from(0).expect("the parts");
     let (mut bytes, mut seconds) = (Vec::new(), 0.0);
     let mut room = Room::default();
-    let effort = |nth: usize| if nth % 4 < 2 { Effort::Less } else { Effort::More };
+    let effort = |nth: usize| {
+        if nth % 4 < 2 {
+            Effort::Less
+        } else {
+            Effort::More
+        }
+    };
     for nth in 0.. {
         let Some(mut part) = parts.read().expect("read") else {
             break;
@@ -106,18 +112,24 @@ fn parts_left_as_they_are_lie_between_smaller_ones() {
 #[test]
 fn a_part_set_aside_is_the_one_it_was() {
     let made = film_in_h265("film.mkv", "bframes=4");
-    let whole = smaller(&made);
-    let read = || {
-        let (mut parts, _) = whole.from(0).expect("the parts");
-        std::iter::from_fn(move || parts.read().expect("read"))
-    };
+    for sound in [Wanted::Kept, Form::Stereo.into()] {
+        let film = Film::open(&made.at, &[(0, sound)]).expect("a film read here");
+        let whole = Whole::smaller(film, Vec::new()).expect("a film that can be made smaller");
+        let read = || {
+            let (mut parts, _) = whole.from(0).expect("the parts");
+            std::iter::from_fn(move || parts.read().expect("read"))
+        };
 
-    let aside: Vec<_> = read().map(Part::set_aside).collect();
-    let again = aside
-        .into_iter()
-        .map(|part| part.made().expect("read again"));
+        let pictures: usize = read().map(|part| part.weight().1).sum();
+        let aside: Vec<_> = read().map(Part::set_aside).collect();
+        let sounds: usize = aside.iter().map(Aside::weight).sum();
+        let again = aside.into_iter().map(Aside::made);
+        let again: Vec<_> = again.collect::<Result<_, _>>().expect("read again");
 
-    assert!(again.eq(read().map(Part::made)));
+        let bytes = again.iter().map(Vec::len).sum::<usize>();
+        assert!(sounds > 100_000 && sounds + pictures < bytes, "{sounds}");
+        assert!(again.into_iter().eq(read().map(Part::made)));
+    }
 }
 
 #[test]
