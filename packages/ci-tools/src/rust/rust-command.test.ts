@@ -78,7 +78,7 @@ describe('bun run ci rust test', () => {
   it('refuses a part it does not know before it runs anything', async () => {
     const run = main(['test', '--part', 'half']);
 
-    await expect(run).rejects.toThrow("--part is one of core, host, not 'half'");
+    await expect(run).rejects.toThrow("--part is one of core, media, host, not 'half'");
     expect(shell.calls).toEqual([]);
   });
 

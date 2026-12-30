@@ -149,8 +149,8 @@ describe('step outputs', () => {
 
     await main([]);
 
-    expect(read(files.output)).toContain('test_total=4\ntest_shards=[1,2,3,4]\n');
-    expect(read(files.summary)).toContain('**Unit tests**: every file on 4 machine(s)\n');
+    expect(read(files.output)).toContain('test_total=8\ntest_shards=[1,2,3,4,5,6,7,8]\n');
+    expect(read(files.summary)).toContain('**Unit tests**: every file on 8 machine(s)\n');
   });
 
   it('runs every Rust job when the changed files cannot be listed', async () => {

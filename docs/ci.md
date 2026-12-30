@@ -61,13 +61,15 @@ rule for names needs an Enterprise plan. A new type goes in three places: that
 ruleset, `.githooks/pre-push` and the `Branch name` job. `release/X.Y` is
 allowed too, for [a hotfix](#hotfixes).
 
-The org runs on GitHub's Free plan: 20 jobs at once across every workflow, 5
+The org runs on GitHub's Team plan: 60 jobs at once across every workflow, 5
 of them on macOS, and a merge to main starts Build & Release, Synology and
-the CI run below together. A job therefore earns its own runner only when it
-runs long enough to gain from one. A Mac costs more than its minutes: GitHub
-serves about one at a time, and a job that waits for a Mac holds one of the 20
-places until it gets one or is given up. On 2026-12-29 the jobs that waited held
-four to five places all day, and the 15 or so left ran everything on Linux. So
+the CI run below together. Until 2026-12-30 it was the Free plan and its 20: on
+the day before, 50 jobs were in line all afternoon and a pull request took 57
+minutes to turn green, 11 of them work. With 60, the longest job sets the time,
+so a job that runs for more than about six minutes is worth splitting. A job
+still earns its own runner only when it runs long enough to gain from one. A Mac
+costs more than its minutes: GitHub serves about one at a time, and a job that
+waits for a Mac holds one of the 60 places until it gets one or is given up. So
 both Mac builds of the TV installer share one job, and only what needs a Mac
 asks for one. The five fleet builds share one job, a step each, since each built
 in under a minute behind half a minute of `bun install`; every step runs when an
@@ -172,12 +174,18 @@ the coverage, `SonarCloud` and `Quality gate`, each merge the blobs into one
 of its own merged them and `required` waited for that one: with 50 jobs in line
 for 20 machines, it added 7 minutes to every pull request.
 
-A push to main runs every test file, on four machines. A pull request runs the
-ones its change can affect, on one machine per 600 of them: a change to the kit
-picks the slowest ones, and 900 of those took 17 to 20 minutes. Until 2026-12-27
-every run took four machines for twelve minutes each, a third of the runner time
-of the whole repository, and most of it went to tests that load nothing the
-change touched. `packages/ci-tools/src/affected/` picks them:
+A push to main runs every test file, on eight machines. A pull request runs the
+ones its change can affect, on one machine per 300 of them, eight at most: 600
+to a machine took nine minutes and set the time of every second pull request.
+Vitest shares files between machines by number and at random, so each machine met
+a few files of every project and prepared the modules of all of them again, about
+100 seconds of its time. `ShardByCost` gives each machine neighbours instead,
+files of one project and one folder, and counts a file that mocks a module for
+four to eight others, which is what it takes.
+
+Until 2026-12-27 every run took four machines for twelve minutes each, a third of
+the runner time of the whole repository, and most of it went to tests that load
+nothing the change touched. `packages/ci-tools/src/affected/` picks them:
 
 - A test is affected when it names a changed file, directly or through other
   files. Any string literal counts, so an import, a mock, a glob and a
@@ -234,23 +242,29 @@ crates a change can reach. `lanes` reads the path dependencies of every crate of
 the server from the `Cargo.toml` files, its `workspace = true` entries resolved
 through `server/Cargo.toml`. `server/Cargo.toml` is every crate's, since each
 inherits its dependencies from there, and `server/Cargo.lock` reaches them all.
-The work splits into three parallel `Rust (...)` jobs
+The work splits into four parallel `Rust (...)` jobs
 (`CARGO_PROFILE_DEV_DEBUG=0` keeps debug info out of their caches).
 `Rust (server clippy)` lints it, `Rust (server)` runs its tests (`--part core`),
-and `Rust (module host)` runs the tests of the four crates that build and run
-WebAssembly components (`--part host`): the supervisor, the wasm host, the audit
-host and the test runner. Those were two thirds of the server's test time, one
-binary after another behind the rest. `Rust (module host)` runs only when one of
-those four crates is reached, which leaves it out of a change to the engine or
-to the server's own handlers. The two test jobs read the `rust-server` cache, and
-the core one writes it. `bun run ci rust test` runs the same on a laptop, the
-whole server when no `--part` is given. The clippy job keeps a
-`rust-server-clippy` entry of its own: clippy checks every dependency in a
-mode the test build does not share, and without one it checked all of them
-again on every run (five and a half minutes). `required` waits for
+`Rust (media)` runs the tests of the four crates that read a film and repackage
+it (`--part media`): `kroma-media`, `kv1`, `kv1-sound` and `kv1-subtitles`. `Rust
+(module host)` runs the tests of the four crates that build and run WebAssembly
+components (`--part host`): the supervisor, the wasm host, the audit host and the
+test runner. Cargo runs one test binary after another, and the films took three of
+the six minutes the server's tests ran for. The last two jobs run only when one
+of their crates is reached, which leaves both out of a change to the engine or
+to the server's own handlers. `bun run ci rust test` runs the same on a laptop,
+the whole server when no `--part` is given. Each job keeps a cache entry of its
+own, `rust-server` for the core one and `rust-server-<part>` for the others.
+Clippy checks every dependency in a mode the test build does not share: without
+its entry it checked all of them again on every run (five and a half minutes).
+For a few crates, cargo turns on fewer features of a dependency than for the
+whole workspace, so what the core job keeps is of no use to the other two: the
+module host built 144 crates again on every run, wasmtime among them (three
+minutes). `required` waits for
 every Rust job, and the scan merges their coverage into `server/lcov.info`
-(`bun run ci lcov merge`): both server jobs measure the crates they share, and
-a file two reports carry is counted once, with the hits of both.
+(`bun run ci lcov merge`): every test job measures all the server's code its
+tests reach, and a file two reports carry is counted once, with the hits of
+both.
 
 The dev profile builds Cranelift and the wasmtime runtime optimised
 (`[profile.dev.package.*]` in `server/Cargo.toml`). A debug Cranelift took up
@@ -884,6 +898,7 @@ copies go before anything a run still reads.
 | entry | size | written by |
 |---|---|---|
 | `rust-server` (instrumented) | ~1.0 GB | ci.yml on main |
+| `rust-server-media`, `rust-server-host` | measured on their first save | ci.yml on main |
 | `desktop-check` | ~0.4 GB | ci.yml on main |
 | `desktop-release` x4 (both Macs, Windows, Linux) | ~1.6 GB | _release-desktop.yml, desktop-autoupdate.yml |
 | `dd-tvnative-v1-*`, `dd-mobile-v1-*` | ~0.8 + 0.6 GB, one each | the Apple jobs, pruned to one |

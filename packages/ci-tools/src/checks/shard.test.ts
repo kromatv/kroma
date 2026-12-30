@@ -17,18 +17,18 @@ describe('parseShard', () => {
 describe('shardsFor', () => {
   it.each([
     [0, 1],
-    [600, 1],
-    [601, 2],
-    [1800, 3],
-    [9000, 4],
+    [300, 1],
+    [301, 2],
+    [1800, 6],
+    [9000, 8],
   ])('shares %i test files over %i machine(s)', (count, machines) => {
     const tests = Array.from({ length: count }, (_, index) => `${index}.test.ts`);
 
     expect(shardsFor(tests)).toBe(machines);
   });
 
-  it('shares the whole suite over four', () => {
-    expect(shardsFor('all')).toBe(4);
+  it('shares the whole suite over eight', () => {
+    expect(shardsFor('all')).toBe(8);
   });
 });
 

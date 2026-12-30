@@ -18,7 +18,7 @@ export async function main(argv: string[]): Promise<void> {
   });
   const run = VERBS.get(positionals[0]);
   if (!run) {
-    throw new Error('usage: bun run ci rust <clippy|test> [--part core|host]');
+    throw new Error('usage: bun run ci rust <clippy|test> [--part core|media|host]');
   }
   await run(values.part);
 }
