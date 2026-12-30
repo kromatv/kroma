@@ -1,8 +1,9 @@
 import { entryId, type HomeEntry } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, styles, type Theme, useLineKeys, useTheme } from '@kromatv/ui/kit';
+import { Box, styles, useLineKeys, useTheme } from '@kromatv/ui/kit';
 import { arrowStep } from '#app/shared/layout/pager';
 import type { Room } from '#app/shared/layout/section-room';
+import { footShade } from '#app/shared/look/foot-shade';
 import { themeRamp } from '#app/shared/look/theme-ramp';
 import { OpeningActions } from '../home/opening/opening-actions.component';
 import { OpeningStops } from '../home/opening/opening-stops.component';
@@ -22,8 +23,7 @@ const s = styles({
   actions: { w: '100%', maxW: 440 },
 });
 
-const melted = themeRamp((bg) => [
-  `linear-gradient(0deg, ${bg('bg')} 0%, ${bg('bg/84')} 26%, ${bg('bg/38')} 48%, ${bg('bg/0')} 70%)`,
+const headRamp = themeRamp((bg) => [
   `linear-gradient(180deg, ${bg('bg')} 0%, ${bg('bg/68')} 10%, ${bg('bg/15')} 24%, ${bg('bg/0')} 32%)`,
 ]);
 
@@ -32,8 +32,8 @@ const startRamp = themeRamp((bg) => [
 ]);
 
 const SHADES = {
-  narrow: melted,
-  wide: (theme: Theme) => `${melted(theme)}, ${startRamp(theme)}`,
+  narrow: [footShade(300), headRamp],
+  wide: [footShade(330), headRamp, startRamp],
 };
 
 interface AlikeProps {
@@ -90,7 +90,7 @@ function Slides({ rows, room }: Readonly<AlikeProps>) {
       size={size}
       level={3}
       inset={gutters}
-      shade={SHADES[size](theme)}
+      shade={SHADES[size].map((ramp) => ramp(theme)).join(', ')}
       style={[s[size], margin]}
       foot={<Foot rows={rows} page={slides.page} size={size} onSelect={slides.onPageChange} />}
     >

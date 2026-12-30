@@ -23,6 +23,7 @@ import {
 } from '#ui/core';
 import { useStyleScope } from '#ui/core/style-context';
 import type { StyleScope } from '#ui/core/style-scope';
+import { haloRoom } from '#ui/lib/host/halo-room';
 import { type HostPlace, useHostPlace } from '#ui/lib/host/host-place.hook';
 import { isStaticText, staticText } from '#ui/lib/host/static-text';
 import { followsGroup } from '#ui/lib/style/coat-of';
@@ -107,7 +108,8 @@ function paintedText(paint: Readonly<TextPaint>, { step, scope, host }: TextPlac
   const stated = style ? StyleSheet.flatten(style) : undefined;
   const spec = activeTheme(scope.theme).typeSpec[variant];
   const { rest } = split;
-  const painted = [typeStyle(paint, step, scope), style, sizeFix(variant, stated, scope)];
+  const drawn = [typeStyle(paint, step, scope), style, sizeFix(variant, stated, scope)];
+  const painted = paint.onArt ? [...drawn, haloRoom(drawn)] : drawn;
   const growth = paint.grow ?? growthCap(spec, stated?.fontSize);
   if (isStaticText(rest, host, stated)) {
     return staticText({ ...rest, style: painted, lines, growth }, host);

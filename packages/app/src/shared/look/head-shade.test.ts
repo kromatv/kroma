@@ -9,9 +9,9 @@ describe('the shade behind the bar of a page', () => {
     expect(Array.from(stops, ([, alpha, at]) => [Number(at), Number(alpha)])).toEqual([
       [0, 78],
       [103, 70],
-      [155, 46],
-      [211, 16],
-      [263, 0],
+      [147, 45],
+      [195, 16],
+      [237, 0],
     ]);
   });
 });
