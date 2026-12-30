@@ -39,11 +39,11 @@ struct Place {
 
 struct Pack {
     pictures: File,
-    held: Mutex<Held>,
+    places: Mutex<HashMap<String, Place>>,
+    tail: Mutex<Tail>,
 }
 
-struct Held {
-    places: HashMap<String, Place>,
+struct Tail {
     list: File,
     end: u64,
 }
@@ -152,12 +152,15 @@ impl Pack {
             list.set_len(0)?;
             (places, end) = (HashMap::new(), 0);
         }
-        let held = Mutex::new(Held { places, list, end });
-        Ok(Self { pictures, held })
+        Ok(Self {
+            pictures,
+            places: Mutex::new(places),
+            tail: Mutex::new(Tail { list, end }),
+        })
     }
 
     fn place_of(&self, path: &Path) -> Option<Place> {
-        locked(&self.held).places.get(name_of(path)?).copied()
+        locked(&self.places).get(name_of(path)?).copied()
     }
 
     fn copy_of(&self, path: &Path) -> Option<Place> {
@@ -183,8 +186,8 @@ impl Pack {
     }
 
     fn add(&self, name: &str, picture: &[u8]) -> io::Result<()> {
-        let mut held = locked(&self.held);
-        if held.end >= LARGEST_PACK || held.places.contains_key(name) {
+        let mut tail = locked(&self.tail);
+        if tail.end >= LARGEST_PACK || locked(&self.places).contains_key(name) {
             return Ok(());
         }
         let copy = if picture.len() > largest(name) {
@@ -193,14 +196,14 @@ impl Pack {
             picture
         };
         let place = Place {
-            at: held.end,
+            at: tail.end,
             len: copy.len(),
         };
         self.pictures.write_all_at(copy, place.at)?;
         let line = format!("\n{} {} {name}", place.at, place.len);
-        held.list.write_all(line.as_bytes())?;
-        held.places.insert(name.to_string(), place);
-        held.end = place.end();
+        tail.list.write_all(line.as_bytes())?;
+        locked(&self.places).insert(name.to_string(), place);
+        tail.end = place.end();
         Ok(())
     }
 }
