@@ -77,3 +77,32 @@ fn a_success_after_a_success_does_not_look_for_a_notice_to_resolve() {
 
     assert_eq!(open_notices(&state, &ana), 1);
 }
+
+#[test]
+fn a_job_whose_module_the_stop_took_away_raises_no_notice() {
+    let state = test_state();
+    let ana = admin(&state);
+    let run = Launch {
+        runner: Runner::Remote(Arc::new(|_| anyhow::bail!("the module is gone"))),
+        ..launch(&state, "run-1")
+    };
+    run.handle.interrupt();
+
+    run_job(run);
+
+    assert_eq!(open_notices(&state, &ana), 0);
+}
+
+#[test]
+fn a_job_that_fails_by_itself_raises_a_notice() {
+    let state = test_state();
+    let ana = admin(&state);
+    let run = Launch {
+        runner: Runner::Remote(Arc::new(|_| anyhow::bail!("no such folder"))),
+        ..launch(&state, "run-1")
+    };
+
+    run_job(run);
+
+    assert_eq!(open_notices(&state, &ana), 1);
+}
