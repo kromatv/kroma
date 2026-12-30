@@ -9,7 +9,7 @@ import {
   type PlayEnv,
   selectEngine,
 } from './engine';
-import { LINUX_TV_CAPS, MSE_CAPS, NATIVE_TV_CAPS, SAFARI_CAPS } from './runtime-caps';
+import { COMPUTER_TV_CAPS, MSE_CAPS, NATIVE_TV_CAPS, SAFARI_CAPS } from './runtime-caps';
 
 const aacMp4 = (videoCodec: string) =>
   makeItem({
@@ -31,9 +31,12 @@ describe('nativeHlsCaps', () => {
     expect(caps).toEqual({ ...NATIVE_TV_CAPS, audio: caps.audio });
   });
 
-  it('asks for every sound as it is on linux, whose player decodes them all', () => {
-    expect(nativeHlsCaps('linux', LINUX_TV_CAPS)).toBe(LINUX_TV_CAPS);
-  });
+  it.each(['linux', 'windows'] as const)(
+    'asks for every sound as it is on %s, whose player decodes them all',
+    (os) => {
+      expect(nativeHlsCaps(os, COMPUTER_TV_CAPS)).toBe(COMPUTER_TV_CAPS);
+    },
+  );
 });
 
 describe('nativeDirectPlayable', () => {
@@ -76,18 +79,21 @@ describe('nativeDirectPlayable', () => {
     expect(avplayDirectPlayable(av1, { av1: true })).toBe(true);
   });
 
-  it('opens on linux what the player inside the app reads', () => {
-    const sound = [track({ index: 0, codec: 'truehd', channels: 8, default: true })];
-    const files = [
-      makeItem({ container: 'mkv', videoCodec: 'av1', audio: sound }),
-      makeItem({ container: 'avi', videoCodec: 'h264', audio: [] }),
-      makeItem({ container: 'webm', videoCodec: 'vp9', audio: [] }),
-    ];
+  it.each(['linux', 'windows'] as const)(
+    'opens on %s what the player inside the app reads',
+    (os) => {
+      const sound = [track({ index: 0, codec: 'truehd', channels: 8, default: true })];
+      const files = [
+        makeItem({ container: 'mkv', videoCodec: 'av1', audio: sound }),
+        makeItem({ container: 'avi', videoCodec: 'h264', audio: [] }),
+        makeItem({ container: 'webm', videoCodec: 'vp9', audio: [] }),
+      ];
 
-    expect(files.map((file) => nativeDirectPlayable(file, 'linux'))).toEqual([true, true, true]);
-  });
+      expect(files.map((file) => nativeDirectPlayable(file, os))).toEqual([true, true, true]);
+    },
+  );
 
-  it('leaves to the server a Dolby Vision film with no other picture, on linux', () => {
+  it('leaves to the server a Dolby Vision film with no other picture, on a computer', () => {
     const film = makeItem({
       container: 'mkv',
       videoCodec: 'hevc',
@@ -97,6 +103,7 @@ describe('nativeDirectPlayable', () => {
     });
 
     expect(nativeDirectPlayable(film, 'linux')).toBe(false);
+    expect(nativeDirectPlayable(film, 'windows')).toBe(false);
   });
 
   it('refuses AV1 where nothing says it plays, whatever the container', () => {

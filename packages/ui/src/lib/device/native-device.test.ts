@@ -66,6 +66,13 @@ describe('nativeDevice', () => {
     expect(nativeDevice()).toEqual({ model: 'Steam Deck', os: 'Linux 6.16.12' });
   });
 
+  it('names a windows computer by its model and its system', () => {
+    rn.os = 'windows';
+    rn.constants = { Model: 'Surface Laptop 7', Release: '11.0.26200' };
+
+    expect(nativeDevice()).toEqual({ model: 'Surface Laptop 7', os: 'Windows 11.0.26200' });
+  });
+
   it('names an android tv by its own constants', () => {
     rn.os = 'android';
     rn.constants = { Model: 'BRAVIA 4K', Release: '14', uiMode: 'tv' };

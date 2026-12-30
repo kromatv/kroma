@@ -18,6 +18,7 @@ const PLAYERS = {
   tizen: { plane: 'capi-media-player', device: 'Samsung TV', fineRate: false },
   webos: { plane: 'uMediaServer', device: 'LG TV', fineRate: false },
   linux: { plane: 'mpv', device: 'Linux', fineRate: true },
+  windows: { plane: 'mpv', device: 'Windows', fineRate: true },
 } as const;
 
 type NativePlayerOs = keyof typeof PLAYERS;
@@ -29,7 +30,7 @@ function isNativePlayerOs(os: string): os is NativePlayerOs {
 }
 
 /** The OS whose platform player plays natively: AVPlayer on `ios`, Media3 on
- * `android`, capi-media-player on `tizen`, uMediaServer on `webos`, mpv on `linux`. */
+ * `android`, capi-media-player on `tizen`, uMediaServer on `webos`, mpv on `linux` and `windows`. */
 export function nativePlayerOs(): NativePlayerOs {
   const os: string = Platform.OS;
   return isNativePlayerOs(os) ? os : 'android';

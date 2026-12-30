@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { archOf, feed, keysOf, signedBundles } from './desktop-feed';
 
 const BASE = 'https://github.com/kromatv/kroma/releases/download/desktop-stable';
-const AT = new Date('2026-10-28T12:00:00Z');
+const ANNOUNCED = {
+  version: '0.1.40',
+  notes: 'KROMA 0.1.40',
+  baseUrl: BASE,
+  pubDate: new Date('2026-10-28T12:00:00Z'),
+};
 
 const bundles = [
   { name: 'mac/KROMA_0.1.40_aarch64.app.tar.gz', signature: 'mac-sig\n' },
@@ -21,6 +26,7 @@ describe('archOf and keysOf', () => {
       'x86_64',
       'x86_64',
     ]);
+    expect(archOf('KROMA-0.1.41-3679044-x64-setup.exe')).toBe('x86_64');
     expect(archOf('KROMA.app.tar.gz')).toBeNull();
   });
 
@@ -51,7 +57,7 @@ describe('signedBundles', () => {
 
 describe('feed', () => {
   it('serves every bundle by name from the release, signature trimmed', () => {
-    const latest = feed(bundles, '0.1.40', BASE, AT, 'KROMA 0.1.40');
+    const latest = feed(bundles, ANNOUNCED);
 
     expect(latest.version).toBe('0.1.40');
     expect(latest.pub_date).toBe('2026-10-28T12:00:00.000Z');
@@ -75,7 +81,15 @@ describe('feed', () => {
   it('refuses a feed that would strand an OS', () => {
     const withoutMacs = bundles.filter((b) => !b.name.startsWith('mac/'));
 
-    expect(() => feed(withoutMacs, '0.1.40', BASE, AT, '')).toThrow('no bundle for darwin-aarch64');
+    expect(() => feed(withoutMacs, ANNOUNCED)).toThrow('no bundle for darwin-aarch64');
+  });
+
+  it('serves one system when that is all that is asked of it', () => {
+    const native = [{ name: 'KROMA-0.1.41-3679044-x64-setup.exe', signature: 'sig' }];
+
+    const { platforms } = feed(native, ANNOUNCED, ['windows-x86_64']);
+
+    expect(platforms['windows-x86_64']?.url).toBe(`${BASE}/KROMA-0.1.41-3679044-x64-setup.exe`);
   });
 
   it('serves an Intel Mac bundle when one is given but does not require one', () => {
@@ -84,8 +98,8 @@ describe('feed', () => {
       { name: 'intel/KROMA_0.1.40_x64.app.tar.gz', signature: 'intel-sig' },
     ];
 
-    expect(feed(bundles, '0.1.40', BASE, AT, '').platforms['darwin-x86_64']).toBeUndefined();
-    expect(feed(withIntel, '0.1.40', BASE, AT, '').platforms['darwin-x86_64']?.url).toBe(
+    expect(feed(bundles, ANNOUNCED).platforms['darwin-x86_64']).toBeUndefined();
+    expect(feed(withIntel, ANNOUNCED).platforms['darwin-x86_64']?.url).toBe(
       `${BASE}/KROMA_0.1.40_x64.app.tar.gz`,
     );
   });
@@ -93,10 +107,8 @@ describe('feed', () => {
   it('refuses two bundles for one key and a file it does not know', () => {
     const twice = [...bundles, { name: 'KROMA_0.1.41_x64-setup.exe', signature: 's' }];
 
-    expect(() => feed(twice, '0.1.40', BASE, AT, '')).toThrow(
-      'two bundles answer windows-x86_64-nsis',
-    );
-    expect(() => feed([{ name: 'KROMA.zip', signature: 's' }], '0.1.40', BASE, AT, '')).toThrow(
+    expect(() => feed(twice, ANNOUNCED)).toThrow('two bundles answer windows-x86_64-nsis');
+    expect(() => feed([{ name: 'KROMA.zip', signature: 's' }], ANNOUNCED)).toThrow(
       'KROMA.zip is not an update bundle',
     );
   });

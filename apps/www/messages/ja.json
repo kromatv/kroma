@@ -260,6 +260,7 @@
   "download_only_canary": "{platform}の安定版はまだありません。これはcanary版です。最新の変更を含みますが、テストは少なめです。",
   "download_only_stable": "{platform}のcanary版は現在ありません。これは安定版です。",
   "download_windows_help": "通常のインストールには.exeを、管理された環境へのインストールには.msiを選択します。SmartScreenが表示された場合は、「詳細情報」→「実行」を選択してください。",
+  "download_windows_new_app": "新しいアプリを試す",
   "footer_blurb": "手持ちの映画とシリーズのための、無料でオープンソースのメディアサーバーです。",
   "footer_col_legal": "法的情報",
   "footer_col_product": "KROMA",

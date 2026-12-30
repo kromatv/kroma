@@ -9,7 +9,8 @@ import {
 import { canDirectPlay } from './directplay';
 import {
   AVPLAY_HLS_CAPS,
-  LINUX_TV_CAPS,
+  COMPUTER_TV_CAPS,
+  isComputer,
   MSE_CAPS,
   NATIVE_TV_CAPS,
   SAFARI_CAPS,
@@ -100,11 +101,12 @@ const NATIVE_CONTAINERS = {
   tizen: AVPLAY_CONTAINERS,
   webos: LG_CONTAINERS,
   linux: MPV_CONTAINERS,
+  windows: MPV_CONTAINERS,
 } as const;
 
 /**
  * Whether the native clients (AVPlayer on Apple TV, Media3 on Android TV,
- * capi-media-player on a Samsung set, uMediaServer on an LG set, mpv on Linux) can open the
+ * capi-media-player on a Samsung set, uMediaServer on an LG set, mpv on a computer) can open the
  * ORIGINAL file rather than the server's remux. Split by platform because
  * container support is where the players differ.
  */
@@ -113,7 +115,7 @@ export function nativeDirectPlayable(
   os: keyof typeof NATIVE_CONTAINERS,
   set?: Av1Files,
 ): boolean {
-  const caps = os === 'linux' ? LINUX_TV_CAPS : tvFileCaps(set);
+  const caps = isComputer(os) ? COMPUTER_TV_CAPS : tvFileCaps(set);
   return NATIVE_CONTAINERS[os].has(containerOf(item)) && canDirectPlay(item, caps).canDirectPlay;
 }
 
@@ -124,7 +126,7 @@ export function nativeHlsCaps(
   os: keyof typeof NATIVE_CONTAINERS,
   caps: PlaybackCapabilities = capabilities(),
 ): PlaybackCapabilities {
-  if (os === 'linux') {
+  if (isComputer(os)) {
     return caps;
   }
   const isTelevisionMaker = os === 'tizen' || os === 'webos';

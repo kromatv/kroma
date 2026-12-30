@@ -29,6 +29,9 @@ import type { IconComponent } from '#site/components/download/icon';
  * The Steam Deck gets that same native app, an `.AppImage` that adds itself to
  * Steam. The other `.AppImage` is the desktop app.
  *
+ * Windows has two apps while the native one takes the desktop app's place, and
+ * the native one's name has dashes where the other has underscores.
+ *
  * The Intel `.dmg` (`macos-intel`) stops at 0.1.39. Its row stays so the
  * archive still lists it for the Intel Macs; the download page offers it nowhere.
  */
@@ -42,6 +45,7 @@ export const TARGET_IDS = [
   'macos-intel',
   'windows-exe',
   'windows-msi',
+  'windows-native',
   'linux-appimage',
   'linux-deb',
   'android',
@@ -124,6 +128,13 @@ export const TARGETS: Readonly<Record<TargetId, Target>> = {
     ext: '.msi',
     arch: 'x64',
     asset: /^KROMA_.+_x64_.+\.msi$/,
+    icon: IconBrandWindows,
+  },
+  'windows-native': {
+    label: 'Windows',
+    ext: '.exe',
+    arch: 'x64',
+    asset: /^KROMA-\d.*-x64-setup\.exe$/,
     icon: IconBrandWindows,
   },
   'linux-appimage': {

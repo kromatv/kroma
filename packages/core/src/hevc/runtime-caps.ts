@@ -94,10 +94,17 @@ export const AVPLAY_HLS_CAPS: PlaybackCapabilities = {
   audio: AVPLAY_HLS_AUDIO,
 };
 
-/** mpv inside the TV app on Linux: FFmpeg's own decoders behind what the
+const COMPUTERS: ReadonlySet<string> = new Set(['linux', 'windows']);
+
+/** Whether the TV app runs on a computer there, with mpv inside, rather than on a television. */
+export function isComputer(os: string): boolean {
+  return COMPUTERS.has(os);
+}
+
+/** mpv inside the TV app on a computer: FFmpeg's own decoders behind what the
  * graphics chip takes. Its OpenGL renderer maps HDR10 and HLG to the screen and
  * does not reshape Dolby Vision. */
-export const LINUX_TV_CAPS: PlaybackCapabilities = {
+export const COMPUTER_TV_CAPS: PlaybackCapabilities = {
   ...NATIVE_TV_CAPS,
   h26410bit: true,
   av1: true,

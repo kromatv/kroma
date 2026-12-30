@@ -10,7 +10,7 @@ import { useStableCallback } from '../parts/stable-callback.hook';
 import { usePerfSampler } from '../perf/perf-provider.component';
 import { useFocusServices } from './focus-services-context';
 import { directionsOf, heldDirection } from './remote-events';
-import { hostKeyDown, hostKeyUp } from './remote-host-keys';
+import { hostKeyDown, hostKeyUp, typeKey } from './remote-host-keys';
 
 const REPEAT_MS = 150;
 const IS_ANDROID = Platform.OS === 'android';
@@ -42,6 +42,10 @@ export function useRemoteBridge(on = true): void {
     stop();
     // A full-screen overlay (the brand intro) owns the remote while it is up.
     if (!on || inputHeld()) {
+      return;
+    }
+    if (event.eventType === 'keyPress' && event.key) {
+      typeKey(remote, event.key);
       return;
     }
     const held = heldDirection(event);
@@ -85,7 +89,7 @@ export function useRemoteHostProps(on = true): RemoteHostProps {
 }
 
 /**
- * Delivers hardware-keyboard keystrokes (e.g. a Bluetooth keyboard on Android TV)
+ * Delivers hardware-keyboard keystrokes (a computer's, or a Bluetooth keyboard on Android TV)
  * to whoever is collecting text; directions are consumed above and never reach
  * here. Deliberately not wired to the `physicalKeyboard` capability, which swaps
  * in a native `TextInput` and would summon the platform IME over the on-screen

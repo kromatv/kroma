@@ -104,6 +104,20 @@ bunx rn-tv linux package                           # linux/release/KROMA-<v>-x86
 publishes it on the rolling release `steamdeck-latest`, apart from the TV
 packages above. How to install it: [`docs/setup/steam-deck.md`](../../docs/setup/steam-deck.md).
 
+## Windows
+
+The same runtime again, built for a Windows computer, in a window of its own. It
+reads the `windows` block in `app.json`. On an x86-64 Linux computer with the
+packages `.github/workflows/windows.yml` installs:
+
+```bash
+bunx rn-tv windows package                         # windows/release/KROMA-<v>-x64-setup.exe
+```
+
+`windows.yml` builds it on the same pushes as the Steam Deck's, signs it and
+publishes it on the rolling release `windows-latest`. Its installer removes the
+Tauri app of [`clients/desktop`](../desktop) and takes its place.
+
 ## Testing the voice and launcher doors
 
 Siri does not exist in the tvOS simulator, so `kroma://search?q=...` is the only

@@ -23,6 +23,7 @@ import { keyFace } from '#ui/lib/field/field-shell';
 import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useTDefault } from '#ui/services/i18n';
+import { useTypedDigits } from './use-typed-digits.hook';
 
 // Required behind a guard: a television has no haptics and the browser no module, and `await
 // import()` throws in Metro's dev builds.
@@ -107,6 +108,7 @@ function Keypad({
       onDigit(value);
     }
   });
+  useTypedDigits({ onDigit, onDelete, disabled });
   return (
     <FocusColumn grid style={[HAND, s.pad, gapOf(gap, scope)]}>
       {ROWS.map((row) => (

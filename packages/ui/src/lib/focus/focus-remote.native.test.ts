@@ -437,6 +437,33 @@ describe('typing on a hardware keyboard', () => {
     expect(typed).toEqual(['Backspace']);
   });
 
+  it('delivers what the keyboard of a computer types, and moves nothing', async () => {
+    const { remote } = await load();
+    const moved = navigator();
+    const typed: string[] = [];
+    renderHook(() => remote.useHardwareKeys((key) => typed.push(key)));
+    renderHook(() => remote.useRemoteBridge());
+
+    for (const key of ['é', ' ', 'Backspace']) {
+      act(() => rn.remote?.({ eventType: 'keyPress', key }));
+    }
+
+    expect(typed).toEqual(['é', ' ', 'Backspace']);
+    expect(moved.moves).toEqual([]);
+  });
+
+  it('types nothing for a button of the remote, or for a key with no name', async () => {
+    const { remote } = await load();
+    const typed: string[] = [];
+    renderHook(() => remote.useHardwareKeys((key) => typed.push(key)));
+    renderHook(() => remote.useRemoteBridge());
+
+    act(() => rn.remote?.({ eventType: 'playPause', key: 'p' }));
+    act(() => rn.remote?.({ eventType: 'keyPress' }));
+
+    expect(typed).toEqual([]);
+  });
+
   it('never sees a direction, because a direction is spent on the navigator', async () => {
     const { remote } = await load('android');
     const typed: string[] = [];

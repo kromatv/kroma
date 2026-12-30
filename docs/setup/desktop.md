@@ -50,6 +50,45 @@ If Windows refuses with no **Run anyway** button, **Smart App Control** is on.
 It blocks every unsigned app and has no exception for one app. Use the web
 version in your browser instead.
 
+### Try the new Windows app
+
+KROMA for Windows is getting a new app, which draws its screens on your graphics
+card with no web browser inside. It is half the size, and it is the TV app you
+know from a television. It is in the **canary** channel only for now, which holds
+the newest build of KROMA.
+
+You need Windows 10 or 11, 64-bit, with an Intel or AMD processor.
+
+1. Open [kroma.tv/download?channel=canary](https://kroma.tv/download?channel=canary)
+   on your computer.
+2. Select **Windows**, then **Try the new app**. The file is
+   `KROMA-VERSION-x64-setup.exe`.
+3. Open it. When Windows shows **Windows protected your PC**, select
+   **More info**, then **Run anyway**.
+
+The installer asks nothing. It removes the KROMA app you have, puts the new one
+in its place and opens it. Then sign in again: see
+[Sign in on the TV](tv.md#sign-in-on-the-tv).
+
+| Key | Action |
+| --- | --- |
+| Arrow keys | Move |
+| Enter | Select |
+| Esc | Back |
+| Space | Play or pause |
+| Letters and digits | Type in the search and a PIN |
+| F11 | Full screen, and back to the window |
+
+The mouse, a touch screen and a game controller work too. The app downloads a
+new build while you use it, and installs it when you close it.
+
+To go back, open **Settings** > **Apps** > **Installed apps**, remove **KROMA**,
+and install the stable version from [kroma.tv/download](https://kroma.tv/download).
+
+If something goes wrong, tell us in the
+[issues](https://github.com/kromatv/kroma/issues) and attach
+`%LOCALAPPDATA%\tv.kroma.app\logs\log.txt`.
+
 ## Linux
 
 - On Debian and Ubuntu, install `KROMA_VERSION_amd64.deb`, for example with

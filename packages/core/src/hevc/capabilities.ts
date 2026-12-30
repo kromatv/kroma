@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { isTizenRuntime, isWebOsRuntime } from '../device/platform';
 import { tvBrowserPlaysAv1 } from './tv-av1';
-import { LINUX_TV_CAPS } from './runtime-caps';
+import { COMPUTER_TV_CAPS, isComputer } from './runtime-caps';
 import { supportsType } from './type-support';
 
 // The two HEVC sample entries: platforms disagree on which one they accept.
@@ -116,8 +116,8 @@ export function detectCapabilities(frameLimits?: DecoderFrameLimits): PlaybackCa
 
 function platformCapabilities(ua: string): PlaybackCapabilities {
   const os: string = isReactNative() ? Platform.OS : '';
-  if (os === 'linux') {
-    return LINUX_TV_CAPS;
+  if (isComputer(os)) {
+    return COMPUTER_TV_CAPS;
   }
   const apple = os === 'ios';
   return {

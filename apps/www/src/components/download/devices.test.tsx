@@ -70,7 +70,7 @@ describe('what a device is offered', () => {
     ['iphone', [join.testflight, '/docs/mobile']],
     ['android', [join.playGroup, '/beta/android', ...files('android'), '/docs/mobile']],
     ['macos', [...files('macos'), '/docs/desktop']],
-    ['windows', [...files('windows-exe', 'windows-msi'), '/docs/desktop']],
+    ['windows', [...files('windows-exe', 'windows-msi', 'windows-native'), '/docs/desktop']],
     ['linux', [...files('linux-appimage', 'linux-deb'), '#steam-deck', '/docs/desktop']],
     ['browser', []],
     ['docker', ['/docs/docker']],
