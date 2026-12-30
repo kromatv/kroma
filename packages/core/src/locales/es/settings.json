@@ -20,7 +20,7 @@
   "settings.pinOnDesc": "Este perfil pide su PIN al abrirse.",
   "settings.playback": "Reproducción",
   "settings.previewClips": "Clips de los títulos",
-  "settings.previewClipsDesc": "Al detenerte en un título, se reproducen unos segundos.",
+  "settings.previewClipsDesc": "Al detenerte en un título, se reproduce un clip corto.",
   "settings.previewClipsOff": "Desactivados",
   "settings.previewClipsWithSound": "Con sonido",
   "settings.previewClipsWithoutSound": "Sin sonido",

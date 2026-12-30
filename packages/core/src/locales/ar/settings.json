@@ -27,7 +27,7 @@
   "settings.pinOnDesc": "يطلب هذا الملف الشخصي رمز PIN عند فتحه.",
   "settings.playback": "التشغيل",
   "settings.previewClips": "مقاطع المعاينة",
-  "settings.previewClipsDesc": "عند التوقف على عمل، تُعرض منه بضع ثوانٍ.",
+  "settings.previewClipsDesc": "عند التوقف على عمل، يُعرض مقطع قصير منه.",
   "settings.previewClipsOff": "متوقفة",
   "settings.previewClipsWithSound": "مع الصوت",
   "settings.previewClipsWithoutSound": "بلا صوت",

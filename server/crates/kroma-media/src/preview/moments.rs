@@ -3,7 +3,7 @@ use std::process::Command;
 use std::time::Duration;
 
 use super::score::{score, Picture};
-use super::{Desk, Sheet, SHOTS};
+use super::{Desk, Sheet, SCENES};
 use crate::ffmpeg_gate::{self, Footprint};
 use crate::ffmpeg_run::{run_aside, Broken, Terms};
 use crate::input;
@@ -11,16 +11,16 @@ use crate::storyboard::{Plan, TILE_H, TILE_W};
 
 const FIRST: f64 = 0.08;
 const LAST: f64 = 0.60;
-const TRIED_PER_SHOT: usize = 6;
+const TRIED_PER_SCENE: usize = 4;
 const LONGEST: Duration = Duration::from_secs(120);
 const CHANNELS: usize = 3;
 const WIDTH: usize = TILE_W as usize;
 const HEIGHT: usize = TILE_H as usize;
 
-/// The seconds worth looking at for each shot, the best first. The film is cut
-/// in as many stretches as there are shots, so they show different parts of it,
-/// and its last part is left out: a preview gives no ending away.
-pub(super) fn candidates(sheet: &Sheet, desk: &Desk) -> Result<Vec<Vec<f64>>, Broken> {
+/// The seconds worth looking around for each scene, the best first. The film is
+/// cut in as many stretches as there are scenes, so they show different parts of
+/// it, and its last part is left out: a preview gives no ending away.
+pub(super) fn best(sheet: &Sheet, desk: &Desk) -> Result<Vec<Vec<f64>>, Broken> {
     let pixels = pixels(sheet.image, desk)?;
     let expected = (sheet.plan.cols * sheet.plan.rows) as usize * WIDTH * HEIGHT * CHANNELS;
     if pixels.len() < expected {
@@ -44,14 +44,14 @@ fn shown(plan: Plan) -> impl Iterator<Item = u32> {
 }
 
 fn best_of_each(scored: &[(f64, f32)]) -> Vec<Vec<f64>> {
-    let size = scored.len().div_ceil(SHOTS).max(1);
+    let size = scored.len().div_ceil(SCENES).max(1);
     scored
         .chunks(size)
         .map(|stretch| {
             let mut best = stretch.to_vec();
             best.sort_by(|(_, a), (_, b)| b.total_cmp(a));
             best.into_iter()
-                .take(TRIED_PER_SHOT)
+                .take(TRIED_PER_SCENE)
                 .map(|(at, _)| at)
                 .collect()
         })
@@ -98,7 +98,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_shots_come_from_between_the_opening_and_the_last_part_of_the_film() {
+    fn the_scenes_come_from_between_the_opening_and_the_last_part_of_the_film() {
         let plan = Plan::for_duration(7200.0);
 
         let shown: Vec<u32> = shown(plan).collect();
@@ -108,7 +108,7 @@ mod tests {
 
     #[test]
     fn each_stretch_of_the_film_offers_its_best_moments_first() {
-        let scored: Vec<(f64, f32)> = (0..10)
+        let scored: Vec<(f64, f32)> = (0..8)
             .map(|index| (f64::from(index), if index % 2 == 0 { 0.5 } else { 2.0 }))
             .collect();
 
@@ -116,17 +116,17 @@ mod tests {
 
         assert_eq!(
             offered,
-            [[1.0, 0.0], [3.0, 2.0], [5.0, 4.0], [7.0, 6.0], [9.0, 8.0]]
+            [[1.0, 0.0], [3.0, 2.0], [5.0, 4.0], [7.0, 6.0]]
         );
     }
 
     #[test]
-    fn a_long_stretch_offers_six_moments_and_no_more() {
+    fn a_long_stretch_offers_four_moments_and_no_more() {
         let scored: Vec<(f64, f32)> = (0..100).map(|index| (f64::from(index), 1.0)).collect();
 
         let offered = best_of_each(&scored);
 
-        assert_eq!(offered.iter().map(Vec::len).collect::<Vec<_>>(), [6; 5]);
+        assert_eq!(offered.iter().map(Vec::len).collect::<Vec<_>>(), [4; 4]);
         assert!(best_of_each(&[]).is_empty());
     }
 

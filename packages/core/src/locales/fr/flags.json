@@ -10,7 +10,7 @@
   "flags.newTv": "Nouvelle interface TV",
   "flags.newTvHint": "Un appui long sur OK ouvre un titre sur tout l'écran, avec du mouvement entre les pages.",
   "flags.previewClips": "Extraits des titres",
-  "flags.previewClipsHint": "Quelques secondes d’un titre se lancent quand on s’y arrête. Le serveur prépare ces extraits quand personne n’utilise KROMA.",
+  "flags.previewClipsHint": "Un extrait du titre se lance quand on s’y arrête. Le serveur prépare ces extraits quand personne n’utilise KROMA.",
   "flags.watchTogether": "Regarder ensemble",
   "flags.watchTogetherHint": "À plusieurs sur un même titre, au même moment, chacun sur son écran."
 }

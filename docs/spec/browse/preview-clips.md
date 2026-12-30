@@ -1,28 +1,30 @@
-# Preview clips: a few seconds of the film before pressing Play
+# Preview clips: a look at the film before pressing Play
 
 Status: **AGREED**
 
-A still picture says what a title looks like. A few seconds of the film say what it is like to
+A still picture says what a title looks like. A few scenes of the film say what it is like to
 watch. When a viewer stops on a title, the picture starts to move, with nothing to press. It has
 to cost the household close to nothing: no wait, no slower film for the person next door, no disk
 filled with copies.
 
 ## The clip
 
-**BROWSE-120** (AGREED) - A clip is about fifteen seconds of the film itself: a few whole shots,
-none of them cut short, each with its own sound.
+**BROWSE-120** (AGREED) - A clip is about 45 seconds of the film itself: four scenes of around
+eleven seconds, long enough to hear what is said in them. A scene opens and ends on the film's own
+cuts where there is one near, so none of them starts or stops on a glimpse of another shot.
 
-**BROWSE-121** (AGREED) - The shots come from the first part of the film, after its opening and
+**BROWSE-121** (AGREED) - The scenes come from the first part of the film, after its opening and
 well before its end, so a clip gives no ending away. A series shows the clip of the first
 episode of its first season, and of a special only when the library holds nothing else of it.
 
-**BROWSE-122** (AGREED) - The shots chosen are bright, detailed and calm enough to read at the
-size of a television. A black picture, a title card and a flat wall are passed over.
+**BROWSE-122** (AGREED) - The scenes chosen are the bright, detailed and lively ones. A black
+picture, a title card and a flat wall are passed over. A film with little light in it shows the best
+of what it has.
 
 **BROWSE-123** (AGREED) - A title has a clip whatever its age rating. What a profile may open
 decides what it sees, as it does everywhere else.
 
-**BROWSE-124** (AGREED) - A title too short to spare fifteen seconds, or whose colours the
+**BROWSE-124** (AGREED) - A title of less than five minutes, or whose colours the
 server cannot turn into ordinary ones, has no clip. A title with no clip looks exactly as it
 did before there were clips: no empty frame, no message, no spinner.
 
@@ -35,10 +37,10 @@ with the others that prepare a title, and can stop it, start it again or see why
 **BROWSE-126** (AGREED) - Clips are made only while nobody uses the server. When somebody comes
 back in the middle of one, the work stops at once and goes on later with what it had finished.
 
-**BROWSE-127** (AGREED) - The clips of a title weigh one to two megabytes in all, so a thousand
-titles take less room than one film. A language more adds its sound, a fifth of a megabyte, and
-never the picture again. They go when the title goes, and are made again when its file is
-replaced.
+**BROWSE-127** (AGREED) - The clips of a title weigh four to ten megabytes in all, so a thousand
+titles take about the room of one film. A language more adds its sound, half a megabyte, and never
+the picture again. They go when the title goes, and are made again when its file is replaced or when
+KROMA makes better ones. The clip a title has plays until the new one is ready.
 
 **BROWSE-128** (AGREED) - The owner decides whether the server has clips at all, and for whom,
 as for any feature behind a switch. They are off until the owner turns them on. Off for
@@ -57,7 +59,7 @@ Each profile can turn the clips off for itself.
 
 **BROWSE-132** (AGREED) - A clip is seen only by a viewer who may open the title it comes from.
 
-**BROWSE-133** (AGREED) - The sound of a clip keeps one level from shot to shot and passes
+**BROWSE-133** (AGREED) - The sound of a clip keeps one level from scene to scene and passes
 softly from one to the next. A television plays it. A phone and a browser start without it and
 show a button that turns it on. The device remembers what its viewer chose.
 

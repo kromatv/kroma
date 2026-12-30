@@ -104,12 +104,12 @@ fn a_title_has_a_clip_whatever_its_age_rating() {
 }
 
 #[test]
-fn a_film_whose_file_or_encoders_changed_is_signed_anew_and_one_out_of_reach_is_not() {
+fn a_film_is_signed_anew_with_its_file_the_encoders_or_the_clips_and_one_out_of_reach_is_not() {
     let out_of_reach = crate::db::pipeline::UNREADABLE_SIG.to_string();
 
     let signed = signature("10:20".into());
 
-    assert_eq!(signed, format!("10:20:{}", Format::offered().len()));
+    assert_eq!(signed, format!("10:20:{}:{EDITION}", Format::offered().len()));
     assert_eq!(signature(out_of_reach.clone()), out_of_reach);
 }
 

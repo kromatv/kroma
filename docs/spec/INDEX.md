@@ -496,20 +496,20 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-87** (SHIPPED) - The list marks the genre that is set, and its first choice goes back to <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-88** (SHIPPED) - On the web and on mobile, the page of a genre opens the same list, and <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-89** (SHIPPED) - A section says what it starts from, where that is part of its shape: <sub>[README.md](browse/README.md)</sub>
-- **BROWSE-120** (AGREED) - A clip is about fifteen seconds of the film itself: a few whole shots, <sub>[preview-clips.md](browse/preview-clips.md)</sub>
-- **BROWSE-121** (AGREED) - The shots come from the first part of the film, after its opening and <sub>[preview-clips.md](browse/preview-clips.md)</sub>
-- **BROWSE-122** (AGREED) - The shots chosen are bright, detailed and calm enough to read at the <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-120** (AGREED) - A clip is about 45 seconds of the film itself: four scenes of around <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-121** (AGREED) - The scenes come from the first part of the film, after its opening and <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-122** (AGREED) - The scenes chosen are the bright, detailed and lively ones. A black <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-123** (AGREED) - A title has a clip whatever its age rating. What a profile may open <sub>[preview-clips.md](browse/preview-clips.md)</sub>
-- **BROWSE-124** (AGREED) - A title too short to spare fifteen seconds, or whose colours the <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-124** (AGREED) - A title of less than five minutes, or whose colours the <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-125** (AGREED) - The server makes the clips by itself, after a title's scrub bar <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-126** (AGREED) - Clips are made only while nobody uses the server. When somebody comes <sub>[preview-clips.md](browse/preview-clips.md)</sub>
-- **BROWSE-127** (AGREED) - The clips of a title weigh one to two megabytes in all, so a thousand <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-127** (AGREED) - The clips of a title weigh four to ten megabytes in all, so a thousand <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-128** (AGREED) - The owner decides whether the server has clips at all, and for whom, <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-129** (AGREED) - A clip starts about a second after a viewer stops on a title and <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-130** (AGREED) - One clip plays at a time on a page. A page whose picture changes by <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-131** (AGREED) - A viewer whose device asks for less motion sees the still picture only. <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-132** (AGREED) - A clip is seen only by a viewer who may open the title it comes from. <sub>[preview-clips.md](browse/preview-clips.md)</sub>
-- **BROWSE-133** (AGREED) - The sound of a clip keeps one level from shot to shot and passes <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-133** (AGREED) - The sound of a clip keeps one level from scene to scene and passes <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-134** (AGREED) - A viewer hears the clip in the audio language of their profile, in the <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-135** (SHIPPED) - The shapes of one kind of section, and the opening below, are a beta an <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-136** (SHIPPED) - With the beta, the home opens on the hero's titles as a slideshow of <sub>[README.md](browse/README.md)</sub>

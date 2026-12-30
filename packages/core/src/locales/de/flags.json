@@ -10,7 +10,7 @@
   "flags.newTv": "Neue TV-Oberfläche",
   "flags.newTvHint": "OK auf einem Titel gedrückt halten öffnet ihn über den ganzen Bildschirm, und die Seiten gehen mit Bewegung ineinander über.",
   "flags.previewClips": "Vorschauclips",
-  "flags.previewClipsHint": "Bleibt man auf einem Titel stehen, laufen ein paar Sekunden daraus. Der Server erstellt diese Clips, wenn niemand KROMA nutzt.",
+  "flags.previewClipsHint": "Bleibt man auf einem Titel stehen, startet ein kurzer Clip daraus. Der Server erstellt diese Clips, wenn niemand KROMA nutzt.",
   "flags.watchTogether": "Gemeinsam schauen",
   "flags.watchTogetherHint": "Mehrere Personen sehen denselben Titel zur selben Zeit, jede auf dem eigenen Bildschirm."
 }

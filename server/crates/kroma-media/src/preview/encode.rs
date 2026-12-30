@@ -7,13 +7,13 @@ use std::time::Duration;
 
 use kroma_module_wire::VideoStream;
 
-use super::{Desk, Film, SHOT};
+use super::{Desk, Film, Scene};
 use crate::ffmpeg_gate::{self, Footprint};
 use crate::ffmpeg_run::{run_aside, Broken, Terms};
 use crate::{input, page_cache};
 
 const LONGEST: Duration = Duration::from_secs(600);
-const ONE_KEYFRAME_A_SHOT: &str = "240";
+const PICTURES_BETWEEN_KEYS: &str = "240";
 const PICTURE_ALONE: [&str; 6] = [
     "-map_metadata",
     "-1",
@@ -40,7 +40,7 @@ impl Format {
         name: "av1",
         encoder: "libsvtav1",
         fits: (1920, 1080),
-        settings: &["-pix_fmt", "yuv420p10le", "-preset", "8", "-crf", "50"],
+        settings: &["-pix_fmt", "yuv420p10le", "-preset", "9", "-crf", "48"],
     };
 
     /// For the devices that cannot play AV1.
@@ -54,7 +54,7 @@ impl Format {
             "-profile:v",
             "high",
             "-preset",
-            "medium",
+            "faster",
             "-crf",
             "28",
         ],
@@ -72,10 +72,10 @@ impl Format {
         })
     }
 
-    pub(super) fn encode(self, desk: &Desk, start: f64, out: &Path) -> Result<(), Broken> {
+    pub(super) fn encode(self, desk: &Desk, scene: Scene, out: &Path) -> Result<(), Broken> {
         let part = desk.scratch.join("part");
         let mut cmd = Command::new("ffmpeg");
-        cmd.args(self.args(desk.film, start)).arg(&part);
+        cmd.args(self.args(desk.film, scene)).arg(&part);
         ffmpeg_gate::behind_playback(&mut cmd);
         let _read = page_cache::release_while_reading(&desk.film.input);
         let terms = Terms {
@@ -87,17 +87,17 @@ impl Format {
         Ok(std::fs::rename(part, out)?)
     }
 
-    fn args(self, film: &Film, start: f64) -> Vec<OsString> {
+    fn args(self, film: &Film, scene: Scene) -> Vec<OsString> {
         let mut args = words(&["-y", "-v", "error", "-nostdin"]);
-        args.extend(words(&["-ss", &format!("{start:.3}")]));
-        args.extend(words(&["-t", &SHOT.as_secs().to_string()]));
+        args.extend(words(&["-ss", &format!("{:.3}", scene.start)]));
+        args.extend(words(&["-t", &format!("{:.3}", scene.lasts)]));
         args.extend(input::file(&film.input));
         args.extend(words(&["-map", "0:v:0", "-vf"]));
         args.push(self.scale(film.video.as_ref()).into());
         args.extend(words(&["-c:v", self.encoder]));
         args.extend(words(self.settings));
         args.extend(words(&PICTURE_ALONE));
-        args.extend(words(&["-g", ONE_KEYFRAME_A_SHOT, "-f", "mp4"]));
+        args.extend(words(&["-g", PICTURES_BETWEEN_KEYS, "-f", "mp4"]));
         args
     }
 
@@ -114,8 +114,10 @@ impl Format {
     }
 }
 
-/// Joins `pieces`, shots of one format, into `out` in that order.
-pub(super) fn join(pieces: &[PathBuf], desk: &Desk, out: &Path) -> Result<(), Broken> {
+/// Joins `pieces`, scenes of one format and the seconds each lasts, into `out` in
+/// that order. Each starts when its own sound does, whatever the length of the
+/// last picture before it.
+pub(super) fn join(pieces: &[(PathBuf, f64)], desk: &Desk, out: &Path) -> Result<(), Broken> {
     let list = desk.scratch.join("list");
     std::fs::write(&list, listed(pieces))?;
     let mut cmd = Command::new("ffmpeg");
@@ -132,10 +134,11 @@ pub(super) fn join(pieces: &[PathBuf], desk: &Desk, out: &Path) -> Result<(), Br
     run_aside(cmd, &terms).map(drop)
 }
 
-fn listed(pieces: &[PathBuf]) -> String {
+fn listed(pieces: &[(PathBuf, f64)]) -> String {
     let mut list = "ffconcat version 1.0\n".to_owned();
-    for name in pieces.iter().filter_map(|piece| piece.file_name()) {
-        let _ = writeln!(list, "file '{}'", name.to_string_lossy());
+    for (piece, lasts) in pieces {
+        let name = piece.file_name().unwrap_or_default().to_string_lossy();
+        let _ = writeln!(list, "file '{name}'\nduration {lasts:.3}");
     }
     list
 }
@@ -172,15 +175,19 @@ mod tests {
     }
 
     fn spelled(format: Format, film: &Film) -> String {
-        let args = format.args(film, 61.5);
+        let scene = Scene {
+            start: 61.5,
+            lasts: 11.25,
+        };
+        let args = format.args(film, scene);
         args.join(std::ffi::OsStr::new(" ")).into_string().unwrap()
     }
 
     #[test]
-    fn a_shot_is_three_seconds_of_picture_and_no_sound() {
+    fn a_scene_is_written_for_as_long_as_it_lasts_without_its_sound() {
         let args = spelled(Format::AV1, &film(None));
 
-        assert!(args.contains("-ss 61.500 -t 3 "), "{args}");
+        assert!(args.contains("-ss 61.500 -t 11.250 "), "{args}");
         assert!(args.contains("-i /films/a.mkv -map 0:v:0 -vf "), "{args}");
         assert!(args.ends_with("-g 240 -f mp4"), "{args}");
     }
@@ -205,12 +212,13 @@ mod tests {
     }
 
     #[test]
-    fn the_pieces_are_joined_in_the_order_they_are_given() {
-        let pieces = [PathBuf::from("/w/1.mp4"), PathBuf::from("/w/0.mp4")];
+    fn the_pieces_are_joined_in_the_order_they_are_given_each_for_its_own_time() {
+        let pieces = [("/w/1.mp4", 9.5), ("/w/0.mp4", 12.0)];
+        let pieces = pieces.map(|(piece, lasts)| (PathBuf::from(piece), lasts));
 
         assert_eq!(
             listed(&pieces),
-            "ffconcat version 1.0\nfile '1.mp4'\nfile '0.mp4'\n"
+            "ffconcat version 1.0\nfile '1.mp4'\nduration 9.500\nfile '0.mp4'\nduration 12.000\n"
         );
     }
 }

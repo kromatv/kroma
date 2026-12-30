@@ -7,7 +7,7 @@ use std::sync::atomic::AtomicBool;
 
 use anyhow::{anyhow, bail, Result};
 use kroma_media::ffmpeg_run::Broken;
-use kroma_media::preview::{Cut, Format};
+use kroma_media::preview::{Cut, Format, EDITION};
 
 use crate::infra::previews::can_be_made;
 use crate::model::flags::Flag;
@@ -62,7 +62,7 @@ fn signature(file: String) -> String {
     if file == crate::db::pipeline::UNREADABLE_SIG {
         return file;
     }
-    format!("{file}:{}", Format::offered().len())
+    format!("{file}:{}:{EDITION}", Format::offered().len())
 }
 
 fn process(ctx: &JobContext, item_id: &str) -> Result<()> {
@@ -87,10 +87,10 @@ fn process(ctx: &JobContext, item_id: &str) -> Result<()> {
 fn make(ctx: &JobContext, item: &MediaItem, signature: &str) -> Result<(), Broken> {
     let previews = ctx.state.previews();
     let making = previews.making(item, sheet(ctx, item)?)?;
-    let starts = &left_alone(ctx, |stop| making.pick(stop))?;
-    left_alone(ctx, |stop| making.write_sounds(starts, stop))?;
+    let scenes = &left_alone(ctx, |stop| making.pick(stop))?;
+    left_alone(ctx, |stop| making.write_sounds(scenes, stop))?;
     for &format in Format::offered() {
-        left_alone(ctx, |stop| making.write(Cut { starts, format }, stop))?;
+        left_alone(ctx, |stop| making.write(Cut { scenes, format }, stop))?;
     }
     Ok(making.finish(signature)?)
 }
