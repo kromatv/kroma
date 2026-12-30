@@ -10,6 +10,10 @@
 
 #[cfg(unix)]
 mod signals {
+    use std::io::{self, PipeReader};
+    use std::os::fd::AsRawFd;
+    use std::os::unix::process::CommandExt;
+
     use tokio::process::Command;
 
     pub fn apart(program: &mut Command) -> &mut Command {
@@ -28,9 +32,26 @@ mod signals {
         signal(pid, libc::SIGKILL)
     }
 
+    /// What a program knows `pipe` by once it was [handed](hand) it.
+    pub fn number(pipe: &PipeReader) -> Option<i32> {
+        Some(pipe.as_raw_fd())
+    }
+
+    /// Has `program` read `pipe` too. This process lets go of it with the command.
+    pub fn hand(program: &mut std::process::Command, pipe: PipeReader) {
+        // SAFETY: the hook runs in the child between fork and exec, and makes one
+        // async-signal-safe system call that reads no memory of ours.
+        unsafe { program.pre_exec(move || keep_open(&pipe)) };
+    }
+
+    fn keep_open(pipe: &PipeReader) -> io::Result<()> {
+        // SAFETY: fcntl takes three integers here and reads no memory of ours.
+        let kept = unsafe { libc::fcntl(pipe.as_raw_fd(), libc::F_SETFD, 0) } == 0;
+        kept.then_some(()).ok_or_else(io::Error::last_os_error)
+    }
+
     #[cfg(target_os = "linux")]
     pub fn tie(program: &mut std::process::Command) {
-        use std::os::unix::process::CommandExt;
         // SAFETY: the hook runs in the child between fork and exec, and makes one
         // async-signal-safe system call that reads no memory of ours.
         unsafe { program.pre_exec(end_with_the_parent) };
@@ -54,11 +75,19 @@ mod signals {
 
 #[cfg(not(unix))]
 mod signals {
+    use std::io::PipeReader;
+
     use tokio::process::Command;
 
     pub const fn apart(program: &mut Command) -> &mut Command {
         program
     }
+
+    pub const fn number(_pipe: &PipeReader) -> Option<i32> {
+        None
+    }
+
+    pub fn hand(_program: &mut std::process::Command, _pipe: PipeReader) {}
 
     pub const fn tie(_program: &mut std::process::Command) {}
 
@@ -76,7 +105,7 @@ mod signals {
 }
 
 pub(super) use signals::{apart, end};
-pub(crate) use signals::{pause, resume, tie};
+pub(crate) use signals::{hand, number, pause, resume, tie};
 
 #[cfg(all(test, target_os = "linux"))]
 mod tests;

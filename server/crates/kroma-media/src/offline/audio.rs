@@ -37,6 +37,16 @@ impl Audio {
         }
     }
 
+    /// The same tracks out of what holds nothing but them, as they are wanted.
+    pub(super) fn made(&self) -> Self {
+        match self {
+            Self::First(_) => Self::First(Sound::Copied),
+            Self::Tracks(tracks) => {
+                Self::Tracks((0..).zip(tracks).map(|(nth, _)| (nth, Sound::Copied)).collect())
+            }
+        }
+    }
+
     /// How many tracks that makes.
     pub(super) fn count(&self) -> u64 {
         match self {

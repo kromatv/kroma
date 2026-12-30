@@ -16,6 +16,7 @@ use std::time::Duration;
 use std::vec::IntoIter;
 
 use super::pieces::Piece;
+use super::sound::Sound;
 use super::tempo::{MOST, Tempo};
 use super::{LONGEST, is_held, run, to_be_awaited};
 use crate::ffmpeg_gate::Footprint;
@@ -37,13 +38,15 @@ pub(in crate::offline) struct Work<'a> {
 type Queue<'a> = Mutex<Zip<Enumerate<Iter<'a, Piece>>, IntoIter<Sender<()>>>>;
 
 impl Work<'_> {
-    /// Makes the pieces and has `joiner` read them one after another, for as long as
-    /// the film is not `gone`. Answers how long that worked.
+    /// Makes the pieces and has `joiner` read them one after another beside the
+    /// `sound` made for it, for as long as the film is not `gone`. Answers how long
+    /// that worked.
     pub(in crate::offline) fn done_by(
         &self,
-        joiner: Command,
+        (mut joiner, sound): (Command, Option<Sound>),
         gone: Cancel,
     ) -> Result<Duration, Broken> {
+        let sound = sound.map(|sound| sound.handed_to(&mut joiner));
         let broken = OnceLock::new();
         let stop = || broken.get().is_some() || gone();
         let breaks = |error: Broken| drop(broken.set(error));
@@ -54,6 +57,7 @@ impl Work<'_> {
             for _ in 0..MOST {
                 threads.spawn(|| self.make((&queue, &tempo), &stop, &breaks));
             }
+            threads.spawn(|| sound.map(|sound| sound.make().map_err(breaks)));
             let joined = join(joiner, &stop, |to| drop(given.set(self.give(ready, to))));
             joined.and_then(|took| all(given.into_inner(), took)).map_err(breaks)
         });

@@ -109,7 +109,9 @@ fn make_light(
             folder: &shelf::work(&store.root, key),
             need: recipe.footprint,
         };
-        match pass(store, (key, recipe.joining_args()), |joiner| ended(work.done_by(joiner, is_gone))) {
+        let sound = light::Sound::of(recipe);
+        let args = recipe.joining_args(sound.as_ref().and_then(light::Sound::input));
+        match pass(store, (key, args), |joiner| ended(work.done_by((joiner, sound), is_gone))) {
             Err(error) if !is_gone() => {
                 warn!(key, %error, "a film could not be made light in pieces; it is made whole");
             }

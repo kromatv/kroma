@@ -4,6 +4,7 @@
 
 mod crew;
 mod pieces;
+mod sound;
 mod tempo;
 
 use std::path::{Path, PathBuf};
@@ -19,6 +20,7 @@ use crate::hls::{Light, process};
 
 pub(super) use crew::Work;
 pub(super) use pieces::cut;
+pub(super) use sound::Sound;
 
 const LONGEST: Duration = Duration::from_secs(24 * 3600);
 

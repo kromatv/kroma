@@ -234,6 +234,7 @@ fn run(
     let mut child = cmd
         .spawn()
         .map_err(failed("could not start ffmpeg (is it installed and on PATH?)"))?;
+    drop(cmd);
     started(&mut child);
     let stderr = child.stderr.take().map(reading);
     let start = Instant::now();
