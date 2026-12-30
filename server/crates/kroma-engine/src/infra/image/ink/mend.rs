@@ -45,19 +45,14 @@ struct Stood {
 
 impl Stood {
     fn of(part: Part, tone: &Tone, faint: bool) -> Self {
-        let stand = if faint && part.is_swallowed(HALF) {
-            Stand::Lost
-        } else if !part.has_edge() {
-            Stand::Held
-        } else if part.is_swallowed(tone.most) {
-            match part.is_beside_the_page(tone.beside) {
-                true => Stand::Lost,
-                false => Stand::Within,
-            }
-        } else if part.is_beside_the_page(HALF) {
-            Stand::Open
-        } else {
-            Stand::Held
+        let most = if faint { HALF } else { tone.most };
+        let stand = match (part.is_swallowed(most), part.has_edge()) {
+            (true, _) if faint => Stand::Lost,
+            (_, false) => Stand::Held,
+            (true, _) if part.is_beside_the_page(tone.beside) => Stand::Lost,
+            (true, _) => Stand::Within,
+            _ if part.is_beside_the_page(HALF) => Stand::Open,
+            _ => Stand::Held,
         };
         Self { part, stand }
     }
