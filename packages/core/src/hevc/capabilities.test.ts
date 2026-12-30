@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const rn = vi.hoisted(() => ({ os: 'web' as 'ios' | 'android' | 'linux' | 'windows' | 'web' }));
+const rn = vi.hoisted(() => ({
+  os: 'web' as 'ios' | 'android' | 'linux' | 'macos' | 'windows' | 'web',
+}));
 vi.mock('react-native', () => ({
   Platform: {
     get OS() {
@@ -28,7 +30,7 @@ afterEach(() => {
   }
 });
 
-function asReactNative<T>(os: 'ios' | 'android' | 'linux' | 'windows', fn: () => T): T {
+function asReactNative<T>(os: 'ios' | 'android' | 'linux' | 'macos' | 'windows', fn: () => T): T {
   const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   Object.defineProperty(globalThis, 'navigator', {
     value: { product: 'ReactNative', userAgent: '' },
@@ -195,7 +197,7 @@ describe('detectCapabilities (React Native)', () => {
     expect(asReactNative('android', () => detectCapabilities().source)).toBe('platform-tv');
   });
 
-  it.each(['linux', 'windows'] as const)(
+  it.each(['linux', 'macos', 'windows'] as const)(
     'knows the player inside the %s app, down to the hdr it draws',
     (os) => {
       const player = asReactNative(os, () => detectCapabilities());

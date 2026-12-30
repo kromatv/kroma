@@ -50,6 +50,12 @@ describe('bun run ci desktop-feed publish', () => {
     expect(live).toContain('--tag windows-latest --draft=false');
   });
 
+  it('publishes a file the feed does not name beside the update', async () => {
+    await publish(...WINDOWS, '--attach', 'KROMA.dmg');
+
+    expect(releases()[2]).toMatch(/latest\.json KROMA\.dmg$/);
+  });
+
   it('refuses to publish without a platform it was told to serve', async () => {
     await expect(publish(...WINDOWS, '--platform', 'darwin-aarch64')).rejects.toThrow(
       'no bundle for darwin-aarch64',

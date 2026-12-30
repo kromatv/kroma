@@ -57,6 +57,7 @@ const PLATFORM_LABELS: Record<string, string> = {
   webos: 'webOS',
   linux: 'Linux',
   windows: 'Windows',
+  macos: 'macOS',
 };
 
 const PLATFORM = PLATFORM_LABELS[Platform.OS] ?? 'AndroidTV';

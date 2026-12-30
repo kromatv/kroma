@@ -2,6 +2,10 @@
 # Sign + notarize the already-built .app, then package (and sign + notarize) the
 # dmg. Runs in CI and by hand - see "Signing locally" below.
 #
+#   macos-sign-and-package-dmg.sh [<KROMA.app>] [<out.dmg>]
+#
+# Without them, the app `tauri build` wrote and the dmg beside it.
+#
 # Signing is INSIDE-OUT, not `codesign --deep`: Apple deprecates --deep for
 # distribution signing (it applies the outer bundle's options to nested code
 # instead of signing each item on its own terms, and silently skips items it
@@ -46,7 +50,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/macos-staple.sh"
 
 BUNDLE=clients/desktop/src-tauri/target/release/bundle
-APP=$(find "$BUNDLE/macos" -maxdepth 1 -name '*.app' | head -n1)
+APP=${1:-$(find "$BUNDLE/macos" -maxdepth 1 -name '*.app' | head -n1)}
 if [[ -z "$APP" ]]; then
   echo "No .app in $BUNDLE/macos - build it first." >&2
   exit 1
@@ -174,7 +178,7 @@ fi
 # The styled installer window, named <product>_<version>_<arch> like tauri's
 # other installers so the .dmg is identifiable once downloaded and two channels
 # never collide. See clients/desktop/dmg.
-DMG=$(bash clients/desktop/scripts/package-dmg-macos.sh "$APP")
+DMG=$(bash clients/desktop/scripts/package-dmg-macos.sh "$APP" ${2:+"$2"})
 
 if [[ "$SIGN" = "true" ]]; then
   codesign --force --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$DMG"

@@ -12,6 +12,7 @@ const TV_HOSTS: Readonly<Record<string, NativeDevice>> = {
   webos: { model: 'LG TV', os: 'webOS' },
   linux: { model: 'Linux PC', os: 'Linux' },
   windows: { model: 'Windows PC', os: 'Windows' },
+  macos: { model: 'Mac', os: 'macOS' },
 };
 
 const UNREPORTED = { Model: '', Release: '' };
