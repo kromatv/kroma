@@ -5,7 +5,7 @@ use std::time::Duration;
 use super::score::{score, Picture};
 use super::{Desk, Sheet, SHOTS};
 use crate::ffmpeg_gate::{self, Footprint};
-use crate::ffmpeg_run::{run_timed, Broken, Terms};
+use crate::ffmpeg_run::{run_aside, Broken, Terms};
 use crate::input;
 use crate::storyboard::{Plan, TILE_H, TILE_W};
 
@@ -87,7 +87,7 @@ fn pixels(sheet: &Path, desk: &Desk) -> Result<Vec<u8>, Broken> {
         need: Footprint::LIGHT,
         stop: desk.stop,
     };
-    run_timed(cmd, &terms)?;
+    run_aside(cmd, &terms)?;
     let pixels = std::fs::read(&raw)?;
     let _ = std::fs::remove_file(raw);
     Ok(pixels)

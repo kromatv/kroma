@@ -361,6 +361,11 @@ pub fn is_reserved() -> bool {
     gate().inner.lock().unwrap().is_reserved(Instant::now())
 }
 
+/// Whether a pass someone waits for is under way ([`acquire_awaited`]).
+pub fn is_awaited() -> bool {
+    gate().inner.lock().unwrap().awaited > 0
+}
+
 /// [`reserve`] for a viewer with no end to hold a [`Reservation`] across, such
 /// as a player that beats every few seconds: the background budget drops to one
 /// pass for `span` from now. A shorter lease never cuts a longer one short.

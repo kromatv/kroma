@@ -13,6 +13,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use crate::ffmpeg_gate::Footprint;
+use crate::hls::process;
 use turn::Turn;
 
 mod turn;
@@ -148,6 +149,15 @@ pub fn run_between_rests(
     run(cmd, Turn::awaited(terms, rest), |_| {}).map(|ended| ended.took)
 }
 
+/// [`run_timed`] for work nobody waits for: it stands still while a pass somebody
+/// does wait for is under way, and that time is not counted.
+#[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::run")]
+pub(crate) fn run_aside(mut cmd: Command, terms: &Terms) -> Result<Duration, Broken> {
+    process::tie(&mut cmd);
+    cmd.stdin(Stdio::null()).stdout(Stdio::null());
+    run(cmd, Turn::aside(terms), |_| {}).map(|ended| ended.took)
+}
+
 /// [`run_timed`] for a pass that reads what `feed` writes to it. One that stops
 /// reading ends the writing with an error, which is `feed`'s to pass over.
 pub fn run_fed(
@@ -217,7 +227,8 @@ fn ended(child: &mut Child, turn: &mut Turn) -> Result<ExitStatus, Broken> {
         if let Some(status) = child.try_wait().map_err(failed("waiting on ffmpeg failed"))? {
             return Ok(status);
         }
-        if let Some(broken) = called_off(turn.terms, start.elapsed()) {
+        let worked = start.elapsed().saturating_sub(turn.rested());
+        if let Some(broken) = called_off(turn.terms, worked) {
             let _ = child.kill();
             let _ = child.wait();
             return Err(broken);
