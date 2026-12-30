@@ -1,10 +1,7 @@
-// For the virtual grid only: it moves its rows and has no overflow to catch a wheel. A rail is a
-// real scroller.
+// For a strip that is moved by a translation and has no overflow to catch a wheel.
 
-import { type RefObject, useEffect } from 'react';
-import type { ScrollView, View } from 'react-native';
-
-type WheelHost = RefObject<View | ScrollView | null>;
+import { useEffect } from 'react';
+import type { WheelHost, WheelTravel, WheelTravelOptions } from './wheel-pan.hook';
 
 const LINE_PX = 16;
 
@@ -19,11 +16,13 @@ function unitPx(mode: number, viewport: number): number {
 }
 
 /**
- * Reports raw px along whichever axis moved more and consumes the gesture.
- * Only for a list that owns its surface's scroll entirely; anything that
- * scrolls one axis while the page owns the other must be a real scroller.
+ * Reports raw px along whichever axis moved more, and consumes the wheel `onTravel` took.
  */
-function useWheelTravel(ref: WheelHost, onTravel: (delta: number) => void, enabled = true): void {
+function useWheelTravel(
+  ref: WheelHost,
+  onTravel: WheelTravel,
+  { enabled = true, sideways = false }: Readonly<WheelTravelOptions> = {},
+): void {
   useEffect(() => {
     // react-native-web's View is the DOM node, though the types do not say so.
     const node = ref.current as unknown as HTMLElement | null;
@@ -38,17 +37,18 @@ function useWheelTravel(ref: WheelHost, onTravel: (delta: number) => void, enabl
       const x = event.deltaX * unitPx(event.deltaMode, window.innerWidth);
       const y = event.deltaY * unitPx(event.deltaMode, window.innerHeight);
       const delta = Math.abs(x) > Math.abs(y) ? x : y;
-      if (delta === 0) {
+      if (delta === 0 || (sideways && delta !== x)) {
         return;
       }
-      event.preventDefault();
-      onTravel(delta);
+      if (onTravel(delta)) {
+        event.preventDefault();
+      }
     };
     // Not passive: the handler calls preventDefault.
     node.addEventListener('wheel', onWheel, { passive: false });
     return () => node.removeEventListener('wheel', onWheel);
-  }, [ref, onTravel, enabled]);
+  }, [ref, onTravel, enabled, sideways]);
 }
 
-export type { WheelHost };
+export type { WheelHost, WheelTravel, WheelTravelOptions };
 export { useWheelTravel };

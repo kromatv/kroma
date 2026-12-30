@@ -1,6 +1,6 @@
 import type { MediaItem, ShowDetail } from '@kromatv/client/media';
 import { FlagsProvider } from '@kromatv/core/react';
-import { screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   catalogClient,
@@ -26,6 +26,7 @@ vi.mock('#tv/shared/providers/reactions', () => ({
 }));
 
 const HOUR = 60 * 60_000;
+const WHEEL_RESTS_MS = 200;
 const DRAMA = metadata({ genres: ['Drama'] });
 const SILO = show({ id: 's1', title: 'Silo', seasonCount: 2, episodeCount: 12, metadata: DRAMA });
 
@@ -145,6 +146,19 @@ describe('the new page of a series on a television', () => {
     expect(seasons).toEqual(['Season 2', 'Season 1']);
     expect(await screen.findByText('What season 1 is about.')).toBeTruthy();
     expect(await walk(['ArrowRight'])).toEqual(['Episode 1.1, Episode 1 · 1h00']);
+  });
+
+  it('comes back to the episode the remote lands on, once a wheel took the list past it', async () => {
+    await openSeries({ detail: { ...DETAIL, seasons: [season(1, 40)] }, next: episode(1, 1) });
+    fireEvent.wheel(screen.getByText('Episode 1.2'), { deltaY: 5000 });
+    await act(() => new Promise((resolve) => setTimeout(resolve, WHEEL_RESTS_MS)));
+    const away = screen.queryByText('Episode 1.5');
+
+    await walk(['ArrowDown']);
+
+    expect(away).toBeNull();
+    expect(focused()).toBe('Episode 1.1, Episode 1 · 1h00');
+    expect(screen.getByText('Episode 1.5')).toBeTruthy();
   });
 
   it('is one list with no seasons beside it for a series of one season', async () => {

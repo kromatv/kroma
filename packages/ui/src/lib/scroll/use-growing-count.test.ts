@@ -32,6 +32,14 @@ describe('useGrowingCount', () => {
     expect(result.current.isNearEnd(239)).toBe(true);
   });
 
+  it('has more until the last chunk is in', () => {
+    const { result } = renderHook(() => useGrowingCount(200, 120));
+    const before = result.current.hasMore;
+    act(() => result.current.grow());
+    expect(before).toBe(true);
+    expect(result.current.hasMore).toBe(false);
+  });
+
   it('starts with more than it adds, when told to', () => {
     const { result, rerender } = renderHook(({ total }) => useGrowingCount(total, 1, 3), {
       initialProps: { total: 10 },

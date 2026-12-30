@@ -5,13 +5,14 @@ import {
   FocusScroll,
   FocusSlot,
   type NodeHandle,
+  ScrollEdge,
   ScrollMask,
   styles,
   TopFade,
   useFocusNav,
   useGrowingCount,
 } from '@kromatv/ui/kit';
-import { type ReactNode, useCallback, useDeferredValue, useEffect, useMemo } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo } from 'react';
 import { useConnection } from '#tv/shared/providers/connection';
 import { useContinue } from '#tv/shared/providers/continue';
 import { useMyList } from '#tv/shared/providers/mylist.component';
@@ -21,11 +22,10 @@ import { useClient, useNav } from '#tv/shared/navigation/router';
 import { useTopFirst } from '#tv/shared/navigation/top-first.hook';
 import { useRootBack } from '#tv/shared/navigation/use-root-back.hook';
 import { usePlayTitle } from '#tv/features/catalog/full-item';
-import { ContinueTitles } from '#tv/features/catalog/home/continue-titles.component';
 import { Hero } from '#tv/features/catalog/home/hero.component';
 import { heroSlides } from '#tv/features/catalog/home/hero-slides';
 import { HomeOpening } from '#tv/features/catalog/home/opening/home-opening.component';
-import { HomeSection } from '#tv/features/catalog/home/home-section.component';
+import { homeRows } from '#tv/features/catalog/home/home-rows';
 import { RoomsRail } from '#tv/features/catalog/home/rooms-rail.component';
 import { FOCUS_REST } from '#tv/features/catalog/screen-style';
 import { useTitleMenu } from '#tv/features/catalog/title-menu.hook';
@@ -79,24 +79,16 @@ export function TvHome() {
     [sections, featured, movies, client],
   );
 
-  const rows = useMemo<ReactNode[]>(() => {
-    const drawn: ReactNode[] = [];
-    if (continueItems.length) {
-      drawn.push(<ContinueTitles items={continueItems} onHold={hold} />);
-    }
-    for (const section of sections) {
-      if (section.layout === 'hero' || section.items.length === 0) {
-        continue;
-      }
-      drawn.push(<HomeSection section={section} onHold={hold} />);
-    }
-    return drawn;
-  }, [continueItems, sections, hold]);
+  const rows = useMemo(
+    () => homeRows(continueItems, sections, hold),
+    [continueItems, sections, hold],
+  );
 
   const {
     count: rowCount,
     isNearEnd: nearLastRow,
     grow: growRows,
+    hasMore: hasMoreRows,
   } = useGrowingCount(rows.length, 1, FIRST_ROWS);
   const isHeroDrawn = useDeferredValue(isAnswered, false);
 
@@ -136,6 +128,7 @@ export function TvHome() {
                 {row}
               </FocusSlot>
             ))}
+            {hasMoreRows ? <ScrollEdge onNear={growRows} /> : null}
           </ScrollMask>
         </FocusScroll>
       </TopFade>

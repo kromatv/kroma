@@ -39,22 +39,37 @@ function useSelect(motion: RailMotion, report: Report, travel: Travel) {
   });
 }
 
+/** Draws what the row brings in at `x`, and asks for more at its end. */
+function useArrival(motion: RailMotion, { onEndReached }: Travel): (x: number) => void {
+  const { count, pitch, measured, grow } = motion;
+  return (x) => {
+    grow(Math.ceil((x + measured.current) / pitch) + OVERSCAN);
+    if (x >= maxOffset(count, pitch, measured.current) - OVERSCAN * pitch) {
+      onEndReached?.();
+    }
+  };
+}
+
 /** What moves a row: the focus landing on a tile, a scroll, and a page. */
 export function useRailTravel(motion: RailMotion, travel: Readonly<Travel>) {
-  const { scoped, count, pitch, measured, at, dir, grow } = motion;
-  const { index, onIndexChange, onEndReached } = travel;
+  const { scoped, pitch, measured, at, dir } = motion;
+  const { index, onIndexChange } = travel;
   const bring = (tile: number) => moveRail(motion, tile * pitch);
   const report = useRailIndex({ index, onIndexChange, bring });
   const select = useSelect(motion, report, travel);
+  const arrive = useArrival(motion, travel);
+
+  // A hand on a row the focus moves: the focus stays on its tile.
+  const turn = (x: number) => {
+    placeRail(motion, x);
+    arrive(x);
+  };
 
   const scroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
     const x = Math.round(lineScrollX(nativeEvent.contentOffset.x, dir));
     placeRail(motion, x);
     report(Math.round(x / pitch));
-    grow(Math.ceil((x + measured.current) / pitch) + OVERSCAN);
-    if (x >= maxOffset(count, pitch, measured.current) - OVERSCAN * pitch) {
-      onEndReached?.();
-    }
+    arrive(x);
   };
 
   // In pitches: the authored width left the row a fraction of a tile out of step.
@@ -66,5 +81,5 @@ export function useRailTravel(motion: RailMotion, travel: Readonly<Travel>) {
     }
   };
 
-  return { select, scroll, page };
+  return { select, scroll, turn, page };
 }

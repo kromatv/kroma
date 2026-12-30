@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   catchUpWindow,
-  freeOffset,
+  freeWindow,
   pageRow,
   rowMetrics,
+  rowsInView,
   rowTop,
   rowWindow,
   stripOffset,
+  stripReach,
   tileRows,
 } from './grid-rows';
 
@@ -92,30 +94,57 @@ describe('stripOffset', () => {
   });
 });
 
-describe('freeOffset', () => {
-  it('matches the press offset at a whole row', () => {
-    expect(freeOffset(4, METRICS)).toBe(stripOffset(4, METRICS));
+describe('stripReach', () => {
+  it('is where the last row takes the strip', () => {
+    expect(stripReach(METRICS)).toBe(stripOffset(10, METRICS));
   });
 
-  it('travels between two pages in step with the wheel', () => {
-    // Rows 5 and 6 open different pages, at 260 and 560.
-    expect(freeOffset(5.5, METRICS)).toBe(410);
+  it('is nowhere for an empty list', () => {
+    expect(stripReach(rowMetrics({ ...GRID, rows: 0, header: false }))).toBe(0);
+  });
+});
+
+describe('rowsInView', () => {
+  it('counts the header while the strip is at its start', () => {
+    expect(rowsInView(0, METRICS)).toEqual({ start: 0, end: 2 });
   });
 
-  it('stands still inside a page, where a press would not move the strip either', () => {
-    expect(freeOffset(1.5, METRICS)).toBe(0);
+  it('drops the header as soon as it is cut', () => {
+    expect(rowsInView(10, METRICS)).toEqual({ start: 1, end: 3 });
   });
 
-  it('clamps a wheel that overshoots the top', () => {
-    expect(freeOffset(-4.2, METRICS)).toBe(0);
+  it('leaves out the rows cut at either edge', () => {
+    expect(rowsInView(210, METRICS)).toEqual({ start: 3, end: 5 });
   });
 
-  it('clamps a wheel that overshoots the last row', () => {
-    expect(freeOffset(99, METRICS)).toBe(stripOffset(10, METRICS));
+  it('forgives the pixel a scaled screen rounds away', () => {
+    expect(rowsInView(301, BARE)).toEqual({ start: 3, end: 5 });
+    expect(rowsInView(349.4, BARE)).toEqual({ start: 4, end: 6 });
   });
 
-  it('sits at the origin when the list is empty', () => {
-    expect(freeOffset(3, rowMetrics({ ...GRID, rows: 0, header: false }))).toBe(0);
+  it('keeps the first row whole until the room above it is used up', () => {
+    const roomy = rowMetrics({ ...GRID, header: false, lead: 30 });
+
+    expect(rowsInView(30, roomy)).toEqual({ start: 0, end: 2 });
+    expect(rowsInView(40, roomy)).toEqual({ start: 1, end: 2 });
+  });
+
+  it('answers one row at least, and none past the last', () => {
+    const short = rowMetrics({ ...GRID, header: false, viewport: 80 });
+
+    expect(rowsInView(150, short)).toEqual({ start: 2, end: 2 });
+    expect(rowsInView(5000, BARE)).toEqual({ start: 9, end: 9 });
+  });
+});
+
+describe('freeWindow', () => {
+  it('mounts the rows on screen and those just past them', () => {
+    expect(freeWindow(210, METRICS, 2)).toEqual({ start: 1, end: 7 });
+  });
+
+  it('never reaches past either end of the list', () => {
+    expect(freeWindow(0, METRICS, 2)).toEqual({ start: 0, end: 4 });
+    expect(freeWindow(stripReach(METRICS), METRICS, 2)).toEqual({ start: 6, end: 10 });
   });
 });
 

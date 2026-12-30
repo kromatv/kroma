@@ -2,19 +2,22 @@
 // last, and walking left would die there.
 
 import { NavigatorView } from '@kromatv/spatial-nav/react';
-import type { ReactElement } from 'react';
+import { type ReactElement, useRef } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import { clipStyles, FOCUS_BLEED } from '#ui/components/organisms/virtual/clip';
 import { MovingStrip } from '#ui/components/organisms/virtual/moving-strip.component';
 import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
 import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
 import { RowClip } from '#ui/lib/mask/row-clip.component';
+import { StripScroller } from '#ui/lib/scroll/strip-scroller.component';
 import { horizontalInset, maxOffset } from './edge-scroll';
 import { RailScroller, railEdge, railPull } from './rail-scroller.component';
 import { railTiles } from './rail-tiles';
 import { useRailEnds } from './use-rail-ends.hook';
 import { useRailTravel } from './use-rail-travel.hook';
 import { useRailGrid, useRailWindow } from './use-rail-window.hook';
+
+const INSET: ViewStyle = { padding: FOCUS_BLEED };
 
 const pulledOf = (pull: number, scope: StyleScope) =>
   sharedStyle(`virtual-rail:pull:${pull}`, { marginHorizontal: -pull }, scope);
@@ -64,18 +67,19 @@ function useRail<T>(props: Readonly<VirtualRailProps<T>>) {
   const inset = horizontalInset(contentStyle) + (edge - pull) * 2;
   const row = useRailWindow({ count: data.length, itemWidth, scoped, inset });
   const { motion, mounted } = row;
-  const { select, scroll, page } = useRailTravel(motion, props);
+  const { select, scroll, turn, page } = useRailTravel(motion, props);
   useRailGrid(motion);
   const stop = oneByOne ? 'always' : 'normal';
   const cell = cellOf({ pitch: motion.pitch, gap, stop }, scope);
   const tiles = railTiles({ data, mounted, renderItem, onFocus: select, cell });
-  return { ...row, edge, pull, scroll, page, tiles, pulled: pulledOf(pull, scope) };
+  return { ...row, edge, pull, scroll, turn, page, tiles, pulled: pulledOf(pull, scope) };
 }
 
 function VirtualRail<T>(props: Readonly<VirtualRailProps<T>>) {
   const { style, contentStyle, arrows = true, oneByOne = false } = props;
-  const { motion, offset, width, tiles, edge, pull, pulled, measure, scroll, page } =
+  const { motion, offset, width, tiles, edge, pull, pulled, measure, scroll, turn, page } =
     useRail(props);
+  const surface = useRef<View>(null);
   const { scoped, count, pitch } = motion;
   const furthest = maxOffset(count, pitch, width);
   const reach = scoped ? FOCUS_BLEED : pull;
@@ -83,14 +87,25 @@ function VirtualRail<T>(props: Readonly<VirtualRailProps<T>>) {
   const { arrowEnds, fade, hoverProps } = useRailEnds(at);
 
   return (
-    <View style={style} onLayout={measure} {...hoverProps}>
+    <View ref={surface} style={style} onLayout={measure} {...hoverProps}>
       {scoped ? (
         <RowClip fade={fade} style={clipStyles.clip}>
-          <MovingStrip axis="x" offset={offset} style={[contentStyle, pulled]}>
-            <NavigatorView direction="horizontal" rightToLeft={motion.dir === 'rtl'}>
-              {tiles}
-            </NavigatorView>
-          </MovingStrip>
+          <StripScroller
+            axis="x"
+            offset={offset}
+            reach={furthest}
+            surface={surface}
+            inset={INSET}
+            onTravel={turn}
+          >
+            {(strip) => (
+              <MovingStrip axis="x" {...strip} style={[contentStyle, pulled]}>
+                <NavigatorView direction="horizontal" rightToLeft={motion.dir === 'rtl'}>
+                  {tiles}
+                </NavigatorView>
+              </MovingStrip>
+            )}
+          </StripScroller>
         </RowClip>
       ) : (
         <RailScroller

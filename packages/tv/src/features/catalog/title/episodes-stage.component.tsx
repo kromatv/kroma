@@ -21,8 +21,9 @@ import { EpisodeLine } from './episode-line.component';
 import { EpisodePanel } from './episode-panel.component';
 import { SeasonHead, SeasonLine } from './season-lines.component';
 import { SeasonWords } from './season-words.component';
-import { LINE_H, SlidingList } from './sliding-list.component';
+import { SlidingList } from './sliding-list.component';
 import { type EpisodeFeed, useEpisodeFeed } from './use-episode-feed.hook';
+import { LINE_H } from './use-list-travel.hook';
 
 const ROWS = 9;
 const SEASONS_W = 230;
@@ -106,7 +107,7 @@ function Seasons({ feed }: Pick<SideProps, 'feed'>) {
 function Episodes({ page, feed, onHold }: SideProps) {
   const play = usePlayTitle();
   const seenOf = useSeen(page);
-  const { lines, at, onEpisode } = feed;
+  const { lines, at, chosen, onEpisode } = feed;
 
   return (
     <Box style={s.list}>
@@ -114,6 +115,7 @@ function Episodes({ page, feed, onHold }: SideProps) {
         data={lines}
         at={at}
         rows={ROWS}
+        asked={chosen}
         renderLine={({ season, episode }, place) =>
           episode ? (
             <EpisodeLine

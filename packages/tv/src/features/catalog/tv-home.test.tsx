@@ -15,6 +15,7 @@ import {
   useNav,
 } from '#tv/shared/navigation/router';
 import { inFront, stubScreens } from '#tv/shared/navigation/router.fixtures';
+import { scrollByHand } from '#tv/shared/hand-scroll.fixture';
 import { mediaCard, mediaItem } from '#tv/shared/media.fixtures';
 import { TvHome } from '#tv/features/catalog/tv-home.component';
 
@@ -212,6 +213,17 @@ describe('TvHome', () => {
     expect(early).toBeNull();
     expect(screen.getByText('Row d')).toBeTruthy();
     expect(screen.queryByText('Row e')).toBeNull();
+  });
+
+  it('mounts the next row as a hand scrolls to the end of the page, the focus left where it was', async () => {
+    home.sections = [hero(DUNE), ...['a', 'b', 'c', 'd', 'e'].map((id) => section(id))];
+    await mount();
+    const early = screen.queryByText('Row d');
+
+    await scrollByHand('Row a', 40);
+
+    expect(early).toBeNull();
+    expect(screen.getByText('Row d')).toBeTruthy();
   });
 
   it('plays the hero film after fetching what the card does not carry', async () => {

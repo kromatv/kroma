@@ -59,6 +59,14 @@ function pressDown(times: number) {
   }
 }
 
+function moved(viewport: HTMLElement): HTMLElement {
+  const strip = viewport.querySelector<HTMLElement>('[style*="translate"]');
+  if (!strip) {
+    throw new Error('the grid moves nothing');
+  }
+  return strip;
+}
+
 const names = () =>
   [...document.querySelectorAll<HTMLElement>('[role="button"]')].map((el) => ({
     name: el.getAttribute('aria-label'),
@@ -144,16 +152,86 @@ describe('a grid under a wheel', () => {
 
   it('shuts the pointer out until the wheel has rested', () => {
     const { viewport, wheel } = open(20);
-    const clip = () => getComputedStyle(viewport.children[0] ?? viewport).pointerEvents;
-    const resting = clip();
+    const strip = () => getComputedStyle(moved(viewport)).pointerEvents;
+    const resting = strip();
 
     wheel(ROW);
-    expect(clip()).toBe('none');
+    expect(strip()).toBe('none');
 
     act(() => {
       vi.advanceTimersByTime(1000);
     });
-    expect(clip()).toBe(resting);
+    expect(strip()).toBe(resting);
+  });
+
+  it('goes as far as the wheel turned, and stays there', () => {
+    const { viewport, wheel } = open(20);
+
+    wheel(130);
+    wheel(120);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(moved(viewport).style.transform).toContain('translateY(-250px)');
+  });
+
+  it('takes the focus along to the nearest row in view', () => {
+    const { wheel } = open(20);
+
+    wheel(250);
+    pressDown(1);
+
+    expect(ringed()).toEqual(['row 4']);
+  });
+
+  it('leaves the focus where it is while its row shows', () => {
+    const { wheel } = open(20);
+    wheel(250);
+    pressDown(1);
+
+    wheel(-40);
+    pressDown(1);
+
+    expect(ringed()).toEqual(['row 5']);
+  });
+
+  it('moves again once a press leaves the rows in view', () => {
+    const { viewport, wheel } = open(20);
+    wheel(250);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    pressDown(2);
+    const inView = moved(viewport).style.transform;
+    pressDown(1);
+
+    expect(ringed()).toEqual(['row 6']);
+    expect(inView).toContain('translateY(-250px)');
+    expect(moved(viewport).style.transform).toContain(`translateY(-${ROW * SCREENFUL}px)`);
+  });
+
+  it('asks for more at the end the wheel reached', () => {
+    const { wheel } = open(20);
+    reachedEnd.mockClear();
+
+    wheel(ROW * 11);
+    const early = reachedEnd.mock.calls.length;
+    wheel(ROW * 2);
+
+    expect(early).toBe(0);
+    expect(reachedEnd).toHaveBeenCalled();
+  });
+
+  it('comes back to its first row from where the wheel left it, when the page asks', () => {
+    const ref = createRef<GridHandle>();
+    const { viewport, wheel } = open(20, { ref });
+    wheel(250);
+
+    act(() => ref.current?.toStart());
+
+    expect(moved(viewport).style.transform).toContain('translateY(0px)');
   });
 });
 

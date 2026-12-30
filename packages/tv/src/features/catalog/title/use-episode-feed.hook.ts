@@ -14,6 +14,7 @@ export type Told = 'season' | 'episode';
 export function useEpisodeFeed(page: Pick<ShowDetailState, 'seasons' | 'upNext'>) {
   const [reached, setReached] = useState<string>();
   const [told, setTold] = useState<Told>('episode');
+  const [chosen, setChosen] = useState(0);
   const lines = feedLines(page.seasons);
   const at = lineAt(lines, reached ?? page.upNext?.item.id);
   const settled = useSettledValue(at, REST_MS);
@@ -24,10 +25,14 @@ export function useEpisodeFeed(page: Pick<ShowDetailState, 'seasons' | 'upNext'>
   };
   const onSeason = ({ number }: Season) => {
     setTold('season');
-    startTransition(() => setReached(openingOf(lines, number)));
+    startTransition(() => {
+      setReached(openingOf(lines, number));
+      setChosen((times) => times + 1);
+    });
   };
   const seasons = heldSeasons(page.seasons);
-  return { lines, seasons, at, told, ...tellingLine(lines, settled, at), onEpisode, onSeason };
+  const line = tellingLine(lines, settled, at);
+  return { lines, seasons, at, told, chosen, ...line, onEpisode, onSeason };
 }
 
 export type EpisodeFeed = ReturnType<typeof useEpisodeFeed>;
