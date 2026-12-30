@@ -156,6 +156,21 @@ fn a_part_of_a_film_that_is_kept_is_never_made_smaller() {
 }
 
 #[test]
+fn a_part_that_would_hardly_weigh_less_stays_as_it_is() {
+    let made = film_in_h265("film.mp4", "bframes=0:qp=49");
+    let whole = smaller(&made);
+    let (mut parts, _) = whole.from(0).expect("the parts");
+    let mut parts = std::iter::from_fn(|| parts.read().expect("read"));
+    let mut part = parts.find(|part| part.weight().1 > 0).expect("a part");
+    let before = part.weight();
+
+    let is_smaller = part.shrink(&mut Room::default(), Effort::More);
+
+    assert!(!is_smaller);
+    assert_eq!(part.weight(), before);
+}
+
+#[test]
 fn a_part_whose_pictures_are_damaged_stays_as_it_is() {
     let made = film_in_h265("film.mp4", "bframes=4");
     let mut bytes = std::fs::read(&made.at).expect("a film");

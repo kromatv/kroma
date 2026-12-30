@@ -79,7 +79,8 @@ impl Whole {
 
 impl Part {
     /// Makes its pictures smaller with so much effort, in a `room` the next one can be made
-    /// in. Answers whether they are: a part that is not understood to its end stays as it is.
+    /// in. Answers whether they are: a part that is not understood to its end stays as it is,
+    /// and so does one that would hardly weigh less.
     pub fn shrink(&mut self, room: &mut Room, effort: Effort) -> bool {
         let Some((read, shrinker)) = self.read.as_mut().zip(self.whole.shrinker.as_ref()) else {
             return false;
