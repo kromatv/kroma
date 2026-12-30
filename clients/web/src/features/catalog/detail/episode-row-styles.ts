@@ -10,6 +10,9 @@ const ROW = {
   '@md': { gap: 20 },
 } as const;
 
+/** How wide the picture of an episode is drawn beside its words. */
+export const STILL_WIDTH = 200;
+
 /** The looks the row of an owned episode and the row of a gap share. */
 export const episodeRowStyles = styles({
   bold: { fontWeight: '700' },
@@ -20,7 +23,7 @@ export const episodeRowStyles = styles({
     center: true,
     overflow: 'hidden',
     radius: 'md',
-    '@md': { w: 200 },
+    '@md': { w: STILL_WIDTH },
   },
   pending: { ...ROW, bg: 'white/1.5' },
   room: { w: 44, shrink: 0, '@md': { w: 108 } },

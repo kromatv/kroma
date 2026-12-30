@@ -16,14 +16,14 @@ pub(super) struct TvShow<'a> {
     pub(super) tmdb_id: u64,
 }
 
-// The per-episode still travels in `backdrop_url`, where `backdropFor` finds it.
+const SMALL_STILL: u32 = 300;
+
 fn episode_metadata(art: &EpisodeArt) -> Metadata {
     Metadata {
         title: art.name.clone(),
         overview: art.overview.clone(),
         release_date: art.air_date.clone(),
         rating: art.rating,
-        backdrop_url: art.still_url.clone(),
         ..Metadata::blank()
     }
 }
@@ -44,10 +44,17 @@ pub(super) fn art_gone<'a>(data_dir: &Path, urls: impl Iterator<Item = Option<&'
 }
 
 pub(super) fn still_gone(data_dir: &Path, ep: &MediaItem) -> bool {
-    match ep.metadata.as_ref().and_then(|m| m.backdrop_url.as_deref()) {
-        None => true,
-        Some(url) => image::local_art_missing(data_dir, url),
-    }
+    still_of(ep).is_none_or(|url| image::local_art_missing(data_dir, url) || is_small(data_dir, url))
+}
+
+// The per-episode still travels in `backdrop_url`, where `backdropFor` finds it.
+fn still_of(ep: &MediaItem) -> Option<&str> {
+    ep.metadata.as_ref()?.backdrop_url.as_deref()
+}
+
+fn is_small(data_dir: &Path, url: &str) -> bool {
+    let name = url.trim_start_matches(image::PUBLIC_PREFIX);
+    !image::kept_from_the_media(name) && image::cached_width(data_dir, url) == Some(SMALL_STILL)
 }
 
 // The whole roster is stored; what is on disk is filtered out when read, so a
@@ -83,10 +90,19 @@ pub(super) fn store_episode_stills(eng: &Engine, missing: &[&MediaItem], data: &
 
 fn store_still(eng: &Engine, episode: &MediaItem, art: &EpisodeArt) {
     let id = &episode.id;
-    let meta = image::localize(&eng.data_dir, episode_metadata(art));
+    let backdrop_url = still_for(&eng.data_dir, episode, art);
+    let meta = Metadata { backdrop_url, ..episode_metadata(art) };
     let stored = db::set_item_metadata(&eng.pool, id, &meta);
     let Some(()) = stored.or_warn(format_args!("{id}: failed to store episode metadata")) else { return };
     eng.bus.publish(ServerEvent::ItemUpdated { id: id.clone() });
+}
+
+// TMDB's own address is the last resort: it serves the picture past the cache.
+pub(super) fn still_for(data_dir: &Path, episode: &MediaItem, art: &EpisodeArt) -> Option<String> {
+    let wide = art.wide_still_url.as_deref();
+    let on_disk = || still_of(episode).filter(|url| image::cached_width(data_dir, url).is_some());
+    wide.and_then(|url| image::cache_remote(data_dir, url))
+        .or_else(|| on_disk().or(wide).map(str::to_string))
 }
 
 pub(super) fn store_episode_translations(

@@ -1,7 +1,7 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { posterColors } from '@kromatv/core';
 import { Box, Icon, useStyleScope, useThemeVersion, WatchedBadge } from '@kromatv/ui/kit';
-import { episodeRowStyles } from '#web/features/catalog/detail/episode-row-styles';
+import { episodeRowStyles, STILL_WIDTH } from '#web/features/catalog/detail/episode-row-styles';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { wash } from '#web/shared/lib/style/art-styles';
 import { Image } from '#web/shared/ui';
@@ -47,7 +47,7 @@ export function EpisodeStill({
   return (
     <Box style={[episodeRowStyles.still, wash(from, to, 135, scope)]}>
       <Image
-        src={client.media.artwork.backdropFor(episode)}
+        src={client.media.artwork.backdropFor(episode, STILL_WIDTH)}
         fit="cover"
         fill
         style={watching.watched ? episodeRowStyles.dimmed : undefined}
