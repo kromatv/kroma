@@ -34,6 +34,8 @@ const TV_RUNTIME: Record<string, (ua: string) => boolean> = {
   'Android TV': (ua) => /android/i.test(ua),
 };
 
+const COMPUTERS = new Set(['Desktop', 'Windows', 'macOS', 'Linux']);
+
 // A Tizen bundle opened in desktop Chrome has no "Tizen" in its user agent.
 function onRealTv(platform: string): boolean {
   // A native client has no DOM: without this tvOS reported a keyboard and broke the PIN screen.
@@ -56,7 +58,7 @@ export function computeEnv(platform: string, overrides: TvEnvOverrides = {}): Tv
   return {
     platform,
     // A magic remote is a fine pointer too, but must not drive pointer moves.
-    mousePointer: pointer && platform === 'Desktop',
+    mousePointer: pointer && COMPUTERS.has(platform),
     physicalKeyboard: overrides.physicalKeyboard ?? !onRealTv(platform),
   };
 }
