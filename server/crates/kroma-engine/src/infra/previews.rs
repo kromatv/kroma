@@ -6,15 +6,16 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use kroma_media::ffmpeg_run::Broken;
-use kroma_media::preview::{self, Cut, Desk, Film, Format, Scene, Sheet};
+use kroma_media::preview::{self, Cut, Desk, Film, Format, Heard, Live, Scene, Sheet};
 use kroma_media::storyboard::Plan;
 use tempfile::TempDir;
+use tracing::debug;
 
-use crate::model::MediaItem;
+use crate::model::{AudioAnalysis, MediaItem};
 
 mod voices;
 
-use voices::{chosen, voices};
+use voices::{chosen, tracks, voices};
 
 const MADE_FROM: &str = "from";
 const READY: &str = "ready";
@@ -115,11 +116,12 @@ impl Previews {
 
 impl Making<'_> {
     pub fn pick(&self, stop: &dyn Fn() -> bool) -> Result<Vec<Scene>, Broken> {
-        let sheet = Sheet {
-            image: &self.sheet,
-            plan: Plan::for_duration(self.film.duration.as_secs_f64()),
-        };
-        preview::pick(&sheet, &self.desk(stop))
+        preview::pick(&self.sheet(), &self.desk(stop))
+    }
+
+    /// The seconds of the film its scenes are looked for around.
+    pub fn moments(&self, stop: &dyn Fn() -> bool) -> Result<Vec<f64>, Broken> {
+        preview::moments(&self.sheet(), &self.desk(stop))
     }
 
     pub fn write(&self, cut: Cut, stop: &dyn Fn() -> bool) -> Result<(), Broken> {
@@ -151,6 +153,13 @@ impl Making<'_> {
         std::fs::write(previews.path(id, MADE_FROM), signature)
     }
 
+    fn sheet(&self) -> Sheet<'_> {
+        Sheet {
+            image: &self.sheet,
+            plan: Plan::for_duration(self.film.duration.as_secs_f64()),
+        }
+    }
+
     fn ready(&self, kind: &str) -> PathBuf {
         self.scratch.path().join(READY).join(kind)
     }
@@ -176,6 +185,30 @@ fn sound(language: &str) -> String {
 /// colours that can be read.
 pub fn can_be_made(item: &MediaItem) -> bool {
     film(item).is_some_and(|film| film.can_be_previewed())
+}
+
+/// The track of sound a viewer who prefers `language` hears `item`'s clip in.
+pub fn heard_in(item: &MediaItem, language: Option<&str>) -> Option<u32> {
+    chosen(&voices(item), language).map(|voice| voice.track)
+}
+
+/// `item`'s clip read from its film as it plays, heard in `track`, or `None` for a film
+/// that cannot be read this way. `moments` tells what is worth showing of it.
+pub fn live(
+    item: &MediaItem,
+    track: u32,
+    moments: impl FnOnce() -> Option<Vec<f64>>,
+) -> Option<Live> {
+    let film = film(item)?;
+    let analysis = item.audio_analysis.as_ref();
+    let track = tracks(item).iter().find(|held| held.index == track);
+    let heard = track.map(|track| Heard {
+        track,
+        speech: analysis.and_then(AudioAnalysis::speech),
+    });
+    Live::of(&film, heard, moments)
+        .inspect_err(|unread| debug!(item = %item.id, %unread, "no clip read from the film"))
+        .ok()
 }
 
 fn film(item: &MediaItem) -> Option<Film> {

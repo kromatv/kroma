@@ -32,6 +32,8 @@ function playSilencedIfNeeded(video: HTMLVideoElement, onSilenced: () => void): 
   });
 }
 
+const HLS = 'application/vnd.apple.mpegurl';
+
 function letGo(video: HTMLVideoElement): void {
   video.pause();
   video.removeAttribute('src');
@@ -44,8 +46,10 @@ function setLevel(video: HTMLVideoElement | null, level: number): void {
   }
 }
 
-function useFile({ src, sound }: Readonly<ClipFilmProps>): RefObject<HTMLVideoElement | null> {
+function useFile(props: Readonly<ClipFilmProps>): RefObject<HTMLVideoElement | null> {
+  const { src, streamed, sound } = props;
   const held = useRef<HTMLVideoElement>(null);
+  const over = useEffectEvent(props.onOver);
 
   useEffect(() => {
     if (held.current) {
@@ -58,9 +62,13 @@ function useFile({ src, sound }: Readonly<ClipFilmProps>): RefObject<HTMLVideoEl
     if (!video) {
       return undefined;
     }
+    if (streamed && !video.canPlayType(HLS)) {
+      over();
+      return undefined;
+    }
     video.src = src;
     return () => letGo(video);
-  }, [src]);
+  }, [src, streamed]);
 
   return held;
 }

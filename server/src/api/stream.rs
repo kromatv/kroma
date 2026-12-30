@@ -30,7 +30,10 @@ mod hls_master;
 mod hls_query;
 mod hls_wanted;
 #[cfg(test)]
+mod it_live_previews;
+#[cfg(test)]
 mod it_previews;
+mod live_preview;
 mod media_file;
 mod native_subtitles;
 mod preview;
@@ -50,9 +53,12 @@ fn byte_sink(
     headers: &HeaderMap,
     addr: &SocketAddr,
 ) -> crate::infra::metrics::ByteSink {
+    state.metrics.sink(is_near(state, headers, addr))
+}
+
+fn is_near(state: &SharedState, headers: &HeaderMap, addr: &SocketAddr) -> bool {
     let ip = client_ip(headers, addr, &state.config.trusted_proxies);
-    let is_lan = playback::is_lan(&ip, &settings::local_networks(&state.settings));
-    state.metrics.sink(is_lan)
+    playback::is_lan(&ip, &settings::local_networks(&state.settings))
 }
 
 /// Direct-play streaming, HLS remux, storyboard previews and subtitle tracks.
@@ -75,6 +81,12 @@ pub fn routes() -> Router<SharedState> {
         .route("/items/{id}/storyboard.img", get(storyboard_image))
         .route("/items/{id}/preview", get(preview::item_preview))
         .route("/shows/{id}/preview", get(preview::show_preview))
+        .route("/items/{id}/preview/live.m3u8", get(live_preview::item_live_preview))
+        .route("/shows/{id}/preview/live.m3u8", get(live_preview::show_live_preview))
+        .route(
+            "/items/{id}/preview/live/{track}/{file}",
+            get(live_preview::live_preview_file),
+        )
         .route("/items/{id}/subtitles/{track}", get(subtitles))
         .route(
             "/items/{id}/subtitles/{track}/pictures/{seconds}/{nth}",

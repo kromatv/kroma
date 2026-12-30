@@ -1,4 +1,4 @@
-import { useVideoPlayer, type VideoPlayer, VideoView } from 'expo-video';
+import { useVideoPlayer, type VideoPlayer, type VideoSource, VideoView } from 'expo-video';
 import { useEffect, useEffectEvent } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 import { useEasedValue } from '#ui/lib/motion/eased-value.hook';
@@ -11,6 +11,7 @@ function keepToItself(player: VideoPlayer): void {
   player.allowsExternalPlayback = false;
   player.showNowPlayingNotification = false;
   player.keepScreenOnWhilePlaying = false;
+  player.volume = 0;
   const budget = nativeBufferBudget();
   if (budget) {
     player.bufferOptions = budget;
@@ -33,8 +34,12 @@ function setLevel(player: VideoPlayer, level: number): void {
   player.volume = level;
 }
 
-function usePlayed({ src, playing, sound }: Readonly<ClipFilmProps>): VideoPlayer {
-  const player = useVideoPlayer({ uri: src, useCaching: true }, keepToItself);
+const sourceOf = ({ src, streamed }: Pick<ClipFilmProps, 'src' | 'streamed'>): VideoSource =>
+  streamed ? { uri: src, contentType: 'hls' } : { uri: src, useCaching: true };
+
+function usePlayed(props: Readonly<ClipFilmProps>): VideoPlayer {
+  const { playing, sound } = props;
+  const player = useVideoPlayer(sourceOf(props), keepToItself);
   useEffect(() => {
     quietly(() => hear(player, { sound }));
   }, [player, sound]);

@@ -16,6 +16,7 @@ use crate::services::account_cache::AccountCache;
 use crate::services::activity;
 use crate::services::jobs::JobManager;
 use crate::services::listings::Listings;
+use crate::services::live_clips::LiveClips;
 use crate::services::pairing::{handoff, quickconnect, Handoff, QuickConnect};
 use crate::services::playback::{Registry, Viewings};
 use crate::services::progress::ProgressWriter;
@@ -66,6 +67,7 @@ pub struct AppState {
     pub activity: activity::Shared,
     pub hls: hls::HlsEngine,
     pub storyboard: Storyboard,
+    pub live_clips: LiveClips,
     pub external_subtitles: ExternalSubtitles,
     pub quickconnect: QuickConnect,
     pub sso: crate::services::sso::Sso,
@@ -162,6 +164,7 @@ impl AppState {
             direct: crate::services::direct::Direct::new(config.public_ip_url.clone()),
             relay: crate::services::relay::Relay::default(),
             storyboard: Storyboard::new(&config.data_dir),
+            live_clips: LiveClips::default(),
             image_cache: Arc::new(crate::services::image_cache::ImageCache::new(&config.data_dir)),
             downloads: crate::services::offline::Downloads::new(&config.data_dir, &settings),
             viewings: Viewings::new(events.clone()),

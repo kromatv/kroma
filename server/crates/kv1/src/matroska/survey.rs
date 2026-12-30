@@ -38,6 +38,24 @@ pub(super) fn survey(
     Ok(Some(Index::new(keys, lasting)))
 }
 
+/// How much sooner than `key` the first of the pictures that come after it is shown.
+pub(super) fn leading(reads: &Reads, (key, picture): (Key, &Track)) -> io::Result<i64> {
+    let mut walk = Walk::new(reads, key.place);
+    let mut shown: Option<(i64, i64)> = None;
+    while let Some(step) = walk.next()? {
+        if step.track != picture.number {
+            continue;
+        }
+        shown = match shown {
+            None if step.time >= key.time && walk.is_key(&step)? => Some((step.time, step.time)),
+            Some((key, _)) if step.time > key => break,
+            Some((key, first)) => Some((key, first.min(step.time))),
+            None => None,
+        };
+    }
+    Ok(shown.map_or(0, |(key, first)| key - first))
+}
+
 fn end_of_last_picture(walk: &mut Walk<'_>, picture: &Track) -> io::Result<i64> {
     let mut last = 0;
     while let Some(step) = walk.next()? {

@@ -46,6 +46,12 @@ KROMA makes better ones. The clip a title has plays until the new one is ready.
 as for any feature behind a switch. They are off until the owner turns them on. Off for
 everyone, no clip is made and none is played.
 
+**BROWSE-163** (AGREED) - A title whose clip is not made yet plays four scenes of ten seconds or a
+little more read straight from its film, on a server where the owner has turned the KV1 video engine
+on. They are the film as it is, so nothing is made ahead and nothing stays on the disk. A film
+heavier than 25 megabits a second at home, or 8 away from it, keeps its still picture, and so does
+one in HDR, which would have a television change its picture mode for a few seconds.
+
 ## Playing them
 
 **BROWSE-129** (AGREED) - A clip starts about a second after a viewer stops on a title and

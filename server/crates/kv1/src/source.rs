@@ -100,6 +100,15 @@ impl Source {
         }
     }
 
+    /// How much sooner than `key` the first picture that comes after it is shown, on
+    /// the clock of the picture.
+    pub(crate) fn leading(&self, key: Key, picture: &Track) -> io::Result<i64> {
+        match self {
+            Self::Matroska(film) => film.leading(key, picture),
+            Self::Mp4(film) => Ok(film.leading(key, picture)),
+        }
+    }
+
     /// Where the film ends, on the clock of its picture.
     pub(crate) fn lasting(&self) -> i64 {
         match self {

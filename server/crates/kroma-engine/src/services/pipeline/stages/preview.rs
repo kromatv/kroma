@@ -100,9 +100,8 @@ fn sheet(ctx: &JobContext, item: &MediaItem) -> Result<std::path::PathBuf, Broke
     storyboard
         .generate_blocking_cancellable((item, video_engine::offered(&ctx.state)), &|| ctx.cancelled())
         .map_err(Broken::Failed)?;
-    let mut files = storyboard.files(item).into_iter();
-    files
-        .find(|file| file.extension() != Some("json".as_ref()) && file.exists())
+    storyboard
+        .drawn(item)
         .ok_or_else(|| Broken::Failed("no scrub-bar pictures".to_owned()))
 }
 

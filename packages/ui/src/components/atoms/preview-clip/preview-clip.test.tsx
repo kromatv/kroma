@@ -4,6 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { isClipHeard } from '#ui/lib/clip/clip-voice';
 import { clip, clips, FADED, Laid, opacityOf, pass, stageFilms } from './preview-clip.fixture';
 
+const LIVE = 'https://kroma.test/live.m3u8';
+
+const readsPlaylists = (answer: CanPlayTypeResult) =>
+  vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue(answer);
+
 let films = stageFilms();
 
 beforeEach(() => {
@@ -128,6 +133,63 @@ describe('PreviewClip', () => {
     expect(clips()).toHaveLength(0);
     expect(onShow).not.toHaveBeenCalled();
     expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  describe('with scenes to play in the place of a clip that is not there', () => {
+    it('plays them once the clip cannot be read, and the still waits meanwhile', () => {
+      readsPlaylists('maybe');
+      const onShow = vi.fn();
+      const onEnd = vi.fn();
+      render(<Laid live={LIVE} onShow={onShow} onEnd={onEnd} />);
+      pass(1000);
+
+      fireEvent.error(clip());
+
+      expect(clip().getAttribute('src')).toBe(LIVE);
+      expect(opacityOf(clip())).toBe('0');
+      fireEvent.playing(clip());
+      expect(onShow.mock.calls).toEqual([[true]]);
+      fireEvent.ended(clip());
+      pass(FADED);
+      expect(clips()).toHaveLength(0);
+      expect(onEnd).toHaveBeenCalledOnce();
+    });
+
+    it('leaves the still alone when they cannot be read either', () => {
+      readsPlaylists('maybe');
+      const onShow = vi.fn();
+      render(<Laid live={LIVE} onShow={onShow} />);
+      pass(1000);
+
+      fireEvent.error(clip());
+      fireEvent.error(clip());
+
+      expect(clips()).toHaveLength(0);
+      expect(onShow).not.toHaveBeenCalled();
+    });
+
+    it('leaves the still alone in a browser that reads no playlist', () => {
+      readsPlaylists('');
+      render(<Laid live={LIVE} />);
+      pass(1000);
+
+      fireEvent.error(clip());
+
+      expect(clips()).toHaveLength(0);
+    });
+
+    it('does not start over with them when a clip that was seen breaks off', () => {
+      readsPlaylists('maybe');
+      render(<Laid live={LIVE} />);
+      pass(1000);
+      fireEvent.playing(clip());
+
+      fireEvent.error(clip());
+
+      expect(clip().getAttribute('src')).toBe('https://kroma.test/a.mp4');
+      pass(FADED);
+      expect(clips()).toHaveLength(0);
+    });
   });
 
   it('draws nothing without a clip, and starts again from the still for another one', () => {

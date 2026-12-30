@@ -7,6 +7,7 @@ mod channel;
 mod hearing;
 mod pace;
 mod sections;
+mod silence;
 mod spectrum;
 mod tables;
 mod window;
@@ -16,6 +17,7 @@ use bands::{Bands, Layout};
 use channel::Channel;
 use hearing::{Heard, energies};
 use pace::Pace;
+pub use silence::silent_aac;
 use spectrum::Spectrum;
 use window::{Chooser, Window};
 

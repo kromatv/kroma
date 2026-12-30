@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 
 export interface ClipFilmProps {
   src: string;
+  /** Whether `src` is an HLS playlist, and not a file. */
+  streamed?: boolean;
   /** False holds it on the picture it is at. */
   playing: boolean;
   /** Fades in when it turns true and out when it turns false. */

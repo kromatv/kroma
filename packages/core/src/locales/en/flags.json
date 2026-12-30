@@ -10,7 +10,7 @@
   "flags.newTv": "New TV look",
   "flags.newTvHint": "Hold OK on a title to open it over the whole screen, with movement between pages.",
   "flags.previewClips": "Preview clips",
-  "flags.previewClipsHint": "A short clip of a title plays when you stop on it. The server makes these clips while nobody uses KROMA.",
+  "flags.previewClipsHint": "A short clip of a title plays when you stop on it. The server makes these clips while nobody uses KROMA. With the KV1 video engine on, scenes of the film play until the clip is made.",
   "flags.watchTogether": "Watch together",
   "flags.watchTogetherHint": "Several people watch one title at the same time, each on their own screen."
 }

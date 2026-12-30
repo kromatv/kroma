@@ -1,4 +1,6 @@
-use kv1_sound::{Converter, Form, Listener, Making, Meter, Stream, dolby, dts, flac, opus, truehd};
+use kv1_sound::{
+    Converter, Form, Listener, Making, Meter, Stream, dolby, dts, flac, opus, silent_aac, truehd,
+};
 
 use crate::bytes::believed;
 use crate::film::Unread;
@@ -135,6 +137,16 @@ impl Sound {
     /// What plays it for two speakers, under the same condition as [`Self::meter`].
     pub(crate) fn listener(&self) -> Option<Listener> {
         self.stream.as_ref().map(Listener::new)
+    }
+
+    /// What a player is given where nothing is heard, for as long as a block of it
+    /// lasts, or `None` for a sound that is kept and is not AAC.
+    pub(crate) fn silence(&self) -> Option<Vec<u8>> {
+        match (&self.wanted, &self.stream) {
+            (Wanted::Made(making), Some(stream)) => Some(making.silence(stream.rate())),
+            _ if self.track.codec == Codec::Aac => silent_aac(&self.track.config),
+            _ => None,
+        }
     }
 
     /// What makes another form of it, as the sound number `nth`, or `None` where it

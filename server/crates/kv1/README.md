@@ -49,6 +49,27 @@ film for one: it takes a few bytes of each second, or all of a file whose parts 
 not say how long they are. An index is kept with `Index::kept`, and used by
 [`Film::open_by`].
 
+## A few passages of it
+
+`Film::passages` gives [`Passages`] of a film as if they were a short film of their
+own, for a preview of it. Its clock goes on from one to the next, the pictures that
+would lean on what was left out are gone, and one decoder draws them all. Nothing is
+kept of it anywhere: a piece is read and made when a player asks for it.
+
+```rust
+use kv1::{Film, Showing, Unread, Wanted};
+
+fn preview(film: &std::path::Path) -> Result<String, Unread> {
+    let film = Film::open(film, &[(0, Wanted::Kept)])?;
+    let passages = film.passages([1.0, 3.0], 1.0)?;
+    let playlist = Showing::playlist("init.mp4", passages.lasting(), |index| format!("{index}.m4s"));
+    Ok(playlist + "#EXT-X-ENDLIST\n")
+}
+# let made = kroma_testing::temp_dir("readme");
+# assert!(preview(&kroma_testing::clip(made.path()))?.contains("0.m4s"));
+# Ok::<(), Unread>(())
+```
+
 ## A film as one file
 
 A [`Whole`] is the file a device keeps of a film. How long it is is known before

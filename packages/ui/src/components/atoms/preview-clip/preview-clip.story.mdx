@@ -35,6 +35,8 @@ The theme of a page (`useThemeAudio`) is quiet for as long as a clip is heard, a
 
 It waits until half of its picture shows in the window, and holds when the page is scrolled past it: nothing is downloaded for a section nobody has reached. `onEnd` says that it has played to its end, for a slideshow that goes on to its next title.
 
+`live` is an HLS playlist to play in the place of a clip that is not there, as while a server has not made the one of a new film yet. `usePreviewClip` gives it where the server can read scenes from the film itself. A browser that reads no playlist keeps the still.
+
 One plays at a time on the device: the latest to start takes the place, and the one before goes on once that one is done or scrolled away. A reader whose device asks for less movement, a clip that cannot be read and a title with none all look the same: the still, untouched.
 
 <Scene name="No clip" args={{ src: '' }}>

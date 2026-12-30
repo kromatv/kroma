@@ -128,18 +128,31 @@ export function usePreviewClips(): PreviewClips {
   return useContext(Context);
 }
 
-/** What `<PreviewClip>` plays for a title, and nothing where no clip may play. */
+/** What `<PreviewClip>` plays for a title, and nothing where no clip may play: its own
+ * clip, or scenes KV1 reads from the film until that one is made. */
 export function usePreviewClip(
   client: KromaClient,
   title: PreviewedTitle | null,
-): Pick<PreviewClipProps, 'src' | 'sound' | 'onSilenced'> {
+): Pick<PreviewClipProps, 'src' | 'live' | 'sound' | 'onSilenced'> {
   const { offered, mode, sound, wanted, onSilenced } = useContext(Context);
-  const plays = offered && mode !== 'off';
-  return { src: plays && title ? addressOf(client, title, wanted) : null, sound, onSilenced };
+  const hasKv1 = useFlag('kv1');
+  const played = offered && mode !== 'off' ? title : null;
+  return {
+    src: played && addressOf(client, played, wanted),
+    live: hasKv1 && played ? liveAddressOf(client, played, wanted) : null,
+    sound,
+    onSilenced,
+  };
 }
 
 function addressOf(client: KromaClient, title: PreviewedTitle, wanted: PreviewChoice): string {
   return 'item' in title
     ? client.media.previewUrl(title.item, wanted)
     : client.media.showPreviewUrl(title.show, wanted);
+}
+
+function liveAddressOf(client: KromaClient, title: PreviewedTitle, wanted: PreviewChoice): string {
+  return 'item' in title
+    ? client.media.livePreviewUrl(title.item, wanted)
+    : client.media.showLivePreviewUrl(title.show, wanted);
 }

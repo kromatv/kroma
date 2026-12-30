@@ -44,6 +44,14 @@ pub(crate) fn begin_anew(track: &Track, picture: &mut Vec<u8>) {
     }
 }
 
+/// The same for a picture [`starts_anew`] says a decoder may be started at, and that
+/// comes after others all the same.
+pub(crate) fn go_on_anew(track: &Track, picture: &mut [u8]) {
+    if track.codec == Codec::H265 {
+        splice(track, picture);
+    }
+}
+
 fn splice(track: &Track, picture: &mut [u8]) {
     const LEANED_ON: u8 = 21;
     const SPLICED: u8 = 18;

@@ -10,7 +10,7 @@
   "flags.newTv": "Nova interface de TV",
   "flags.newTvHint": "Segure OK em um título para abri-lo na tela inteira, com movimento entre as páginas.",
   "flags.previewClips": "Clipes dos títulos",
-  "flags.previewClipsHint": "Ao parar em um título, um clipe curto dele toca. O servidor cria esses clipes quando ninguém está usando o KROMA.",
+  "flags.previewClipsHint": "Ao parar em um título, um clipe curto dele toca. O servidor cria esses clipes quando ninguém está usando o KROMA. Com o motor de vídeo KV1 ativado, até lá tocam cenas do próprio filme.",
   "flags.watchTogether": "Assistir junto",
   "flags.watchTogetherHint": "Várias pessoas assistem ao mesmo título ao mesmo tempo, cada uma na sua tela."
 }

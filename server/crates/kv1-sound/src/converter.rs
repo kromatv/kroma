@@ -54,6 +54,14 @@ impl Coder {
     }
 }
 
+impl Making {
+    /// A frame in which nothing is heard, made at `rate` samples a second.
+    pub fn silence(self, rate: u32) -> Vec<u8> {
+        let nothing = vec![0.0; self.form.step() as usize * self.form.channels()];
+        Coder::new(self, rate).frame(&nothing).to_vec()
+    }
+}
+
 /// The frames made of one run of blocks, one after the other.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Frames {

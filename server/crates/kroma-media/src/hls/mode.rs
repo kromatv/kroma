@@ -187,7 +187,7 @@ impl AudioMode {
     /// How it is made, or `None` where it is copied. Films whose `speech` is known
     /// are made as loud as each other: by the sound where it is levelled, and by
     /// what a receiver is told where it is not.
-    pub(super) fn making(self, speech: Option<f64>) -> Option<Making> {
+    pub(crate) fn making(self, speech: Option<f64>) -> Option<Making> {
         let form = match self {
             Self::Copy => return None,
             _ if self.on_two() != self => Form::Cinema,

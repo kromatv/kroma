@@ -1,3 +1,4 @@
+mod moved;
 mod smaller;
 
 use std::ops::Range;
