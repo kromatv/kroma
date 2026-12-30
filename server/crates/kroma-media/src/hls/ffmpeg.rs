@@ -149,9 +149,11 @@ impl Remux<'_> {
     }
 
     fn tracks(&self, cmd: &mut Command) {
-        cmd.args(["-map", "0:v:0"])
-            .arg("-map")
-            .arg(format!("0:a:{}", self.audio));
+        let sound = match self.audio {
+            0 => "0:a:0?".to_owned(),
+            chosen => format!("0:a:{chosen}"),
+        };
+        cmd.args(["-map", "0:v:0", "-map", &sound]);
     }
 
     fn picture(&self, cmd: &mut Command) {
