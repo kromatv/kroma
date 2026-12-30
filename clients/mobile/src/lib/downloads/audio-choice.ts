@@ -1,13 +1,14 @@
 import type { AudioTrack, MediaItem } from '@kromatv/client/media';
 import { matchesLang } from '@kromatv/core';
 import type { DeviceStore } from '@kromatv/ui/device-store';
+import { isTurnedOn } from '../device-switch';
 
 /** The device setting that narrows downloads to the profile's audio language. */
 export const ONLY_MY_AUDIO = 'kroma.downloads.onlyMyAudio';
 
 /** Whether downloads on this device keep only the profile's audio language. */
 export function keepsOnlyMyAudio(store: DeviceStore | null): boolean {
-  return store?.getItem(ONLY_MY_AUDIO) === '1';
+  return isTurnedOn(store, ONLY_MY_AUDIO);
 }
 
 /** The audio tracks a download keeps, by `index`: those in `language`, or null

@@ -188,6 +188,18 @@ graphics chip, a 4K conversion can be too slow for the server.
 If the player says the server is busy, too many conversions run at once. See
 `KROMA_MAX_TRANSCODES` in the [configuration reference](configuration.md#transcoding).
 
+## The app closes, or says that something went wrong
+
+The app can send your server what went wrong. It stays off until you turn it on:
+
+- On a phone or a tablet: **Settings**, then **Send crash reports to your
+  server**.
+- On a TV: **Settings**, **Device**, then the same line.
+
+Do again what made the app fail. The error is then in the server log, on a line
+that contains `a client crashed`. A report holds the error, the version of the
+app and the model of the device. It goes to your server and nowhere else.
+
 ## Report a problem
 
 If this page does not solve it,

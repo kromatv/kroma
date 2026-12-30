@@ -14,15 +14,19 @@ export function deviceLabel(): string {
   return name && name !== model ? `${name} (${model})` : model;
 }
 
-/** This app naming itself. The model rather than `deviceLabel()` - two phones on
- * one account are told apart by their hardware, and the owner's name for a
- * device is theirs, not a server's. */
-export function userAgent(): string {
-  return clientUserAgent({
-    version: buildInfo.version,
+/** This phone's hardware and what it runs. The model rather than `deviceLabel()` -
+ * two phones on one account are told apart by their hardware, and the owner's
+ * name for a device is theirs, not a server's. */
+export function hardware() {
+  return {
     model: Device.modelName?.trim() || Platform.OS,
     os: [Device.osName, Device.osVersion].filter(Boolean).join(' ') || Platform.OS,
-  });
+  };
+}
+
+/** This app naming itself. */
+export function userAgent(): string {
+  return clientUserAgent({ version: buildInfo.version, ...hardware() });
 }
 
 const UA = userAgent();

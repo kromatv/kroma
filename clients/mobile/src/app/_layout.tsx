@@ -28,6 +28,8 @@ import { PhoneClipsProvider } from '#mobile/components/phone-clips.component';
 import { ZoomedSafeArea } from '#mobile/components/zoomed-safe-area.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { buzz } from '#mobile/lib/buzz';
+import { useCrashReports } from '#mobile/lib/crash/crash-reports.hook';
+import { keepCrashes } from '#mobile/lib/crash/keep-crashes';
 import { stayOpen } from '#mobile/lib/crash/stay-open';
 import { MenuSheet } from '#mobile/lib/menu-sheet.component';
 import { systemMenu } from '#mobile/lib/system-menu';
@@ -93,8 +95,10 @@ function NotificationStream() {
   return null;
 }
 
-function UnsentPreferences() {
+function Unsent() {
+  const { client } = useSession();
   useUnsentPreferences();
+  useCrashReports(client);
   return null;
 }
 
@@ -140,7 +144,7 @@ function Shell() {
                     <DirectRoute />
                     <FreshReads />
                     <TitlesAhead />
-                    <UnsentPreferences />
+                    <Unsent />
                     <BottomSheetModalProvider>
                       {/* Innermost: a theme swap remounts what is under it. */}
                       <RootStack theme={theme} orientation={upright} />
@@ -161,6 +165,7 @@ function Shell() {
 export default function RootLayout() {
   const [kitConfig] = useState(() => {
     const deviceStore = createDeviceStore();
+    keepCrashes(deviceStore);
     return configureKit({ ...MOBILE_KIT, deviceStore, ground: readMode(undefined, deviceStore) });
   });
   const typeface = useKitFonts();
