@@ -146,7 +146,7 @@ On one core of an Intel Xeon at 2.3 GHz, the kind a cloud rents, with
 | E-AC-3 | 134 ms, 449 times quicker than heard | 278 ms, 215 times quicker than heard |
 | DTS | 171 ms, 350 times quicker than heard | 349 ms, 172 times quicker than heard |
 | FLAC | 179 ms, 335 times quicker than heard | 273 ms, 220 times quicker than heard |
-| Opus | 505 ms, 119 times quicker than heard | 634 ms, 95 times quicker than heard |
+| Opus | 436 ms, 138 times quicker than heard | 560 ms, 107 times quicker than heard |
 | TrueHD | 224 ms, 268 times quicker than heard | 310 ms, 194 times quicker than heard |
 
 ## How it is checked
