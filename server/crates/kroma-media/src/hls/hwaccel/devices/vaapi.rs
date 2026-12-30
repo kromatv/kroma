@@ -25,6 +25,10 @@ impl Device for Vaapi {
         &["-compression_level", "7"]
     }
 
+    fn spare_args(&self) -> Option<&'static [&'static str]> {
+        Some(&["-low_power", "1", "-rc_mode", "CQP", "-i_qfactor", "0.001", "-i_qoffset", "25"])
+    }
+
     fn decode(&self) -> Decode {
         Decode::Device(vec![
             "-hwaccel",

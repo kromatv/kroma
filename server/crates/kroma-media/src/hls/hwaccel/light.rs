@@ -1,24 +1,18 @@
 //! A film made light on the video chip: fitted into the box a phone's screen
 //! fills, at a bitrate that tells what it will weigh before any of it is made.
 
-use std::collections::HashMap;
-use std::process::Command;
-use std::sync::{Mutex, OnceLock, PoisonError};
-use std::time::Duration;
+mod trial;
+
+use trial::makes;
 
 use super::device::Scale;
 use super::{HwAccel, Pipeline, devices};
-use crate::ffmpeg_run::run_capturing;
-use crate::input;
 
 const BOX: (u32, u32) = (1280, 720);
 const PEAK: u64 = 2;
 const BUFFER: u64 = 4;
 const FULL_HD_PIXELS: u64 = 1920 * 1088;
 const FRAMES_BETWEEN_KEYFRAMES: &str = "120";
-const TRIAL_SOURCE: &str = "testsrc2=s=1760x720:r=2,fps=24,format=nv12,crop=1280:720:2*n:0";
-const TRIAL_FRAMES: &str = "240";
-const TRIAL_TIME: Duration = Duration::from_secs(2);
 
 /// What a light picture is encoded in, the lightest first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -77,6 +71,7 @@ pub struct Light {
     size: (u32, u32),
     is_large: bool,
     is_read_by_the_cpu: bool,
+    quality: Option<u8>,
 }
 
 impl Light {
@@ -113,6 +108,7 @@ impl Light {
             size: fitted(source),
             is_large: u64::from(source.0) * u64::from(source.1) > FULL_HD_PIXELS,
             is_read_by_the_cpu: !pipeline.accel.decodes_on_the_device(),
+            quality: None,
         }
     }
 
@@ -127,6 +123,22 @@ impl Light {
             is_read_by_the_cpu: true,
             ..self
         })
+    }
+
+    /// The same picture held to `quality`, an H.264 quantiser, and not to a weight, by
+    /// a part of the chip that may not be there: the pass then fails at once. None
+    /// where no chip of its kind has one.
+    pub(crate) fn held_to(self, quality: u8) -> Option<Self> {
+        let spare = self.pipeline.accel.device().spare_args();
+        (self.codec == LightCodec::H264 && spare.is_some()).then_some(Self {
+            quality: Some(quality),
+            ..self
+        })
+    }
+
+    /// The quality it is held to, None where it is held to a weight.
+    pub(crate) fn quality(&self) -> Option<u8> {
+        self.quality
     }
 
     /// What tells its file from the other downloads of the film.
@@ -162,7 +174,7 @@ impl Light {
     /// The filters, after `first` where there is one, and the encoder.
     pub(crate) fn output_args(&self, first: Option<String>) -> Vec<String> {
         let mut args = vec!["-vf".to_owned(), self.filter(first)];
-        args.extend(encoder_args(self.pipeline.accel, self.codec));
+        args.extend(self.encoder_args());
         if self.reaches_the_encoder_in_memory() {
             args.extend(["-pix_fmt", "yuv420p"].map(str::to_owned));
         }
@@ -170,6 +182,17 @@ impl Light {
             args.extend(["-tag:v", "hvc1"].map(str::to_owned));
         }
         args
+    }
+
+    fn encoder_args(&self) -> Vec<String> {
+        let device = self.pipeline.accel.device();
+        let Some((quality, spare)) = self.quality.zip(device.spare_args()) else {
+            return encoder_args(self.pipeline.accel, self.codec);
+        };
+        let quality = quality.to_string();
+        let encoder = ["-c:v", device.encoder()].into_iter().chain(spare.iter().copied());
+        let ends = ["-qp", &quality, "-g", FRAMES_BETWEEN_KEYFRAMES];
+        encoder.chain(ends).map(str::to_owned).collect()
     }
 
     fn filter(&self, first: Option<String>) -> String {
@@ -224,48 +247,6 @@ fn encoder_args(accel: HwAccel, codec: LightCodec) -> Vec<String> {
     );
     args.extend(["-g", FRAMES_BETWEEN_KEYFRAMES].map(str::to_owned));
     args
-}
-
-// H.264 is what the chip was chosen for, so only H.265 is left to try.
-fn makes(accel: HwAccel, codec: LightCodec) -> bool {
-    static TRIED: OnceLock<Mutex<HashMap<&str, bool>>> = OnceLock::new();
-    if codec == LightCodec::H264 {
-        return true;
-    }
-    let mut tried = TRIED
-        .get_or_init(Mutex::default)
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    *tried
-        .entry(accel.label())
-        .or_insert_with(|| encodes_hevc(accel))
-}
-
-fn encodes_hevc(accel: HwAccel) -> bool {
-    let Some(encoder) = accel.device().hevc_encoder() else {
-        return false;
-    };
-    let tested = run_capturing(trial(accel), TRIAL_TIME);
-    let refused = tested.err();
-    tracing::info!(encoder, ?refused, "whether films are made light in H.265");
-    refused.is_none()
-}
-
-fn trial(accel: HwAccel) -> Command {
-    let device = accel.device();
-    let upload = device
-        .upload()
-        .into_iter()
-        .flat_map(|filter| ["-vf", filter]);
-    let mut cmd = Command::new("ffmpeg");
-    cmd.args(["-v", "error", "-nostdin"])
-        .args(device.probe_input_args())
-        .args(input::generated(TRIAL_SOURCE))
-        .args(["-frames:v", TRIAL_FRAMES])
-        .args(upload)
-        .args(encoder_args(accel, LightCodec::Hevc))
-        .args(["-f", "null", "-"]);
-    cmd
 }
 
 #[cfg(test)]
