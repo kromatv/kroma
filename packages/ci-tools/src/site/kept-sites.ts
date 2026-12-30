@@ -8,6 +8,7 @@ export interface KeptSite {
 }
 
 const SITES: Readonly<Record<string, KeptSite>> = {
+  'apps/kit': { build: 'dist', days: 4 },
   'apps/open': { build: 'dist', days: 60 },
   'apps/www': { build: 'dist/client', days: 2 },
 };

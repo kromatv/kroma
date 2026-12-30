@@ -41,9 +41,6 @@ export async function main([directory = '']: string[]): Promise<void> {
   const site = resolve(root, directory);
   const build = join(site, folder);
   const files = await Array.fromAsync(new Bun.Glob('assets/**/*').scan(build));
-  const copied = await keepFiles(files, storeOf(site, build), {
-    now: Math.floor(Date.now() / 1000),
-    days,
-  });
+  const copied = await keepFiles(files, storeOf(site, build), { now: Date.now(), days });
   console.log(`${files.length} files in the build, ${copied.length} copied`);
 }
