@@ -78,6 +78,8 @@ pub fn sized_rendition(data_dir: &Path, name: &str, width: u32) -> Option<SizedR
 /// otherwise. `None` when that cannot be told: the master is missing or is no
 /// WebP, or a rendition may be on the disk that [`held_sized_rendition`] does
 /// not know of, before [`hold_cut_renditions`] is done or past what it holds.
+/// Call it inside the runtime: that a master answers a width is written down
+/// behind the answer.
 #[tracing::instrument(level = "trace", skip_all)]
 pub fn master_at(data_dir: &Path, name: &str, width: u32) -> Option<(Vec<u8>, SizedRendition)> {
     let images = images_dir(data_dir);
@@ -89,7 +91,7 @@ pub fn master_at(data_dir: &Path, name: &str, width: u32) -> Option<(Vec<u8>, Si
     if width_in(&master)? > width {
         return Some((master, SizedRendition::Unmade));
     }
-    keep(data_dir, (src, width), SizedRendition::Master);
+    keep_master_behind(data_dir, (src, width));
     Some((master, SizedRendition::Master))
 }
 
@@ -157,6 +159,14 @@ fn keep(data_dir: &Path, key: Key, sized: SizedRendition) {
     }
     listed::append(data_dir, &key, Some(&sized));
     held::hold(key, sized);
+}
+
+fn keep_master_behind(data_dir: &Path, key: Key) -> JoinHandle<()> {
+    held::hold(key.clone(), SizedRendition::Master);
+    let data_dir = data_dir.to_path_buf();
+    tokio::task::spawn_blocking(move || {
+        listed::append(&data_dir, &key, Some(&SizedRendition::Master));
+    })
 }
 
 fn on_disk(data_dir: &Path) -> Option<HashMap<Key, SizedRendition>> {

@@ -3,7 +3,8 @@ use std::os::unix::fs::MetadataExt;
 use super::super::super::test_support::{cut_behind, put_image, scoped_dir};
 use super::super::held::HELD;
 use super::super::{
-    forget_sized_rendition, held_sized_rendition, hold_cut_renditions, sized_rendition,
+    forget_sized_rendition, held_sized_rendition, hold_cut_renditions, keep_master_behind,
+    sized_rendition,
 };
 use super::*;
 
@@ -65,6 +66,20 @@ async fn a_start_with_a_list_holds_what_it_lists_without_reading_the_folder() {
     assert_eq!(held(160), Some(jpeg));
     assert_eq!(held(480), Some(SizedRendition::Master));
     assert_eq!(held(320), None);
+}
+
+#[tokio::test]
+async fn a_width_a_master_answers_is_held_at_once_and_listed_behind() {
+    let dir = scoped_dir();
+    let master = put_image(dir.path(), "behind.webp", "300");
+    start(dir.path()).await;
+
+    let listing = keep_master_behind(dir.path(), (master, 780));
+    let held = held_sized_rendition(dir.path(), "behind.webp", 780);
+    listing.await.unwrap();
+
+    assert_eq!(held, Some(SizedRendition::Master));
+    assert_eq!(listed(dir.path()), ["behind.webp 780 master"]);
 }
 
 #[tokio::test]

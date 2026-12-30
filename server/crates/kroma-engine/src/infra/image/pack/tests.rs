@@ -84,6 +84,19 @@ fn a_picture_is_put_beside_the_others_once() {
 }
 
 #[test]
+fn a_picture_is_read_while_another_is_being_written_down() {
+    let dir = scoped_dir();
+    let cut = put_beside(dir.path(), CUT, "three hundred");
+    let pack = pack_of(dir.path()).unwrap();
+
+    let writing = locked(&pack.tail);
+    let read = read_with_no_file(dir.path(), &cut);
+    drop(writing);
+
+    assert_eq!(read.unwrap(), "three hundred");
+}
+
+#[test]
 fn the_ones_left_alone_are_named_once_each_in_their_order() {
     let dir = scoped_dir();
     let cut = put_beside(dir.path(), CUT, "three hundred");

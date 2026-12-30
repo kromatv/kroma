@@ -54,11 +54,11 @@ impl Batch {
 
 impl Pack {
     fn cut_ones_first(&self) -> Vec<Place> {
-        let held = locked(&self.held);
-        let there = held.places.iter().filter(|(_, place)| place.len > 0);
+        let places = locked(&self.places);
+        let there = places.iter().filter(|(_, place)| place.len > 0);
         let mut named: Vec<(bool, Place)> =
             there.map(|(name, place)| (!is_cut(name), *place)).collect();
-        drop(held);
+        drop(places);
         named.sort_unstable_by_key(|(original, place)| (*original, place.at));
         named.into_iter().map(|(_, place)| place).collect()
     }
