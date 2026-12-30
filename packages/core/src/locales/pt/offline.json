@@ -23,6 +23,7 @@
   "offline.inProgress": "Em andamento",
   "offline.inProgressCount": "{count} em andamento",
   "offline.keptImages": "Cache de imagens",
+  "offline.lightOffer": "O servidor pode enviar uma versão mais leve para este celular, com um só idioma de áudio. Ele cria essa versão durante o download e faz uma pausa enquanto alguém está assistindo.",
   "offline.measuring": "Calculando o tempo restante",
   "offline.noticeEmptyHint": "Não é possível acessar o servidor, e ainda não há downloads para assistir off-line.",
   "offline.noticeHint": "Não é possível acessar o servidor. Seus downloads continuam disponíveis.",
@@ -33,6 +34,7 @@
   "offline.onlyMyAudio": "Só meu idioma de áudio",
   "offline.onlyMyAudioHint": "Os downloads guardam só o seu idioma de áudio preferido quando o título tem esse idioma e deixam de fora as outras dublagens, para ocupar menos espaço.",
   "offline.openDownloads": "Ver meus downloads",
+  "offline.original": "Arquivo original",
   "offline.otherAccounts": "Downloads de outras contas",
   "offline.pause": "Pausar",
   "offline.paused": "Pausado",
@@ -59,5 +61,6 @@
   "offline.storageOther": "Em uso",
   "offline.timeLeft": "Faltam {time}",
   "offline.unkeptHint": "Não é possível acessar o servidor, e esta página nunca foi aberta neste celular. Seus downloads continuam disponíveis.",
-  "offline.unkeptTitle": "Ainda não está neste celular"
+  "offline.unkeptTitle": "Ainda não está neste celular",
+  "offline.originalTakes": "O arquivo original leva cerca de {time} na velocidade do último download."
 }

@@ -1,5 +1,5 @@
 import type { FlagValues } from '@kromatv/client/flags';
-import type { MediaItem, SmallDownload } from '@kromatv/client/media';
+import { MediaItem, type SmallDownload } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { FlagsProvider } from '@kromatv/core/react';
 import { act, renderHook } from '@testing-library/react';
@@ -13,6 +13,8 @@ const translate = vi.hoisted(
 );
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => translate }));
 vi.mock('#mobile/lib/session', () => ({ useSession: () => ({ user: null }) }));
+const line = vi.hoisted(() => ({ speed: vi.fn<() => Promise<number | null>>() }));
+vi.mock('../pace/line', () => ({ lineSpeed: line.speed }));
 vi.mock('#mobile/player/caps', () => ({
   mobileVideoCodecs: () => ['hevc'],
   streamingVideoCodecs: () => ['av1'],
@@ -20,7 +22,8 @@ vi.mock('#mobile/player/caps', () => ({
 
 const { useSizeChoice } = await import('./size-choice.hook');
 
-const film = movie([]);
+const file = { ...movie([]), id: 'f1', size: 3_000_000_000, relPath: null, probed: true };
+const film = MediaItem.parse({ ...movie([]), files: [file] });
 
 function chooser(answer: SmallDownload, flags: FlagValues = {}) {
   const small = vi.fn(async () => answer);
@@ -46,6 +49,7 @@ const shown = () => vi.mocked(Alert.alert).mock.calls.at(-1);
 beforeEach(() => {
   vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   vi.mocked(Alert.alert).mockClear();
+  line.speed.mockResolvedValue(null);
 });
 
 describe('useSizeChoice', () => {
@@ -68,7 +72,7 @@ describe('useSizeChoice', () => {
 
     expect(title).toBe('Heat');
     expect(message).toMatch(/^offline\.smallerOffer offline\.smallerTakes .+/);
-    expect(labels[0]).toBe('offline.downloadNow');
+    expect(labels[0]).toMatch(/^offline\.downloadNow · \d/);
     expect(labels[1]).toMatch(/^offline\.smallerLater · ~.+/);
     expect(labels[2]).toBe('common.cancel');
     expect(later).toHaveBeenCalledExactlyOnceWith(film);
@@ -85,9 +89,22 @@ describe('useSizeChoice', () => {
 
     expect(small).toHaveBeenCalledWith(film.id, { audio: undefined, video: ['hevc'] });
     expect(message).toBe('offline.lightOffer');
-    expect(buttons[0]?.text).toBe('offline.original');
+    expect(buttons[0]?.text).toMatch(/^offline\.original · \d/);
     expect(buttons[1]?.text).toMatch(/^offline\.smaller · ~.+/);
     expect(later).toHaveBeenCalledExactlyOnceWith(film);
+  });
+
+  it('says how long the original takes at the speed of the last download', async () => {
+    line.speed.mockResolvedValue(10_000_000);
+    const { press } = chooser(
+      { offered: true, bytes: 700_000_000, now: true },
+      { lightDownloads: true },
+    );
+
+    await press();
+    const [, message] = shown() ?? [];
+
+    expect(message).toMatch(/^offline\.lightOffer offline\.originalTakes .+/);
   });
 
   it('downloads the title as it is when asked to, on a server that never measured itself', async () => {

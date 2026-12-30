@@ -22,6 +22,7 @@
   "offline.inProgress": "正在下载",
   "offline.inProgressCount": "{count} 个正在下载",
   "offline.keptImages": "图片缓存",
+  "offline.lightOffer": "服务器可以向这台手机发送一个小体积版本，只保留一种音频语言。制作与下载同时进行，有人观看时会暂停。",
   "offline.measuring": "正在计算剩余时间",
   "offline.noticeEmptyHint": "无法访问服务器，也还没有可离线观看的下载内容。",
   "offline.noticeHint": "无法访问服务器。已下载的内容仍可观看。",
@@ -32,6 +33,7 @@
   "offline.onlyMyAudio": "仅保留我的音频语言",
   "offline.onlyMyAudioHint": "如果作品有你的首选音频语言，下载时只保留该语言，不含其他配音，占用空间更少。",
   "offline.openDownloads": "查看下载内容",
+  "offline.original": "原始版本",
   "offline.otherAccounts": "其他账户的下载内容",
   "offline.pause": "暂停",
   "offline.paused": "已暂停",
@@ -58,5 +60,6 @@
   "offline.storageOther": "已用",
   "offline.timeLeft": "还剩 {time}",
   "offline.unkeptHint": "无法访问服务器，且这个页面从未在这台手机上打开过。已下载的内容仍可观看。",
-  "offline.unkeptTitle": "这台手机上还没有"
+  "offline.unkeptTitle": "这台手机上还没有",
+  "offline.originalTakes": "按上次下载的速度，原始版本大约需要 {time}。"
 }

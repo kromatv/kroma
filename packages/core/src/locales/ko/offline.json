@@ -22,6 +22,7 @@
   "offline.inProgress": "다운로드 중",
   "offline.inProgressCount": "{count}개 진행 중",
   "offline.keptImages": "이미지 캐시",
+  "offline.lightOffer": "서버에서 이 휴대폰으로 오디오 언어를 하나만 담은 저용량 버전을 보낼 수 있습니다. 다운로드하는 동안 만들고, 누군가 시청 중이면 일시 중지합니다.",
   "offline.measuring": "남은 시간 계산 중",
   "offline.noticeEmptyHint": "서버에 연결할 수 없습니다. 오프라인에서 볼 수 있는 다운로드가 아직 없습니다.",
   "offline.noticeHint": "서버에 연결할 수 없습니다. 다운로드한 항목은 계속 볼 수 있습니다.",
@@ -32,6 +33,7 @@
   "offline.onlyMyAudio": "선호 오디오 언어만",
   "offline.onlyMyAudioHint": "작품에 선호 오디오 언어가 있으면 다운로드에 그 언어만 남기고 다른 더빙은 빼서 저장 공간을 아낍니다.",
   "offline.openDownloads": "다운로드 보기",
+  "offline.original": "원본",
   "offline.otherAccounts": "다른 계정의 다운로드",
   "offline.pause": "일시정지",
   "offline.paused": "일시정지됨",
@@ -58,5 +60,6 @@
   "offline.storageOther": "사용 중",
   "offline.timeLeft": "{time} 남음",
   "offline.unkeptHint": "서버에 연결할 수 없고 이 페이지는 이 휴대폰에서 연 적이 없습니다. 다운로드한 항목은 계속 볼 수 있습니다.",
-  "offline.unkeptTitle": "아직 이 휴대폰에 없습니다"
+  "offline.unkeptTitle": "아직 이 휴대폰에 없습니다",
+  "offline.originalTakes": "원본은 지난번 다운로드와 같은 속도라면 약 {time} 걸립니다."
 }
