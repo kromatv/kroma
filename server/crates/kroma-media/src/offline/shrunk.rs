@@ -1,0 +1,127 @@
+//! H.265 films made smaller by this process while a phone takes them. Their
+//! pictures are not decoded for it, so it takes minutes on a machine whose video
+//! chip needs the length of the film. A film that would take too long is made
+//! smaller where that saves the most, and stays as it is elsewhere.
+//!
+//! It gives way to whoever watches, as a [light](super::light) download does.
+
+mod crew;
+mod known;
+mod noted;
+mod pace;
+
+use std::fs::File;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+use kv1::{Film, Wanted, Whole};
+use tracing::info;
+
+use super::recipe::Recipe;
+use super::small::{Offer, SHORTEST, Small, Source};
+use super::store::Store;
+use super::{here, shelf};
+use crate::ffmpeg_gate;
+use crate::ffmpeg_run::{Broken, Cancel};
+use crate::{indexes, page_cache};
+use crew::Crew;
+pub(super) use known::Known;
+use noted::Noted;
+
+const MOST_PIXELS: u64 = 1920 * 1088;
+const MOST_BYTES_PER_SECOND: u64 = 1_500_000;
+
+/// A download whose pictures are made smaller, and about how many bytes it weighs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Shrunk {
+    bytes: u64,
+}
+
+impl Shrunk {
+    /// What the picture is in.
+    pub const CODEC: &str = "hevc";
+
+    /// About how many bytes it weighs.
+    pub fn weight(&self) -> u64 {
+        self.bytes
+    }
+}
+
+impl Small {
+    /// How `source` is made smaller at once by this process, or `None` where it is
+    /// not: it is short, large or heavy, or its pictures are not coded as they
+    /// have to be.
+    pub fn shrunk(&self, source: &Source) -> Option<Shrunk> {
+        let video = source.video.as_ref()?;
+        let pixels = u64::from(video.width?) * u64::from(video.height?);
+        let bytes = std::fs::metadata(&source.input).ok()?.len();
+        let is_heavy = bytes / source.duration.as_secs().max(1) > MOST_BYTES_PER_SECOND;
+        let may_be = video.codec == Shrunk::CODEC
+            && pixels <= MOST_PIXELS
+            && source.duration >= SHORTEST
+            && !is_heavy;
+        let share = Noted::read(&self.0.root).unwrap_or(Noted::FIRST).share;
+        (may_be && self.0.shrinkable.knows(&source.input)).then_some(Shrunk {
+            bytes: (bytes as f64 * share) as u64,
+        })
+    }
+
+    /// What `source` made smaller at once would be.
+    pub fn offer_shrunk(&self, source: &Source, shrunk: &Shrunk) -> Offer {
+        let noted = Noted::read(&self.0.root);
+        let takes = noted.map(|noted| source.duration.as_secs_f64() / noted.speed);
+        Offer {
+            bytes: shrunk.bytes,
+            takes: takes.and_then(|takes| Duration::try_from_secs_f64(takes).ok()),
+        }
+    }
+}
+
+/// Makes the film of `recipe` smaller for `key`, for as long as it is not `gone`.
+/// Answers the file, and which pass made it.
+pub(super) fn make(
+    store: &Store,
+    (key, recipe): (&str, &Recipe),
+    gone: Cancel,
+) -> Result<(PathBuf, u64), Broken> {
+    let whole = whole(recipe)?;
+    let _permit = ffmpeg_gate::acquire_awaited(recipe.footprint, gone).ok_or(Broken::Cancelled)?;
+    let pass = store.begin_pass(key);
+    let out = shelf::written(&store.root, key, pass);
+    let _written = page_cache::release_while_writing(&out);
+    let folder = shelf::work(&store.root, key);
+    let crew = Crew::new(&whole, gone);
+    let made = crew.make(File::create(&out)?, &folder)?;
+    let noted = Noted {
+        speed: whole.seconds() / made.took.as_secs_f64().max(f64::EPSILON),
+        share: made.bytes as f64 / std::fs::metadata(&recipe.input)?.len().max(1) as f64,
+    };
+    let Noted { speed, share } = noted;
+    let left = made.left / made.seconds.max(f64::EPSILON);
+    info!(key, speed, share, left, "a film was made smaller");
+    noted.write(&store.root);
+    Ok((out, pass))
+}
+
+fn whole(recipe: &Recipe) -> Result<Arc<Whole>, Broken> {
+    let failed = |reason: String| Broken::Failed(reason);
+    let film = film(recipe).map_err(|unread| failed(unread.to_string()))?;
+    let texts = here::lines(recipe).map_err(failed)?;
+    Whole::smaller(film, texts).ok_or_else(|| failed("its pictures are not known here".to_owned()))
+}
+
+// A sound nothing here reads goes as the film has it.
+fn film(recipe: &Recipe) -> Result<Arc<Film>, kv1::Unread> {
+    let mut wanted = recipe.audio.wanted();
+    let input = &recipe.input;
+    let is_read = |track: &(usize, Wanted)| indexes::open(input, std::slice::from_ref(track)).is_ok();
+    indexes::open(input, &wanted).or_else(|_| {
+        for track in &mut wanted {
+            if !is_read(track) {
+                track.1 = Wanted::Kept;
+            }
+        }
+        indexes::open(input, &wanted)
+    })
+}

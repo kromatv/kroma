@@ -2,7 +2,7 @@
   "flags.kv1": "Motor de vídeo KV1",
   "flags.kv1Hint": "Las películas empiezan antes y dan menos trabajo al servidor. Un archivo que no sabe leer se reproduce como hasta ahora.",
   "flags.lightDownloads": "Descargas ligeras",
-  "flags.lightDownloadsHint": "Un teléfono recibe una película mucho más pequeña sin esperar a la noche: el chip de vídeo del servidor la prepara durante la descarga y se detiene mientras alguien está viendo algo.",
+  "flags.lightDownloadsHint": "Un teléfono recibe una película mucho más pequeña sin esperar a la noche: el servidor la prepara durante la descarga y se detiene mientras alguien está viendo algo.",
   "flags.newLayouts": "Nuevo inicio",
   "flags.newLayoutsHint": "El inicio se abre con una presentación, y cada una de sus secciones tiene su propia forma.",
   "flags.newTitlePages": "Nuevas páginas de películas y series",

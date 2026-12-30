@@ -6,8 +6,8 @@ use axum::response::Response;
 use axum::Json;
 use kroma_engine::services::offline::small::{ask, source_of};
 use kroma_media::hls::{declares, Light};
-use kroma_media::offline::small::{Offer, Standing};
-use kroma_media::offline::{Recipe, Video};
+use kroma_media::offline::small::{Offer, Source, Standing};
+use kroma_media::offline::{Recipe, Shrunk, Video};
 use serde::Serialize;
 
 use super::audio_args::kept_tracks;
@@ -59,21 +59,23 @@ pub async fn small_offer(
     Query(q): Query<DownloadQuery>,
 ) -> Result<Json<SmallOffer>, Response> {
     let source = downloadable(&state, &viewer, id).await?;
-    let light = light_of(&source, &q).await?;
+    let light = made_at_once(&state, &source, &q).await?;
     let item = source.item;
     let tracks = kept_tracks(&item.audio_tracks, q.audio.as_deref())
         .len()
         .max(1) as u64;
+    let now = light.is_some();
     let small = state.downloads.prepared.small();
     let offer = blocking(move || {
         Ok(source_of(&item).and_then(|source| match light {
-            Some(light) => small.offer_light(&source, &light, tracks),
-            None => small.offer(&source, tracks),
+            Some(Video::Shrunk(shrunk)) => Some(small.offer_shrunk(&source, &shrunk)),
+            Some(Video::Light(light)) => small.offer_light(&source, &light, tracks),
+            _ => small.offer(&source, tracks),
         }))
     })
     .await?;
     let offer = offer.map(|offer| SmallOffer {
-        now: light.is_some(),
+        now,
         ..offer.into()
     });
     Ok(Json(offer.unwrap_or_default()))
@@ -101,14 +103,31 @@ pub async fn give_up_small(
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn light_of(source: &Downloadable, q: &DownloadQuery) -> Result<Option<Light>, Response> {
-    let video = source_of(&source.item).and_then(|source| source.video);
-    let size = video.and_then(|video| Some((video.width?, video.height?)));
-    let Some(size) = size.filter(|_| source.is_light) else {
+// How the title is made smaller while the phone waits, in a codec it decodes, or
+// `None` where the viewer or this server does not do that.
+async fn made_at_once(
+    state: &SharedState,
+    source: &Downloadable,
+    q: &DownloadQuery,
+) -> Result<Option<Video>, Response> {
+    let Some(source) = source_of(&source.item).filter(|_| source.is_light) else {
         return Ok(None);
     };
+    let small = state.downloads.prepared.small();
     let decodes = q.video.clone().unwrap_or_default();
-    blocking(move || Ok(Light::choose(size, |codec| declares(&decodes, codec)))).await
+    blocking(move || {
+        let shrunk = declares(&decodes, Shrunk::CODEC).then(|| small.shrunk(&source));
+        Ok(match shrunk.flatten() {
+            Some(shrunk) => Some(Video::Shrunk(shrunk)),
+            None => light_of(&source, &decodes).map(Video::Light),
+        })
+    })
+    .await
+}
+
+fn light_of(source: &Source, decodes: &str) -> Option<Light> {
+    let video = source.video.as_ref()?;
+    Light::choose((video.width?, video.height?), |codec| declares(decodes, codec))
 }
 
 pub(super) async fn picture_of(
@@ -116,8 +135,8 @@ pub(super) async fn picture_of(
     source: &Downloadable,
     q: &DownloadQuery,
 ) -> Result<Video, Response> {
-    if let Some(light) = light_of(source, q).await? {
-        return Ok(Video::Light(light));
+    if let Some(video) = made_at_once(state, source, q).await? {
+        return Ok(video);
     }
     let small = state.downloads.prepared.small();
     let input = PathBuf::from(&source.input);
@@ -128,7 +147,7 @@ pub(super) async fn picture_of(
 pub(super) async fn require_made(recipe: &Recipe) -> Result<(), Response> {
     let picture = match &recipe.video {
         Video::Small(picture) => picture,
-        Video::Light(_) => return Err(not_begun()),
+        Video::Light(_) | Video::Shrunk(_) => return Err(not_begun()),
         Video::Copy { .. } | Video::Reencode(_) => return Ok(()),
     };
     let made = tokio::fs::try_exists(picture).await.unwrap_or(false);

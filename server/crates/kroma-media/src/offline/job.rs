@@ -10,7 +10,7 @@ use tracing::warn;
 
 use super::recipe::{Recipe, Video};
 use super::store::{Order, Store};
-use super::{light, lock, shelf};
+use super::{light, lock, shelf, shrunk};
 use crate::ffmpeg_gate;
 use crate::ffmpeg_run::{Broken, Cancel, run_capturing_cancellable};
 use crate::hls::{Light, progress};
@@ -84,6 +84,14 @@ fn attempt(
     let _read = page_cache::release_while_reading(&recipe.input);
     if let Video::Light(light) = &recipe.video {
         return make_light(store, (key, recipe, light), is_gone);
+    }
+    if let Video::Shrunk(_) = &recipe.video {
+        match shrunk::make(store, (key, recipe), is_gone) {
+            Err(error) if !is_gone() => {
+                warn!(key, %error, "a film could not be made smaller; it goes as it is");
+            }
+            made => return made.map_err(|broken| broken.to_string()),
+        }
     }
     pass(store, (key, recipe.args()), |mut cmd| {
         ffmpeg_gate::behind_playback(&mut cmd);

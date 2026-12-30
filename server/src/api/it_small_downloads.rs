@@ -12,6 +12,8 @@ use crate::model::flags::{Audience, Flag};
 use crate::services::flags;
 use crate::services::jobs::now_ms;
 
+mod shrunk;
+
 fn clip() -> Vec<u8> {
     let dir = kroma_testing::temp_dir("small-download-clip");
     let path = dir.path().join("clip.mkv");

@@ -2,7 +2,7 @@
   "flags.kv1": "Bộ máy video KV1",
   "flags.kv1Hint": "Phim bắt đầu nhanh hơn và máy chủ cũng nhẹ việc hơn. Tệp nào không đọc được sẽ phát như trước.",
   "flags.lightDownloads": "Bản tải nhẹ",
-  "flags.lightDownloadsHint": "Điện thoại nhận được bộ phim nhỏ hơn nhiều mà không cần đợi đến đêm: chip video của máy chủ tạo phim ngay trong lúc tải xuống và tạm dừng khi có người đang xem.",
+  "flags.lightDownloadsHint": "Điện thoại nhận được bộ phim nhỏ hơn nhiều mà không cần đợi đến đêm: máy chủ tạo phim ngay trong lúc tải xuống và tạm dừng khi có người đang xem.",
   "flags.newLayouts": "Trang chủ mới",
   "flags.newLayoutsHint": "Trang chủ mở đầu bằng một trình chiếu, và mỗi mục có một kiểu trình bày riêng.",
   "flags.newTitlePages": "Trang phim và loạt phim mới",
