@@ -628,12 +628,11 @@ jobs:
   # clippy, then every test under coverage, for the workspaces this change can
   # reach (lanes works them out from the path dependencies between the
   # server's crates and each module's workspace), split into parallel jobs:
-  # every module in one, and the server in three, since it is the longest. Its
-  # clippy, its tests, and the tests of the crates that run WebAssembly
-  # components each run on their own runner, so none waits for another. The
-  # server's two test jobs read one cache, written by the core one; its clippy
-  # and the modules keep their own. Caches save from main only (a copy per pull
-  # request is what used to evict every Rust cache).
+  # every module in one, and the server in four, since it is the longest. Its
+  # clippy, its tests, the tests of the crates that repackage films and those of
+  # the crates that run WebAssembly components each run on their own runner, so
+  # none waits for another. Each keeps a cache of its own, saved from main only
+  # (a copy per pull request is what used to evict every Rust cache).
   rust-shard:
     name: Rust (${{ matrix.shard.name }})
     needs: lanes
@@ -661,13 +660,13 @@ jobs:
           tool: cargo-llvm-cov
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         if: needs.lanes.outputs.sccache == 'true' && matrix.shard.part != 'clippy'
-      # Clippy's check builds are not the ones the test jobs keep, so the
-      # server's clippy has an entry of its own.
+      # Each part has an entry of its own: clippy keeps check builds, and cargo
+      # turns on fewer features of a dependency for a few crates than for all.
       - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with:
           workspaces: server
-          shared-key: rust-${{ matrix.shard.part == 'clippy' && 'server-clippy' || 'server' }}
-          save-if: ${{ github.ref == 'refs/heads/main' && matrix.shard.part != 'host' }}
+          shared-key: rust-server${{ matrix.shard.part != 'core' && format('-{0}', matrix.shard.part) || '' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: bun install --frozen-lockfile --filter '@kromatv/ci-tools'
       # Non-blocking: the codebase uses a custom import grouping, not rustfmt's.
       - run: cargo fmt --check

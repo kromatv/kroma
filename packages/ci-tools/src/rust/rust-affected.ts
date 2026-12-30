@@ -1,5 +1,5 @@
 import { isPipeline } from '../lanes/lanes';
-import { HOST_CRATES } from './rust-scope';
+import { HOST_CRATES, MEDIA_CRATES, type TestPart } from './rust-scope';
 
 /**
  * Each node and the nodes it path-depends on: `server:<crate>` for a crate, and
@@ -8,10 +8,10 @@ import { HOST_CRATES } from './rust-scope';
 export type Graph = Readonly<Record<string, readonly string[]>>;
 
 /** Which slice of the server workspace a job takes. */
-export type ServerPart = 'clippy' | 'core' | 'host';
+export type ServerPart = 'clippy' | TestPart;
 
 /** One parallel Rust job: a name for its check, and what it runs: the server's
- *  lint, its tests, or the tests that run components. */
+ *  lint, its tests, the tests that repackage films, or the ones that run components. */
 export interface Shard {
   name: string;
   part: ServerPart;
@@ -19,10 +19,15 @@ export interface Shard {
 
 const SERVER = 'server';
 
-const isHost = (node: string) => HOST_CRATES.some((crate) => node === `${SERVER}:${crate}`);
+const isOneOf = (crates: readonly string[]) => (node: string) =>
+  crates.some((crate) => node === `${SERVER}:${crate}`);
+
+const isMedia = isOneOf(MEDIA_CRATES);
+const isHost = isOneOf(HOST_CRATES);
 
 const JOBS: readonly (Shard & { runsFor: (node: string) => boolean })[] = [
-  { name: 'server', part: 'core', runsFor: (node) => !isHost(node) },
+  { name: 'server', part: 'core', runsFor: (node) => !isMedia(node) && !isHost(node) },
+  { name: 'media', part: 'media', runsFor: isMedia },
   { name: 'module host', part: 'host', runsFor: isHost },
   { name: 'server clippy', part: 'clippy', runsFor: () => true },
 ];
@@ -90,8 +95,9 @@ export function affected(files: readonly string[] | 'all', graph: Graph): string
 }
 
 /**
- * The parallel jobs for the nodes `hit` names. The crates that run components
- * link few of the others, so most server changes leave their job out.
+ * The parallel jobs for the nodes `hit` names. The crates that repackage films
+ * and the ones that run components link few of the others, so most server
+ * changes leave their jobs out.
  */
 export const shards = (hit: readonly string[]): Shard[] =>
   JOBS.filter(({ runsFor }) => hit.some(runsFor)).map(({ name, part }) => ({ name, part }));

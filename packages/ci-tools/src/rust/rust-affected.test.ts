@@ -4,7 +4,9 @@ import { affected, type Graph, nodesOf, reachesEvery, shards } from './rust-affe
 const graph: Graph = {
   server: ['server:kroma-engine', 'server:kroma-module-sdk'],
   'server:kroma-domain': [],
-  'server:kroma-engine': ['server:kroma-domain'],
+  'server:kroma-engine': ['server:kroma-domain', 'server:kroma-media'],
+  'server:kroma-media': ['server:kv1'],
+  'server:kv1': [],
   'server:kroma-module-sdk': ['server:kroma-domain'],
   'server:kroma-wasm-host': [],
   'server:kroma-wasm-test-runner': ['server:kroma-wasm-host'],
@@ -25,7 +27,7 @@ describe('nodesOf', () => {
   });
 
   it('gives the server manifest to every crate, and its lockfile to the binaries it builds', () => {
-    expect(nodesOf('server/Cargo.toml', graph)).toHaveLength(7);
+    expect(nodesOf('server/Cargo.toml', graph)).toHaveLength(9);
     expect(nodesOf('server/Cargo.lock', graph)).toEqual([
       'server',
       'server:kroma-wasm-test-runner',
@@ -68,18 +70,25 @@ describe('affected', () => {
 });
 
 describe('shards', () => {
-  it('gives the lint, the tests and the component tests a job each', () => {
-    expect(shards(['server', 'server:kroma-wasm-host'])).toEqual([
+  it('gives the lint, the tests, the film tests and the component tests a job each', () => {
+    expect(shards(['server', 'server:kv1', 'server:kroma-wasm-host'])).toEqual([
       { name: 'server', part: 'core' },
+      { name: 'media', part: 'media' },
       { name: 'module host', part: 'host' },
       { name: 'server clippy', part: 'clippy' },
     ]);
   });
 
-  it('leaves the component tests out for a change only the server builds', () => {
+  it('leaves the film and the component tests out for a change only the server builds', () => {
     const jobs = shards(affected(['server/src/main.rs'], graph));
 
     expect(jobs.map((shard) => shard.name)).toEqual(['server', 'server clippy']);
+  });
+
+  it('tests what the server does with a film too when a crate that repackages it changed', () => {
+    const jobs = shards(affected(['server/crates/kv1/src/lib.rs'], graph));
+
+    expect(jobs.map((shard) => shard.name)).toEqual(['server', 'media', 'server clippy']);
   });
 
   it('tests only the crates that run components when only they are affected', () => {

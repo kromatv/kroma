@@ -16,6 +16,7 @@ import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { examplePlugin } from './apps/www/vite/example.ts';
+import { ShardByCost } from './packages/ci-tools/src/checks/shard-by-cost.ts';
 
 const dir = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -278,6 +279,7 @@ const nativeProject = (files: ReturnType<typeof shared | typeof isolated>) => ({
 export default defineConfig({
   test: {
     globalSetup: [dir('./vitest.global.ts')],
+    sequence: { sequencer: ShardByCost },
     // This repo has two resolution universes (web precedence vs. Metro
     // precedence), and a `.web` twin is unreachable at any specifier from
     // whichever universe doesn't own its half.

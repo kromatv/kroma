@@ -1,9 +1,10 @@
 import type { Changed } from '../github/changed-files';
 
-const MOST = 4;
-const TESTS_PER_SHARD = 600;
+const MOST = 8;
+const TESTS_PER_SHARD = 300;
 
-interface Shard {
+/** One machine of those that share a run, counted from one. */
+export interface Shard {
   index: number;
   total: number;
 }
