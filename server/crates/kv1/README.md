@@ -83,7 +83,8 @@ fn rest(film: &std::path::Path, at: u64) -> Result<Vec<u8>, Unread> {
 room. Each of its parts can then be made smaller on the way, with `Part::shrink`, or
 go as it is: a player reads both in one file. The picture is not decoded for it, which
 [KV1 shrink](../kv1-shrink/README.md) explains, and with how much effort. One that goes as it is while those
-before it are still being made can be `Part::set_aside`, which gives back its memory.
+before it are still being made can be `Part::set_aside`, which makes its sound and gives
+back the memory of its pictures.
 
 ```rust
 use kv1::{Effort, Film, Room, Unread, Wanted, Whole};

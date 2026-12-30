@@ -99,8 +99,7 @@ impl Shrinker {
         match &self.way {
             Way::H264(shrinker) => shrinker.shrink(&mut room.h264, pictures),
             Way::H265(sets, tools) => {
-                let by = run::By { tools, effort };
-                run::shrink((sets, by), &mut room.h265, pictures)
+                run::shrink((sets, (tools, effort)), &mut room.h265, pictures)
             }
         }
     }

@@ -252,7 +252,9 @@ and run WebAssembly components (`--part host`): the supervisor, the wasm host, t
 test runner. Cargo runs one test binary after another, and the films took three of
 the six minutes the server's tests ran for. The last two jobs run only when one
 of their crates is reached, which leaves both out of a change to the engine or
-to the server's own handlers. `bun run ci rust test` runs the same on a laptop,
+to the server's own handlers. A push to main that reaches any crate runs all
+four: SonarCloud reads the whole of main, and counts the lines of a part nobody
+ran as lines without a test. `bun run ci rust test` runs the same on a laptop,
 the whole server when no `--part` is given. Each job keeps a cache entry of its
 own, `rust-server` for the core one and `rust-server-<part>` for the others.
 Clippy checks every dependency in a mode the test build does not share: without

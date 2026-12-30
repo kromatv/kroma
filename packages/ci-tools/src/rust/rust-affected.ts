@@ -101,3 +101,11 @@ export function affected(files: readonly string[] | 'all', graph: Graph): string
  */
 export const shards = (hit: readonly string[]): Shard[] =>
   JOBS.filter(({ runsFor }) => hit.some(runsFor)).map(({ name, part }) => ({ name, part }));
+
+/**
+ * The parallel jobs of a push to main that reaches the nodes `hit` names: every
+ * one. SonarCloud reads all of main each time, and the lines of a part nobody ran
+ * would count as lines without a test.
+ */
+export const shardsOnMain = (hit: readonly string[], graph: Graph): Shard[] =>
+  shards(hit.length > 0 ? Object.keys(graph) : []);

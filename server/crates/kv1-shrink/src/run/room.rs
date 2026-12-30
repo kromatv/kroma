@@ -136,10 +136,8 @@ mod tests {
             is_wanted: true,
         };
 
-        let by = By {
-            tools: &Tools::new(),
-            effort: Effort::More,
-        };
+        let tools = Tools::new();
+        let by = By::new((&tools, Effort::More), &[]);
         let smaller = Room::default().shrink(by, (&picture, &[]));
 
         assert!(smaller.is_none());

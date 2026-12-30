@@ -5,7 +5,7 @@
 use std::collections::{BTreeSet, HashSet};
 
 use anyhow::Result;
-use rusqlite::params;
+use rusqlite::{params, TransactionBehavior};
 
 use crate::{now_or_blank, Pool, Statements};
 
@@ -22,7 +22,7 @@ pub fn unsettled_shows(pool: &Pool) -> Result<HashSet<String>> {
 /// nothing took them up: the next walk that ends reports them as changed.
 pub fn unsettle_shows(pool: &Pool, shows: &HashSet<String>) -> Result<()> {
     let mut conn = pool.get()?;
-    let tx = conn.transaction()?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     note_unsettled(&tx, &shows.iter().map(String::as_str).collect())?;
     tx.commit()?;
     Ok(())

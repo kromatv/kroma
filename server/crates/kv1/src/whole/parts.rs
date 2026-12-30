@@ -88,24 +88,32 @@ impl Part {
     }
 }
 
-impl Read {
-    fn made(mut self, whole: &Whole) -> Vec<u8> {
-        self.convert(whole);
-        let edges = whole.edges(self.index);
-        let texts: Vec<_> = whole.texts.iter().map(|text| text.run(edges)).collect();
-        let told = (self.index as u32 + 1, &self.piece.all(), &texts[..]);
+impl Whole {
+    // The bytes of the part at `index`, whose sounds are what they are in the file.
+    pub(super) fn written(&self, (index, piece): (usize, Piece)) -> Vec<u8> {
+        let edges = self.edges(index);
+        let texts: Vec<_> = self.texts.iter().map(|text| text.run(edges)).collect();
+        let told = (index as u32 + 1, &piece.all(), &texts[..]);
         let mut made = Vec::new();
-        self.piece.write(&whole.film, told, &mut made);
+        piece.write(&self.film, told, &mut made);
         let begins = |sound: &Heard| (!sound.places.is_empty()).then_some(sound.from);
         let mark = Mark {
             len: made.len() as u32,
-            heard: self.piece.sounds.iter().map(begins).collect(),
+            heard: piece.sounds.iter().map(begins).collect(),
         };
-        whole.marks().note(self.index, mark);
+        self.marks().note(index, mark);
         made
     }
+}
 
-    fn convert(&mut self, whole: &Whole) {
+impl Read {
+    fn made(mut self, whole: &Whole) -> Vec<u8> {
+        self.convert(whole);
+        whole.written((self.index, self.piece))
+    }
+
+    // Makes the sounds that are not in the file as they are in the film.
+    pub(super) fn convert(&mut self, whole: &Whole) {
         let ends = self.index + 1 == whole.spans.len();
         for sound in whole.film.made() {
             let tail = self.before.iter().find(|(nth, _)| *nth == sound.nth);

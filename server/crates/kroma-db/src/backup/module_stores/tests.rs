@@ -244,3 +244,30 @@ fn a_table_the_module_does_not_have_is_passed_over() {
 
     assert!(summary.is_empty(), "{summary:?}");
 }
+
+#[test]
+fn rows_restored_while_the_module_is_writing_wait_for_it() {
+    let src = fresh_pool("mod-busy-src");
+    let src_dir = data_dir(&src);
+    seed_indexer_store(
+        &src_dir,
+        "INSERT INTO indexers VALUES ('ix1','Jackett','k',1);",
+    );
+    let doc = export_portable(&src, &src_dir).unwrap();
+    let dst = fresh_pool("mod-busy-dst");
+    let dst_dir = data_dir(&dst);
+    let module =
+        Connection::open(seed_indexer_store(&dst_dir, "PRAGMA journal_mode = WAL;")).unwrap();
+    module
+        .execute_batch("BEGIN IMMEDIATE; INSERT INTO indexers VALUES ('ix2','Prowlarr','k',1)")
+        .unwrap();
+
+    let restoring = std::thread::spawn(move || import_portable(&dst, &dst_dir, &doc, false));
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    module.execute_batch("COMMIT").unwrap();
+    let restored = restoring.join().unwrap().unwrap();
+
+    assert!(restored.left_out.is_empty(), "{restored:?}");
+    let held: i64 = module.value("SELECT count(*) FROM indexers", []).unwrap();
+    assert_eq!(held, 2);
+}

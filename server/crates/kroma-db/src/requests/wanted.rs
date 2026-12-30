@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use anyhow::Result;
-use rusqlite::{params, params_from_iter, Connection, Params, Row, ToSql};
+use rusqlite::{params, params_from_iter, Connection, Params, Row, ToSql, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 
 use kroma_domain::RequestKind;
@@ -164,7 +164,7 @@ pub fn insert_wanted(pool: &Pool, rows: &[WantedRow], now_ms: i64) -> Result<()>
 /// being covered, so every surviving row keeps the state it had.
 pub fn prune_wanted(pool: &Pool, request_id: &str, keep_ids: &[String]) -> Result<usize> {
     let mut conn = pool.get()?;
-    let tx = conn.transaction()?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let removed = if keep_ids.is_empty() {
         tx.execute(
             "DELETE FROM wanted WHERE request_id = ?1",

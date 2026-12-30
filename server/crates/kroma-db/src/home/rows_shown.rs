@@ -1,5 +1,5 @@
 use anyhow::Result;
-use rusqlite::{params, Transaction};
+use rusqlite::{params, Transaction, TransactionBehavior};
 
 use super::shown::KEPT_DAYS;
 use crate::Pool;
@@ -37,7 +37,7 @@ pub struct RowShown {
 /// before.
 pub fn note_rows_shown(pool: &Pool, on: &PageShown, rows: &[RowHead]) -> Result<()> {
     let mut conn = pool.get()?;
-    let tx = conn.transaction()?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     if is_noted(&tx, on)? {
         return Ok(());
     }

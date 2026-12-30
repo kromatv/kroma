@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{ensure, Context, Result};
-use rusqlite::Connection;
+use rusqlite::{Connection, TransactionBehavior};
 use serde_json::{Map, Value};
 
 use super::rows::{dump_query, is_ident, restore_rows};
@@ -132,7 +132,7 @@ fn installed_store(data_dir: &Path, id: &str) -> Result<PathBuf> {
 
 fn restore_store(path: &Path, tables: &StoreRows, reset: bool) -> Result<Vec<(String, usize)>> {
     let mut conn = open_store(path)?;
-    let tx = conn.transaction()?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let mut summary = Vec::new();
     for (name, rows) in tables {
         if !is_ident(name) || !table_exists(&tx, name)? {

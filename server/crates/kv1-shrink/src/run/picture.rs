@@ -1,6 +1,7 @@
 use std::ops::{Range, RangeInclusive};
 
 use super::orders::Orders;
+use crate::coarser;
 use crate::sets::{Head, Kind, Lean, Sets, Way};
 use crate::shelf::Drawn;
 use crate::slice::Written;
@@ -52,6 +53,17 @@ impl Said<'_> {
         again.extend_from_slice(&body);
         again
     }
+}
+
+/// How much further than usual the levels of `pictures` go.
+pub(super) fn further(pictures: &[Read]) -> i32 {
+    let told = pictures.iter().flat_map(Read::heads);
+    let told: Vec<i32> = told.map(|head| head.coarseness).collect();
+    let Some(said) = pictures.iter().find_map(Read::said) else {
+        return 0;
+    };
+    let mean = f64::from(told.iter().sum::<i32>()) / told.len() as f64;
+    coarser::further(mean.round() as i32, said.way.film.size[0])
 }
 
 pub(super) fn kind(unit: &[u8]) -> Option<u8> {
