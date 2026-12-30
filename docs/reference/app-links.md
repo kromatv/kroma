@@ -9,8 +9,9 @@ half. Each fact names its source and how it is known. Read 2026-12-27.
 - An app opens a web address only on a domain it named in its build, and only
   when that domain serves a file that names the app back. A server's own domain
   can never be one: nobody knows it when the app is built.
-- A link to `open.kroma.tv` carries the server's page after the `#`, and both
-  systems hand the whole address to the app, `#` included.
+- A link to `open.kroma.tv` carries the server's page after the `#`, packed or
+  written out (`apps/open/README.md`), and both systems hand the whole address to
+  the app, `#` included.
 
 ## iPhone and iPad
 

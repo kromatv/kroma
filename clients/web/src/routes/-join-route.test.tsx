@@ -1,5 +1,6 @@
 import { AVATARS, layAvatarsOut } from '@kromatv/app/test';
 import { KromaApiError } from '@kromatv/client';
+import { appLink } from '@kromatv/site-meta';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tabFlowStore } from '#web/shared/lib/accounts/sso-flow';
@@ -186,7 +187,7 @@ describe('the way from the web to the app', () => {
 
     expect(screen.getByRole('link', { name: 'Open in the KROMA app' })).toHaveProperty(
       'href',
-      `https://open.kroma.tv/#${window.location.origin}/join?invite=i1`,
+      appLink(`${window.location.origin}/join?invite=i1`),
     );
   });
 

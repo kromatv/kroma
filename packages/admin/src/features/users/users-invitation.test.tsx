@@ -1,3 +1,4 @@
+import { appLink } from '@kromatv/site-meta';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
@@ -23,7 +24,7 @@ vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
 }));
 
 const LINK = 'https://kroma.example/join?invite=t1';
-const IN_THE_APP = 'https://open.kroma.tv/#kroma.example/join?invite=t1';
+const IN_THE_APP = appLink(LINK);
 
 const inputHost = createInputTestHost();
 

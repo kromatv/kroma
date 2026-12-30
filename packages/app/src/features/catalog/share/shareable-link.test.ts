@@ -1,3 +1,4 @@
+import { appLink } from '@kromatv/site-meta';
 import { expect, it, vi } from 'vitest';
 import { shareableLink } from './shareable-link';
 
@@ -9,7 +10,7 @@ const answering = (address: () => Promise<{ url: string | null }>) =>
 it('names the server by its address away from home', async () => {
   const link = await answering(async () => ({ url: 'https://films.example.com' }));
 
-  expect(link).toBe('https://open.kroma.tv/#films.example.com/movies/m1');
+  expect(link).toBe(appLink('https://films.example.com/movies/m1'));
 });
 
 it.each([
@@ -18,5 +19,5 @@ it.each([
 ])('names it by the address in use when the server %s', async (_, address) => {
   const link = await answering(address);
 
-  expect(link).toBe('https://open.kroma.tv/#http://192.168.1.5:4040/movies/m1');
+  expect(link).toBe(appLink('http://192.168.1.5:4040/movies/m1'));
 });
