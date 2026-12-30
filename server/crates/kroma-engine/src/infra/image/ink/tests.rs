@@ -3,6 +3,8 @@ use tiny_skia::{Color, ColorU8, FillRule, Paint, PathBuilder, Pixmap, Rect, Tran
 use super::{logo_on, redrawn, Ground};
 use crate::infra::image::images_dir;
 
+mod as_one;
+
 type Painted = (Rect, [u8; 3]);
 
 fn at(x: f32, y: f32, width: f32, height: f32) -> Rect {
@@ -28,6 +30,11 @@ fn logo(parts: &[Painted]) -> Vec<u8> {
         );
     }
     drawn.encode_png().expect("a png")
+}
+
+fn three(letters: [[u8; 3]; 3]) -> Vec<Painted> {
+    let drawn = [5.0, 70.0, 135.0].map(|x| at(x, 10.0, 55.0, 60.0));
+    drawn.into_iter().zip(letters).collect()
 }
 
 fn seen(png: &[u8], x: u32, y: u32) -> ColorU8 {
@@ -78,11 +85,23 @@ fn a_coloured_logo_keeps_its_hue_and_changes_its_light() {
         "{red} {green} {blue}"
     );
 
-    let [red, green, blue] = drawn_on(Ground::Light, [255, 220, 0]).expect("a yellow");
+    let [red, green, blue] = drawn_on(Ground::Light, [120, 240, 60]).expect("a green");
     assert!(
-        red > green && blue == 0 && red < 170,
+        green > 140 && green < 180 && red < green && blue < red,
         "{red} {green} {blue}"
     );
+}
+
+#[test]
+fn a_yellow_logo_comes_out_gold_and_not_olive_on_a_light_page() {
+    for yellow in [[255, 220, 0], [250, 230, 60], [240, 215, 130]] {
+        let [red, green, blue] = drawn_on(Ground::Light, yellow).expect("a yellow");
+        let (red, green) = (f32::from(red), f32::from(green));
+        assert!(
+            green < 0.86 * red && blue < 110,
+            "{yellow:?}: {red} {green} {blue}"
+        );
+    }
 }
 
 #[test]
@@ -138,35 +157,8 @@ fn a_faded_colour_the_page_swallows_keeps_its_hue() {
 #[test]
 fn a_yellow_letter_among_strong_ones_keeps_its_colour() {
     let letters = [[230, 40, 30], [255, 200, 0], [20, 90, 200]];
-    let drawn = [0.0, 65.0, 130.0].map(|x| at(x + 5.0, 10.0, 55.0, 60.0));
-    let parts: Vec<Painted> = drawn.into_iter().zip(letters).collect();
 
-    assert_eq!(redrawn(&logo(&parts), Ground::Light), None);
-}
-
-#[test]
-fn a_silver_logo_gets_darker_as_one_on_a_light_page() {
-    let silver = [[225; 3], [170; 3], [160; 3]];
-    let drawn = [0.0, 65.0, 130.0].map(|x| at(x + 5.0, 10.0, 55.0, 60.0));
-    let parts: Vec<Painted> = drawn.into_iter().zip(silver).collect();
-
-    let png = redrawn(&logo(&parts), Ground::Light).expect("a silver logo");
-
-    for x in [30, 95, 160] {
-        assert_eq!(seen(&png, x, 40), ColorU8::from_rgba(144, 144, 144, 255));
-    }
-}
-
-#[test]
-fn a_gold_logo_gets_darker_and_the_dark_plate_beside_it_keeps_its_letter() {
-    let plate = (at(10.0, 10.0, 70.0, 60.0), [0, 0, 0]);
-    let letter = (at(40.0, 25.0, 10.0, 30.0), [240, 200, 60]);
-    let word = (at(85.0, 10.0, 105.0, 60.0), [240, 200, 60]);
-
-    let png = redrawn(&logo(&[plate, letter, word]), Ground::Light).expect("a gold word");
-
-    assert_eq!(seen(&png, 45, 40), ColorU8::from_rgba(240, 200, 60, 255));
-    assert_eq!(seen(&png, 150, 40), ColorU8::from_rgba(171, 142, 40, 255));
+    assert_eq!(redrawn(&logo(&three(letters)), Ground::Light), None);
 }
 
 #[test]

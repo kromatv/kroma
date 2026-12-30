@@ -6,8 +6,9 @@ use std::path::Path;
 use serde::Deserialize;
 use tiny_skia::{ColorU8, Pixmap, PremultipliedColorU8};
 
-use self::light::{brightened, dimmed, encoded, linear, luminance, Rgb};
-use self::parts::{mends, Mend};
+use self::light::{brightened, dimmed, encoded, linear, luminance, vividness, Rgb, SOFT};
+use self::mend::{mends, Mend};
+use self::parts::parts;
 use self::sheet::Sheet;
 use super::images_dir;
 use super::pack::read_picture;
@@ -15,6 +16,7 @@ use super::rendition::card_logo_png;
 use super::webp_header::is_see_through;
 
 mod light;
+mod mend;
 mod parts;
 mod sheet;
 
@@ -33,7 +35,9 @@ struct Tone {
     page: f32,
     shown: f32,
     tint: f32,
+    weak: f32,
     most: f32,
+    beside: f32,
     dull: Option<f32>,
 }
 
@@ -41,14 +45,18 @@ const DARK: Tone = Tone {
     page: 0.003,
     shown: 0.13,
     tint: 0.2,
+    weak: 0.2,
     most: 0.75,
+    beside: 0.0,
     dull: None,
 };
 const LIGHT: Tone = Tone {
     page: 0.957,
     shown: 0.42,
-    tint: 0.28,
+    tint: SOFT,
+    weak: 0.28,
     most: 0.5,
+    beside: 0.15,
     dull: Some(0.6),
 };
 
@@ -67,10 +75,10 @@ impl Ground {
         }
     }
 
-    fn tinted(self, light: Rgb) -> Rgb {
+    fn tinted(self, colour: ColorU8) -> Rgb {
         match self {
-            Self::Dark => brightened(light, DARK.tint),
-            Self::Light => dimmed(light, LIGHT.tint),
+            Self::Dark => brightened(linear(colour), DARK.tint),
+            Self::Light => dimmed(linear(colour), vividness(colour)),
         }
     }
 }
@@ -91,7 +99,8 @@ pub fn logo_on(data_dir: &Path, name: &str, ground: Ground) -> Option<Vec<u8>> {
 pub fn redrawn(png: &[u8], ground: Ground) -> Option<Vec<u8>> {
     let mut logo = Pixmap::decode_png(png).ok()?;
     let sheet = Sheet::of(&logo, ground);
-    let (part_of, needs) = mends(&sheet);
+    let (part_of, parts) = parts(&sheet);
+    let needs = mends(parts, ground.tone(), sheet.is_faint());
     let (mut all, mut changed) = (0.0, 0.0);
     for ((pixel, dot), part) in logo.pixels_mut().iter_mut().zip(&sheet.dots).zip(part_of) {
         let fresh = mended(*pixel, needs[part], ground);
@@ -114,7 +123,7 @@ fn mended(pixel: PremultipliedColorU8, need: Mend, ground: Ground) -> Premultipl
         Mend::Turn => painted([turned(was); 3], was.alpha()),
         Mend::Tint if ground.reaches(ground.tone().tint, luminance(linear(was))) => pixel,
         Mend::Tint => {
-            let light = ground.tinted(linear(was)).map(encoded);
+            let light = ground.tinted(was).map(encoded);
             painted(light.map(|c| (c * 255.0).round() as u8), was.alpha())
         }
     }

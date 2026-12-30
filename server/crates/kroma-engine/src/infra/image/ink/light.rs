@@ -2,10 +2,22 @@ use std::sync::LazyLock;
 
 use tiny_skia::ColorU8;
 
+pub(super) const SOFT: f32 = 0.26;
+const VIVID: f32 = 0.34;
+
 pub(super) type Rgb = [f32; 3];
 
 pub(super) fn luminance([red, green, blue]: Rgb) -> f32 {
     0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+pub(super) fn chroma(colour: ColorU8) -> f32 {
+    let [red, green, blue] = [colour.red(), colour.green(), colour.blue()];
+    f32::from(red.max(green).max(blue) - red.min(green).min(blue)) / 255.0
+}
+
+pub(super) fn vividness(colour: ColorU8) -> f32 {
+    ((chroma(colour) - 0.2) / 0.4).clamp(0.0, 1.0)
 }
 
 pub(super) fn contrast(one: f32, other: f32) -> f32 {
@@ -24,9 +36,19 @@ pub(super) fn brightened(light: Rgb, wanted: f32) -> Rgb {
     light.map(|c| c + (1.0 - c) * white)
 }
 
-pub(super) fn dimmed(light: Rgb, wanted: f32) -> Rgb {
+pub(super) fn dimmed(light: Rgb, vividness: f32) -> Rgb {
+    let light = gilded(light, vividness);
+    let wanted = SOFT + (VIVID - SOFT) * vividness;
     let scale = (wanted / luminance(light)).min(1.0);
     light.map(|c| c * scale)
+}
+
+fn gilded([red, green, blue]: Rgb, vividness: f32) -> Rgb {
+    let yellow = ((red - blue) / (green - blue).max(f32::EPSILON) - 0.8).clamp(0.0, 0.2) / 0.2;
+    let gold = blue + (0.65 - 0.2 * vividness) * (red - blue);
+    let enough = (VIVID - luminance([red, 0.0, blue])) / 0.7152;
+    let less = green.min(gold.max(enough));
+    [red, green + (less - green) * yellow, blue]
 }
 
 static LINEAR: LazyLock<[f32; 256]> = LazyLock::new(|| {
