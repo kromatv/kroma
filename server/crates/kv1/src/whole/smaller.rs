@@ -51,11 +51,7 @@ impl Part {
         let Some((read, shrinker)) = self.read.as_mut().zip(self.whole.shrinker.as_ref()) else {
             return false;
         };
-        let shrunk = catch_unwind(AssertUnwindSafe(|| read.piece.shrink(shrinker, room)));
-        shrunk.unwrap_or_else(|_| {
-            *room = Room::default();
-            false
-        })
+        unharmed(room, |room| read.piece.shrink(shrinker, room))
     }
 
     /// How many seconds of film it is, and how many bytes its pictures have.
@@ -65,5 +61,28 @@ impl Part {
         };
         let (from, until) = self.whole.edges(read.index);
         ((until - from) as f64 / 1000.0, read.piece.weight())
+    }
+}
+
+// What `shrink` answers, or `false` where it came to no end: the room it was in is made
+// anew.
+fn unharmed(room: &mut Room, shrink: impl FnOnce(&mut Room) -> bool) -> bool {
+    let shrunk = catch_unwind(AssertUnwindSafe(|| shrink(room)));
+    shrunk.unwrap_or_else(|_| {
+        *room = Room::default();
+        false
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_part_that_comes_to_no_end_is_left_as_it_is() {
+        let mut room = Room::default();
+
+        assert!(unharmed(&mut room, |_| true));
+        assert!(!unharmed(&mut room, |_| panic!("on purpose")));
     }
 }

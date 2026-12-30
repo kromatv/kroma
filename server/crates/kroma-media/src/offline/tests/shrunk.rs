@@ -153,6 +153,29 @@ async fn a_film_nobody_waits_for_any_more_is_not_made_smaller() {
 }
 
 #[tokio::test]
+async fn a_film_that_can_no_longer_be_read_is_not_made_smaller() {
+    let dir = kroma_testing::temp_dir("offline-shrunk-cut-short");
+    let input = film(dir.path(), "film.mkv", ("bframes=2", "ac3"));
+    let root = dir.path().join("offline");
+    let prepared = Prepared::open(root.clone());
+    let wanted = smaller(&prepared, &input).expect("a film made smaller here");
+    let watched = ffmpeg_gate::reserve();
+    let _ = prepared.prepare(wanted.clone(), 0).await;
+    let work = shelf::work(&root, &shelf::key(&wanted).unwrap());
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while !work.is_dir() && Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    std::fs::File::options().write(true).open(&input).unwrap().set_len(1000).unwrap();
+    drop(watched);
+    let made = settled(&prepared, &wanted).await;
+
+    assert!(matches!(made, Readiness::StreamOnly), "{made:?}");
+}
+
+#[tokio::test]
 async fn a_film_that_turns_out_not_to_be_known_goes_as_it_is() {
     let dir = kroma_testing::temp_dir("offline-shrunk-unknown");
     let known = film(dir.path(), "known.mkv", ("bframes=2", "ac3"));
@@ -171,6 +194,7 @@ async fn a_film_that_turns_out_not_to_be_known_goes_as_it_is() {
 fn only_long_films_in_h265_that_are_neither_large_nor_heavy_are_made_smaller() {
     let dir = kroma_testing::temp_dir("offline-shrunk-refused");
     let input = film(dir.path(), "film.mkv", ("bframes=2", "ac3"));
+    std::fs::write(dir.path().join("notes.mkv"), "no film").unwrap();
     let prepared = Prepared::open(dir.path().join("offline"));
     let is_taken = |change: &dyn Fn(&mut Source, &mut VideoStream)| {
         let mut source = source(&input);
@@ -184,7 +208,9 @@ fn only_long_films_in_h265_that_are_neither_large_nor_heavy_are_made_smaller() {
     assert!(!is_taken(&|_, video| video.codec = "h264".to_owned()));
     assert!(!is_taken(&|_, video| (video.width, video.height) = (Some(3840), Some(1600))));
     assert!(!is_taken(&|source, _| source.duration = Duration::from_secs(60)));
-    assert!(!is_taken(&|source, _| source.input = dir.path().join("gone.mkv")));
+    for name in ["gone.mkv", "notes.mkv"] {
+        assert!(!is_taken(&|source, _| source.input = dir.path().join(name)));
+    }
 
     let heavy = std::fs::File::options().append(true).open(&input).unwrap();
     heavy.set_len(LONG_ENOUGH * 1_600_000).unwrap();

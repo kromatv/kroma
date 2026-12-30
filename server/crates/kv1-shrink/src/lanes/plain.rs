@@ -44,12 +44,6 @@ impl Eight {
         Self(from_fn(|at| step(self.0[at], other.0[at])))
     }
 
-    /// Pairs of numbers, all of them `pair`.
-    #[inline(always)]
-    pub(crate) fn pairs(pair: [i16; 2]) -> Self {
-        Self(from_fn(|at| pair[at % 2]))
-    }
-
     #[inline(always)]
     pub(crate) fn plus(self, other: Self) -> Self {
         self.with(other, i16::wrapping_add)
@@ -125,6 +119,28 @@ impl Eight {
         Self(self.0.map(|one| one >> 1))
     }
 
+    /// Each without its lowest `bits`, taken as more than nothing.
+    #[inline(always)]
+    pub(crate) fn without(self, bits: i32) -> Self {
+        Self(self.0.map(|one| (one as u16 >> bits) as i16))
+    }
+
+    #[inline(always)]
+    pub(crate) fn most(self, other: Self) -> Self {
+        self.with(other, i16::max)
+    }
+
+    #[inline(always)]
+    pub(crate) fn least(self, other: Self) -> Self {
+        self.with(other, i16::min)
+    }
+
+    /// The last of them first.
+    #[inline(always)]
+    pub(crate) fn turned_round(self) -> Self {
+        Self(from_fn(|at| self.0[7 - at]))
+    }
+
     #[inline(always)]
     pub(crate) fn is_nothing(self) -> bool {
         self.0 == [0; 8]
@@ -194,6 +210,11 @@ impl Four {
     #[inline(always)]
     pub(crate) fn plus(self, other: Self) -> Self {
         Self(from_fn(|at| self.0[at].wrapping_add(other.0[at])))
+    }
+
+    #[inline(always)]
+    pub(crate) fn minus(self, other: Self) -> Self {
+        Self(from_fn(|at| self.0[at].wrapping_sub(other.0[at])))
     }
 
     /// These and then those of `other` without their lowest `bits`, held within

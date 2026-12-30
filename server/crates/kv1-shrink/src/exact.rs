@@ -2,6 +2,7 @@
 //! smoothing of their edges: as the film has them, and as they become.
 
 mod drawn;
+mod halves;
 mod piece;
 mod scale;
 mod turns;
@@ -11,6 +12,7 @@ pub(crate) use turns::Turns;
 use crate::coarser::{below, coarser, of_chroma, step};
 use crate::drift::{Pair, border, near};
 use crate::follow::settle;
+use crate::lanes::Eight;
 use crate::levels::{Levels, Shapes, Which};
 use crate::picture::Kept;
 use crate::sets::OfFilm;
@@ -33,6 +35,9 @@ pub(crate) struct Exact {
     /// What is drawn, and what is added to it.
     drawn: [Samples; 2],
     more: Samples,
+    /// What a transform has half done, and what it comes to.
+    between: Samples,
+    found: Samples,
 }
 
 /// What the trees of a slice are made smaller by.
@@ -49,6 +54,18 @@ pub(crate) struct Ways<'a> {
     pub(crate) together: u32,
 }
 
+impl Ways<'_> {
+    /// How coarse the levels of a plane are in a block that says `both` for all three.
+    fn coarseness(&self, both: i8, plane: usize) -> i32 {
+        let [both, depth] = [i32::from(both), self.film.depth];
+        let told = match plane {
+            0 => both,
+            _ => of_chroma(both, self.shifts[plane - 1], depth),
+        };
+        told + below(depth)
+    }
+}
+
 impl Exact {
     /// Room for pictures of `film`.
     pub(crate) fn new(film: &OfFilm) -> Self {
@@ -62,6 +79,8 @@ impl Exact {
             coefficients: [0; MOST],
             drawn: [[0; MOST]; 2],
             more: [0; MOST],
+            between: [0; MOST],
+            found: [0; MOST],
         }
     }
 
@@ -130,12 +149,7 @@ impl Exact {
         let is_luma = plane == 0;
         let halved = usize::from(!is_luma);
         let [across, down] = node.begins(plane).map(|begins| begins as usize >> halved);
-        let both = [block.coarseness, block.aim].map(i32::from);
-        let depth = ways.film.depth;
-        let coarseness = both.map(|both| match plane {
-            0 => both,
-            _ => of_chroma(both, ways.shifts[plane - 1], depth),
-        });
+        let coarseness = [block.coarseness, block.aim].map(|both| ways.coarseness(both, plane));
         Piece {
             plane,
             size,
@@ -144,8 +158,9 @@ impl Exact {
             shape: ways
                 .shapes
                 .of(size, is_luma, block.order(is_luma, (size, node.square.at))),
-            coarseness: coarseness.map(|coarseness| coarseness + below(depth)),
-            depth,
+            coarseness,
+            step: step(coarseness[1]),
+            depth: ways.film.depth,
             is_plain: node.is_plain[plane],
             is_in_sines: is_luma && size == 2,
         }
@@ -166,8 +181,8 @@ impl Exact {
         let middle = 1 << (piece.depth - 1);
         for (planes, drawn) in [&self.was, &self.is].into_iter().zip(&mut self.drawn) {
             let plane = (&planes[piece.plane][..], piece.stride, piece.at);
-            let border = border::<1>(near, plane, (piece.side(), halved, middle));
-            draw(&edges, border, drawn);
+            let mut border = border::<1>(near, plane, (piece.side(), halved, middle));
+            draw(&edges, &mut border, drawn);
         }
     }
 
@@ -191,7 +206,8 @@ impl Exact {
             );
         } else {
             let turn = ways.turns.of(piece.size, piece.is_in_sines);
-            turn.back(&self.coefficients, piece.depth, &mut self.more);
+            let room = [&mut self.between, &mut self.more];
+            turn.back(&self.coefficients, piece.depth, room);
         }
         for group in levels.groups(which) {
             levels.spread((piece.shape, *group), (&mut self.coefficients, side), |_| 0);
@@ -207,31 +223,28 @@ impl Exact {
             &self.drawn[0],
             has_levels.then_some(&self.more),
         );
-        let mut farthest = 0;
-        for row in 0..side {
-            let was = &self.was[piece.plane][piece.at + row * piece.stride..][..side];
-            let drawn = &self.drawn[1][row * side..][..side];
-            let more = &mut self.more[row * side..][..side];
-            for ((more, was), drawn) in more.iter_mut().zip(was).zip(drawn) {
-                *more = was - drawn;
-                farthest = farthest.max(more.abs());
-            }
-        }
-        f32::from(farthest) * side as f32 > step(piece.coarseness[1]) * 0.5
+        let mut farthest = Eight::all(0);
+        piece.each(|at, place| {
+            let was = Eight::of_side(side, &self.was[piece.plane], place);
+            let more = was.minus(Eight::of_side(side, &self.drawn[1], at));
+            farthest = farthest.most(more.size());
+            more.put_side(side, &mut self.more, at);
+        });
+        let farthest = farthest.each().into_iter().max().unwrap_or_default();
+        f32::from(farthest) * side as f32 > piece.step * 0.5
     }
 
     fn levels(&mut self, ways: &Ways, piece: &Piece, levels: &mut Levels) -> Which {
         let side = piece.side();
-        let mut found = [0; MOST];
+        let found = &mut self.found;
         if piece.is_plain {
             found[..side * side].copy_from_slice(&self.more[..side * side]);
         } else {
-            ways.turns
-                .of(piece.size, piece.is_in_sines)
-                .there(&self.more, &mut found);
+            let turn = ways.turns.of(piece.size, piece.is_in_sines);
+            turn.there(&self.more, [&mut self.between, found]);
         }
         let mark = levels.mark();
-        if quantised(&mut found[..side * side], step(piece.coarseness[1])) {
+        if quantised(&mut found[..side * side], piece.step) {
             for number in (0..piece.shape.count()).rev() {
                 let (column, row) = piece.shape.group(number as u8);
                 levels.gather(

@@ -1,3 +1,4 @@
+use super::plane::eight;
 use crate::sets::OfFilm;
 use crate::tree::Around;
 
@@ -94,12 +95,10 @@ pub(crate) fn border<const STEP: usize>(
         border[CORNER] = plane[at - stride - STEP];
     }
     if near.above {
-        let above = plane[at - stride..].iter().step_by(STEP);
-        let places = &mut border[CORNER + 1..CORNER + 1 + side + right];
-        places
-            .iter_mut()
-            .zip(above)
-            .for_each(|(place, above)| *place = *above);
+        for across in (0..side + right).step_by(8) {
+            let above = eight::<STEP>(plane, at - stride + across * STEP);
+            above.put(&mut border, CORNER + 1 + across);
+        }
     }
     fill(&mut border, near, (side, below, right));
     border

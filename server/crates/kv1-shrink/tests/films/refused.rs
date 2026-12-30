@@ -1,6 +1,6 @@
 use kv1_shrink::{Room, Shrinker};
 
-use crate::support::{Film, MOVING, film, kind, units_of};
+use crate::support::{Film, MOVING, film, kind, record, units_of};
 
 fn known() -> Film {
     film(MOVING, "yuv420p10le", "bframes=0:keyint=12")
@@ -97,4 +97,72 @@ fn both_the_film_and_its_smaller_pictures_are_read_by_the_same_record() {
 
     assert!(close[..12].iter().all(|decibels| *decibels < 60.0));
     assert!(close[12..].iter().all(|decibels| *decibels > 60.0));
+}
+
+/// The first picture of `made`, whose slice says `after` its first bytes.
+fn with_a_slice_that_goes_on(made: &Film, after: &[u8]) -> Vec<u8> {
+    const HEAD: usize = 24;
+    let mut picture = Vec::new();
+    for unit in units_of(&made.pictures[0]) {
+        let told = if kind(unit) < 32 {
+            [&unit[..HEAD], after].concat()
+        } else {
+            unit.to_vec()
+        };
+        picture.extend((told.len() as u32).to_be_bytes());
+        picture.extend(told);
+    }
+    picture
+}
+
+#[test]
+fn a_slice_that_never_ends_is_not_made_smaller() {
+    let made = film(MOVING, "yuv420p10le", "wpp=0:keyint=12");
+    let shrinker = made.shrinker().expect("a film known here");
+    let endless = with_a_slice_that_goes_on(&made, &[0x5A; 4000]);
+
+    assert!(shrinker.shrink(&mut Room::default(), &[&endless]).is_none());
+}
+
+#[test]
+fn a_record_that_says_two_things_by_one_number_is_refused() {
+    let one = known();
+    let other = film(MOVING, "yuv420p10le", "bframes=0:keyint=12:cbqpoffs=2");
+    let larger = film(MOVING, "yuv420p10le", "bframes=0:keyint=12:ctu=16");
+    let refused = |other: &Film| {
+        let pictures = [&one.pictures[0], &other.pictures[0]];
+        let units = pictures.map(|picture| units_of(picture)).concat();
+        Shrinker::new(&record(&units)).is_none()
+    };
+
+    assert!(!refused(&one));
+    assert!(refused(&other));
+    assert!(refused(&larger));
+}
+
+#[test]
+fn slices_of_one_picture_that_are_drawn_from_others_are_left_as_they_are() {
+    let told = |pictures: u32| format!("bframes=0:keyint=12:slices=2:ref={pictures}");
+    let [made, other] = [4, 1].map(|count| film(MOVING, "yuv420p10le", &told(count)));
+    let shrinker = made.shrinker().expect("a film known here");
+    let mut pictures = made.pictures.clone();
+    let mixed = units_of(&made.pictures[5]);
+    let last = units_of(&other.pictures[5]);
+    let units = mixed[..mixed.len() - 1].iter().chain(last.last());
+    pictures[5] = units
+        .flat_map(|unit| [&(unit.len() as u32).to_be_bytes()[..], unit].concat())
+        .collect();
+    let pictures: Vec<&[u8]> = pictures.iter().map(Vec::as_slice).collect();
+
+    assert!(
+        shrinker
+            .shrink(&mut Room::default(), &pictures[..5])
+            .is_some()
+    );
+    assert!(shrinker.knows(&pictures[..7]));
+    assert!(
+        shrinker
+            .shrink(&mut Room::default(), &pictures[..7])
+            .is_none()
+    );
 }

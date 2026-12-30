@@ -120,3 +120,46 @@ fn a_film_coded_finely() {
 fn a_film_whose_blocks_say_how_coarse_they_are() {
     stays_close(TEN_BITS, "aq-mode=3:aq-strength=2:qg-size=8:ctu=64");
 }
+
+#[test]
+fn a_film_one_tree_wide_whose_rows_are_read_apart() {
+    let made = film(
+        "testsrc2=size=64x192:rate=24:duration=1",
+        "yuv420p10le",
+        "wpp=1:ctu=64",
+    );
+
+    let smaller = made.smaller().expect("a film known here");
+
+    assert!(smaller.bytes() < made.bytes());
+}
+
+#[test]
+fn a_film_whose_scene_changes_between_two_key_pictures() {
+    let made = film(
+        "color=black:size=208x144:rate=24:duration=1,\
+         drawbox=w=100:h=70:color=white:t=fill,negate=enable=gte(n\\,8)",
+        "yuv420p10le",
+        "bframes=2:b-adapt=0:scenecut=0:ctu=64",
+    );
+
+    let smaller = made.smaller().expect("a film known here");
+
+    let close = made.closeness(&smaller);
+    assert!(close.iter().all(|decibels| *decibels > 40.0), "{close:.1?}");
+}
+
+#[test]
+fn a_film_that_shows_something_new_in_each_picture() {
+    let made = film(
+        "color=gray:size=208x144:rate=24:duration=1,noise=alls=60:allf=t",
+        "yuv420p10le",
+        "bframes=0:scenecut=0:ctu=32:tu-intra-depth=4:crf=16:rd=6",
+    );
+
+    let smaller = made.smaller().expect("a film known here");
+
+    let close = made.closeness(&smaller);
+    assert!(smaller.bytes() * 10 < made.bytes() * 7);
+    assert!(close.iter().all(|decibels| *decibels > 12.0), "{close:.1?}");
+}

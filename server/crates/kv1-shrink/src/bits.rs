@@ -88,9 +88,8 @@ impl Written {
             self.left = u8::BITS;
         }
         self.left -= 1;
-        if let Some(last) = self.bytes.last_mut() {
-            *last |= u8::from(is_set) << self.left;
-        }
+        let last = self.bytes.len() - 1;
+        self.bytes[last] |= u8::from(is_set) << self.left;
     }
 
     pub(crate) fn number(&mut self, number: u32, width: u32) {

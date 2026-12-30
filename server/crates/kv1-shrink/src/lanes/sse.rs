@@ -50,13 +50,6 @@ impl Eight {
         each
     }
 
-    /// Pairs of numbers, all of them `pair`.
-    #[inline(always)]
-    pub(crate) fn pairs([first, second]: [i16; 2]) -> Self {
-        let pair = i32::from(second) << 16 | i32::from(first as u16);
-        Self(lanes!(_mm_set1_epi32(pair)))
-    }
-
     #[inline(always)]
     pub(crate) fn plus(self, other: Self) -> Self {
         Self(lanes!(_mm_add_epi16(self.0, other.0)))
@@ -136,6 +129,34 @@ impl Eight {
         Self(lanes!(_mm_srai_epi16::<1>(self.0)))
     }
 
+    /// Each without its lowest `bits`, taken as more than nothing.
+    #[inline(always)]
+    pub(crate) fn without(self, bits: i32) -> Self {
+        Self(lanes!(_mm_srl_epi16(self.0, _mm_cvtsi32_si128(bits))))
+    }
+
+    #[inline(always)]
+    pub(crate) fn most(self, other: Self) -> Self {
+        Self(lanes!(_mm_max_epi16(self.0, other.0)))
+    }
+
+    #[inline(always)]
+    pub(crate) fn least(self, other: Self) -> Self {
+        Self(lanes!(_mm_min_epi16(self.0, other.0)))
+    }
+
+    /// The last of them first.
+    #[inline(always)]
+    pub(crate) fn turned_round(self) -> Self {
+        const LAST_FIRST: i32 = 0b00_01_10_11;
+        const HALVES: i32 = 0b01_00_11_10;
+        Self(lanes!(_mm_shuffle_epi32::<HALVES>(_mm_shufflehi_epi16::<
+            LAST_FIRST,
+        >(
+            _mm_shufflelo_epi16::<LAST_FIRST>(self.0)
+        ))))
+    }
+
     #[inline(always)]
     pub(crate) fn is_nothing(self) -> bool {
         lanes!(_mm_movemask_epi8(_mm_cmpeq_epi8(
@@ -205,6 +226,11 @@ impl Four {
     #[inline(always)]
     pub(crate) fn plus(self, other: Self) -> Self {
         Self(lanes!(_mm_add_epi32(self.0, other.0)))
+    }
+
+    #[inline(always)]
+    pub(crate) fn minus(self, other: Self) -> Self {
+        Self(lanes!(_mm_sub_epi32(self.0, other.0)))
     }
 
     /// These and then those of `other` without their lowest `bits`, held within

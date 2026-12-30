@@ -20,14 +20,14 @@ fn farthest((size, is_in_sines): (u32, bool), coarseness: i32) -> i16 {
     let turn = turns.of(size, is_in_sines);
     let len = 1 << (2 * size);
     let was = noise(1 << size);
-    let (mut coefficients, mut is) = ([0; MOST], [0; MOST]);
-    turn.there(&was, &mut coefficients);
+    let [mut between, mut coefficients, mut is] = [[0; MOST]; 3];
+    turn.there(&was, [&mut between, &mut coefficients]);
     let has_any = quantised(&mut coefficients[..len], step(coarseness));
     let scale = Scale::new(coarseness, 8, size);
     coefficients[..len]
         .iter_mut()
         .for_each(|level| *level = scale.of(*level));
-    turn.back(&coefficients, 8, &mut is);
+    turn.back(&coefficients, 8, [&mut between, &mut is]);
     assert!(has_any);
     let apart = was.iter().zip(&is).map(|(was, is)| (was - is).abs());
     apart.max().unwrap_or_default()

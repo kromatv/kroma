@@ -144,3 +144,29 @@ fn groups_are_put_in_the_order_they_are_written_in() {
         [2, 3, 1, 0]
     );
 }
+
+#[test]
+fn a_level_larger_than_any_may_be_is_read_to_its_end() {
+    const AFTER_IT: u32 = 0xA5;
+    let shapes = Shapes::new();
+    let shape = shapes.of(2, true, Order::Aslant);
+    let mut writer = Writer::new(States::new(0, 32));
+    for at in shape.last {
+        writer.flag(at, false);
+    }
+    writer.flag(shape.is_deep + 1, true);
+    writer.flag(shape.is_deeper, true);
+    let (sign, twenty_ones, seventeen_bits) =
+        ([(1, 0)], [(16, 0xFFFF), (5, 0b11110)], [(1, 1), (16, 9)]);
+    for (width, number) in sign.into_iter().chain(twenty_ones).chain(seventeen_bits) {
+        writer.plain(width, number);
+    }
+    writer.plain(8, AFTER_IT);
+    let bytes = ended(writer);
+
+    let mut reader = Reader::new(States::new(0, 32), &bytes);
+    let which = read(&mut reader, shape, &mut Levels::new());
+
+    assert_eq!(which.len(), 1);
+    assert_eq!(reader.plain(8, 0), AFTER_IT);
+}

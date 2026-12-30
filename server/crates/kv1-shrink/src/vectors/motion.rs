@@ -57,7 +57,8 @@ impl Motions {
         (motion.stamp == self.stamp).then_some(motion)
     }
 
-    /// Keeps `motion` for the part that begins at `at`.
+    /// Keeps `motion` for the part that begins at `at`: along its last row and column,
+    /// where those after it look, and at each sixteenth sample, where other pictures do.
     #[inline(always)]
     pub(crate) fn keep(&mut self, at: [i16; 2], size: [u8; 2], motion: Motion) {
         let motion = Motion {
@@ -65,10 +66,20 @@ impl Motions {
             ..motion
         };
         let [across, down] = size.map(|size| usize::from(size) / 4);
-        let mut place = self.place(at.map(i32::from));
-        for _ in 0..down {
-            self.each[place..place + across].fill(motion);
-            place += self.across;
+        let [aside, above] = at.map(|at| (-at >> 2) as usize & 3);
+        let begins = self.place(at.map(i32::from));
+        let rows = self.each[begins..].chunks_mut(self.across);
+        for (nth, row) in rows.take(down).enumerate() {
+            let row = &mut row[..across];
+            if nth + 1 == down {
+                row.fill(motion);
+                continue;
+            }
+            row[across - 1] = motion;
+            if nth & 3 == above {
+                let lent = row.iter_mut().skip(aside).step_by(4);
+                lent.for_each(|kept| *kept = motion);
+            }
         }
     }
 }

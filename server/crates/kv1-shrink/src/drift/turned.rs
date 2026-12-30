@@ -4,20 +4,15 @@ use crate::lanes::Eight;
 /// The coefficients of the low frequencies of a block, eight to a row.
 pub(crate) type Coefficients = [i16; 64];
 
-/// `value`, whose one is `1 << 15`.
-const fn of_one(value: f64) -> i16 {
-    (value * 32768.0 + 0.5) as i16
-}
-
 const HALF: i16 = 16384;
-const FOUR: [i16; 2] = [of_one(0.653_281_482_4), of_one(0.270_598_050_1)];
-const EVEN: i16 = of_one(0.353_553_390_6);
-const EIGHT: [i16; 2] = [of_one(0.461_939_766_3), of_one(0.191_341_716_2)];
+const FOUR: [i16; 2] = [21407, 8867];
+const EVEN: i16 = 11585;
+const EIGHT: [i16; 2] = [15137, 6270];
 const ODD: [[i16; 4]; 4] = {
-    const A: i16 = of_one(0.490_392_640_2);
-    const B: i16 = of_one(0.415_734_806_2);
-    const C: i16 = of_one(0.277_785_116_5);
-    const D: i16 = of_one(0.097_545_161_0);
+    const A: i16 = 16069;
+    const B: i16 = 13623;
+    const C: i16 = 9102;
+    const D: i16 = 3196;
     [[A, B, C, D], [B, -D, -A, -C], [C, -A, D, B], [D, -C, B, -A]]
 };
 

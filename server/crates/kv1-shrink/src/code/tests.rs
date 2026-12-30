@@ -75,3 +75,14 @@ fn a_flag_that_is_always_the_same_costs_next_to_nothing() {
 
     assert!(writer.bytes.len() < 50, "{} bytes", writer.bytes.len());
 }
+
+#[test]
+fn bytes_no_code_begins_with_never_come_to_an_end() {
+    let bytes = [0xff; 64];
+    let mut reader = Reader::new(States::new(1, 30), &bytes);
+
+    for _ in 0..200 {
+        assert!(reader.plain(5, 0) < 32);
+        assert!(!reader.code.ends());
+    }
+}

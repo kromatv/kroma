@@ -1,4 +1,5 @@
 use super::border::{BORDER, CORNER};
+use crate::lanes::Eight;
 
 /// The step from one angle to the next in thirty-seconds of a sample, for the modes
 /// from 2 on.
@@ -31,8 +32,14 @@ pub(crate) fn line<const LEN: usize>(
     let mut line = [0; LEN];
     let is_from_left = mode < 18;
     let on = |far: usize, is_left: bool| border[if is_left { CORNER - far } else { CORNER + far }];
-    for (far, place) in line[corner..=corner + 2 * side].iter_mut().enumerate() {
-        *place = on(far, is_from_left);
+    line[corner] = border[CORNER];
+    for far in (1..=2 * side).step_by(8) {
+        let eight = if is_from_left {
+            Eight::at(border, CORNER - far - 7).turned_round()
+        } else {
+            Eight::at(border, CORNER + far)
+        };
+        eight.put(&mut line, corner + far);
     }
     let last = (side as i32 * angle(mode)) >> 5;
     if last < -1 {

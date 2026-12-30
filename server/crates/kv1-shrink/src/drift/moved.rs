@@ -171,8 +171,9 @@ impl Move<'_> {
     fn column<const STEP: usize>(&mut self, across: usize, along: impl Filter, under: impl Filter) {
         let (stride, from) = (self.stride, self.from);
         let row = |at: usize| {
-            let at = |nth: usize| Eight::at(from, at + nth * STEP - STEP);
-            along.of([at(0), at(1), at(2), at(3)])
+            let all = from.get(at - STEP..).and_then(<[i16]>::first_chunk::<14>);
+            let all = all.unwrap_or(&[0; 14]);
+            along.of([0, 1, 2, 3].map(|nth| Eight::at(all, nth * STEP)))
         };
         let [mut begins, mut to] = self.begins.map(|begins| begins + across);
         begins -= stride;

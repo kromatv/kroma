@@ -5,7 +5,8 @@ use crate::sets::OfFilm;
 /// How much coarser the levels of a film become: each six double the step from one to
 /// the next.
 const MORE: i32 = 10;
-const COARSEST: i32 = 51;
+/// How coarse levels are at most.
+pub(crate) const COARSEST: i32 = 51;
 
 /// Up to which part of a step a level is made the lower one of two, in blocks drawn
 /// from their own picture and in the others.
