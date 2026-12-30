@@ -134,3 +134,6 @@ impl Weighed {
         held(both.plus(self.half).lowered(self.bits).plus(self.more))
     }
 }
+
+#[cfg(test)]
+mod tests;

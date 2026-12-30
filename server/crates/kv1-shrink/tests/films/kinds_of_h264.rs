@@ -120,3 +120,62 @@ fn a_film_that_shows_something_new_in_each_picture() {
     assert!(smaller.bytes() * 5 < made.bytes() * 4);
     assert!(close.iter().all(|decibels| *decibels > 22.0), "{close:.1?}");
 }
+
+#[test]
+fn a_film_nearly_as_coarse_as_there_are_keeps_its_colors() {
+    for told in ["qp=46:ipratio=1:pbratio=1", "qp=46:chroma-qp-offset=12"] {
+        let made = made(told);
+
+        let smaller = made.smaller().expect("a film known here");
+
+        let apart = made.colors_apart(&smaller);
+        assert!(apart.iter().all(|apart| apart.abs() < 2.0), "{apart:.2?}");
+    }
+}
+
+/// The set of a film, of a kind that says nothing of its colors, whose last flag but those
+/// of its shape is turned: vectors are then taken from every part of another picture, not
+/// from its corners alone.
+fn taking_every_vector(set: &[u8]) -> Vec<u8> {
+    const BEGINS: usize = 32;
+    let is_set = |at: usize| set[at / 8] >> (7 - at % 8) & 1 == 1;
+    let after_small = |at: usize| {
+        let width = (at..).take_while(|at| !is_set(*at)).count();
+        at + 2 * width + 1
+    };
+    let numbers = |at, count| (0..count).fold(at, |at, _| after_small(at));
+    let after_order = numbers(BEGINS, 2);
+    let after_kept = numbers(after_order, if is_set(after_order) { 3 } else { 2 });
+    let flag = numbers(after_kept + 1, 2) + 1;
+    assert!(is_set(flag - 1) && is_set(flag));
+    let mut turned = set.to_vec();
+    turned[flag / 8] ^= 1 << (7 - flag % 8);
+    turned
+}
+
+fn replaced(bytes: &mut [u8], (was, is): (&[u8], &[u8])) {
+    let begins = |at: &usize| bytes[*at..].starts_with(was);
+    for at in (0..bytes.len()).filter(begins).collect::<Vec<_>>() {
+        bytes[at..at + is.len()].copy_from_slice(is);
+    }
+}
+
+#[test]
+fn a_film_that_takes_vectors_from_every_part_of_another_picture() {
+    for told in ["direct=temporal", "direct=spatial"] {
+        let mut made = made(&format!(
+            "8x8dct=0:bframes=3:b-adapt=0:partitions=all:{told}"
+        ));
+        let units = units_of(&made.pictures[0]).into_iter();
+        let was = units
+            .map(<[u8]>::to_vec)
+            .find(|unit| made.codec.kind(unit) == 7);
+        let was = was.expect("the set of the film");
+        let is = taking_every_vector(&was);
+        for bytes in made.pictures.iter_mut().chain([&mut made.record]) {
+            replaced(bytes, (&was, &is));
+        }
+
+        made.stays_close(told);
+    }
+}
