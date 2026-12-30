@@ -82,6 +82,17 @@ fn a_film_no_later_picture_of_which_stands_alone_is_taken_up_at_the_nearest() {
     assert!(film.sounds().is_empty());
 }
 
+#[test]
+fn a_film_tells_where_it_can_be_begun_and_how_long_it_is() {
+    let (_dir, film) = film(&[]);
+    let film = film.expect("a film read here");
+
+    let beginnings: Vec<f64> = film.beginnings().collect();
+
+    assert_eq!(beginnings, [0.0, 2.0, 4.0]);
+    assert_eq!(film.seconds(), 6.0);
+}
+
 fn pieces_twice(film: &Film) -> Vec<(Vec<u8>, Vec<u8>)> {
     let spans = film.spans(0, 1);
     let pieces = spans.iter().map(|span| {

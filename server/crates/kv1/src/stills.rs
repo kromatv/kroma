@@ -36,11 +36,20 @@ impl Stills {
         self.keys.is_empty()
     }
 
-    /// Whether one decoder can be given them all, one after another. Those of a film
-    /// that lean back are each given to a decoder of their own.
+    /// Leaves each picture there once, in the order they are shown, and tells how many
+    /// of the moments asked for each was the one of.
+    pub fn once_each(&mut self) -> Vec<usize> {
+        let same = self.keys.chunk_by(|one, next| one == next);
+        let moments = same.map(<[Key]>::len).collect();
+        self.keys.dedup();
+        moments
+    }
+
+    /// Whether one decoder can be given them all, one after another. Those that lean
+    /// on another, as half of one does, are each given to a decoder of their own.
     pub fn are_a_film(&self) -> io::Result<bool> {
         for key in &self.keys {
-            if !self.film.starts_anew(*key)? {
+            if !self.film.can_begin_anew(*key)? {
                 return Ok(false);
             }
         }

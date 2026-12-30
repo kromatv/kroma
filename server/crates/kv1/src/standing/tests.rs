@@ -83,13 +83,19 @@ fn an_h265_picture_others_lean_back_on_is_made_one_that_begins_a_film() {
 }
 
 #[test]
-fn a_picture_that_begins_a_film_is_left_as_it_is() {
-    let of_h265 = made_of(&[32 << 1, 19 << 1]);
-    let of_h264 = made_of(&[21 << 1]);
-    let mut pictures = [of_h265.clone(), of_h264.clone()];
+fn a_picture_that_begins_a_film_or_cannot_is_left_as_it_is() {
+    let cases = [
+        (h265(), made_of(&[32 << 1, 19 << 1])),
+        (h264(), made_of(&[0x65, 21 << 1])),
+        (h264(), made_of(&[0x41])),
+        (track(Codec::Av1), made_of(&[21 << 1])),
+    ];
 
-    begin_anew(&h265(), &mut pictures[0]);
-    begin_anew(&h264(), &mut pictures[1]);
+    for (of, held) in cases {
+        let mut picture = held.clone();
 
-    assert_eq!(pictures, [of_h265, of_h264]);
+        begin_anew(&of, &mut picture);
+
+        assert_eq!(picture, held);
+    }
 }

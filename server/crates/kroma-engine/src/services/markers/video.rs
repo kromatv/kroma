@@ -4,13 +4,15 @@
 //! frames at one per second; the pure half scores each frame and finds the run.
 
 use std::ffi::OsString;
+use std::ops::Range;
 use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 use kroma_media::ffmpeg_gate::behind_playback;
 use kroma_media::ffmpeg_run::{run_read, Terms};
-use kroma_media::{input, page_cache};
+use kroma_media::{VideoEngine, gray, input, page_cache};
+use tracing::debug;
 
 use super::film_tail::FilmTail;
 
@@ -181,24 +183,56 @@ fn tail_length_s(duration_s: f64) -> f64 {
         .min(duration_s)
 }
 
-/// Read the final stretch of the film at `path`, `duration_ms` long, paced so
-/// a heavy file leaves its disk to the viewers.
-pub fn scan_film_tail(path: &Path, duration_ms: u64, terms: &Terms) -> Result<FilmTail> {
+/// Read the final stretch of the film at `path`, `duration_ms` long, as
+/// [`scan_tail`] does, paced so a heavy file leaves its disk to the viewers.
+pub fn scan_film_tail(
+    path: &Path,
+    duration_ms: u64,
+    (engine, terms): (VideoEngine, &Terms),
+) -> Result<FilmTail> {
     let duration_s = duration_ms as f64 / 1000.0;
-    let window_start_s = duration_s - tail_length_s(duration_s);
-    let mut args = pace(path, duration_s);
-    args.extend(decode_args(path, window_start_s));
+    let window = duration_s - tail_length_s(duration_s)..duration_s;
+    let start_ms = (window.start * 1000.0) as u64;
+    let frames = scan(path, window, (engine, pace(path, duration_s), terms))?;
     Ok(FilmTail {
-        start_ms: (window_start_s * 1000.0) as u64,
+        start_ms,
         end_ms: duration_ms,
-        frames: run_scan(args, terms, path)?,
+        frames,
     })
 }
 
-/// Score one frame a second of `path` from `window_start_s` to its end,
-/// decoding keyframes only.
-pub fn scan_tail(path: &Path, window_start_s: f64, terms: &Terms) -> Result<Vec<FrameStats>> {
-    run_scan(decode_args(path, window_start_s), terms, path)
+/// Score one frame a second of `path` in `window`, in seconds, which goes to
+/// its end, by the keyframes there alone: those KV1 finds in the index of the
+/// film, read out of it by themselves, or, where that is not the `engine` or it
+/// does not read the film, those ffmpeg meets as it goes through the window.
+pub fn scan_tail(
+    path: &Path,
+    window: Range<f64>,
+    (engine, terms): (VideoEngine, &Terms),
+) -> Result<Vec<FrameStats>> {
+    scan(path, window, (engine, Vec::new(), terms))
+}
+
+fn scan(
+    path: &Path,
+    window: Range<f64>,
+    (engine, mut args, terms): (VideoEngine, Vec<OsString>, &Terms),
+) -> Result<Vec<FrameStats>> {
+    if engine == VideoEngine::Kv1 {
+        match gray::drawn(path, window.clone(), ((WIDTH, HEIGHT), terms)) {
+            Ok(pictures) => return Ok(one_a_second(&pictures)),
+            Err(why) => debug!(input = %path.display(), why, "its end is left to ffmpeg"),
+        }
+    }
+    args.extend(decode_args(path, window.start));
+    run_scan(args, terms, path)
+}
+
+fn one_a_second(pictures: &[gray::Gray]) -> Vec<FrameStats> {
+    pictures
+        .iter()
+        .flat_map(|picture| std::iter::repeat_n(frame_stats(&picture.pixels), picture.seconds))
+        .collect()
 }
 
 fn run_scan(args: Vec<OsString>, terms: &Terms, path: &Path) -> Result<Vec<FrameStats>> {

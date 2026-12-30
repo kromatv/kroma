@@ -1,5 +1,7 @@
 use super::*;
-use crate::services::markers::test_support::{credits_clip, scene_clip};
+use crate::domain::flags::{Audience, Flag};
+use crate::services::flags;
+use crate::services::markers::test_support::{credits_clip, disc_credits_clip, scene_clip};
 use crate::state::SharedState;
 use crate::test_support::{seed_library, seed_movie, test_state};
 
@@ -65,6 +67,20 @@ fn the_cut_names_the_titled_credits_and_lets_a_long_last_chapter_stand_in() {
     assert_eq!(one.alone, one.titled);
     assert_eq!(two.titled, None);
     assert_eq!(two.alone, Some((6_600_000, 7_200_000)));
+}
+
+#[test]
+fn the_credits_of_a_disc_are_found_once_kv1_is_on() {
+    let ctx = detecting("fingerprint");
+    let dir = kroma_testing::temp_dir("credits-by-kv1");
+    let item = film(&ctx.state, &disc_credits_clip(dir.path(), 70), 70_000);
+    let found = || detect_movie(&ctx, &item).unwrap();
+
+    let by_ffmpeg = found();
+    flags::choose(&ctx.state, Flag::Kv1, &Audience::Everyone);
+    let by_kv1 = found();
+
+    assert_eq!((by_ffmpeg, by_kv1), (false, true));
 }
 
 #[test]

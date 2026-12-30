@@ -6,6 +6,7 @@ mod captions;
 mod cut;
 mod film;
 mod fragment;
+mod h264;
 mod index;
 mod loudness;
 mod matroska;
@@ -17,6 +18,7 @@ mod source;
 mod standing;
 mod stills;
 mod track;
+mod units;
 mod wanted;
 mod whole;
 

@@ -1,9 +1,17 @@
-use super::*;
-use crate::services::markers::test_support::{credits_clip, scene_clip};
+use std::time::Duration;
 
-fn unhurried() -> Terms<'static> {
-    Terms::unhurried(kroma_media::ffmpeg_gate::Footprint::LIGHT, &|| false)
-}
+use kroma_media::ffmpeg_gate::Footprint;
+
+use super::*;
+use crate::services::markers::test_support::{credits_clip, disc_credits_clip, scene_clip};
+
+const UNHURRIED: Terms = Terms {
+    within: Duration::MAX,
+    need: Footprint::LIGHT,
+    stop: &|| false,
+};
+const BY_FFMPEG: (VideoEngine, &Terms) = (VideoEngine::Ffmpeg, &UNHURRIED);
+const BY_KV1: (VideoEngine, &Terms) = (VideoEngine::Kv1, &UNHURRIED);
 
 fn frame(fill: u8, text_rows: usize) -> Vec<u8> {
     let mut gray = vec![fill; FRAME_BYTES];
@@ -153,9 +161,19 @@ fn a_picture_of_nothing_but_credits_is_read_as_credits_from_its_first_frame() {
     let dir = kroma_testing::temp_dir("credits-scan");
     let clip = credits_clip(dir.path(), 70);
 
-    let tail = scan_film_tail(&clip, 70_000, &unhurried()).unwrap();
+    let tail = scan_film_tail(&clip, 70_000, BY_FFMPEG).unwrap();
 
     assert_eq!(tail.credits_ms(), Some(0));
+}
+
+#[test]
+fn credits_begin_as_far_into_the_film_as_the_part_that_is_read() {
+    let dir = kroma_testing::temp_dir("credits-start");
+    let clip = credits_clip(dir.path(), 370);
+
+    let tail = scan_film_tail(&clip, 370_000, BY_KV1).unwrap();
+
+    assert_eq!(tail.credits_ms(), Some(70_000));
 }
 
 #[test]
@@ -163,7 +181,7 @@ fn a_picture_that_is_a_picture_carries_no_credits_however_long_it_runs() {
     let dir = kroma_testing::temp_dir("credits-scene");
     let clip = scene_clip(dir.path(), 70);
 
-    let tail = scan_film_tail(&clip, 70_000, &unhurried()).unwrap();
+    let tail = scan_film_tail(&clip, 70_000, BY_FFMPEG).unwrap();
 
     assert_eq!(tail.credits_ms(), None);
 }
@@ -173,16 +191,58 @@ fn a_window_that_opens_past_the_end_of_the_file_decodes_nothing() {
     let dir = kroma_testing::temp_dir("credits-window");
     let clip = scene_clip(dir.path(), 5);
 
-    let refused = scan_film_tail(&clip, 3_600_000, &unhurried());
+    let refused = [BY_FFMPEG, BY_KV1].map(|given| scan_film_tail(&clip, 3_600_000, given));
+
+    assert!(refused.iter().all(Result::is_err));
+}
+
+#[test]
+fn a_film_nothing_can_open_fails_the_scan_rather_than_reporting_no_credits() {
+    let refused = scan_film_tail(Path::new("/nowhere/absent.mkv"), 70_000, BY_FFMPEG);
 
     assert!(refused.is_err());
 }
 
 #[test]
-fn a_film_nothing_can_open_fails_the_scan_rather_than_reporting_no_credits() {
-    let refused = scan_film_tail(Path::new("/nowhere/absent.mkv"), 70_000, &unhurried());
+fn kv1_and_ffmpeg_see_the_same_end_of_a_film() {
+    let dir = kroma_testing::temp_dir("credits-engines");
+    let clips = [credits_clip(dir.path(), 70), scene_clip(dir.path(), 70)];
 
-    assert!(refused.is_err());
+    let seen = clips.each_ref().map(|clip| {
+        [BY_KV1, BY_FFMPEG].map(|given| scan_tail(clip, 10.0..70.0, given).expect("read a clip"))
+    });
+
+    for [by_kv1, by_ffmpeg] in &seen {
+        assert_eq!(by_kv1.len(), 60);
+        assert_eq!(
+            read_looks(by_kv1, FILM_TEXT),
+            read_looks(by_ffmpeg, FILM_TEXT)
+        );
+    }
+    assert_eq!(seen[0][0][0].look(FILM_TEXT), Look::Text);
+}
+
+#[test]
+fn kv1_sees_the_credits_of_a_disc_and_leaves_what_it_does_not_read_to_ffmpeg() {
+    let dir = kroma_testing::temp_dir("credits-disc");
+    let disc = disc_credits_clip(dir.path(), 70);
+    let unread = dir.path().join("credits.avi");
+    let copied = Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin"])
+        .args(input::file(credits_clip(dir.path(), 70)))
+        .args(["-c", "copy"])
+        .arg(&unread)
+        .status();
+    assert!(copied.is_ok_and(|status| status.success()));
+
+    let start = |clip, given| {
+        let tail = scan_film_tail(clip, 70_000, given).ok();
+        tail.and_then(|tail| tail.credits_ms())
+    };
+
+    assert_eq!(start(&disc, BY_KV1), Some(0));
+    assert_eq!(start(&disc, BY_FFMPEG), None);
+    assert_eq!(start(&unread, BY_KV1), Some(0));
 }
 
 #[test]
