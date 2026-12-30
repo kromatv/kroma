@@ -16,15 +16,16 @@ vi.mock('../../modules/video-decoders', () => ({ decodesAv1: () => chip.av1 }));
 import {
   ANDROID_CAPS,
   canRawDownload,
-  decideSource,
   downloadCopyCodecs,
   IOS_CAPS,
   mobileCaps,
   mobileVideoCodecs,
+  opensAsFile,
+  soundNeedsAac,
   streamingVideoCodecs,
 } from './caps';
 
-type Track = { codec: string; default?: boolean };
+type Track = { index?: number; codec: string; default?: boolean };
 interface Over {
   container?: string;
   video?: { codec: string; bitDepth?: number };
@@ -123,13 +124,13 @@ describe('a phone whose chip decodes AV1', () => {
   it.each(['ios', 'android'] as const)('streams an AV1 file as it is on %s', (os) => {
     rn.os = os;
 
-    expect(decideSource(item({ video: AV1 })).direct).toBe(true);
+    expect(opensAsFile(item({ video: AV1 }))).toBe(true);
   });
 
   it('takes an AV1 copy from the server where it cannot open the container', () => {
     const matroska = item({ container: 'mkv', video: AV1 });
 
-    expect(decideSource(matroska).direct).toBe(false);
+    expect(opensAsFile(matroska)).toBe(false);
     expect(streamingVideoCodecs()).toEqual(['hevc', 'h264', 'av1']);
   });
 
@@ -148,66 +149,79 @@ it.each(['ios', 'android'] as const)('declares no AV1 on %s without the chip', (
 describe('deciding the streaming source', () => {
   it('goes direct for a plain single-audio MP4 on iOS', () => {
     rn.os = 'ios';
-    expect(decideSource(item()).direct).toBe(true);
+    expect(opensAsFile(item())).toBe(true);
   });
 
   it('remuxes a container AVPlayer cannot demux', () => {
     rn.os = 'ios';
-    expect(decideSource(item({ container: 'mkv' })).direct).toBe(false);
+    expect(opensAsFile(item({ container: 'mkv' }))).toBe(false);
   });
 
   it('demuxes MKV on Android', () => {
     rn.os = 'android';
-    expect(decideSource(item({ container: 'mkv' })).direct).toBe(true);
+    expect(opensAsFile(item({ container: 'mkv' }))).toBe(true);
   });
 
   it('remuxes a MULTI-AUDIO file on iOS even when everything decodes', () => {
     rn.os = 'ios';
     const multi = item({ audio: [{ codec: 'aac', default: true }, { codec: 'ac3' }] });
     // AVFoundation selects audio only among alternate-grouped tracks.
-    expect(decideSource(multi).direct).toBe(false);
+    expect(opensAsFile(multi)).toBe(false);
   });
 
   it('goes direct for the same file on Android', () => {
     rn.os = 'android';
     const multi = item({ audio: [{ codec: 'aac', default: true }, { codec: 'ac3' }] });
-    expect(decideSource(multi).direct).toBe(true);
+    expect(opensAsFile(multi)).toBe(true);
   });
 
   it('remuxes when iOS cannot decode the single track it has', () => {
     rn.os = 'ios';
-    expect(decideSource(item({ audio: [{ codec: 'opus', default: true }] })).direct).toBe(false);
+    expect(opensAsFile(item({ audio: [{ codec: 'opus', default: true }] }))).toBe(false);
   });
 
   it('remuxes a video codec the runtime does not claim', () => {
     for (const os of ['ios', 'android'] as const) {
       rn.os = os;
-      expect(decideSource(item({ video: { codec: 'av1' } })).direct).toBe(false);
+      expect(opensAsFile(item({ video: { codec: 'av1' } }))).toBe(false);
     }
-  });
-
-  it('always reports whether the master would need AAC', () => {
-    rn.os = 'android';
-    const surround = item({ container: 'mkv', audio: [{ codec: 'eac3', default: true }] });
-    expect(decideSource(surround).aacMaster).toBe(true);
-    expect(decideSource(item()).aacMaster).toBe(false);
   });
 
   it('treats a missing container as undemuxable rather than guessing', () => {
     rn.os = 'ios';
-    expect(decideSource(item({ container: undefined })).direct).toBe(false);
+    expect(opensAsFile(item({ container: undefined }))).toBe(false);
   });
 
   it('is case-insensitive about the container', () => {
     rn.os = 'ios';
     // ffprobe says `MOV` on some files and `mov` on others.
-    expect(decideSource(item({ container: 'MP4' })).direct).toBe(true);
+    expect(opensAsFile(item({ container: 'MP4' }))).toBe(true);
   });
 
   it('takes the only audio track when none is flagged default', () => {
     rn.os = 'ios';
-    expect(decideSource(item({ audio: [{ codec: 'aac' }] })).direct).toBe(true);
-    expect(decideSource(item({ audio: [{ codec: 'opus' }] })).direct).toBe(false);
+    expect(opensAsFile(item({ audio: [{ codec: 'aac' }] }))).toBe(true);
+    expect(opensAsFile(item({ audio: [{ codec: 'opus' }] }))).toBe(false);
+  });
+});
+
+describe('deciding whether the server has to convert the sound', () => {
+  it('asks it of the played track alone', () => {
+    const film = item({
+      container: 'mkv',
+      audio: [
+        { index: 0, codec: 'dts', default: true },
+        { index: 1, codec: 'eac3' },
+        { index: 2, codec: 'aac' },
+      ],
+    });
+    const needed = (os: 'ios' | 'android') => {
+      rn.os = os;
+      return [0, 1, 2].map((audioIndex) => soundNeedsAac(film, audioIndex));
+    };
+
+    expect(needed('ios')).toEqual([true, false, false]);
+    expect(needed('android')).toEqual([true, true, false]);
   });
 });
 
@@ -220,7 +234,7 @@ describe('deciding whether the raw file can be downloaded', () => {
   it('is STRICTER than the streaming decision', () => {
     rn.os = 'android';
     const undecodable = item({ container: 'mkv', audio: [{ codec: 'dts', default: true }] });
-    expect(decideSource(undecodable).direct).toBe(true);
+    expect(opensAsFile(undecodable)).toBe(true);
     expect(canRawDownload(undecodable)).toBe(false);
   });
 

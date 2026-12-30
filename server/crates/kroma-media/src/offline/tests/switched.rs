@@ -11,7 +11,7 @@ fn with_lines(dir: &Path) -> PathBuf {
     film(dir, "film.mkv", &[&DOLBY[..], &["-map", "2"], &LINES].concat())
 }
 
-/// What ffmpeg writes with the arguments a download had before there was KV1.
+/// What ffmpeg writes with the arguments of a download, spelled out.
 fn by_hand(dir: &Path, source: &Path) -> Vec<u8> {
     let path = dir.join("by-hand.mp4");
     let ran = Command::new("ffmpeg")
@@ -20,7 +20,8 @@ fn by_hand(dir: &Path, source: &Path) -> Vec<u8> {
         .args(["-map", "0:v:0", "-c:v", "copy", "-map", "0:a:0", "-c:a:0", "aac"])
         .args(["-aac_coder:a:0", "fast", "-ac:a:0", "2", "-b:a:0", "192k", "-map", "0:s:0?"])
         .args(["-c:s", "mov_text", "-disposition:s", "0", "-time_base:s", "1:240000", "-dn"])
-        .args(["-map_chapters", "-1", "-movflags", "frag_keyframe+default_base_moof", "-f", "mp4"])
+        .args(["-map_chapters", "-1", "-movflags"])
+        .args(["frag_keyframe+default_base_moof+delay_moov", "-f", "mp4"])
         .arg(&path)
         .status()
         .expect("run ffmpeg");

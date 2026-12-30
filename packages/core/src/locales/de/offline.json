@@ -23,6 +23,7 @@
   "offline.inProgress": "Wird geladen",
   "offline.inProgressCount": "Laufend: {count}",
   "offline.keptImages": "Bild-Cache",
+  "offline.lightOffer": "Dein Server kann eine kleinere Version an dieses Smartphone senden, mit nur einer Audiosprache. Er erstellt sie während des Downloads und macht Pause, solange jemand schaut.",
   "offline.measuring": "Restzeit wird berechnet",
   "offline.noticeEmptyHint": "Dein Server ist nicht erreichbar, und du hast noch keine Downloads, die du offline ansehen kannst.",
   "offline.noticeHint": "Dein Server ist nicht erreichbar. Deine Downloads kannst du trotzdem ansehen.",
@@ -33,6 +34,7 @@
   "offline.onlyMyAudio": "Nur meine Audiosprache",
   "offline.onlyMyAudioHint": "Downloads behalten nur deine bevorzugte Audiosprache, wenn der Titel sie hat, und lassen die anderen Synchronfassungen weg. So brauchen sie weniger Platz.",
   "offline.openDownloads": "Downloads öffnen",
+  "offline.original": "Originalversion",
   "offline.otherAccounts": "Downloads anderer Konten",
   "offline.pause": "Pausieren",
   "offline.paused": "Pausiert",
@@ -59,5 +61,6 @@
   "offline.storageOther": "Belegt",
   "offline.timeLeft": "Noch {time}",
   "offline.unkeptHint": "Dein Server ist nicht erreichbar, und diese Seite wurde auf diesem Smartphone noch nie geöffnet. Deine Downloads kannst du trotzdem ansehen.",
-  "offline.unkeptTitle": "Noch nicht auf diesem Smartphone"
+  "offline.unkeptTitle": "Noch nicht auf diesem Smartphone",
+  "offline.originalTakes": "Das Original braucht ungefähr {time}, wenn die Verbindung so schnell ist wie beim letzten Download."
 }

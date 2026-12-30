@@ -1,8 +1,8 @@
-import type { SourceDecision } from '#mobile/player/caps';
 import type { EngineCore, EngineView } from './types';
 
 export interface Opening {
-  decision: SourceDecision;
+  /** Whether the title opens as the file it is. */
+  asFile: boolean;
   startSec: number;
   localUri?: string;
   audioIndex: number;
@@ -10,13 +10,13 @@ export interface Opening {
 }
 
 // Direct play carries the file's default audio and no burned-in subtitle.
-function opensDirect({ decision, localUri, audioIndex, subtitle }: Opening): boolean {
-  return Boolean(localUri) || (decision.direct && audioIndex === 0 && !subtitle);
+function opensDirect({ asFile, localUri, audioIndex, subtitle }: Opening): boolean {
+  return Boolean(localUri) || (asFile && audioIndex === 0 && !subtitle);
 }
 
 /** The engine before its first load. */
 export function openingCore(opening: Opening): EngineCore {
-  const { decision, startSec, audioIndex, subtitle } = opening;
+  const { asFile, startSec, audioIndex, subtitle } = opening;
   return {
     active: true,
     terminal: false,
@@ -28,9 +28,9 @@ export function openingCore(opening: Opening): EngineCore {
     bufSec: 0,
     fellBack: false,
     av1Refused: false,
-    forceAac: decision.aacMaster,
+    forceAac: false,
     resumeOnLoad: true,
-    pendingSeek: decision.direct && startSec > 0 ? startSec : null,
+    pendingSeek: asFile && startSec > 0 ? startSec : null,
     audioIndex,
     filter: 'off',
     quality: 'auto',

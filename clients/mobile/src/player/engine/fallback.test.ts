@@ -5,6 +5,7 @@ import { act, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import {
   CLIENT,
+  CONVERTED,
   ITEM,
   playFor,
   player,
@@ -77,6 +78,28 @@ describe('a title that will not play', () => {
     await failsAndRetries();
 
     expect(asked().map(([, aac]) => aac)).toEqual([false, true]);
+  });
+
+  it('has nothing left to try for a sound that already came as AAC', async () => {
+    const engine = await open(coded('hevc'));
+    act(() => engine.current.setAudio(CONVERTED));
+    await waitFor(() => expect(opened()).toBe(2));
+
+    await fails();
+
+    expect(engine.current.failed).toBe(true);
+    expect(asked().map(([, aac]) => aac)).toEqual([true]);
+  });
+
+  it('copies the next sound again after one that had to be AAC', async () => {
+    const engine = await open(coded('hevc'));
+    act(() => engine.current.setAudio(CONVERTED));
+    await waitFor(() => expect(opened()).toBe(2));
+
+    act(() => engine.current.setAudio(1));
+    await waitFor(() => expect(opened()).toBe(3));
+
+    expect(asked().map(([, aac]) => aac)).toEqual([true, false]);
   });
 
   it('says so once nothing is left to try', async () => {

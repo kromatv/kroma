@@ -22,7 +22,7 @@ fn an_intel_chip_reads_fits_and_encodes_the_film_in_its_own_memory() {
 
     assert!(line(&light.input_args()).starts_with("-hwaccel vaapi"));
     assert_eq!(
-        line(&light.output_args()),
+        line(&light.output_args(None)),
         "-vf scale_vaapi=w=1280:h=720:force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12 \
          -c:v hevc_vaapi -compression_level 7 -b:v 1300000 -maxrate 2600000 -bufsize 5200000 -g 120 -tag:v hvc1"
     );
@@ -38,7 +38,7 @@ fn a_film_the_chip_cannot_read_is_read_by_the_cpu_and_handed_to_it() {
             accel.device().probe_input_args(),
             "{accel:?}"
         );
-        let args = line(&light.output_args());
+        let args = line(&light.output_args(None));
         assert!(args.starts_with("-vf scale=w=1280:h=720"), "{args}");
         assert!(args.contains(",format=nv12,hwupload -c:v h264_"), "{args}");
         assert!(!args.contains("-pix_fmt"), "{args}");
@@ -55,12 +55,12 @@ fn a_chip_that_takes_pictures_from_memory_gets_eight_bits() {
     ];
 
     for light in cards {
-        let args = line(&light.output_args());
+        let args = line(&light.output_args(None));
 
         assert!(args.contains("-vf scale=w=1280"), "{args}");
         assert!(args.contains("-pix_fmt yuv420p"), "{args}");
     }
-    assert!(!line(&on(NVENC, LightCodec::Hevc).output_args()).contains("-pix_fmt"));
+    assert!(!line(&on(NVENC, LightCodec::Hevc).output_args(None)).contains("-pix_fmt"));
 }
 
 #[test]
@@ -72,14 +72,14 @@ fn a_picture_smaller_than_the_box_is_not_blown_up() {
 
     let light = Light::on(pipeline, LightCodec::H264, (720, 576));
 
-    let args = line(&light.output_args());
+    let args = line(&light.output_args(None));
     assert!(args.contains("scale_vaapi=w=720:h=576"), "{args}");
 }
 
 #[test]
 fn only_h265_is_tagged_for_apple_decoders() {
     let tagged = [LightCodec::Hevc, LightCodec::H264]
-        .map(|codec| line(&on(VAAPI, codec).output_args()).contains("-tag:v hvc1"));
+        .map(|codec| line(&on(VAAPI, codec).output_args(None)).contains("-tag:v hvc1"));
 
     assert_eq!(tagged, [true, false]);
 }
@@ -132,6 +132,28 @@ fn the_h265_trial_is_ten_seconds_of_a_moving_picture() {
 
     assert_eq!(pictures.len(), 240);
     assert!(pictures.windows(2).all(|pair| pair[0] != pair[1]));
+}
+
+#[test]
+fn the_h265_trial_asks_only_for_filters_the_synology_ffmpeg_has() {
+    let built = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../clients/synology/ffmpeg/configure.args"
+    );
+    let built = std::fs::read_to_string(built).unwrap();
+    let has: Vec<&str> = built
+        .lines()
+        .filter_map(|line| line.strip_prefix("--enable-filter="))
+        .flat_map(|names| names.split(','))
+        .collect();
+
+    let missing: Vec<&str> = TRIAL_SOURCE
+        .split(',')
+        .filter_map(|filter| filter.split('=').next())
+        .filter(|name| !has.contains(name))
+        .collect();
+
+    assert!(missing.is_empty(), "{missing:?}");
 }
 
 #[test]

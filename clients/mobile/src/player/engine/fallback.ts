@@ -1,6 +1,7 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { failTerminal } from './failure';
 import { load } from './load';
+import { carriesAac } from './source';
 import { type EngineCore, type EngineRig, patchCore, positionOf } from './types';
 
 const isAv1 = (item: MediaItem) => item.video?.codec === 'av1';
@@ -19,7 +20,7 @@ export function nextAttempt(core: EngineCore, item: MediaItem): Partial<EngineCo
   if (isAv1(item) && !core.av1Refused) {
     return { av1Refused: true };
   }
-  return core.forceAac ? null : { forceAac: true };
+  return carriesAac(core, item) ? null : { forceAac: true };
 }
 
 /** Tries a title that failed another way, at the same place, or gives up once

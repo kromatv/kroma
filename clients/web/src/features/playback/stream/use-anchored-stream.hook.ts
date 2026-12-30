@@ -33,7 +33,7 @@ export function useAnchoredStream(item: MovieView, held?: HeldStart): AnchoredSt
   const { client, user } = useAuth();
   const { anchor, setAnchor, bootAnchor } = useResumeAnchor(item, client, resumeFrom(held, user));
   const audio = useAudioChoice(item);
-  const engine = useEngineDecision(item);
+  const engine = useEngineDecision(item, audio.audioIndex);
   const { restartAt, reopenAt, openings } = useOpenings(setAnchor);
   const probe = useStreamProbe({
     itemId: item.id,

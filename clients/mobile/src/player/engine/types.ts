@@ -67,6 +67,7 @@ export interface EngineCore {
   bufSec: number;
   fellBack: boolean;
   av1Refused: boolean;
+  // A copied sound was refused, so the next one is made AAC.
   forceAac: boolean;
   resumeOnLoad: boolean;
   pendingSeek: number | null;

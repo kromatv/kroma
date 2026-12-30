@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 use std::io;
 use std::path::PathBuf;
 use std::process::Command;
@@ -11,8 +12,8 @@ use super::recipe::{Recipe, Video};
 use super::store::{Order, Store};
 use super::{light, lock, shelf};
 use crate::ffmpeg_gate;
-use crate::ffmpeg_run::run_capturing_cancellable;
-use crate::hls::progress;
+use crate::ffmpeg_run::{Broken, Cancel, run_capturing_cancellable};
+use crate::hls::{Light, progress};
 use crate::page_cache;
 
 const LONGEST: Duration = Duration::from_secs(24 * 3600);
@@ -48,7 +49,7 @@ fn spawn(work: impl FnOnce() + Send + 'static) -> io::Result<JoinHandle<()>> {
 fn make(
     store: &Store,
     (key, recipe): (&str, &Recipe),
-    is_gone: &dyn Fn() -> bool,
+    is_gone: Cancel,
 ) -> Result<(), String> {
     let _turn = lock(store.turn_for(&recipe.video));
     let work = shelf::work(&store.root, key);
@@ -78,28 +79,61 @@ fn make(
 fn attempt(
     store: &Store,
     (key, recipe): (&str, &Recipe),
-    is_gone: &dyn Fn() -> bool,
+    is_gone: Cancel,
+) -> Result<(PathBuf, u64), String> {
+    let _read = page_cache::release_while_reading(&recipe.input);
+    if let Video::Light(light) = &recipe.video {
+        return make_light(store, (key, recipe, light), is_gone);
+    }
+    pass(store, (key, recipe.args()), |mut cmd| {
+        ffmpeg_gate::behind_playback(&mut cmd);
+        run_capturing_cancellable(cmd, LONGEST, recipe.footprint, &|| false)
+    })
+}
+
+fn make_light(
+    store: &Store,
+    (key, recipe, light): (&str, &Recipe, &Light),
+    is_gone: Cancel,
+) -> Result<(PathBuf, u64), String> {
+    let film = Duration::from_millis(recipe.duration_ms.unwrap_or_default());
+    let ended = |took: Result<Duration, Broken>| {
+        took.map(|took| light::note(&store.root, light, (film, took)))
+            .map_err(|broken| broken.to_string())
+    };
+    if let Some(pieces) = light::cut(&recipe.input) {
+        let work = light::Work {
+            film: &recipe.input,
+            light,
+            pieces: &pieces,
+            folder: &shelf::work(&store.root, key),
+            need: recipe.footprint,
+        };
+        match pass(store, (key, recipe.joining_args()), |joiner| ended(work.done_by(joiner, is_gone))) {
+            Err(error) if !is_gone() => {
+                warn!(key, %error, "a film could not be made light in pieces; it is made whole");
+            }
+            made => return made,
+        }
+    }
+    pass(store, (key, recipe.args()), |cmd| ended(light::run(cmd, recipe.footprint, is_gone)))
+}
+
+fn pass(
+    store: &Store,
+    (key, args): (&str, Vec<OsString>),
+    run: impl FnOnce(Command) -> Result<(), String>,
 ) -> Result<(PathBuf, u64), String> {
     let pass = store.begin_pass(key);
     let out = shelf::written(&store.root, key, pass);
-    let work = shelf::work(&store.root, key);
     let mut cmd = Command::new("ffmpeg");
     cmd.arg("-y")
-        .args(recipe.args())
+        .args(args)
         .arg("-progress")
-        .arg(work.join(progress::FILE))
+        .arg(shelf::work(&store.root, key).join(progress::FILE))
         .args(["-stats_period", "2"])
         .arg(&out);
-    let _read = page_cache::release_while_reading(&recipe.input);
     let _written = page_cache::release_while_writing(&out);
-    if let Video::Light(light) = &recipe.video {
-        let took =
-            light::run(cmd, recipe.footprint, is_gone).map_err(|broken| broken.to_string())?;
-        let film = Duration::from_millis(recipe.duration_ms.unwrap_or_default());
-        light::note(&store.root, light, (film, took));
-    } else {
-        ffmpeg_gate::behind_playback(&mut cmd);
-        run_capturing_cancellable(cmd, LONGEST, recipe.footprint, &|| false)?;
-    }
+    run(cmd)?;
     Ok((out, pass))
 }

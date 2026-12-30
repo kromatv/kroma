@@ -61,5 +61,6 @@
   "offline.storageOther": "Utilisé",
   "offline.timeLeft": "Encore {time}",
   "offline.unkeptHint": "Votre serveur est injoignable et cette page n'a jamais été ouverte sur ce téléphone. Vos téléchargements, eux, se regardent toujours.",
-  "offline.unkeptTitle": "Pas encore sur ce téléphone"
+  "offline.unkeptTitle": "Pas encore sur ce téléphone",
+  "offline.originalTakes": "Comptez environ {time} pour la version d'origine, à la vitesse de votre dernier téléchargement."
 }

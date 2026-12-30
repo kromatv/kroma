@@ -19,6 +19,7 @@ vi.mock('@kesha-antonov/react-native-background-downloader', () => ({
   getExistingDownloadTasks: async () => [],
 }));
 vi.mock('expo-network', () => ({
+  getNetworkStateAsync: async () => ({ type: 'WIFI' }),
   addNetworkStateListener: () => ({ remove: () => undefined }),
 }));
 

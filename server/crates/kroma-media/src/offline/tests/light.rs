@@ -6,14 +6,14 @@ use crate::offline::small::Source;
 
 const SECOND: Duration = Duration::from_secs(1);
 
-fn light_on_the_cpu() -> Light {
+pub(super) fn light_on_the_cpu() -> Light {
     let Video::Reencode(pipeline) = on_the_cpu() else {
         unreachable!("the CPU re-encodes")
     };
     Light::on(pipeline, LightCodec::H264, (64, 48))
 }
 
-fn light(input: &Path) -> Recipe {
+pub(super) fn light(input: &Path) -> Recipe {
     recipe(input, Video::Light(light_on_the_cpu()))
 }
 

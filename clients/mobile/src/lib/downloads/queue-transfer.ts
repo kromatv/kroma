@@ -17,6 +17,7 @@ export interface QueueRig {
   preparing: (itemId: string) => void;
   prepared: (itemId: string) => void;
   askAhead: (queue: string[], items: Map<string, MediaItem>) => void;
+  arrived: (item: MediaItem) => void;
   failed: (item: MediaItem) => void;
   retry: (attempt: number) => void;
   next: () => void;
@@ -113,6 +114,9 @@ async function follow(rig: QueueRig, { item, run }: QueuedTransfer): Promise<voi
     outcome = report(rig, item, error);
   } finally {
     giveSlotBack(rig, item.id, outcome);
+  }
+  if (outcome === 'done') {
+    rig.arrived(item);
   }
 }
 

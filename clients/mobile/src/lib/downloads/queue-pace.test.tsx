@@ -5,14 +5,19 @@ import {
   failsWith,
   finishes,
   handleSpy,
+  media,
   resetDownloads,
   running,
 } from './downloads.fixture';
+import { hold } from './smaller/held';
 import { CANCELLED, TransferInterrupted } from './transfer-hooks';
+
+const { lineSpeed } = await import('./pace/line');
 
 beforeEach(resetDownloads);
 
 const MB = 2 ** 20;
+const ANN = { serverUrl: 'https://attic', userId: 'ann' };
 
 /** The title `id` moves by ten megabytes a second, up to `megabytes`. */
 function moves(id: string, megabytes: number) {
@@ -124,5 +129,24 @@ describe('the pace of the queue', () => {
     await vi.advanceTimersByTimeAsync(20_000);
 
     expect(read().rate).toBe(rate);
+  });
+
+  it('tells how long the next title takes at the speed of the one that arrived', async () => {
+    await measured('a');
+
+    await finishes('a');
+    await secondLater();
+
+    expect(await lineSpeed(localStorage)).toBeCloseTo((50 * MB) / 6);
+  });
+
+  it('does not take the speed of a smaller title for the one of the line', async () => {
+    hold(localStorage, { ...ANN, item: media('a'), made: true });
+    await measured('a');
+
+    await finishes('a');
+    await secondLater();
+
+    expect(await lineSpeed(localStorage)).toBeNull();
   });
 });

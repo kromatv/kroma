@@ -6,6 +6,7 @@ import { useT } from '#mobile/lib/i18n';
 import { useIsTaken } from './ahead/taken.hook';
 import { useDownloadOrder } from './download-order.hook';
 import type { EntryIndex } from './entries.hook';
+import { useLineMeasured } from './pace/line.hook';
 import { usePrepareAhead } from './prepare-ahead.hook';
 import type { usePreparingIds } from './preparing.hook';
 import type { QueueBoard } from './queue-board';
@@ -43,22 +44,27 @@ function useFailure() {
   );
 }
 
+function useRig(parts: PumpParts, { askAhead, next }: Pick<QueueRig, 'askAhead' | 'next'>) {
+  const { board, upsertEntry, preparing, prepared } = parts;
+  const failed = useFailure();
+  const arrived = useLineMeasured(board.pace);
+  const wake = useWakeKeeper();
+  const retry = useRetry(next);
+  return useMemo<QueueRig>(() => {
+    const told = { upsertEntry, preparing, prepared, arrived, failed };
+    return { board, wake, askAhead, retry, next, ...told };
+  }, [board, wake, upsertEntry, preparing, prepared, askAhead, arrived, failed, retry, next]);
+}
+
 /** What the queue's transfers work with, and `pump`, which starts the titles
  * there is room for. The queue pumps itself when a session opens, a transfer
  * ends, a retry is due or the network is back. */
 export function useQueuePump(client: KromaClient | null, parts: PumpParts) {
-  const { board, upsertEntry, preparing, prepared } = parts;
-  const failed = useFailure();
   const orderFor = useDownloadOrder();
   const askAhead = usePrepareAhead(client, orderFor);
-  const wake = useWakeKeeper();
   const pumpRef = useRef<Pump | null>(null);
   const next = useCallback(() => pumpRef.current?.(), []);
-  const retry = useRetry(next);
-  const rig = useMemo<QueueRig>(
-    () => ({ board, wake, upsertEntry, preparing, prepared, askAhead, failed, retry, next }),
-    [board, wake, upsertEntry, preparing, prepared, askAhead, failed, retry, next],
-  );
+  const rig = useRig(parts, { askAhead, next });
 
   const pump = useCallback(() => {
     if (client) {

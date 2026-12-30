@@ -290,6 +290,19 @@ describe('selectEngine', () => {
     expect(selectEngine(item, WEB_CHROME)).toEqual({ kind: 'web-mse', aacMaster: true });
   });
 
+  it('copies the sound a browser plays, whatever another language needs', () => {
+    const item = makeItem({
+      container: 'mkv',
+      videoCodec: 'h264',
+      audio: [
+        track({ index: 0, codec: 'dts', channels: 6 }),
+        track({ index: 1, codec: 'aac', channels: 2 }),
+      ],
+    });
+    expect(selectEngine(item, WEB_CHROME, 0)).toEqual({ kind: 'web-mse', aacMaster: true });
+    expect(selectEngine(item, WEB_CHROME, 1)).toEqual({ kind: 'web-mse', aacMaster: false });
+  });
+
   it('routes an item with no probed container to the MSE master', () => {
     expect(selectEngine(UNPROBED, WEB_CHROME)).toEqual({ kind: 'web-mse', aacMaster: true });
   });

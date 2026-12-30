@@ -2,8 +2,8 @@ import type { MediaItem } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import type { DownloadingMode } from '#mobile/lib/downloads';
 import type { Arrival } from '#mobile/lib/downloads/pace/forecast';
+import { timeLeft } from '#mobile/lib/downloads/pace/time-left';
 import { DOT } from './dot';
-import { timeLeft } from './time-left';
 
 /** A download that has not finished: `progress` runs from 0 to 1 and is
  *  negative while it is not known. */

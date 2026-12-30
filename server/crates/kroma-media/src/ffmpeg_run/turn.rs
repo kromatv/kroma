@@ -40,6 +40,13 @@ impl<'a> Turn<'a> {
         }
     }
 
+    pub(super) fn aside(terms: &'a Terms) -> Self {
+        Self {
+            wants_rest: &ffmpeg_gate::is_awaited,
+            ..Self::kept(terms)
+        }
+    }
+
     pub(super) fn rested(&self) -> Duration {
         self.rested
     }
