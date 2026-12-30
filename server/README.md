@@ -132,7 +132,8 @@ whether it may READ the answer, and the policy is a list, not a wildcard:
   loopback address, and any address nothing routes across the internet
   (`10.x`, `172.16-31.x`, `192.168.x`, link-local, IPv6 unique- and link-local).
 - a shell loaded off the device it runs on, which carries its own scheme rather
-  than `http(s)`: `file://`, `tauri://localhost`.
+  than `http(s)`: `file://`, and the `tauri://localhost` of KROMA for
+  desktop up to 0.1.41.
 - `null`, which a current browser engine reports for that same device-loaded
   document, and which any page on the web can present by sandboxing an iframe.
 - whatever you name in `KROMA_ALLOWED_ORIGINS`.

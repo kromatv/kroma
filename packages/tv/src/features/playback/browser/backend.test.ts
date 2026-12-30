@@ -6,18 +6,8 @@ import { capabilitiesUnder, NATIVE_TV_CAPS, type PlayEnv } from '@kromatv/core';
 import type { AudioFilterMode } from '@kromatv/ui';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const E = vi.hoisted(() => ({ mpv: vi.fn(), start: vi.fn(), avplay: vi.fn(), html: vi.fn() }));
+const E = vi.hoisted(() => ({ avplay: vi.fn(), html: vi.fn() }));
 
-vi.mock('#tv/features/playback/player/mpv-engine', () => ({
-  MpvEngine: class {
-    constructor(opts: unknown) {
-      E.mpv(opts);
-    }
-    start() {
-      E.start();
-    }
-  },
-}));
 vi.mock('#tv/features/playback/player/avplay-engine', () => ({
   AvplayEngine: class {
     constructor(opts: unknown) {
@@ -72,14 +62,6 @@ const AV1_SET = { ...NATIVE_TV_CAPS, av1: true };
 const AVI = makeItem({ container: 'avi', videoCodec: 'h264' });
 const NO_CONTAINER = { ...makeItem({}), container: null } as unknown as MediaItem;
 
-function desktopShell() {
-  vi.stubGlobal('__TAURI__', {
-    core: { invoke: async () => undefined },
-    event: { listen: async () => () => {} },
-  });
-  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Tauri' });
-}
-
 // jsdom's <video> answers '' to every canPlayType.
 function webviewPlays(types: Record<string, string>) {
   vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockImplementation(
@@ -90,9 +72,7 @@ function webviewPlays(types: Record<string, string>) {
 const enginePlan = (over: Partial<EnginePlan>): EnginePlan => ({
   eng: 'video-direct',
   surface: 'video',
-  useMpv: false,
   useAvplay: false,
-  mpvDirect: false,
   avplayDirect: false,
   direct: true,
   masterAac: false,
@@ -186,7 +166,7 @@ describe('planEngine', () => {
   it('ignores a stored engine this platform does not offer', () => {
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (SMART-TV; Tizen 6.0)' });
     vi.stubGlobal('webapis', { avplay: { play: () => {} } });
-    expect(planEngine(PLAIN_MP4, env({ platform: 'tizen' }), 'mpv').eng).toBe('avplay');
+    expect(planEngine(PLAIN_MP4, env({ platform: 'tizen' }), 'webview').eng).toBe('avplay');
   });
 
   it('changes rebuildKey only when a decision changes', () => {
@@ -238,19 +218,16 @@ describe('planEngine', () => {
     expect(plan).toMatchObject({ eng: 'video-direct', masterAac: true, playbackMode: 'direct' });
   });
 
-  it.each([
-    { on: 'a samsung set', becomes: tizen, platform: 'tizen', eng: 'avplay' },
-    { on: 'a computer', becomes: desktopShell, platform: 'desktop', eng: 'mpv' },
-  ] as const)('leaves the file for a smaller picture on $on', ({ becomes, platform, eng }) => {
-    becomes();
+  it('leaves the file for a smaller picture on a samsung set', () => {
+    tizen();
     const held = capabilitiesUnder(NATIVE_TV_CAPS, UHD_MP4, '720p');
 
     const [whole, smaller] = [NATIVE_TV_CAPS, held].map((caps) =>
-      planEngine(UHD_MP4, env({ platform }), 'auto', caps),
+      planEngine(UHD_MP4, env({ platform: 'tizen' }), 'auto', caps),
     );
 
-    expect(whole).toMatchObject({ eng, playbackMode: 'direct' });
-    expect(smaller).toMatchObject({ eng, avplayDirect: false, mpvDirect: false });
+    expect(whole).toMatchObject({ eng: 'avplay', playbackMode: 'direct' });
+    expect(smaller).toMatchObject({ eng: 'avplay', avplayDirect: false });
     expect(smaller?.playbackMode).not.toBe('direct');
     expect(smaller?.rebuildKey).not.toBe(whole?.rebuildKey);
   });
@@ -273,23 +250,6 @@ describe('planEngine', () => {
     vi.stubGlobal('document', undefined);
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh)' });
     expect(planEngine(MKV, env(), 'webview').eng).toBe('video-direct');
-  });
-
-  describe('on the desktop shell', () => {
-    it('opens the original file through mpv, on its own plane', () => {
-      desktopShell();
-      const plan = planEngine(PLAIN_MP4, env({ platform: 'desktop' }), 'auto');
-      expect(plan.eng).toBe('mpv');
-      expect(plan.surface).toBe('mpv');
-      expect(plan.useMpv).toBe(true);
-      expect(plan.playbackMode).toBe('direct');
-      expect(plan.deviceLabel).toBe('Desktop');
-    });
-
-    it('honours an explicit mpv preference for a container no webview demuxes', () => {
-      desktopShell();
-      expect(planEngine(MKV, env({ platform: 'desktop' }), 'mpv').eng).toBe('mpv');
-    });
   });
 
   it('names an unknown browser plainly, with or without a user agent to read', () => {
@@ -317,18 +277,9 @@ describe('createTvEngine', () => {
     listeners,
   });
 
-  it('opens the original file with mpv, starting it outside the constructor', () => {
-    expect(createTvEngine(args({ eng: 'mpv', mpvDirect: true }))).not.toBeNull();
-    expect(E.mpv).toHaveBeenCalledWith(
-      expect.objectContaining({ direct: true, initialRendition: 2, startSec: 5 }),
-    );
-    expect(E.start).toHaveBeenCalledTimes(1);
-  });
-
   it('builds the AVPlay plane with the direct flag the plan resolved', () => {
     expect(createTvEngine(args({ eng: 'avplay', avplayDirect: true }))).not.toBeNull();
     expect(E.avplay).toHaveBeenCalledWith(expect.objectContaining({ direct: true }));
-    expect(E.start).not.toHaveBeenCalled();
   });
 
   it('waits for the in-page element rather than building a video engine without one', () => {
@@ -393,7 +344,6 @@ const opensAt = (over: Partial<EnginePlan>, audioFilter: AudioFilterMode = 'off'
 describe('masterUrl', () => {
   it('is null for every engine that opens the file', () => {
     expect(opensAt({ direct: true })).toBeNull();
-    expect(opensAt({ useMpv: true })).toBeNull();
     expect(opensAt({ useAvplay: true, avplayDirect: true })).toBeNull();
   });
 

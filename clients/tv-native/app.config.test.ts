@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { productLocales } from '@kromatv/build-info';
 import type { ExpoConfig } from 'expo/config';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import tvNativeAppConfig from './app.config';
 
 const STATIC: ExpoConfig = {
@@ -10,7 +11,10 @@ const STATIC: ExpoConfig = {
   ios: { infoPlist: { CFBundleAllowMixedLocalizations: true } },
   plugins: [
     ['@kromatv/android-build/plugin', { formFactor: 'tv' }],
-    ['@kromatv/react-native-tv', { package: 'tv.kroma.app' }],
+    [
+      '@kromatv/react-native-tv',
+      { package: 'tv.kroma.app', linux: { title: 'KROMA' }, windows: {}, macos: {} },
+    ],
     'expo-speech-recognition',
   ],
 };
@@ -37,8 +41,35 @@ describe('tvNativeAppConfig', () => {
     });
     expect(config.plugins).toEqual([
       ['@kromatv/android-build/plugin', { formFactor: 'tv' }],
-      ['@kromatv/react-native-tv', { package: 'tv.kroma.app', locales }],
+      [
+        '@kromatv/react-native-tv',
+        { package: 'tv.kroma.app', locales, linux: { title: 'KROMA' }, windows: {}, macos: {} },
+      ],
       'expo-speech-recognition',
     ]);
+  });
+
+  it.each([
+    ['stable', 'desktop-stable/linux.json', 'desktop-stable/latest.json'],
+    ['canary', 'steamdeck-latest/latest.json', 'windows-latest/latest.json'],
+  ])('gives a %s build the feed of its channel', (channel, linux, windows) => {
+    vi.stubEnv('KROMA_DESKTOP_FEED', channel);
+
+    const options = z
+      .object({
+        linux: z.object({ title: z.string(), updates: z.string() }),
+        windows: z.object({ updates: z.object({ feed: z.string(), publicKey: z.string() }) }),
+      })
+      .parse(configured().plugins?.[1]?.[1]);
+
+    expect(options.linux.title).toBe('KROMA');
+    expect(options.linux.updates).toContain(linux);
+    expect(options.windows.updates.feed).toContain(windows);
+  });
+
+  it('refuses a channel no feed serves', () => {
+    vi.stubEnv('KROMA_DESKTOP_FEED', 'nightly');
+
+    expect(configured).toThrow('not one of stable, canary');
   });
 });

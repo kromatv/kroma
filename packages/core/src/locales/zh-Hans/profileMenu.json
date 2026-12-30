@@ -1,6 +1,5 @@
 {
   "profileMenu.changePin": "更改 PIN 码",
-  "profileMenu.gpuRendering": "GPU 渲染（将重启应用）",
   "profileMenu.off": "关",
   "profileMenu.on": "开",
   "profileMenu.perfHud": "性能信息浮层",

@@ -6,7 +6,6 @@
 **/dist
 clients/synology/.cache
 clients/synology/dist
-clients/desktop/src-tauri/gen
 server/data
 **/.DS_Store
 *.spk

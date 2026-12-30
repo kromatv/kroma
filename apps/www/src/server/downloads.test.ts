@@ -2,21 +2,21 @@ import { describe, expect, it, vi } from 'vitest';
 import { rollingReleases } from './downloads';
 
 const release = {
-  tag_name: 'desktop-latest',
+  tag_name: 'macos-latest',
   body: 'Release notes are not needed in the installer response.',
-  html_url: 'https://github.com/kromatv/kroma/releases/tag/desktop-latest',
+  html_url: 'https://github.com/kromatv/kroma/releases/tag/macos-latest',
   assets: [
     {
       name: 'KROMA_0.1.40_aarch64.dmg',
       size: 1024,
       browser_download_url:
-        'https://github.com/kromatv/kroma/releases/download/desktop-latest/apple.dmg',
+        'https://github.com/kromatv/kroma/releases/download/macos-latest/apple.dmg',
     },
     {
       name: 'tv.kroma.scene.kmod',
       size: 1024,
       browser_download_url:
-        'https://github.com/kromatv/kroma/releases/download/desktop-latest/scene.kmod',
+        'https://github.com/kromatv/kroma/releases/download/macos-latest/scene.kmod',
     },
   ],
 };
@@ -28,7 +28,7 @@ describe('rollingReleases', () => {
       vi.fn().mockImplementation(() => Promise.resolve(Response.json(release))),
     );
     const releases = await rollingReleases({});
-    expect(releases).toHaveLength(5);
+    expect(releases).toHaveLength(4);
     expect(releases[0]?.body).toBeUndefined();
     expect(releases[0]?.assets.map((asset) => asset.name)).toEqual(['KROMA_0.1.40_aarch64.dmg']);
   });
@@ -44,7 +44,7 @@ describe('rollingReleases', () => {
           ),
         ),
     );
-    expect(await rollingReleases({})).toHaveLength(4);
+    expect(await rollingReleases({})).toHaveLength(3);
   });
 
   it('returns no releases when no tag exists', async () => {
@@ -71,7 +71,7 @@ describe('rollingReleases', () => {
     await expect(rollingReleases({})).rejects.toThrow('no release body');
   });
 
-  it.each(['not json', JSON.stringify({ tag_name: 'desktop-latest' })])(
+  it.each(['not json', JSON.stringify({ tag_name: 'macos-latest' })])(
     'rejects a malformed release document',
     async (body) => {
       vi.stubGlobal(

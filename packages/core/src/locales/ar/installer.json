@@ -1,0 +1,16 @@
+{
+  "installer.failed": "تعذّر تثبيت KROMA",
+  "installer.failedNote": "تأكّد من وجود مساحة متبقية على القرص، ثم أعد المحاولة.",
+  "installer.inApplicationsFolder": "ستجده في مجلد التطبيقات.",
+  "installer.inApplicationsMenu": "ستجده في قائمة التطبيقات.",
+  "installer.inStartMenu": "ستجده في قائمة ابدأ وعلى سطح المكتب.",
+  "installer.inSteam": "في وضع اللعب، ستجده في مكتبتك ضمن غير مرتبطة بـSteam.",
+  "installer.install": "تثبيت KROMA",
+  "installer.line": "أفلامك.\nعلى كل شاشة.",
+  "installer.missingInSteam": "ستجده في قائمة التطبيقات. ولإضافته إلى Steam أيضًا، انقر عليه هناك بالزر الأيمن واختر الإضافة إلى Steam.",
+  "installer.open": "فتح KROMA",
+  "installer.openOnce": "فتح دون تثبيت",
+  "installer.ready": "KROMA جاهز",
+  "installer.refusedNote": "يحتاج Windows إلى موافقتك على التثبيت. أعد المحاولة، ثم اختر نعم.",
+  "installer.running": "جارٍ تثبيت KROMA"
+}

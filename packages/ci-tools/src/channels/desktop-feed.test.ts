@@ -18,7 +18,7 @@ const bundles = [
 ];
 
 describe('archOf and keysOf', () => {
-  it('reads the CPU off every bundle tauri names', () => {
+  it('reads the CPU off every bundle of the desktop app before', () => {
     expect(bundles.map((b) => archOf(b.name))).toEqual([
       'aarch64',
       'x86_64',

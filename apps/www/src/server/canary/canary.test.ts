@@ -138,6 +138,6 @@ describe('artifactFor', () => {
   });
 
   it('answers undefined for a run that carries none', () => {
-    expect(artifactFor(PUSH_ARTIFACTS, 'macos')).toBeUndefined();
+    expect(artifactFor([artifact('kroma-tizen-tpk')], 'webos')).toBeUndefined();
   });
 });

@@ -8,14 +8,14 @@ describe('live downloads', () => {
       vi.fn().mockResolvedValue(
         Response.json([
           {
-            tag_name: 'desktop-latest',
-            html_url: 'https://github.com/kromatv/kroma/releases/tag/desktop-latest',
+            tag_name: 'macos-latest',
+            html_url: 'https://github.com/kromatv/kroma/releases/tag/macos-latest',
             assets: [
               {
                 name: 'KROMA_0.1.40-3580000_aarch64.dmg',
                 size: 1024,
                 browser_download_url:
-                  'https://github.com/kromatv/kroma/releases/download/desktop-latest/apple.dmg',
+                  'https://github.com/kromatv/kroma/releases/download/macos-latest/apple.dmg',
                 created_at: '2026-10-28T17:30:00Z',
               },
             ],

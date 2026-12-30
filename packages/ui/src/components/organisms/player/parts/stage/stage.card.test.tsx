@@ -79,7 +79,7 @@ describe('a film on a hardware plane', () => {
 
   it('puts the box of the picture where the plane is sent', () => {
     const setPlaneRect = vi.fn();
-    const { openSettings, picture } = stage(fakeController({ surface: 'mpv', setPlaneRect }));
+    const { openSettings, picture } = stage(fakeController({ surface: 'avplay', setPlaneRect }));
 
     openSettings();
 

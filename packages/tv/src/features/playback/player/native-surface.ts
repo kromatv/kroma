@@ -1,13 +1,11 @@
 import { webDocument } from '@kromatv/ui/kit';
 
 /**
- * Clears the page's background so a native video plane behind it (mpv, AVPlay)
+ * Clears the page's background so a native video plane behind it (AVPlay)
  * shows through, and hands back the undo.
  *
  * Written as inline declarations rather than as a rule, because they have to
- * outrank the ground a shell's own stage stylesheet paints (see
- * clients/desktop/src/stage.ts), which macOS otherwise leaves opaque over the
- * plane.
+ * outrank the ground a shell's own stylesheet paints.
  */
 export function revealNativeSurface(): () => void {
   const doc = webDocument();

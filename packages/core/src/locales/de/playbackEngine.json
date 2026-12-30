@@ -3,8 +3,6 @@
   "playbackEngine.autoNote": "Spielt die Datei direkt ab, wenn das Gerät es kann, sonst über den Server",
   "playbackEngine.avplay": "Samsung-Player",
   "playbackEngine.avplayNote": "Der in Tizen-Fernseher eingebaute Decoder",
-  "playbackEngine.mpv": "mpv-Player",
-  "playbackEngine.mpvNote": "Der native Player der Desktop-App",
   "playbackEngine.remux": "Remux auf dem Server",
   "playbackEngine.remuxNote": "Der Server verpackt die Datei live neu, ohne das Bild neu zu kodieren",
   "playbackEngine.shaka": "Shaka Player",

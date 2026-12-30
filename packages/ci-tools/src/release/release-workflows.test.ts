@@ -7,7 +7,7 @@ const WORKFLOWS = '.github/workflows';
 
 const RELEASE_PIPELINE = readdirSync(join(root, WORKFLOWS))
   .filter((name) => name.startsWith('_release-'))
-  .concat('release.yml', 'deploy.yml', 'public-stores.yml', 'desktop-autoupdate.yml');
+  .concat('release.yml', 'deploy.yml', 'public-stores.yml', '_desktop-canary.yml');
 
 function read(name: string): string {
   return readFileSync(join(root, WORKFLOWS, name), 'utf8');
@@ -71,11 +71,12 @@ describe('the apps of a release', () => {
     expect(env).toMatch(/^ {2}KROMA_BUILD: \$\{\{ inputs\.build \}\}$/m);
   });
 
-  it('desktop-autoupdate.yml builds the app under the version its feed names', () => {
-    const build = jobs(read('desktop-autoupdate.yml')).get('build');
+  it('_desktop-canary.yml builds the app under the version its feed names', () => {
+    const canary = jobs(read('_desktop-canary.yml'));
 
-    expect(build).toContain('KROMA_VERSION: ${{ needs.version.outputs.version }}');
-    expect(build).toContain('KROMA_BUILD: ${{ needs.version.outputs.build }}');
+    expect(canary.get('app')).toContain('version: ${{ needs.version.outputs.version }}');
+    expect(canary.get('app')).toContain('build: ${{ needs.version.outputs.build }}');
+    expect(canary.get('publish')).toContain('VERSION: ${{ needs.version.outputs.version }}');
   });
 });
 
@@ -152,14 +153,26 @@ describe('a hotfix', () => {
   });
 });
 
-describe('desktop-autoupdate.yml', () => {
-  const workflow = read('desktop-autoupdate.yml');
+describe('_release-desktop.yml', () => {
+  const desktop = jobs(read('_release-desktop.yml'));
 
-  it('takes no input that could name another commit to sign', () => {
-    expect(workflow).not.toMatch(/inputs\./);
+  it('keeps every secret out of the jobs that run what they built or installed', () => {
+    const holders = [...desktop]
+      .filter(([, body]) => body.includes('secrets.'))
+      .map(([job]) => job);
+
+    expect(holders).toEqual(['sign']);
+    expect(desktop.get('sign')).not.toContain('bun install');
   });
 
-  it('checks out the commit the run was started on in every job', () => {
-    expect(workflow).not.toMatch(/^\s+ref:/m);
+  it('signs a build of main or of a release branch alone', () => {
+    expect(desktop.get('sign')).toContain(
+      "if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')",
+    );
+  });
+
+  it('gives a release the stable feed and a canary the other one', () => {
+    expect(jobs(read('release.yml')).get('desktop')).toContain('feed: stable');
+    expect(jobs(read('_desktop-canary.yml')).get('app')).toContain('feed: canary');
   });
 });

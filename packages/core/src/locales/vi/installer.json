@@ -1,0 +1,16 @@
+{
+  "installer.failed": "Không cài đặt được KROMA",
+  "installer.failedNote": "Hãy kiểm tra xem ổ đĩa còn chỗ trống không rồi thử lại.",
+  "installer.inApplicationsFolder": "KROMA nằm trong thư mục Ứng dụng.",
+  "installer.inApplicationsMenu": "KROMA nằm trong menu ứng dụng.",
+  "installer.inStartMenu": "KROMA nằm trong menu Start và trên màn hình nền.",
+  "installer.inSteam": "Trong Chế độ chơi game, KROMA nằm trong thư viện, ở mục Ngoài Steam.",
+  "installer.install": "Cài đặt KROMA",
+  "installer.line": "Phim của bạn.\nMọi màn hình.",
+  "installer.missingInSteam": "KROMA nằm trong menu ứng dụng. Để có KROMA trong Steam, hãy nhấp chuột phải vào KROMA ở đó rồi chọn Thêm vào Steam.",
+  "installer.open": "Mở KROMA",
+  "installer.openOnce": "Mở mà không cài đặt",
+  "installer.ready": "KROMA đã sẵn sàng",
+  "installer.refusedNote": "Windows cần bạn cho phép cài đặt. Hãy thử lại rồi chọn Có.",
+  "installer.running": "Đang cài đặt KROMA"
+}

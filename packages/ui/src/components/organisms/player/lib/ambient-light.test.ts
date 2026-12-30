@@ -73,7 +73,7 @@ describe('usePlayerAmbient', () => {
 
   it('offers nothing over a plane the page cannot read', () => {
     const { result } = renderHook(() =>
-      usePlayerAmbient(WEB_FLAGS, { surface: 'mpv', pipActive: false }),
+      usePlayerAmbient(WEB_FLAGS, { surface: 'avplay', pipActive: false }),
     );
 
     expect(result.current).toEqual({ mode: 'off' });

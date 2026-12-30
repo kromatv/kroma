@@ -18,11 +18,9 @@ import {
   type Engine,
   playbackModeFor,
   resolveEngine,
-  surfaceFor,
   tvDirectPlay,
 } from '#tv/features/playback/player/engine-choice';
 import { HtmlEngine } from '#tv/features/playback/player/html-engine';
-import { MpvEngine } from '#tv/features/playback/player/mpv-engine';
 
 export type { Engine, Surface };
 
@@ -51,9 +49,7 @@ function webviewCanDirectPlay(item: MediaItem): boolean {
 export interface EnginePlan {
   eng: Engine;
   surface: Surface;
-  useMpv: boolean;
   useAvplay: boolean;
-  mpvDirect: boolean;
   avplayDirect: boolean;
   direct: boolean;
   masterAac: boolean;
@@ -80,19 +76,15 @@ export function planEngine(
   const fits = beyondDecoder(item, capabilities) === null;
   const opensAlone = decision.kind === 'direct' || tvDirectPlay(item, capabilities);
   const eng = openable(resolveEngine(pref, env, opensAlone), { item, fits });
-  const useMpv = eng === 'mpv';
   const useAvplay = eng === 'avplay';
-  const mpvDirect = useMpv && fits;
   const avplayDirect = useAvplay && fits && avplayDirectPlayable(item, capabilities);
   const direct = eng === 'video-direct';
   // Shaka wherever it ships; only the `remux` preference keeps hls.js.
   const masterShaka = shakaAvailable() && pref !== 'remux';
   return {
     eng,
-    surface: surfaceFor(useMpv, useAvplay),
-    useMpv,
+    surface: useAvplay ? 'avplay' : 'video',
     useAvplay,
-    mpvDirect,
     avplayDirect,
     direct,
     // Safari's HLS decodes AC3 and E-AC3, so its master is copied; Chromium and webOS cannot, and
@@ -100,24 +92,22 @@ export function planEngine(
     masterAac: decision.aacMaster,
     masterShaka,
     playbackMode: playbackModeFor({
-      useMpv,
-      mpvDirect,
       useAvplay,
       avplayDirect,
       direct,
       aacMaster: decision.aacMaster,
     }),
-    deviceLabel: deviceLabelFor(useMpv),
+    deviceLabel: deviceLabelFor(),
     // Every flag an engine's constructor gets, so it is rebuilt for those and nothing else.
-    rebuildKey: [eng, direct, mpvDirect, avplayDirect, decision.aacMaster, masterShaka].join(':'),
+    rebuildKey: [eng, direct, avplayDirect, decision.aacMaster, masterShaka].join(':'),
   };
 }
 
 /** Build the concrete backend for a resolved plan. Returns `null` only when the
  * in-page `<video>` surface isn't mounted yet (the caller retries next render); the
- * native-plane engines are always constructed. */
+ * native-plane engine is always constructed. */
 export function createTvEngine({
-  plan: { eng, mpvDirect, avplayDirect, direct, masterAac, masterShaka },
+  plan: { eng, avplayDirect, direct, masterAac, masterShaka },
   rendition: initialRendition,
   dom: { video, nativeHls: forceNativeHls },
   capabilities,
@@ -125,12 +115,6 @@ export function createTvEngine({
   ...rest
 }: CreateEngineArgs<EnginePlan>): TvEngine | null {
   const planned = { ...rest, initialRendition };
-  if (eng === 'mpv') {
-    // mpv opens the original file; a file it cannot open falls back to the master.
-    const engine = new MpvEngine({ ...planned, capabilities, audioFilter, direct: mpvDirect });
-    engine.start();
-    return engine;
-  }
   if (eng === 'avplay') {
     return new AvplayEngine({ ...planned, capabilities, audioFilter, direct: avplayDirect });
   }
@@ -159,5 +143,5 @@ export function masterUrl({
     const isFile = plan.avplayDirect && audioFilter === 'off';
     return isFile ? null : avplayMasterUrl({ ...opening, sound: servedAudioFilter(audioFilter) });
   }
-  return plan.useMpv || plan.direct ? null : pageMasterUrl({ ...opening, isAac: plan.masterAac });
+  return plan.direct ? null : pageMasterUrl({ ...opening, isAac: plan.masterAac });
 }

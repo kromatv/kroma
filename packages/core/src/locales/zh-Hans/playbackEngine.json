@@ -3,8 +3,6 @@
   "playbackEngine.autoNote": "设备支持时直接播放原文件，否则经由服务器处理",
   "playbackEngine.avplay": "三星播放器",
   "playbackEngine.avplayNote": "Tizen 电视内置的解码器",
-  "playbackEngine.mpv": "mpv 播放器",
-  "playbackEngine.mpvNote": "桌面应用的原生播放器",
   "playbackEngine.remux": "服务器转封装",
   "playbackEngine.remuxNote": "服务器实时重新封装文件，不重新编码画面",
   "playbackEngine.shaka": "Shaka Player",

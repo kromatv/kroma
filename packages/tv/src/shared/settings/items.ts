@@ -6,7 +6,7 @@ import { type FlagKey, type FlagValues, isFlagOn } from '@kromatv/client/flags';
 import type { Locale, MessageKey, Translate } from '@kromatv/i18n';
 import type { IconName } from '@kromatv/ui/kit';
 
-export type SettingsLevel = 'device' | 'shell' | 'account';
+export type SettingsLevel = 'device' | 'account';
 
 /** Icon slot: a name from the kit's generated glyph set (see its registry). */
 export type RowIcon = IconName;

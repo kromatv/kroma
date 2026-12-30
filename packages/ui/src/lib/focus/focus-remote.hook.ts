@@ -29,7 +29,7 @@ function useRepeat() {
  * this posts to EVERY registered navigator, so two live bridges would deliver
  * each press twice. See <FocusScope>'s `bridge` prop. */
 export function useRemoteBridge(on = true): void {
-  const { remote } = useFocusServices();
+  const { remote, source } = useFocusServices();
   const { inputHeld } = useInputGate();
   const perf = usePerfSampler();
   const { start, stop } = useRepeat();
@@ -44,6 +44,7 @@ export function useRemoteBridge(on = true): void {
     if (!on || inputHeld()) {
       return;
     }
+    source.keysDrive();
     if (event.eventType === 'keyPress' && event.key) {
       remote.typists.type(event.key);
       return;

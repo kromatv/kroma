@@ -7,8 +7,7 @@ describe('surfaceShrink', () => {
     expect(surfaceShrink('vlc')).toBe('transform');
   });
 
-  it('moves a plane behind the page with setPlaneRect, and only those', () => {
+  it('moves a plane behind the page with setPlaneRect', () => {
     expect(surfaceShrink('avplay')).toBe('plane');
-    expect(surfaceShrink('mpv')).toBe('plane');
   });
 });

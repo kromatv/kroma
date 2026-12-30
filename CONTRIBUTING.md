@@ -155,8 +155,7 @@ cargo install dioxus-cli@0.7.10 --locked
 need their platform's tools to run on a device; each client's README says
 which:
 [mobile](clients/mobile/README.md), [Samsung](clients/tizen/README.md),
-[LG](clients/webos/README.md), [Apple TV and Android TV](clients/tv-native/README.md),
-[desktop](clients/desktop/README.md).
+[LG](clients/webos/README.md), [Apple TV, Android TV and computers](clients/tv-native/README.md).
 
 ### Work on a module
 

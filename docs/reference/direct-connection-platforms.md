@@ -97,7 +97,7 @@ What the shells declare:
 | --- | --- | --- |
 | mobile (`clients/mobile/app.json`) | `NSAllowsArbitraryLoads` only, so ATS is off | yes |
 | tv-native (`clients/tv-native/app.json`) | both keys, so `NSAllowsLocalNetworking` governs: IP literals allowed | yes (tvOS has no such prompt) |
-| desktop (`clients/desktop/src-tauri/Info.plist`) | all three keys | yes, added with this change: libmpv plays in the app's own process, which macOS 15 does not exempt the way it exempts the webview |
+| tv-native on a Mac (`macos.infoPlist` in the same file) | none: libmpv and curl are not under ATS | yes: macOS 15 asks for the whole app |
 
 On iOS the first probe to the LAN raises the local network prompt. Refused, the
 probe fails and the phone stays on the public address.

@@ -37,7 +37,7 @@ export const MSE_CAPS: PlaybackCapabilities = {
 /** Safari native HLS: AC3/EAC3 decode natively, so surround masters can be
  * stream-copied, and Apple's video stack decodes Dolby Vision. AV1 in Safari /
  * WKWebView is hardware-only (Apple Silicon M3+) with no software fallback, hence
- * `av1: false`; mpv is the AV1 path there. */
+ * `av1: false`. */
 export const SAFARI_CAPS: PlaybackCapabilities = {
   ...MSE_CAPS,
   av1: false,
@@ -109,14 +109,4 @@ export const COMPUTER_TV_CAPS: PlaybackCapabilities = {
   h26410bit: true,
   av1: true,
   hdr: { hdr10: true, hdr10Plus: true, dolbyVision: false, hlg: true },
-};
-
-/** mpv on the desktop shell: ffmpeg's own decoders behind whatever the box
- * accelerates, so a profile no silicon takes falls to software rather than to a
- * black picture. */
-export const MPV_CAPS: PlaybackCapabilities = {
-  ...NATIVE_TV_CAPS,
-  h26410bit: true,
-  av1: true,
-  source: 'unknown',
 };

@@ -34,7 +34,7 @@ export interface EngineListeners {
 
 /** The uniform surface the hook + UI talk to, regardless of backend. */
 export interface TvEngine {
-  readonly kind: 'video' | 'avplay' | 'mpv' | 'vlc';
+  readonly kind: 'video' | 'avplay' | 'vlc';
   play(): void;
   pause(): void;
   isPaused(): boolean;
@@ -57,7 +57,7 @@ export interface TvEngine {
   // Rebuild the source at `absSec`, discarding whatever the backend still holds.
   restart(absSec: number): void;
   setAudioRendition(rendition: number): void;
-  // `null` for fullscreen. Only AVPlay and mpv have a plane to resize.
+  // `null` for fullscreen. Only AVPlay has a plane to resize.
   setRect?(rect: PlaneRect | null): void;
   // Only the native engines have a DSP; the page filters its own element with Web Audio.
   setAudioFilter?(mode: AudioFilterMode): void;
@@ -144,24 +144,6 @@ export function avplayAvailable(): boolean {
   return getAvplay() != null;
 }
 
-// Reached through Tauri's `window.__TAURI__`, so nothing here depends on Tauri and a plain browser
-// has none.
-
-/** The slice of Tauri's global API the mpv engine uses. */
-export interface TauriBridge {
-  core: { invoke(cmd: string, args?: Record<string, unknown>): Promise<unknown> };
-  event: {
-    listen(event: string, cb: (e: { payload: unknown }) => void): Promise<() => void>;
-  };
-}
-
-/** Tauri's injected global API when running inside the Steam Deck shell, else null. */
-export function getTauri(): TauriBridge | null {
-  const w = globalThis as unknown as { __TAURI__?: Partial<TauriBridge> };
-  const t = w.__TAURI__;
-  return t?.core?.invoke && t?.event?.listen ? (t as TauriBridge) : null;
-}
-
 /** Whether this bundle ships Shaka Player. The legacy tier's build defines
  * `globalThis.__KROMA_LEGACY_TIER__` to a literal `true`, which also lets the
  * html engine's shaka import fold away: the engines that tier serves fail
@@ -170,30 +152,4 @@ export function getTauri(): TauriBridge | null {
  * (vitest, Metro, the modern shells) resolves it to a plain `undefined`. */
 export function shakaAvailable(): boolean {
   return !(globalThis as { __KROMA_LEGACY_TIER__?: boolean }).__KROMA_LEGACY_TIER__;
-}
-
-/** The Linux desktop shell, the only one with the WebKitGTK DMABUF knob. There
- *  mpv draws into a plane the shell itself cuts into the page: the shell measures
- *  the picture's box on screen and owns mpv's margins along with the plane's
- *  shape, so the engine must not write them. */
-export function isLinuxDesktopShell(): boolean {
-  if (getTauri() == null) {
-    return false;
-  }
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-  return /Linux/i.test(ua) && !/Android/i.test(ua);
-}
-
-/** Only the Linux desktop shell spawns mpv (the Deck's VA-API path); on macOS
- * the WKWebView decodes HEVC via VideoToolbox, so we use the in-page
- * `<video>` engine there instead of a second window. */
-export function mpvAvailable(): boolean {
-  if (getTauri() == null) {
-    return false;
-  }
-  if (isLinuxDesktopShell()) {
-    return true;
-  } // Deck: mpv binary
-  // macOS: the in-process libmpv engine flags itself in Rust `setup` once it's up.
-  return '__KROMA_MPV__' in globalThis;
 }

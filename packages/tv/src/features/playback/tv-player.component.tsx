@@ -18,7 +18,6 @@ import { useClient } from '#tv/shared/navigation/router';
 import { revealNativeSurface } from '#tv/features/playback/player/native-surface';
 import { usePlaybackBackend } from '#tv/features/playback/player/playback-backend';
 import type { Playback } from '#tv/features/playback/player/use-direct-playback.hook';
-import { useNowPlaying } from '#tv/features/playback/player/use-now-playing.hook';
 import { PlayerStopped } from '#tv/features/playback/player-stopped.component';
 import { PlayerInRoom } from '#tv/features/playback/room/player-in-room.component';
 import { RoomFaces } from '#tv/features/playback/room/room-faces.component';
@@ -85,9 +84,9 @@ function introAt(item: MediaItem, { cur, seekTo }: PlayerController) {
  * The TV player: a thin wrapper adapting the native-plane engine to the
  * shared unified `<Player>`, with TV feature flags (no volume / fullscreen, and
  * picture-in-picture where the surface has it). This handles the surface plane,
- * "up next" autoplay, the dock behind a picture-in-picture window, the room it
- * plays in when people watch together, and the OS now-playing widget; chrome +
- * D-pad interaction live in the shared component.
+ * "up next" autoplay, the dock behind a picture-in-picture window and the
+ * room it plays in when people watch together; chrome + D-pad interaction live
+ * in the shared component.
  */
 export function TvPlayer() {
   const { room } = usePlayerSlot();
@@ -121,18 +120,6 @@ function PlayerScreen() {
   useCastInRoom({ item, controller, goOn });
   useRevealedPlane(pb);
   useRoomNotices();
-  useNowPlaying({
-    client,
-    item,
-    title: item.title,
-    subtitle,
-    durationSec: pb.dur,
-    positionSec: pb.cur,
-    playing: pb.playing,
-    seekTo: controller.seekTo,
-    seek: controller.skip,
-    seekNonce: pb.seekNonce,
-  });
 
   return (
     <Player.Root

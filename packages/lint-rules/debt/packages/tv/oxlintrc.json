@@ -26,13 +26,11 @@
         "packages/tv/src/features/catalog/tv-voice-search.component.tsx",
         "packages/tv/src/features/catalog/use-search-answers.hook.ts",
         "packages/tv/src/features/playback/browser/backend.ts",
-        "packages/tv/src/features/playback/browser/surface-pip.ts",
         "packages/tv/src/features/playback/native/player-surface.component.tsx",
         "packages/tv/src/features/playback/player/html-events.ts",
         "packages/tv/src/features/playback/player/use-clip-playback.hook.ts",
         "packages/tv/src/features/playback/player/use-direct-playback.hook.ts",
         "packages/tv/src/features/playback/player/use-engine-lifecycle.hook.ts",
-        "packages/tv/src/features/playback/player/use-now-playing.hook.ts",
         "packages/tv/src/features/playback/player/use-subtitle-selection.hook.ts",
         "packages/tv/src/features/playback/tv-player.component.tsx",
         "packages/tv/src/features/playback/tv-trailer-player.component.tsx",
@@ -131,17 +129,10 @@
         "packages/tv/src/features/playback/player/use-stall-guard.hook.ts",
         "packages/tv/src/shared/health/use-server-health.hook.ts",
         "packages/tv/src/shared/playback/engine.test.ts",
-        "packages/tv/src/shared/settings/registry.ts",
         "packages/tv/src/shared/ui/keyboard.test.tsx"
       ],
       "rules": {
         "kroma/no-boolean-flag-param": "off"
-      }
-    },
-    {
-      "files": ["packages/tv/src/features/playback/player/use-now-playing.hook.ts"],
-      "rules": {
-        "react-hooks/exhaustive-deps": "off"
       }
     },
     {
@@ -191,7 +182,6 @@
         "packages/tv/src/features/playback/player/html-engine.test.ts",
         "packages/tv/src/features/playback/player/html-engine.ts",
         "packages/tv/src/features/playback/player/html-mse.ts",
-        "packages/tv/src/features/playback/player/mpv-engine.test.ts",
         "packages/tv/src/features/playback/player/use-engine-lifecycle.test.ts",
         "packages/tv/src/features/playback/player/use-seek-gesture.test.ts",
         "packages/tv/src/features/playback/player/use-stall-guard.test.ts",
@@ -286,7 +276,6 @@
         "packages/tv/src/features/playback/player/expo-video-engine.test.ts",
         "packages/tv/src/features/playback/player/html-engine.test.ts",
         "packages/tv/src/features/playback/player/html-mse.ts",
-        "packages/tv/src/features/playback/player/mpv-engine.test.ts",
         "packages/tv/src/features/playback/player/use-engine-lifecycle.test.ts",
         "packages/tv/src/features/playback/player/use-seek-gesture.test.ts",
         "packages/tv/src/features/playback/player/use-stall-guard.test.ts",

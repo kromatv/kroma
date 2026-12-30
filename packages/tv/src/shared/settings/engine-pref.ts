@@ -6,12 +6,12 @@ import type { MessageKey } from '@kromatv/i18n';
 import { htmlVideoEngines } from '@kromatv/ui/kit';
 import { type ReactivePref, reactivePref } from '#tv/shared/settings/store';
 import { useOwned } from '#tv/shared/settings/owned.hook';
-import { mpvAvailable, shakaAvailable } from '#tv/shared/playback/engine';
+import { shakaAvailable } from '#tv/shared/playback/engine';
 import { vlcAvailable } from '#tv/shared/playback/vlc-plane';
 
-export type EnginePref = 'auto' | 'avplay' | 'webview' | 'shaka' | 'remux' | 'mpv' | 'vlc';
+export type EnginePref = 'auto' | 'avplay' | 'webview' | 'shaka' | 'remux' | 'vlc';
 
-const ALL: readonly EnginePref[] = ['auto', 'avplay', 'webview', 'shaka', 'remux', 'mpv', 'vlc'];
+const ALL: readonly EnginePref[] = ['auto', 'avplay', 'webview', 'shaka', 'remux', 'vlc'];
 
 /** The preference and failed-write fallback belong to one television root. */
 export function createEnginePref(storage?: SessionStorage | null): ReactivePref<EnginePref> {
@@ -30,7 +30,6 @@ export function availableEngines(): EnginePref[] {
   return [
     'auto',
     ...(tizen ? (['avplay'] as const) : []),
-    ...(mpvAvailable() ? (['mpv'] as const) : []),
     ...htmlVideoEngines<EnginePref>(tizen ? [] : ['webview']),
     ...htmlVideoEngines<EnginePref>(shakaAvailable() ? ['shaka'] : []),
     'remux',
@@ -45,7 +44,6 @@ export const ENGINE_NOTE_KEY: Record<EnginePref, MessageKey> = {
   webview: 'playbackEngine.webviewNote',
   shaka: 'playbackEngine.shakaNote',
   remux: 'playbackEngine.remuxNote',
-  mpv: 'playbackEngine.mpvNote',
   vlc: 'playbackEngine.vlcNote',
 };
 
@@ -55,6 +53,5 @@ export const ENGINE_LABEL_KEY: Record<EnginePref, MessageKey> = {
   webview: 'playbackEngine.webview',
   shaka: 'playbackEngine.shaka',
   remux: 'playbackEngine.remux',
-  mpv: 'playbackEngine.mpv',
   vlc: 'playbackEngine.vlc',
 };

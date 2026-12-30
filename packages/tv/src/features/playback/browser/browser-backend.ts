@@ -6,7 +6,7 @@ import type { PlaybackBackend } from '#tv/features/playback/player/playback-back
 
 const media = browserCallMedia();
 
-/** Playback on the browser shells: a `<video>`, AVPlay or mpv, and the others'
+/** Playback on the browser shells: a `<video>` or AVPlay, and the others'
  * voices and faces where the browser can take them. */
 export const BROWSER_BACKEND: PlaybackBackend = {
   planEngine,

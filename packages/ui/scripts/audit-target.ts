@@ -26,7 +26,6 @@ const RNW = new Set([
   'clients/tizen/src',
   'clients/webos/src',
   'clients/tv-web/src',
-  'clients/desktop/src',
 ]);
 
 /** Every workspace that ships a `src`, from the same `workspaces` globs the

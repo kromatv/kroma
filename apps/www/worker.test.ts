@@ -225,8 +225,8 @@ describe('live installer downloads', () => {
       .fn()
       .mockImplementation((url: string) =>
         Promise.resolve(
-          url.endsWith('/desktop-latest')
-            ? Response.json(release('desktop-latest'))
+          url.endsWith('/macos-latest')
+            ? Response.json(release('macos-latest'))
             : new Response(null, { status: 404 }),
         ),
       );
@@ -235,13 +235,13 @@ describe('live installer downloads', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('public, max-age=300');
     expect(JSON.stringify(await response.json())).toContain('_aarch64.dmg');
-    expect(upstream).toHaveBeenCalledTimes(5);
+    expect(upstream).toHaveBeenCalledTimes(4);
     expect(put).toHaveBeenCalledTimes(1);
   });
 
   it('serves a cached listing without calling GitHub again', async () => {
     vi.stubGlobal('caches', {
-      default: { match: vi.fn().mockResolvedValue(Response.json([release('desktop-latest')])) },
+      default: { match: vi.fn().mockResolvedValue(Response.json([release('macos-latest')])) },
     });
     const upstream = vi.fn();
     vi.stubGlobal('fetch', upstream);

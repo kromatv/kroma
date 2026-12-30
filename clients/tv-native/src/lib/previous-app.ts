@@ -4,8 +4,8 @@ import { z } from 'zod';
 const Entries = z.record(z.string(), z.string());
 
 /**
- * Takes over what the desktop app this one replaces stored on this computer
- * (clients/desktop/src/keep-store.ts), or answers null where there was none.
+ * Takes over what the desktop app this one replaces stored on this computer,
+ * or answers null where there was none. That app wrote the file up to 0.1.41.
  */
 export async function takePreviousAppEntries(): Promise<Record<string, string> | null> {
   try {

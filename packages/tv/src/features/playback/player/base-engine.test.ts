@@ -11,7 +11,7 @@ import { mediaItem } from '#tv/shared/media.fixtures';
 const opts = optionsFor(echoClient(), mediaItem({ id: 'm1' }));
 
 class TestEngine extends BaseTvEngine {
-  readonly kind = 'mpv' as const;
+  readonly kind = 'vlc' as const;
   readonly reanchorCalls: number[] = [];
   readonly seekCalls: number[] = [];
 

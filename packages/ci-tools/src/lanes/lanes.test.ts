@@ -30,7 +30,7 @@ describe('matchLanes', () => {
 
   it('keeps the Android compile for the native TV project alone', () => {
     expect(matchLanes(['packages/tv/src/features/home.tsx'])).toEqual(
-      only('code', 'js', 'fleet', 'desktop', 'synology'),
+      only('code', 'js', 'fleet', 'synology'),
     );
     expect(matchLanes(['clients/tv-native/modules/launcher/android/Row.kt'])).toEqual(
       only('code', 'fleet', 'android'),
@@ -85,7 +85,7 @@ describe('matchLanes', () => {
 
   it('opens every lane for a lockfile change', () => {
     expect(matchLanes(['bun.lock'])).toEqual(
-      only('code', 'js', 'fleet', 'android', 'ios', 'tvos', 'desktop', 'synology', 'site', 'sdk'),
+      only('code', 'js', 'fleet', 'android', 'ios', 'tvos', 'synology', 'site', 'sdk'),
     );
   });
 
@@ -111,9 +111,7 @@ describe('matchLanes', () => {
   it('leaves the app compiles, which call none of them, out of a change to a tool of the pipeline', () => {
     const lanes = matchLanes(['packages/ci-tools/src/lanes/lanes.ts']);
 
-    expect(lanes).toEqual(
-      only('code', 'js', 'fleet', 'desktop', 'rust', 'sdk', 'synology', 'site', 'spec'),
-    );
+    expect(lanes).toEqual(only('code', 'js', 'fleet', 'rust', 'sdk', 'synology', 'site', 'spec'));
   });
 
   it.each([
@@ -168,7 +166,7 @@ describe('matchLanes', () => {
 describe('forPush', () => {
   it('leaves the client builds and the SDK package to Build & Release', () => {
     expect(forPush(['bun.lock'])).toEqual(
-      only('code', 'js', 'android', 'ios', 'tvos', 'desktop', 'synology', 'site'),
+      only('code', 'js', 'android', 'ios', 'tvos', 'synology', 'site'),
     );
   });
 

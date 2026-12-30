@@ -1,8 +1,8 @@
-import { canQuitApp, quitApp } from '#tv/shared/device/app-quit';
+import { canCloseApp, closeApp } from '@kromatv/ui/kit';
 import { AboutPanel } from './about-panel.component';
 import type { SettingsPane } from './panes';
 
-/** About and, where the platform lets an app close itself, Quit. */
+/** About and, on a computer, Quit. */
 export const appPanes: readonly SettingsPane[] = [
   { kind: 'panel', id: 'about', icon: 'info-circle', label: 'about.title', Panel: AboutPanel },
   {
@@ -11,7 +11,7 @@ export const appPanes: readonly SettingsPane[] = [
     icon: 'power',
     label: 'profileMenu.quitApp',
     description: 'settings.quitAppDesc',
-    available: canQuitApp,
-    run: quitApp,
+    available: canCloseApp,
+    run: closeApp,
   },
 ];

@@ -1,0 +1,16 @@
+{
+  "installer.failed": "No se ha podido instalar KROMA",
+  "installer.failedNote": "Comprueba que quede espacio en el disco y vuelve a intentarlo.",
+  "installer.inApplicationsFolder": "Lo encontrarás en la carpeta Aplicaciones.",
+  "installer.inApplicationsMenu": "Lo encontrarás en el menú de aplicaciones.",
+  "installer.inStartMenu": "Lo encontrarás en el menú Inicio y en el escritorio.",
+  "installer.inSteam": "En el modo de juego, lo encontrarás en tu biblioteca, en Fuera de Steam.",
+  "installer.install": "Instalar KROMA",
+  "installer.line": "Tus películas.\nTodas tus pantallas.",
+  "installer.missingInSteam": "Está en el menú de aplicaciones. Para tenerlo también en Steam, haz clic derecho en KROMA y elige Añadir a Steam.",
+  "installer.open": "Abrir KROMA",
+  "installer.openOnce": "Abrir sin instalar",
+  "installer.ready": "KROMA está listo",
+  "installer.refusedNote": "Windows necesita tu permiso para instalarlo. Vuelve a intentarlo y elige Sí.",
+  "installer.running": "Instalando KROMA"
+}

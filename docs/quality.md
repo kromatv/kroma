@@ -251,9 +251,8 @@ Three things to know when a verdict looks wrong:
   coverage on new lines is Sonar's to catch.
 - **No coverage, no CRAP.** A kind of file nothing measures is named in the
   verdict and judged on its sizes alone: no source file of the same area and
-  extension has a coverage record. `clients/desktop/src-tauri` is always in
-  that state, and so is every `.tsx`, which the coverage run leaves out as
-  Sonar does.
+  extension has a coverage record. Every `.tsx` is always in that state: the
+  coverage run leaves them out as Sonar does.
 - **A new file reads 0% until a coverage run has seen it.** A file with
   measured siblings and no record of its own is scored at 0%, since no test
   loaded it. Locally that is also a file written after the last
@@ -306,9 +305,6 @@ mutator takes its function names from crapper, so the two move together.
   Rust section is complexity only. For Rust CRAP, run `bun run ci rust test`
   and then `bun run quality:report` on a machine with room for the build, or
   pass the Rust report of a CI run with `--lcov`.
-- **`clients/desktop/src-tauri`.** No coverage run includes it, so every
-  function there reads 0% when Rust is measured. The summary lists it, and any
-  other area in that state, under "Read as 0% because nothing measures them".
 - **`packages/lint-rules`.** Its tests run under `node --test`, not vitest, so
   it reads 0% unless its own report is passed with `--lcov`.
 - **A second report for the same TypeScript file.** crapper reads

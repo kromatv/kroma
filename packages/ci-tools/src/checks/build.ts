@@ -17,7 +17,6 @@ const TARGETS = {
   webos: { script: 'build:webos', dist: 'clients/webos/dist' },
   'tv-web': { script: 'build:tv-web', dist: 'clients/tv-web/dist' },
   kit: { script: 'build:kit', dist: 'apps/kit/dist' },
-  desktop: { script: 'build:desktop', dist: 'clients/desktop/dist' },
   'tv-native': { script: 'build:tv-native', dist: null },
   mobile: { script: 'build:mobile', dist: null },
 } as const satisfies Record<string, Target>;

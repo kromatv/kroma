@@ -45,7 +45,7 @@ describe('computeEnv physicalKeyboard', () => {
     expect(computeEnv('TV').physicalKeyboard).toBe(true);
   });
 
-  it('honors an explicit override (Steam Deck: Desktop without a keyboard)', () => {
+  it('honors what the shell says over what its label says', () => {
     stubUa(DESKTOP_UA);
     expect(computeEnv('Desktop', { physicalKeyboard: false }).physicalKeyboard).toBe(false);
     stubUa('Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0)');

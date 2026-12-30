@@ -3,8 +3,6 @@
   "playbackEngine.autoNote": "Reproduz o arquivo como está quando o dispositivo consegue, senão passa pelo servidor",
   "playbackEngine.avplay": "Player da Samsung",
   "playbackEngine.avplayNote": "O decodificador integrado às TVs Tizen",
-  "playbackEngine.mpv": "Player mpv",
-  "playbackEngine.mpvNote": "O player nativo do app para computador",
   "playbackEngine.remux": "Contêiner adaptado pelo servidor",
   "playbackEngine.remuxNote": "O servidor adapta o contêiner do arquivo na hora, sem recodificar a imagem",
   "playbackEngine.shaka": "Shaka Player",

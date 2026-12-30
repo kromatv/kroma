@@ -12,7 +12,7 @@ export interface TvEnv {
   physicalKeyboard: boolean;
 }
 
-// For a shell its label describes wrongly: a Steam Deck is 'Desktop' and has no keyboard.
+// What a shell knows of its device and no label says: a native app has no page to ask.
 export interface TvEnvOverrides {
   pointer?: boolean;
   physicalKeyboard?: boolean;

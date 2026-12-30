@@ -104,7 +104,7 @@ describe('toChannelBuilds', () => {
 
   it('holds a run whose uploads are spread over twenty minutes together', () => {
     const builds = toChannelBuilds(
-      rolling('desktop-latest', [
+      rolling('macos-latest', [
         asset('KROMA_0.1.39-3490257_aarch64.dmg', '2026-08-20T19:01:13Z'),
         asset('KROMA_0.1.39-3490257_x64-setup.exe', '2026-08-20T19:15:48Z'),
         asset('KROMA_0.1.39-3490257_amd64.deb', '2026-08-20T19:23:32Z'),
@@ -182,9 +182,7 @@ describe('toCanaryBuilds', () => {
         asset('kroma-0.1.39.3490258-x86_64.spk', '2026-08-20T19:14:56Z'),
         asset('kroma-0.1.38.3482831-x86_64.spk', '2026-08-15T15:22:51Z'),
       ]),
-      rolling('desktop-latest', [
-        asset('KROMA_0.1.39-3490257_aarch64.dmg', '2026-08-20T19:01:15Z'),
-      ]),
+      rolling('macos-latest', [asset('KROMA_0.1.39-3490257_aarch64.dmg', '2026-08-20T19:01:15Z')]),
       rolling('steamdeck-latest', [
         asset('KROMA-0.1.41-3700000-x86_64.AppImage', '2026-12-30T10:00:00Z'),
         asset('install-KROMA.sh', '2026-12-30T10:00:00Z'),

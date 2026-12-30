@@ -4,11 +4,6 @@ This guide puts KROMA's TV app on a Steam Deck, in your Steam library, in about
 five minutes. The app is made for the Deck: it fills the screen in Game Mode,
 follows the Deck's buttons and its touch screen, and updates itself.
 
-> [!IMPORTANT]
-> The app is new. It is in the **canary** channel only for now, which holds the
-> newest build of KROMA. If something does not work, tell us in the
-> [issues](https://github.com/kromatv/kroma/issues).
-
 ## Before you begin
 
 - A Steam Deck, LCD or OLED, with SteamOS 3.8 or later. In Game Mode,
@@ -113,4 +108,4 @@ or `log.previous.txt` if you have started KROMA again since.
 ## Next steps
 
 - [TVs](tv.md) for more on signing in and connecting to a server.
-- [Computers](desktop.md) for the desktop app, on the other computers you have.
+- [Computers](desktop.md) for the same app on the other computers you have.

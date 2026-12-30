@@ -10,6 +10,7 @@ import { fingersDrive } from './input-kind';
 /** How a host treats the pointer. */
 export interface InputSourceOptions {
   pointerShowsFocus?: boolean;
+  pointerFirst?: boolean;
 }
 
 const POINTER_KINDS = ['mousemove', 'wheel', 'pointerdown'];
@@ -50,17 +51,24 @@ function listen(modality: Modality): () => void {
 }
 
 /** Pointer modality and its listeners have the same lifetime as their host. */
-export function createInputSource({ pointerShowsFocus = false }: InputSourceOptions = {}) {
-  const modality: Modality = { pointerDrove: false, walked: false, fingers: fingersDrive() };
+export function createInputSource({
+  pointerShowsFocus = false,
+  pointerFirst = false,
+}: InputSourceOptions = {}) {
+  const modality: Modality = { pointerDrove: pointerFirst, walked: false, fingers: fingersDrive() };
   return {
     pointerDriving: () => modality.pointerDrove,
     focusHidden: () => (modality.pointerDrove || modality.fingers) && !pointerShowsFocus,
     focusWalked: () => modality.walked,
+    /** Told by a remote or a keyboard the page has no events of. */
+    keysDrive: () => {
+      modality.pointerDrove = false;
+    },
     retain: sharedLease(() => {
       const stop = listen(modality);
       return () => {
         stop();
-        modality.pointerDrove = false;
+        modality.pointerDrove = pointerFirst;
         modality.walked = false;
         modality.fingers = fingersDrive();
       };

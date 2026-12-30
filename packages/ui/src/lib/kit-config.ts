@@ -58,6 +58,9 @@ export interface KitConfig<
   /** Light the focus ring on what the pointer focuses, as a desktop window
    *  driven by a mouse wants. Default false: the ring follows keys only. */
   pointerShowsFocus?: boolean;
+  /** Open as if the pointer had just moved: what holds the focus wears no ring
+   *  until a key is pressed. Default false. */
+  pointerFirst?: boolean;
   entry?: Partial<EntryDefaults>;
   surfaces?: SurfacePresentation;
   image?: ImageBackend;

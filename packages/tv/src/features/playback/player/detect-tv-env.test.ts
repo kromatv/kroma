@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { detectTvEnv, joinsHlsNearItsEnd } from './detect-tv-env';
 
-const TAURI = { core: { invoke: vi.fn() }, event: { listen: vi.fn() } };
-
 const lgWith = (chrome: string) =>
   `Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 ${chrome} Safari/537.36 WebAppManager`;
 
@@ -15,18 +13,6 @@ function on(userAgent: string, globals: Record<string, unknown> = {}) {
 }
 
 describe('where the player runs', () => {
-  it('is the desktop where the shell runs mpv', () => {
-    const env = on('Mozilla/5.0 (X11; Linux x86_64)', { __TAURI__: TAURI });
-
-    expect(env).toEqual({ platform: 'desktop', safari: false });
-  });
-
-  it('is Safari in the desktop shell of a Mac without mpv', () => {
-    const env = on('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', { __TAURI__: TAURI });
-
-    expect(env).toEqual({ platform: 'web', safari: true });
-  });
-
   it('is a Samsung television anywhere else, a Mac browser included', () => {
     const tizen = { platform: 'tizen', safari: false, nativeHls: false };
 

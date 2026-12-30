@@ -69,12 +69,9 @@ describe('what a device is offered', () => {
     ['steam-deck', [...files('steamdeck'), '/docs/steam-deck']],
     ['iphone', [join.testflight, '/docs/mobile']],
     ['android', [join.playGroup, '/beta/android', ...files('android'), '/docs/mobile']],
-    ['macos', [...files('macos', 'macos-native'), '/docs/desktop']],
-    ['windows', [...files('windows-exe', 'windows-msi', 'windows-native'), '/docs/desktop']],
-    [
-      'linux',
-      [...files('linux-appimage', 'linux-deb', 'steamdeck'), '#steam-deck', '/docs/desktop'],
-    ],
+    ['macos', [...files('macos'), '/docs/desktop']],
+    ['windows', [...files('windows-exe', 'windows-msi'), '/docs/desktop']],
+    ['linux', [...files('steamdeck', 'linux-deb'), '#steam-deck', '/docs/desktop']],
     ['browser', []],
     ['docker', ['/docs/docker']],
     ['synology', [...files('synology', 'synology-arm'), '#docker', '/docs/synology']],
@@ -127,19 +124,33 @@ describe('the image of the server', () => {
 
 describe('a file the release does not have', () => {
   it('is said to be missing, beside the older releases', () => {
-    page.stable = carrying('windows-msi');
+    page.stable = carrying('linux-deb');
 
-    show('windows');
+    show('linux');
 
-    expect(links()).toEqual(['/download/archive', ...files('windows-msi'), '/docs/desktop']);
+    expect(links()).toEqual([
+      '/download/archive',
+      ...files('linux-deb'),
+      '#steam-deck',
+      '/docs/desktop',
+    ]);
   });
 
   it('is left out when another one stands before it', () => {
-    page.stable = carrying('windows-exe');
+    page.stable = carrying('steamdeck');
 
-    show('windows');
+    show('linux');
 
-    expect(links()).toEqual([...files('windows-exe'), '/docs/desktop']);
+    expect(links()).toEqual([...files('steamdeck'), '#steam-deck', '/docs/desktop']);
+  });
+
+  it('is the desktop app of the release where the new one is only on the canary channel', () => {
+    page.stable = carrying('linux-appimage');
+    page.canary = carrying('steamdeck');
+
+    show('linux');
+
+    expect(links()).toEqual([...files('linux-appimage'), '#steam-deck', '/docs/desktop']);
   });
 
   it('is offered from the canary channel, with the word on it, when only that one has it', () => {
@@ -150,6 +161,8 @@ describe('a file the release does not have', () => {
 
     expect(links()).toEqual([...files('steamdeck'), '/docs/steam-deck']);
     expect(screen.getByText(`Canary · ${leftToRight('.AppImage · 0.0 MB')}`)).toBeDefined();
-    expect(screen.getByText(m.download_only_canary({ platform: 'Steam Deck' }))).toBeDefined();
+    expect(
+      screen.getByText(m.download_only_canary({ platform: 'Linux, Steam Deck' })),
+    ).toBeDefined();
   });
 });

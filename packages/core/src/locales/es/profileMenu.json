@@ -1,6 +1,5 @@
 {
   "profileMenu.changePin": "Cambiar PIN",
-  "profileMenu.gpuRendering": "Renderizado por GPU (reinicia la app)",
   "profileMenu.off": "Desactivado",
   "profileMenu.on": "Activado",
   "profileMenu.perfHud": "Indicadores de rendimiento",

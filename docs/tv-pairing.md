@@ -117,7 +117,7 @@ nothing from a tap: the person granting types what the real television shows.
 | tv-native (Apple TV, Android TV) | yes | no | `@kromatv/lan-beacon` (the platform's own DNS-SD) |
 | webos | yes | no | `@kromatv/mdns-beacon`, hosted by the JS Service beside the app |
 | mobile (iOS, Android) | no | yes | `@kromatv/lan-beacon` |
-| web, desktop | no | no | server source only |
+| web, tv-native on a computer | no | no | server source only |
 | tizen | cannot | no | server source only |
 | roku (`tv.kroma.roku`) | no | no | Quick Connect only: the module that sideloads the channel hands it the server's address at launch |
 
@@ -158,7 +158,7 @@ The beacon routes still turn away what they can: a page on the open web is
 refused outright, at the preflight before the announce is ever sent. Admitted
 are no `Origin` at all, which is what every native app sends; a shell loaded off
 the device it runs on, which carries its own scheme (`file://`,
-`tauri://localhost`); this machine or this network; KROMA's hosted television
+or the `tauri://localhost` of KROMA for desktop up to 0.1.41); this machine or this network; KROMA's hosted television
 client; `null`, which a current engine reports for a document loaded off the
 device (a packaged Samsung or LG app) and which any page on the web also gets by
 sandboxing an iframe; and whatever the operator named in

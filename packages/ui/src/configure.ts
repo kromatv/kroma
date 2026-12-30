@@ -33,9 +33,10 @@ export function configureKit<P extends FrostBackdropProps = FrostBackdropProps>(
 
 function useServices({
   pointerShowsFocus,
+  pointerFirst,
   remote,
 }: Readonly<Omit<KitConfig, 'frost'>>): KitServices {
-  const [ownedInput] = useState(() => createInputSource({ pointerShowsFocus }));
+  const [ownedInput] = useState(() => createInputSource({ pointerShowsFocus, pointerFirst }));
   const input = useInputSourceParent() ?? ownedInput;
   const [ownedGate] = useState(createInputGate);
   const gate = useInputGateParent() ?? ownedGate;

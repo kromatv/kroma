@@ -61,7 +61,7 @@
           },
           "linux": {
             "title": "KROMA",
-            "updates": "https://github.com/kromatv/kroma/releases/download/steamdeck-latest/latest.json",
+            "installer": { "component": "installer" },
             "window": {},
             "steam": {
               "portrait": "./assets/tv/steam-portrait.png",
@@ -72,20 +72,15 @@
           },
           "windows": {
             "title": "KROMA",
-            "replaces": "KROMA",
-            "updates": {
-              "feed": "https://github.com/kromatv/kroma/releases/download/windows-latest/latest.json",
-              "publicKey": "RWTtzma1p+IbNlMiHH3hp6hrYvkOq1dPDvf2+btU5TFZxaT3D3sMGknE"
-            }
+            "installer": { "component": "installer" },
+            "msi": { "upgradeCode": "05E76CE8-5B0C-5902-AEB4-EBE31AE08708" },
+            "replaces": "KROMA"
           },
           "macos": {
             "package": "tv.kroma.desktop",
             "title": "KROMA",
+            "installer": { "component": "installer" },
             "icon": "./assets/icon-macos.png",
-            "updates": {
-              "feed": "https://github.com/kromatv/kroma/releases/download/macos-latest/latest.json",
-              "publicKey": "RWTtzma1p+IbNlMiHH3hp6hrYvkOq1dPDvf2+btU5TFZxaT3D3sMGknE"
-            },
             "infoPlist": {
               "LSApplicationCategoryType": "public.app-category.entertainment",
               "NSLocalNetworkUsageDescription": "KROMA plays straight from your media server when it is on the same network as this computer."

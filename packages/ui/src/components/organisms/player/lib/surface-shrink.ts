@@ -17,5 +17,5 @@ import type { PlayerSurface } from '../types';
 export type SurfaceShrink = 'transform' | 'plane';
 
 export function surfaceShrink(surface: PlayerSurface): SurfaceShrink {
-  return surface === 'avplay' || surface === 'mpv' ? 'plane' : 'transform';
+  return surface === 'avplay' ? 'plane' : 'transform';
 }

@@ -98,9 +98,9 @@ describe('SettingsRows', () => {
     const setToggle = vi.fn();
     show([
       toggleItem({
-        id: 'gpu',
-        level: 'shell',
-        label: 'profileMenu.gpuRendering',
+        id: 'crash',
+        level: 'device',
+        label: 'settings.crashReporting',
         icon: 'check',
         useValue: () => [false, setToggle] as const,
       }),

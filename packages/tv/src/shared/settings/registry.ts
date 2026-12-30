@@ -4,9 +4,6 @@ import { LANG_NO_PREF, LANG_OFF, LOCALES, langKey, langOptions, localeLabel } fr
 import { TIME_FORMAT_CHOICES, TIME_FORMAT_LABEL } from '@kromatv/core/react';
 import type { Locale, MessageKey, Translate } from '@kromatv/i18n';
 import { CLIP_MODE_LABEL, CLIP_MODES, useLocale, usePreviewClips, useSetLocale } from '@kromatv/ui';
-import { useEffect, useState } from 'react';
-import { getGpuRendering, setGpuRendering } from '#tv/shared/device/desktop-gpu';
-import { isLinuxDesktopShell } from '#tv/shared/playback/engine';
 import { availableEngines, ENGINE_LABEL_KEY, useEnginePref } from '#tv/shared/settings/engine-pref';
 import {
   ALL_KEYBOARD_LAYOUTS,
@@ -121,25 +118,6 @@ export const previewClipsSetting: SettingsItem = choiceItem({
   useValue: () => {
     const { mode, choose } = usePreviewClips();
     return [mode, choose] as const;
-  },
-});
-
-export const gpuRenderingSetting: SettingsItem = toggleItem({
-  id: 'gpuRendering',
-  level: 'shell',
-  label: 'profileMenu.gpuRendering',
-  icon: 'cpu',
-  available: isLinuxDesktopShell,
-  useValue: () => {
-    const [on, setOn] = useState(false);
-    useEffect(() => {
-      void getGpuRendering().then(setOn);
-    }, []);
-    const set = (next: boolean) => {
-      setOn(next);
-      void setGpuRendering(next);
-    };
-    return [on, set] as const;
   },
 });
 

@@ -44,7 +44,6 @@ jobs:
       android: ${{ steps.lanes.outputs.android }}
       ios: ${{ steps.lanes.outputs.ios }}
       tvos: ${{ steps.lanes.outputs.tvos }}
-      desktop: ${{ steps.lanes.outputs.desktop }}
       rust: ${{ steps.lanes.outputs.rust }}
       rust_shards: ${{ steps.lanes.outputs.rust_shards }}
       modules: ${{ steps.lanes.outputs.modules }}
@@ -570,33 +569,6 @@ jobs:
       - run: bun run kit:stage --version 0.0.0-ci.${{ github.run_number }}
       - run: bun run kit:smoke
 
-  desktop:
-    name: Desktop shell (cargo check)
-    needs: lanes
-    if: needs.lanes.outputs.desktop == 'true'
-    runs-on: ubuntu-22.04
-    permissions:
-      contents: read
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version-file: .bun-version
-          no-cache: true
-      - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
-      - uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
-        with:
-          workspaces: clients/desktop/src-tauri
-          shared-key: desktop-check
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: bun install --frozen-lockfile
-      - run: bun run ci tools tauri-deps
-      - run: bun run ci build desktop
-      - run: bash clients/desktop/scripts/fetch-mpv.sh
-      - run: cargo check --all-targets --no-default-features
-        working-directory: clients/desktop/src-tauri
-
   # clippy, then every test under coverage, for the workspaces this change can
   # reach (lanes works them out from the path dependencies between the
   # server's crates and each module's workspace), split into parallel jobs:
@@ -735,7 +707,7 @@ jobs:
   # changes.
   required:
     name: Required
-    needs: [lanes, checks, test, build, tv-native, tv-apple, mobile-ios, sdk, desktop, rust-shard, modules]
+    needs: [lanes, checks, test, build, tv-native, tv-apple, mobile-ios, sdk, rust-shard, modules]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -754,7 +726,7 @@ jobs:
           LANE_OF: >-
             {"checks": "code", "test": "code", "build": "fleet",
             "tv-native": "android", "tv-apple": "tvos", "mobile-ios": "ios",
-            "sdk": "sdk", "desktop": "desktop", "rust-shard": "rust",
+            "sdk": "sdk", "rust-shard": "rust",
             "modules": "modules"}
       - run: bun run spec:check
         if: ${{ !cancelled() && needs.lanes.outputs.spec == 'true' }}

@@ -336,8 +336,9 @@ packages/  libraries, consumed by name and never by path
   bundler   the shared Vite/Metro pipeline (rnw, mdx, shell, props-docs, site)
   kromies   the mascots as a live React Three Fiber component
   site-kit site-meta module-sdk cli push-relay ...
-clients/   the product's shells, thin: web · tizen · webos · tv-web · tv-native ·
-           mobile · desktop (Tauri+mpv) · synology · tv-build + expo-build (pipelines)
+clients/   the product's shells, thin: web · tizen · webos · tv-web · tv-native
+           (Apple TV, Android TV, Samsung, LG, Windows, Mac, Linux) · mobile · synology ·
+           tv-build + expo-build (pipelines)
 apps/      the web properties, deployed to Cloudflare unless their line says otherwise
   demo/     @kromatv/demo: demo.kroma.tv, the TV app, the web app and the admin, each
             visitor on a throwaway copy of the released server (Cloudflare Containers)
@@ -357,8 +358,8 @@ A client ships the product; an app is a website about it. The two never import
 each other, and both reach a library by its `@kromatv/*` name.
 
 - `@kromatv/ui` is authored **against React Native** and renders natively on Apple TV /
-  Android TV / iOS / Android, and through **react-native-web** on Tizen, webOS, the
-  Tauri desktop shell and the web client. Components are consumed as source: no
+  Android TV / iOS / Android / Samsung / LG / Windows / Mac / Linux, and through
+  **react-native-web** on the Tizen and webOS web shells and the web client. Components are consumed as source: no
   build step; `react`/`react-native` are peer deps. One component per file,
   kebab-case, named after its export; every component is a folder holding its code,
   story, demos and tests. Six levels, each knowing only the ones below it:

@@ -1,0 +1,115 @@
+name: Canary of a desktop app
+
+# One computer's app on the canary channel: built from the newest code by
+# _release-desktop.yml, then published on a rolling pre-release that kroma.tv
+# offers and that an installed app updates itself from. Called by steamdeck.yml,
+# windows.yml and macos.yml, which say when.
+#
+# It stands outside release.yml: no release waits for it. The new release is
+# staged as a draft and swapped with the live one at the very end, so a failed
+# run leaves every computer on the build before. Away from `main` it builds the
+# app and publishes nothing.
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: 'The computer: linux | windows | macos.'
+        type: string
+        required: true
+      tag:
+        description: 'The rolling release.'
+        type: string
+        required: true
+      platform:
+        description: 'The platform its feed has to serve, in the updater spelling. Linux has a feed of its own shape and gives none.'
+        type: string
+        default: ''
+      title:
+        type: string
+        required: true
+      guide:
+        description: 'The page that says how to install it.'
+        type: string
+        default: 'https://kroma.tv/docs/desktop'
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.resolve.outputs.triplet }}-${{ steps.resolve.outputs.build }}
+      build: ${{ steps.resolve.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - run: bun install --frozen-lockfile --ignore-scripts --filter '@kromatv/ci-tools'
+      - id: resolve
+        run: bun run ci version
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  app:
+    name: App
+    needs: version
+    uses: ./.github/workflows/_release-desktop.yml
+    permissions:
+      actions: write
+      contents: read
+    with:
+      version: ${{ needs.version.outputs.version }}
+      build: ${{ needs.version.outputs.build }}
+      feed: canary
+      apps: '["${{ inputs.app }}"]'
+    secrets: inherit
+
+  publish:
+    name: Publish
+    if: github.ref == 'refs/heads/main'
+    needs: [version, app]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # swaps the rolling release
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.version.outputs.version }}
+      SHA: ${{ github.sha }}
+      TAG: ${{ inputs.tag }}
+      TITLE: ${{ inputs.title }}
+      NOTES: 'Built from the newest code. To install it, follow ${{ inputs.guide }}. An installed app updates itself from here.'
+      PLATFORM: ${{ inputs.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - run: bun install --frozen-lockfile --ignore-scripts --filter '@kromatv/ci-tools'
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '{kroma-desktop,desktop-updater}-*'
+          path: release
+          merge-multiple: true
+
+      - name: Swap it with the live release
+        run: |
+          if [[ -n "$PLATFORM" ]]; then feed=(--platform "$PLATFORM"); else feed=(--feed release/linux.json); fi
+          # What a person downloads and no update is made of.
+          attached=()
+          for installer in release/*.dmg release/*.msi; do
+            if [[ -e "$installer" ]]; then attached+=(--attach "$installer"); fi
+          done
+          bun run ci desktop-feed publish --tag "$TAG" --version "$VERSION" --sha "$SHA" \
+            "${feed[@]}" "${attached[@]}" --title "$TITLE" --notes "$NOTES" release

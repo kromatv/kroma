@@ -12,7 +12,7 @@ up, or goes away, on the next one.
 | Build | Collected by | Written to | Read from |
 | --- | --- | --- | --- |
 | Server | `server/build.rs`, with the `kroma-notices` crate | `OUT_DIR/third-party-licenses.json`, compiled into the binary | `GET /api/licenses` (signed in) |
-| Web client, desktop | the `thirdPartyNotices` Vite plugin in `@kromatv/bundler` | `third-party-licenses.json` and `THIRD-PARTY-NOTICES.txt` beside the bundle's entry | `/third-party-licenses.json` on the same origin |
+| Web client | the `thirdPartyNotices` Vite plugin in `@kromatv/bundler` | `third-party-licenses.json` and `THIRD-PARTY-NOTICES.txt` beside the bundle's entry | `/third-party-licenses.json` on the same origin |
 | Icon studio | the same plugin | the same two files, in the SDK's `studio/` | the files themselves |
 
 Both files have one shape, the zod schema in `@kromatv/client/licenses`: every

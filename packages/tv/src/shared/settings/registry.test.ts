@@ -12,7 +12,6 @@ const H = vi.hoisted(() => ({
   updateUser: vi.fn(),
   updateAccount: vi.fn(),
   setLocale: vi.fn(),
-  invoke: vi.fn(),
 }));
 
 vi.mock('#tv/shared/providers/auth', () => ({
@@ -28,7 +27,6 @@ const {
   castReceiverSetting,
   crashReportingSetting,
   engineSetting,
-  gpuRenderingSetting,
   keyboardLayoutSetting,
   localeSetting,
   perfHudSetting,
@@ -260,28 +258,5 @@ describe('what each row is bound to', () => {
     expect(crashReportingPrefStore.get()).toBe('on');
     act(() => crash.result.current[1](false));
     expect(crashReportingPrefStore.get()).toBe('off');
-  });
-
-  it('GPU rendering reads the desktop shell, then writes and relaunches it', async () => {
-    H.invoke.mockImplementation(async (command: string) => command === 'webview_gpu_get');
-    vi.stubGlobal('__TAURI__', {
-      core: { invoke: H.invoke },
-      event: { listen: async () => () => {} },
-    });
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Tauri' });
-
-    const { result } = renderHook(() => toggleBinding(gpuRenderingSetting), { wrapper });
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(result.current[0]).toBe(true);
-
-    await act(async () => {
-      result.current[1](false);
-      await Promise.resolve();
-    });
-    expect(result.current[0]).toBe(false);
-    expect(H.invoke).toHaveBeenCalledWith('webview_gpu_set', { enabled: false });
-    expect(H.invoke).toHaveBeenCalledWith('app_relaunch');
   });
 });

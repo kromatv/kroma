@@ -195,6 +195,7 @@ export { useKeyboardInset } from './lib/layout/keyboard-inset';
 export type { LoopKind } from './lib/motion/loop.hook';
 export { useLoop } from './lib/motion/loop.hook';
 export { monoFont } from './lib/style/mono-font';
+export { canCloseApp, closeApp } from './lib/device/close-app';
 export type { NativeDevice } from './lib/device/native-device';
 export { nativeDevice } from './lib/device/native-device';
 export type { SessionFlag } from './lib/device/session-flag';

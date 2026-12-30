@@ -3,8 +3,6 @@
   "playbackEngine.autoNote": "Phát tệp nguyên bản khi thiết bị phát được, nếu không thì đi qua máy chủ",
   "playbackEngine.avplay": "Trình phát Samsung",
   "playbackEngine.avplayNote": "Bộ giải mã có sẵn trên TV Tizen",
-  "playbackEngine.mpv": "Trình phát mpv",
-  "playbackEngine.mpvNote": "Trình phát gốc của ứng dụng máy tính",
   "playbackEngine.remux": "Máy chủ đóng gói lại",
   "playbackEngine.remuxNote": "Máy chủ đóng gói lại tệp tức thì, không mã hóa lại hình ảnh",
   "playbackEngine.shaka": "Shaka Player",

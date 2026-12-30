@@ -40,7 +40,7 @@ export interface EnginePlan {
  *
  * The engine preference is honoured only where meaningful: `remux` forces the
  * server path even for a file the device could open directly. The
- * browser-only prefs (avplay / mpv / webview) fall through to automatic.
+ * browser-only prefs (avplay / webview) fall through to automatic.
  */
 export function planEngine(
   item: MediaItem,

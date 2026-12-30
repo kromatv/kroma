@@ -71,7 +71,8 @@ async function load(
   gateState = gate;
   focusContext = await import('./focus-services-context');
   const { createFocusServices } = await import('./focus-services');
-  focusState = createFocusServices(true, gate);
+  const { createInputSource } = await import('../input/input-source');
+  focusState = createFocusServices(true, gate, createInputSource({ pointerFirst: true }));
   nav.config = focusState.remote;
   return { remote, gate };
 }
@@ -151,6 +152,18 @@ describe('the TV remote', () => {
     }
 
     expect(nav1.moves).toEqual(['up', 'down', 'left', 'right', 'up', 'down', 'left', 'right']);
+  });
+
+  it('takes over from the pointer at its first key', async () => {
+    const { remote } = await load();
+    renderHook(() => remote.useRemoteBridge());
+    const { pointerDriving } = focusState.source;
+
+    expect(pointerDriving()).toBe(true);
+
+    press('right');
+
+    expect(pointerDriving()).toBe(false);
   });
 
   it('turns a tvOS Select into a whole press, since it arrives once OK is back up', async () => {

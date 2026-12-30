@@ -22,6 +22,8 @@ import path from 'node:path';
 import { androidVersionCode } from '@kromatv/android-build';
 import { collectBuildInfo, productLocales, productVersion } from '@kromatv/build-info';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { z } from 'zod';
+import { desktopUpdates } from './desktop-updates.ts';
 
 const repoRoot = path.join(__dirname, '..', '..');
 
@@ -29,11 +31,28 @@ const TV_PLUGIN = '@kromatv/react-native-tv';
 
 type PluginEntry = NonNullable<ExpoConfig['plugins']>[number];
 
-function withLocales(plugin: PluginEntry, locales: readonly string[]): PluginEntry {
-  if (Array.isArray(plugin) && plugin.length === 2 && plugin[0] === TV_PLUGIN) {
-    return [TV_PLUGIN, { ...plugin[1], locales }];
+const optionsSchema = z.looseObject({
+  linux: z.looseObject({}).optional(),
+  windows: z.looseObject({}).optional(),
+  macos: z.looseObject({}).optional(),
+});
+
+function forThisBuild(plugin: PluginEntry, locales: readonly string[]): PluginEntry {
+  if (!Array.isArray(plugin) || plugin.length !== 2 || plugin[0] !== TV_PLUGIN) {
+    return plugin;
   }
-  return plugin;
+  const { linux, windows, macos, ...rest } = optionsSchema.parse(plugin[1]);
+  const updates = desktopUpdates(process.env.KROMA_DESKTOP_FEED);
+  return [
+    TV_PLUGIN,
+    {
+      ...rest,
+      locales,
+      ...(linux && { linux: { ...linux, ...updates.linux } }),
+      ...(windows && { windows: { ...windows, ...updates.windows } }),
+      ...(macos && { macos: { ...macos, ...updates.macos } }),
+    },
+  ];
 }
 
 export default function tvNativeAppConfig({ config }: ConfigContext): Partial<ExpoConfig> {
@@ -65,7 +84,7 @@ export default function tvNativeAppConfig({ config }: ConfigContext): Partial<Ex
       buildNumber: String(Number(process.env.KROMA_VERSION_CODE) || 1),
       infoPlist: { ...config.ios?.infoPlist, CFBundleLocalizations: locales },
     },
-    plugins: config.plugins?.map((plugin) => withLocales(plugin, locales)),
+    plugins: config.plugins?.map((plugin) => forThisBuild(plugin, locales)),
     extra: {
       ...config.extra,
       buildInfo: collectBuildInfo(__dirname, { version: productVersion(repoRoot) }),

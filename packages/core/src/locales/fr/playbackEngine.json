@@ -3,8 +3,6 @@
   "playbackEngine.autoNote": "Lit le fichier tel quel quand l'appareil en est capable, sinon passe par le serveur",
   "playbackEngine.avplay": "Lecteur Samsung",
   "playbackEngine.avplayNote": "Le décodeur intégré aux téléviseurs Tizen",
-  "playbackEngine.mpv": "Lecteur mpv",
-  "playbackEngine.mpvNote": "Le lecteur natif de l'application bureau",
   "playbackEngine.remux": "Remux par le serveur",
   "playbackEngine.remuxNote": "Le serveur change le conteneur du fichier à la volée, sans réencoder l'image",
   "playbackEngine.shaka": "Shaka Player",

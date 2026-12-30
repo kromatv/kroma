@@ -2,7 +2,6 @@ import { useEffect, useEffectEvent } from 'react';
 import type { Surface } from '#tv/shared/playback/engine';
 
 const GRACE_MS = 15_000;
-const MPV_GRACE_MS = 30_000;
 
 interface Load {
   surface: Surface;
@@ -24,8 +23,7 @@ export function useLoadWatchdog({ surface, loading, failureKey, loadBeat, onSile
     if (surface === 'avplay' || !loading) {
       return undefined;
     }
-    const graceMs = surface === 'mpv' ? MPV_GRACE_MS : GRACE_MS;
-    const timer = setTimeout(() => silent(graceMs / 1000), graceMs);
+    const timer = setTimeout(() => silent(GRACE_MS / 1000), GRACE_MS);
     return () => clearTimeout(timer);
   }, [surface, loading, failureKey, loadBeat]);
 }

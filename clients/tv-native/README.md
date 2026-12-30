@@ -94,43 +94,49 @@ of [`clients/tizen`](../tizen). The installer sends them the `.wgt` by itself.
 
 The same runtime, built for a Linux computer, reads the `linux` block in
 `app.json`. On an x86-64 Linux computer with the packages
-`.github/workflows/steamdeck.yml` installs:
+`scripts/install-tools.sh linux` installs:
 
 ```bash
 bunx rn-tv linux package                           # linux/release/KROMA-<v>-x86_64.AppImage
 ```
 
 `steamdeck.yml` builds it on every push to `main` that touches this app and
-publishes it on the rolling release `steamdeck-latest`, apart from the TV
-packages above. How to install it: [`docs/setup/steam-deck.md`](../../docs/setup/steam-deck.md).
+publishes it on the rolling release `steamdeck-latest`. A release carries it too,
+with a `.deb` around the same file (`scripts/linux/package-deb.sh`). How to install it: [`docs/setup/steam-deck.md`](../../docs/setup/steam-deck.md).
 
 ## Windows
 
 The same runtime again, built for a Windows computer, in a window of its own. It
 reads the `windows` block in `app.json`. On an x86-64 Linux computer with the
-packages `.github/workflows/windows.yml` installs:
+packages `scripts/install-tools.sh windows` installs:
 
 ```bash
 bunx rn-tv windows package                         # windows/release/KROMA-<v>-x64-setup.exe
 ```
 
 `windows.yml` builds it on the same pushes as the Steam Deck's, signs it and
-publishes it on the rolling release `windows-latest`. Its installer removes the
-Tauri app of [`clients/desktop`](../desktop) and takes its place.
+publishes it on the rolling release `windows-latest`. Its installer takes the place
+of the KROMA for desktop that 0.1.41 and earlier installed.
 
 ## Mac
 
 The same runtime once more, drawn through Metal, for a Mac with Apple silicon. It
 reads the `macos` block in `app.json`. On such a Mac, with Xcode's command line
-tools and the packages `.github/workflows/macos.yml` installs:
+tools and the packages `scripts/install-tools.sh macos` installs:
 
 ```bash
 bunx rn-tv macos package                           # macos/release/KROMA.app and KROMA-<v>-arm64.dmg
 ```
 
 `macos.yml` builds it on the same pushes, signs it and publishes it on the rolling
-release `macos-latest`. Its bundle identifier is the one of the Tauri app, whose
-place it takes in Applications.
+release `macos-latest`. Its bundle identifier is the one KROMA for desktop had up to
+0.1.41, whose place it takes in Applications.
+
+## Updates on a computer
+
+A build takes its updates from the channel `KROMA_DESKTOP_FEED` names, `stable` or
+`canary`, for as long as it is installed (`desktop-updates.ts`). A build made with
+no channel, yours included, never updates itself.
 
 ## Testing the voice and launcher doors
 

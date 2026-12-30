@@ -1,0 +1,16 @@
+{
+  "installer.failed": "KROMAをインストールできませんでした",
+  "installer.failedNote": "ディスクの空き容量を確認してから、もう一度お試しください。",
+  "installer.inApplicationsFolder": "「アプリケーション」フォルダにあります。",
+  "installer.inApplicationsMenu": "アプリケーションメニューにあります。",
+  "installer.inStartMenu": "スタートメニューとデスクトップにあります。",
+  "installer.inSteam": "ゲームモードでは、ライブラリの「非Steam」にあります。",
+  "installer.install": "KROMAをインストール",
+  "installer.line": "あなたの映画を、\nすべての画面で。",
+  "installer.missingInSteam": "アプリケーションメニューにあります。Steamにも追加するには、メニューでKROMAを右クリックし、「Steamに追加」を選んでください。",
+  "installer.open": "KROMAを開く",
+  "installer.openOnce": "インストールせずに開く",
+  "installer.ready": "KROMAの準備ができました",
+  "installer.refusedNote": "インストールにはWindowsでの許可が必要です。もう一度試して「はい」を選んでください。",
+  "installer.running": "KROMAをインストールしています"
+}

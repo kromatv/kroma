@@ -1,13 +1,18 @@
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { $ } from 'bun';
 import { summary } from '../github/actions';
 import { feed, signedBundles } from './desktop-feed';
 
 const USAGE =
-  'usage: bun run ci desktop-feed publish --tag T --version V --sha SHA [--platform P ...] [--title T] [--notes N] [--attach FILE ...] [--dry-run] <dir>';
+  'usage: bun run ci desktop-feed publish --tag T --version V --sha SHA [--platform P ... | --feed FILE] [--title T] [--notes N] [--attach FILE ...] [--dry-run] <dir>';
+
+interface Named {
+  tag: string;
+  version: string;
+}
 
 interface Rolling {
   tag: string;
@@ -39,7 +44,39 @@ async function swap({ tag, sha, title, notes }: Rolling, uploads: string[]): Pro
   await $`gh release edit ${staging} --tag ${tag} --draft=false --prerelease --latest=false`;
 }
 
-export async function main(argv: string[]): Promise<void> {
+interface Files {
+  json: string;
+  uploads: string[];
+  serves: string;
+}
+
+function written(dir: string, feedFile: string): Files {
+  return {
+    json: readFileSync(feedFile, 'utf8'),
+    uploads: filesUnder(dir).filter((path) => resolve(path) !== resolve(feedFile)),
+    serves: basename(feedFile, '.json'),
+  };
+}
+
+function assembled(dir: string, { tag, version }: Named, required?: string[]): Files {
+  const pairs = signedBundles(filesUnder(dir));
+  const bundles = pairs.map(({ bundle, sig }) => ({
+    name: bundle,
+    signature: readFileSync(sig, 'utf8'),
+  }));
+  const baseUrl = `https://github.com/${repository()}/releases/download/${tag}`;
+  const announced = { version, notes: `KROMA ${version}`, baseUrl, pubDate: new Date() };
+  const latest = feed(bundles, announced, required);
+  return {
+    json: `${JSON.stringify(latest, null, 2)}\n`,
+    uploads: pairs.flatMap(({ bundle, sig }) => [bundle, sig]),
+    serves: Object.keys(latest.platforms)
+      .sort((a, b) => a.localeCompare(b))
+      .join(', '),
+  };
+}
+
+function asked(argv: string[]) {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -48,6 +85,7 @@ export async function main(argv: string[]): Promise<void> {
       version: { type: 'string' },
       sha: { type: 'string' },
       platform: { type: 'string', multiple: true },
+      feed: { type: 'string' },
       title: { type: 'string', default: 'KROMA desktop (auto-update)' },
       notes: { type: 'string' },
       attach: { type: 'string', multiple: true, default: [] },
@@ -59,32 +97,23 @@ export async function main(argv: string[]): Promise<void> {
   if (verb !== 'publish' || !dir || !tag || !version || !sha) {
     throw new Error(USAGE);
   }
+  const notes =
+    values.notes ?? `Self-update feed for KROMA ${version}: the bytes of the promoted candidate.`;
+  return { ...values, dir, tag, version, sha, notes };
+}
 
-  const pairs = signedBundles(filesUnder(dir));
-  const bundles = pairs.map(({ bundle, sig }) => ({
-    name: bundle,
-    signature: readFileSync(sig, 'utf8'),
-  }));
-  const baseUrl = `https://github.com/${repository()}/releases/download/${tag}`;
-  const latest = feed(
-    bundles,
-    { version, notes: `KROMA ${version}`, baseUrl, pubDate: new Date() },
-    values.platform,
-  );
-  const json = `${JSON.stringify(latest, null, 2)}\n`;
-
-  if (values['dry-run']) {
-    console.log(json);
+export async function main(argv: string[]): Promise<void> {
+  const { dir, version, ...options } = asked(argv);
+  const files = options.feed
+    ? written(dir, options.feed)
+    : assembled(dir, { tag: options.tag, version }, options.platform);
+  if (options['dry-run']) {
+    console.log(files.json);
     return;
   }
 
   const out = join(mkdtempSync(join(tmpdir(), 'kroma-feed-')), 'latest.json');
-  writeFileSync(out, json);
-  const uploads = [...pairs.flatMap(({ bundle, sig }) => [bundle, sig]), out, ...values.attach];
-  const notes =
-    values.notes ?? `Self-update feed for KROMA ${version}: the bytes of the promoted candidate.`;
-  await swap({ tag, sha, title: values.title, notes }, uploads);
-
-  const keys = Object.keys(latest.platforms).sort((a, b) => a.localeCompare(b));
-  summary(`**${tag}** serves ${version}: ${keys.join(', ')}`);
+  writeFileSync(out, files.json);
+  await swap(options, [...files.uploads, out, ...options.attach]);
+  summary(`**${options.tag}** serves ${version}: ${files.serves}`);
 }

@@ -19,6 +19,21 @@ describe('input source ownership', () => {
     }
   });
 
+  it('starts as if the pointer drove when the host asks for it', () => {
+    const source = createInputSource({ pointerFirst: true });
+    const stop = source.retain();
+
+    expect(source.focusHidden()).toBe(true);
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+
+    expect(source.focusHidden()).toBe(false);
+
+    stop();
+
+    expect(source.focusHidden()).toBe(true);
+  });
+
   it('remembers whether the last key walked the focus', () => {
     const source = createInputSource();
     const stop = source.retain();

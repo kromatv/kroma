@@ -40,9 +40,6 @@ server/data/
 # ts-rs generated TypeScript bindings (regenerated from #[derive(TS)], not committed)
 server/bindings/
 
-# Desktop: downloaded kroma-mpv sidecar (clients/desktop/scripts/fetch-mpv.sh)
-clients/desktop/src-tauri/bin/
-
 # Expo prebuild output: the native projects `expo prebuild` writes beside a
 # client, regenerated from app.json and never edited by hand. `dist/` and
 # `node_modules/` are covered above; these two are not, and one stale copy of
@@ -117,8 +114,6 @@ lcov.info
 # The quality report (bun run quality:report): the tools' snapshots and the
 # summary built from them. See docs/quality.md.
 .metrics/
-
-# Brand generator intermediate (input to `bunx tauri icon`, not a shipped asset).
 
 # Workbench screenshots (bun run shots): review artefacts, not sources.
 .shots/

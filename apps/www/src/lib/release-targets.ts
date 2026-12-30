@@ -26,14 +26,13 @@ import type { IconComponent } from '#site/components/download/icon';
  * refuse a native library. LG's web `.ipk` (`tv.kroma.webos_*`) has no row: the
  * native one reaches every set it did.
  *
- * The Steam Deck gets that same native app, an `.AppImage` that adds itself to
- * Steam. The other `.AppImage` is the desktop app.
+ * A computer gets that same native app. Its files have dashes in their names;
+ * the ones with underscores are the desktop app it took the place of, up to
+ * 0.1.41.
  *
- * Windows and the Mac have two apps while the native one takes the desktop app's
- * place, and the native one's name has dashes where the other has underscores.
- *
- * The Intel `.dmg` (`macos-intel`) stops at 0.1.39. Its row stays so the
- * archive still lists it for the Intel Macs; the download page offers it nowhere.
+ * What no new release ships keeps its row, so the archive still lists it: the
+ * Intel `.dmg` (`macos-intel`), which stops at 0.1.39, and the `.AppImage` of
+ * that desktop app.
  */
 export const TARGET_IDS = [
   'tizen',
@@ -43,10 +42,8 @@ export const TARGET_IDS = [
   'steamdeck',
   'macos',
   'macos-intel',
-  'macos-native',
   'windows-exe',
   'windows-msi',
-  'windows-native',
   'linux-appimage',
   'linux-deb',
   'android',
@@ -57,7 +54,7 @@ export const TARGET_IDS = [
 export type TargetId = (typeof TARGET_IDS)[number];
 
 /** The platforms the archive lists and no new release ships. */
-export const RETIRED_TARGET_IDS: ReadonlySet<TargetId> = new Set(['macos-intel']);
+export const RETIRED_TARGET_IDS: ReadonlySet<TargetId> = new Set(['macos-intel', 'linux-appimage']);
 
 interface Target {
   label: string;
@@ -97,7 +94,7 @@ export const TARGETS: Readonly<Record<TargetId, Target>> = {
     icon: IconDeviceTvOld,
   },
   steamdeck: {
-    label: 'Steam Deck',
+    label: 'Linux, Steam Deck',
     ext: '.AppImage',
     arch: null,
     asset: /^KROMA-\d.*-x86_64\.AppImage$/,
@@ -107,7 +104,7 @@ export const TARGETS: Readonly<Record<TargetId, Target>> = {
     label: 'macOS',
     ext: '.dmg',
     arch: 'Apple silicon',
-    asset: /^KROMA_.+_aarch64\.dmg$/,
+    asset: /^KROMA(?:_.+_aarch64|-\d.*-arm64)\.dmg$/,
     icon: IconBrandApple,
   },
   'macos-intel': {
@@ -117,32 +114,18 @@ export const TARGETS: Readonly<Record<TargetId, Target>> = {
     asset: /^KROMA_.+_x64\.dmg$/,
     icon: IconBrandApple,
   },
-  'macos-native': {
-    label: 'macOS',
-    ext: '.dmg',
-    arch: 'Apple silicon',
-    asset: /^KROMA-\d.*-arm64\.dmg$/,
-    icon: IconBrandApple,
-  },
   'windows-exe': {
     label: 'Windows',
     ext: '.exe',
     arch: 'x64',
-    asset: /^KROMA_.+_x64-setup\.exe$/,
+    asset: /^KROMA(?:_.+_|-\d.*-)x64-setup\.exe$/,
     icon: IconBrandWindows,
   },
   'windows-msi': {
     label: 'Windows',
     ext: '.msi',
     arch: 'x64',
-    asset: /^KROMA_.+_x64_.+\.msi$/,
-    icon: IconBrandWindows,
-  },
-  'windows-native': {
-    label: 'Windows',
-    ext: '.exe',
-    arch: 'x64',
-    asset: /^KROMA-\d.*-x64-setup\.exe$/,
+    asset: /^KROMA(?:_.+_x64_.+|-\d.*-x64)\.msi$/,
     icon: IconBrandWindows,
   },
   'linux-appimage': {
@@ -156,7 +139,7 @@ export const TARGETS: Readonly<Record<TargetId, Target>> = {
     label: 'Debian',
     ext: '.deb',
     arch: 'x86-64',
-    asset: /^KROMA_.+_amd64\.deb$/,
+    asset: /^KROMA(?:_.+_amd64|-\d.*-x86_64)\.deb$/,
     icon: IconBrandDebian,
   },
   android: {

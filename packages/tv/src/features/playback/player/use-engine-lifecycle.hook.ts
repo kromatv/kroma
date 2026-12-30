@@ -99,7 +99,7 @@ export function useEngineLifecycle(
     failureKey,
     loadBeat,
     onSilent: (graceSec) => {
-      console.error(loadReport(surface, videoRef.current, graceSec));
+      console.error(loadReport(videoRef.current, graceSec));
       giveUp();
     },
   });

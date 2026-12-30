@@ -82,15 +82,6 @@ export const LANES = {
     ],
     except: [...PROSE, 'clients/tv-native/modules/*/android/**'],
   },
-  desktop: {
-    paths: [
-      'clients/desktop/**',
-      'packages/{bundler,client,core,tv,ui}/**',
-      'rust-toolchain.toml',
-      ...INSTALL,
-    ],
-    except: PROSE,
-  },
   rust: {
     paths: ['server/**', 'packages/core/src/locales/**', 'rust-toolchain.toml'],
     except: PROSE,

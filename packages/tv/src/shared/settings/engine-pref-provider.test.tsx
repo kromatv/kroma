@@ -13,7 +13,7 @@ function deviceStore(engine: string) {
 }
 
 it('is the one its television provides', () => {
-  const provided = createEnginePref(deviceStore('mpv'));
+  const provided = createEnginePref(deviceStore('vlc'));
   const wrapper = ({ children }: { children: ReactNode }) => (
     <EnginePrefProvider value={provided}>{children}</EnginePrefProvider>
   );
@@ -46,7 +46,7 @@ it('tells its readers of a new engine only, until they leave', () => {
   expect(reader).not.toHaveBeenCalled();
   pref.set('vlc');
   leave();
-  pref.set('mpv');
+  pref.set('remux');
 
   expect(reader).toHaveBeenCalledOnce();
 });

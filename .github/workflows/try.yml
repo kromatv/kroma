@@ -1,0 +1,67 @@
+name: Try the installers
+on:
+  push:
+    branches: [ci/try-kroma-installer]
+permissions:
+  contents: read
+jobs:
+  build:
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/_release-desktop.yml
+    with:
+      version: 0.1.42-3679700
+      build: '3679700'
+      feed: canary
+  windows:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: try
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-unsigned-windows
+          path: app
+      - shell: pwsh
+        run: |
+          mkdir pictures
+          ls app
+          ./try/look.ps1 (Get-Item app/*-setup.exe) (Get-Item app/*.msi) tv.kroma.desktop KROMA pictures
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: look-windows
+          path: pictures/*.png
+          retention-days: 5
+  mac:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            try
+            clients/tv-native/scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-unsigned-macos
+          path: app
+      - run: |
+          mkdir pictures image
+          ls -l app
+          tar -xzf app/KROMA.app.tar.gz -C image
+          hdiutil create -volname KROMA -srcfolder image -format UDZO KROMA.dmg > /dev/null
+          bash try/look.sh KROMA.dmg tv.kroma.desktop pictures
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: look-mac
+          path: pictures/*.png
+          retention-days: 5

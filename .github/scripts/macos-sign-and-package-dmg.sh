@@ -2,21 +2,17 @@
 # Sign + notarize the already-built .app, then package (and sign + notarize) the
 # dmg. Runs in CI and by hand - see "Signing locally" below.
 #
-#   macos-sign-and-package-dmg.sh [<KROMA.app>] [<out.dmg>]
-#
-# Without them, the app `tauri build` wrote and the dmg beside it.
+#   macos-sign-and-package-dmg.sh <KROMA.app> <out.dmg>
 #
 # Signing is INSIDE-OUT, not `codesign --deep`: Apple deprecates --deep for
 # distribution signing (it applies the outer bundle's options to nested code
 # instead of signing each item on its own terms, and silently skips items it
 # doesn't recognise), a well-known source of notarization rejections. So every
-# nested Mach-O (libmpv + its ffmpeg deps, from bundle-libmpv-macos.sh) is
-# signed deepest-first, bundle last.
+# nested Mach-O (libmpv, ANGLE) is signed deepest-first, bundle last.
 #
-# Order matters twice: dylibbundler rewrites Mach-O load commands, invalidating
-# any signature made before it ran; and the dmg must contain an app that is
-# already signed, notarized AND stapled (stapling the dmg alone leaves the app
-# inside it unstapled, so a Mac that copies it out and goes offline can't verify it).
+# Order matters: the dmg must contain an app that is already signed, notarized
+# AND stapled (stapling the dmg alone leaves the app inside it unstapled, so a
+# Mac that copies it out and goes offline can't verify it).
 #
 # Inputs (env):
 #   APPLE_SIGNING_IDENTITY  required to sign, e.g.
@@ -40,21 +36,16 @@
 # Signing locally, once a Developer ID Application cert is in your login
 # keychain:
 #   security find-identity -v -p codesigning     # copy the full identity string
-#   bun run --filter '@kromatv/desktop' tauri:build:mac
-#   bash clients/desktop/scripts/bundle-libmpv-macos.sh \
-#     clients/desktop/src-tauri/target/release/bundle/macos/KROMA.app
+#   (cd clients/tv-native && bun run rn-tv macos package)
 #   SIGN=true APPLE_SIGNING_IDENTITY="Developer ID Application: … (TEAMID)" \
 #     APPLE_ID=… APPLE_PASSWORD=… APPLE_TEAM_ID=… \
-#     bash .github/scripts/macos-sign-and-package-dmg.sh
+#     bash .github/scripts/macos-sign-and-package-dmg.sh \
+#     clients/tv-native/macos/release/KROMA.app KROMA.dmg
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/macos-staple.sh"
 
-BUNDLE=clients/desktop/src-tauri/target/release/bundle
-APP=${1:-$(find "$BUNDLE/macos" -maxdepth 1 -name '*.app' | head -n1)}
-if [[ -z "$APP" ]]; then
-  echo "No .app in $BUNDLE/macos - build it first." >&2
-  exit 1
-fi
+APP=${1:?usage: macos-sign-and-package-dmg.sh <KROMA.app> <out.dmg>}
+OUT=${2:?usage: macos-sign-and-package-dmg.sh <KROMA.app> <out.dmg>}
 
 WORK=${RUNNER_TEMP:-$(mktemp -d)}
 mkdir -p "$WORK"
@@ -142,8 +133,7 @@ can_notarize() {
 if [[ "$SIGN" = "true" ]]; then
   MAIN_EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")
 
-  # `file` is the test rather than a *.dylib glob: the embedded ffmpeg tree has
-  # versioned names (libavcodec.61.dylib) and extensionless binaries a glob misses.
+  # `file` is the test rather than a *.dylib glob, which misses extensionless binaries.
   # `if`, not `a && b`: with `set -e` + `pipefail`, a non-matching grep would exit
   # the loop body - and the whole pipeline - non-zero on the first non-Mach-O file.
   find "$APP/Contents" -type f | while IFS= read -r f; do
@@ -175,10 +165,7 @@ if [[ "$SIGN" = "true" ]]; then
   fi
 fi
 
-# The styled installer window, named <product>_<version>_<arch> like tauri's
-# other installers so the .dmg is identifiable once downloaded and two channels
-# never collide. See clients/desktop/dmg.
-DMG=$(bash clients/desktop/scripts/package-dmg-macos.sh "$APP" ${2:+"$2"})
+DMG=$(bash clients/tv-native/scripts/macos/package-dmg.sh "$APP" "$OUT")
 
 if [[ "$SIGN" = "true" ]]; then
   codesign --force --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$DMG"

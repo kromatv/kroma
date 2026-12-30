@@ -189,8 +189,7 @@ At home:
 | web, on a public https origin | yes | no | Chrome's `local-network` permission is `granted`; on `prompt`, an offer whose button runs the probe |
 | web, served on a private address or `.local` | already direct | already direct | nothing to do |
 | Tizen, webOS (packaged, loaded off the set) | yes | yes | always |
-| desktop (Tauri) | yes | yes | always |
-| tv-native (Apple TV, Android TV) | yes | yes | always |
+| tv-native (Apple TV, Android TV, computers) | yes | yes | always |
 | mobile (iOS, Android) | yes | yes, artwork excepted | always, and again on every network change (expo-network) |
 
 Away from home, every shell takes the public address for the API and for
@@ -198,7 +197,7 @@ streams, with no permission to ask, as long as the device trusts the authority.
 A television too old to know Let's Encrypt's root fails the probe and keeps the
 usual address. Artwork follows as at home.
 
-Every television shell, and the desktop one, shares `@kromatv/tv`, which also
+Every television shell shares `@kromatv/tv`, which also
 asks again whenever its health loop sees the server come back.
 
 Safari and Firefox have no Local Network Access permission, so an https page

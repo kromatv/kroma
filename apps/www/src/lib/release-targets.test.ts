@@ -11,8 +11,7 @@ const PRODUCT = {
   'KROMA_0.1.38_x64.dmg': 'macos-intel',
   'KROMA_0.1.38_x64-setup.exe': 'windows-exe',
   'KROMA_0.1.38_x64_en-US.msi': 'windows-msi',
-  'KROMA-0.1.41-3700000-x64-setup.exe': 'windows-native',
-  'KROMA-0.1.41-3700000-arm64.dmg': 'macos-native',
+  'KROMA-0.1.42-3700000-x64.msi': 'windows-msi',
   'KROMA_0.1.38_amd64.AppImage': 'linux-appimage',
   'KROMA_0.1.38_amd64.deb': 'linux-deb',
   'KROMA-mobile-0.1.38.apk': 'android',
@@ -75,6 +74,12 @@ describe('classify', () => {
   it('claims the rolling desktop channel, whose builds carry a stamped version', () => {
     expect(classify('KROMA_0.1.39-3490257_aarch64.dmg')).toBe('macos');
     expect(classify('KROMA_0.1.39-3490257_amd64.AppImage')).toBe('linux-appimage');
+  });
+
+  it('gives the native app of a computer the row of the desktop app it replaces', () => {
+    expect(classify('KROMA-0.1.42-arm64.dmg')).toBe('macos');
+    expect(classify('KROMA-0.1.42-3700000-x64-setup.exe')).toBe('windows-exe');
+    expect(classify('KROMA-0.1.42-x86_64.deb')).toBe('linux-deb');
   });
 
   it('still names the Intel dmg of the releases that shipped one, for the archive', () => {

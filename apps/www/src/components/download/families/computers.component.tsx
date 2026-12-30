@@ -1,4 +1,5 @@
 import { AppFile, OtherFile } from '#site/components/download/app-file.component';
+import { useDownloadChannel, useOffer } from '#site/components/download/channel';
 import { DeviceWords } from '#site/components/download/device-words.component';
 import { ServerAddressForm } from '#site/components/download/server-address-form.component';
 import { Rich } from '#site/components/rich.component';
@@ -23,7 +24,6 @@ export function Macos() {
       guide={GUIDE}
     >
       <AppFile target="macos" label={chipLabel('macos')} />
-      <OtherFile target="macos-native" label={m.download_new_app()} />
     </DeviceWords>
   );
 }
@@ -38,9 +38,13 @@ export function Windows() {
     >
       <AppFile target="windows-exe" label={m.download_for_chip({ chip: 'Windows' })} />
       <OtherFile target="windows-msi" label={fileLabel('windows-msi')} />
-      <OtherFile target="windows-native" label={m.download_new_app()} />
     </DeviceWords>
   );
+}
+
+function useLinuxApp(): TargetId {
+  const { channel } = useDownloadChannel();
+  return useOffer('steamdeck')?.channel === channel ? 'steamdeck' : 'linux-appimage';
 }
 
 export function Linux() {
@@ -51,9 +55,8 @@ export function Linux() {
       steps={[m.download_linux_help()]}
       guide={GUIDE}
     >
-      <AppFile target="linux-appimage" label={m.download_for_chip({ chip: 'Linux' })} />
+      <AppFile target={useLinuxApp()} label={m.download_for_chip({ chip: 'Linux' })} />
       <OtherFile target="linux-deb" label={fileLabel('linux-deb')} />
-      <OtherFile target="steamdeck" label={m.download_new_app()} />
       <p className="text-sm leading-relaxed text-muted">
         <Rich to="#steam-deck">{m.download_linux_steamdeck()}</Rich>
       </p>

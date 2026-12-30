@@ -1,6 +1,5 @@
 {
   "profileMenu.changePin": "Change PIN",
-  "profileMenu.gpuRendering": "GPU rendering (restarts the app)",
   "profileMenu.off": "Off",
   "profileMenu.on": "On",
   "profileMenu.perfHud": "Performance overlay",

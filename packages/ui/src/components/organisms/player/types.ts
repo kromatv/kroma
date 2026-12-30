@@ -188,12 +188,12 @@ export interface PlayerStats {
 }
 
 /** The video surface kind the controller drives. `video` = an in-page element,
- *  `vlc` = the libVLC texture the Android shell mounts; `avplay` and `mpv`
- *  render to a native plane BEHIND a transparent page. */
-export type PlayerSurface = 'video' | 'avplay' | 'mpv' | 'vlc';
+ *  `vlc` = the libVLC texture the Android shell mounts; `avplay`
+ *  renders to a native plane BEHIND a transparent page. */
+export type PlayerSurface = 'video' | 'avplay' | 'vlc';
 
 /** A video-plane rectangle in viewport FRACTIONS [0,1] (`x,y` = top-left corner,
- *  `w,h` = size). Used to shrink a NATIVE plane (AVPlay / mpv) into the settings
+ *  `w,h` = size). Used to shrink a NATIVE plane (AVPlay) into the settings
  *  card - those can't be transformed like a surface the chrome lays out. */
 export interface PlaneRect {
   x: number;
@@ -289,7 +289,7 @@ export interface PlayerController {
   fullscreen: boolean;
   toggleFullscreen: () => void;
 
-  /** Resize the NATIVE video plane (TV: AVPlay / mpv / ExoPlayer) to a
+  /** Resize the NATIVE video plane (TV: AVPlay / ExoPlayer) to a
    *  fraction-rect, or `null` for fullscreen. Lets the chrome shrink the plane
    *  into the settings card (YouTube-style), since a hardware plane behind the
    *  page can't be CSS-transformed. Absent for an in-page <video> surface, which

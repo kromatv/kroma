@@ -3,10 +3,12 @@
 // hosts boot into.
 import { registerRootComponent } from 'expo';
 import { App } from './src/app.component';
+import { registerInstaller } from './src/installer/register-installer';
 import { nameDeviceLanguage } from './src/lib/name-device-language';
 import { readSchemasPlainly } from './src/lib/plain-schemas';
 
 readSchemasPlainly();
 nameDeviceLanguage();
+registerInstaller();
 
 registerRootComponent(App);

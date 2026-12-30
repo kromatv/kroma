@@ -15,6 +15,7 @@
     ".": "./src/index.tsx",
     "./mount": "./src/mount.tsx",
     "./stage": "./src/shared/stage.ts",
+    "./installer": "./src/features/installer/index.ts",
     "./build-info": "./src/shared/device/build-metadata.ts",
     "./hardware": "./src/shared/device/hardware-readings.ts",
     "./vlc-plane": "./src/shared/playback/vlc-backend.ts",

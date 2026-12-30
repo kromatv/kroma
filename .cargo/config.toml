@@ -1,8 +1,8 @@
 
 # Repo-wide cargo config. Cargo walks up from the invocation directory, so this
-# reaches `server/` and the Tauri shell alike -- which is what it has to do,
-# because the setting below has to hold for every binary that links SQLite or
-# they disagree about what the file format supports.
+# reaches every crate of the repository, which it has to do: the setting below
+# has to hold for every binary that links SQLite, or they disagree about what the
+# file format supports.
 
 [env]
 # jemalloc is built for one page size and stops at once on a kernel with larger

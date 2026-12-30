@@ -350,14 +350,10 @@ describe('useEngineLifecycle watching a picture that stands still', () => {
 });
 
 describe('useEngineLifecycle waiting for a film that never loads', () => {
-  it.each<[Surface, number]>([
-    ['video', 15_000],
-    ['vlc', 15_000],
-    ['mpv', 30_000],
-  ])('gives up on %s after %i ms of silence', (surface, graceMs) => {
+  it.each<Surface>(['video', 'vlc'])('gives up on %s after 15 s of silence', (surface) => {
     const { result } = open({ surface });
 
-    wait(graceMs - 1);
+    wait(14_999);
     expect(result.current.error).toBeNull();
     wait(1);
 
@@ -376,7 +372,7 @@ describe('useEngineLifecycle waiting for a film that never loads', () => {
 
   it.each<[Surface, string]>([
     ['video', 'player.av1Unsupported'],
-    ['mpv', 'player.cantPlay'],
+    ['vlc', 'player.cantPlay'],
   ])('says why on %s, where the codecs of the page decide it', (surface, messageKey) => {
     const video = { codec: 'av1', width: 1920, height: 1080, hdr: false, bitDepth: 8 };
     const { result } = open({ surface, item: { ...FILM, video } });
@@ -418,18 +414,14 @@ describe('useEngineLifecycle waiting for a film that never loads', () => {
     );
   });
 
-  it('writes down that there was no element, or that mpv stayed silent', () => {
+  it('writes down that there was no element', () => {
     open();
-    wait(15_000);
-    open({ surface: 'mpv' });
-    wait(30_000);
 
-    expect(complaints.mock.calls).toEqual([
-      [
-        '[KROMA] stream did not load in 15s: networkState=undefined readyState=undefined ' +
-          'errorCode=-  src=(none)',
-      ],
-      ['[KROMA] mpv engine did not signal ready in 30s'],
-    ]);
+    wait(15_000);
+
+    expect(complaints).toHaveBeenCalledExactlyOnceWith(
+      '[KROMA] stream did not load in 15s: networkState=undefined readyState=undefined ' +
+        'errorCode=-  src=(none)',
+    );
   });
 });

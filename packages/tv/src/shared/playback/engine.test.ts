@@ -1,13 +1,6 @@
 import type { AudioTrack, MediaItem } from '@kromatv/client/media';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  avplayAvailable,
-  getAvplay,
-  getTauri,
-  mpvAvailable,
-  renditionFor,
-  isLinuxDesktopShell,
-} from './engine';
+import { avplayAvailable, getAvplay, renditionFor } from './engine';
 
 describe('getAvplay / avplayAvailable', () => {
   it('is null / false in a plain browser (no webapis)', () => {
@@ -20,78 +13,6 @@ describe('getAvplay / avplayAvailable', () => {
     vi.stubGlobal('webapis', { avplay: api });
     expect(getAvplay()).toBe(api);
     expect(avplayAvailable()).toBe(true);
-  });
-});
-
-describe('getTauri', () => {
-  it('is null without the Tauri global', () => {
-    expect(getTauri()).toBeNull();
-  });
-
-  it('is null when the injected object is incomplete', () => {
-    vi.stubGlobal('__TAURI__', { core: { invoke: () => {} } }); // missing event.listen
-    expect(getTauri()).toBeNull();
-  });
-
-  it('returns the bridge when both core.invoke and event.listen exist', () => {
-    const bridge = { core: { invoke: () => {} }, event: { listen: () => {} } };
-    vi.stubGlobal('__TAURI__', bridge);
-    expect(getTauri()).toBe(bridge);
-  });
-});
-
-describe('mpvAvailable', () => {
-  const tauri = { core: { invoke: () => {} }, event: { listen: () => {} } };
-
-  it('is false when there is no Tauri shell, whatever the platform', () => {
-    vi.stubGlobal('navigator', { userAgent: 'X11; Linux x86_64' });
-    expect(mpvAvailable()).toBe(false);
-  });
-
-  it('is true inside the Linux desktop shell (Deck mpv binary)', () => {
-    vi.stubGlobal('__TAURI__', tauri);
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' });
-    expect(mpvAvailable()).toBe(true);
-  });
-
-  it('excludes Android (Linux UA but Android)', () => {
-    vi.stubGlobal('__TAURI__', tauri);
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 14)' });
-    expect(mpvAvailable()).toBe(false);
-  });
-
-  it('needs the in-process libmpv flag in a runtime with no navigator at all', () => {
-    vi.stubGlobal('__TAURI__', tauri);
-    vi.stubGlobal('navigator', undefined);
-    expect(mpvAvailable()).toBe(false);
-    vi.stubGlobal('__KROMA_MPV__', true);
-    expect(mpvAvailable()).toBe(true);
-  });
-
-  it('needs the in-process libmpv flag on macOS', () => {
-    vi.stubGlobal('__TAURI__', tauri);
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X)' });
-    expect(mpvAvailable()).toBe(false);
-    vi.stubGlobal('__KROMA_MPV__', true);
-    expect(mpvAvailable()).toBe(true);
-  });
-});
-
-describe('isLinuxDesktopShell', () => {
-  it('is the Linux desktop shell and nothing else', () => {
-    const tauri = { core: { invoke: () => {} }, event: { listen: () => {} } };
-    vi.stubGlobal('__TAURI__', tauri);
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' });
-    expect(isLinuxDesktopShell()).toBe(true);
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 14)' });
-    expect(isLinuxDesktopShell()).toBe(false);
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X)' });
-    expect(isLinuxDesktopShell()).toBe(false);
-  });
-
-  it('is never a browser, whatever the user agent says', () => {
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' });
-    expect(isLinuxDesktopShell()).toBe(false);
   });
 });
 

@@ -10,8 +10,8 @@
 > file is the prose around it.
 
 The kit is authored against React Native and renders natively on Apple TV, Android
-TV, iPhone and Android, and through react-native-web on Tizen, webOS, the Tauri
-desktop shell and the web client.
+TV, iPhone, Android, Windows, Linux and the Mac, and through react-native-web on
+Tizen, webOS and the web client.
 
 That is the whole point. The components and the tokens exist once. A rail tile
 looks the same on a Samsung panel and on an Apple TV because it *is* the same tile.
@@ -581,7 +581,7 @@ tier inlines every chunk back into one IIFE, so a Metro workbench still opts int
 
 `src/core/tokens/*.ts` is the single source of truth for the design, and it is also
 what builds the default theme (see Styling: Themes). `kromaUI()` (`@kromatv/ui/vite`)
-emits the CSS custom properties the web and desktop clients consume from it at build
+emits the CSS custom properties the web client consumes from it at build
 time, so there is no stylesheet copy that can drift.
 
 Components never import token VALUES for styling. The vocabulary carries them by

@@ -55,7 +55,7 @@ Sources: [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216) and its successor,
 | Shaka 5.3.1 | web and TV web shells, default engine | the caller's start time | unchanged | source |
 | Samsung AVPlay | Tizen | not documented | tag not supported | documented |
 | LG webOS player | webOS native HLS | not documented | not documented | nothing published |
-| ffmpeg 8.1.1 demuxer | desktop shell's mpv | 3 segments before the end | ignored by default; the shell sets `live_start_index=0` | source, and mpv 0.41 |
+| ffmpeg 8.1.1 demuxer | mpv in the TV app on a computer | 3 segments before the end | ignored by default; the runtime sets `prefer_x_start=1` | source, and measured |
 
 ### Media3
 
@@ -138,22 +138,19 @@ at 600, whose `X-Hls-Start` is 598.041.
   `packages/tv/src/features/playback/player/html-events.ts` moves the element
   back to the start once it has loaded.
 
-### ffmpeg's demuxer (desktop shell)
+### ffmpeg's demuxer (the TV app on a computer)
 
-The desktop shell plays a master through mpv, which reads HLS with ffmpeg's
-demuxer. In [`libavformat/hls.c`](https://github.com/FFmpeg/FFmpeg/blob/n8.1.1/libavformat/hls.c)
+The TV app plays a master through mpv on Windows, a Mac and Linux, and mpv reads
+HLS with ffmpeg's demuxer. In [`libavformat/hls.c`](https://github.com/FFmpeg/FFmpeg/blob/n8.1.1/libavformat/hls.c)
 a live playlist starts at `live_start_index`, default -3 (three segments before
 the end), and `#EXT-X-START` is read only when `prefer_x_start` is set, default
 0. The tag changes nothing there.
 
-So the shell passes `live_start_index=0` to that demuxer itself
-(`demuxer-lavf-o` in `apply_common_options` in
-`clients/desktop/src-tauri/src/libmpv_shared.rs`, and in `BASE_ARGS` in
-`clients/desktop/src-tauri/src/mpv/launch.rs` for the sidecar). It reaches
-every server, whether its playlists carry the tag or not.
+So `@kromatv/react-native-webos` sets `prefer_x_start=1` on that demuxer
+(`demuxer-lavf-o` in `runtime/host/expo/modules/video/MpvPlayer.cpp`). It leaves
+a live channel, whose playlist carries no tag, where ffmpeg starts it.
 
-Measured with mpv 0.41 on 2026-11-19, a `testsrc` film whose frame shows its own
-second, a master at 100 answered out of a session running from 0 and already
-past 200: without the option the first frame read 198; with it, 2 seconds in,
-98 against an `X-Hls-Start` of 96.043. The option leaves direct play alone: an
-MKV, an MP4 and the server's byte-range stream open as before.
+Measured on 2026-12-30 with the libmpv of the app and a playlist of twenty
+6-second segments with the tag and no end: without the option the first segment
+asked for was the 18th and the film 18 seconds long; with it, the first segment
+and 120 seconds.

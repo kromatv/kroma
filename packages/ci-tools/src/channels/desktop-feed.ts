@@ -1,12 +1,12 @@
 import { basename } from 'node:path';
 
-/** An update bundle and the minisign signature `tauri signer` wrote beside it. */
+/** An update bundle and the minisign signature written beside it. */
 export interface Signed {
   name: string;
   signature: string;
 }
 
-/** The `latest.json` the Tauri updater reads. */
+/** The `latest.json` the Windows and Mac apps read, in the shape of Tauri's updater. */
 export interface Feed {
   version: string;
   notes: string;
@@ -61,8 +61,7 @@ export function archOf(name: string): string | null {
 /**
  * The updater keys a bundle answers. The installer-specific key comes first,
  * the one an app that knows how it was installed asks for; the generic key goes
- * to the installer an older app should get, which is the one tauri-action
- * chose for this feed before (NSIS, the AppImage).
+ * to the installer an older app should get (NSIS, the AppImage).
  */
 export function keysOf(name: string): string[] {
   const kind = KINDS.find((k) => k.suffix.test(name));
@@ -78,7 +77,7 @@ export function keysOf(name: string): string[] {
 
 /**
  * The update bundles among `paths` that have a `.sig` beside them, each with
- * the path of that signature. Anything else (a .dmg, a stale tauri tarball
+ * the path of that signature. Anything else (a .dmg, a stale tarball
  * with no signature) is not a bundle the feed serves.
  */
 export function signedBundles(paths: readonly string[]): { bundle: string; sig: string }[] {

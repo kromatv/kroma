@@ -67,7 +67,7 @@ scan() {
   # a hard "Invalid value of sonar.sources".
   local candidates=(
     .github/scripts
-    clients/build-info clients/desktop/src clients/desktop/scripts clients/expo-build
+    clients/build-info clients/expo-build
     clients/mobile/src clients/synology clients/tizen clients/tv-build clients/tv-frame.vite.ts
     clients/tv-native clients/tv-web clients/web/src clients/webos
     modules packages scripts

@@ -6,7 +6,6 @@ import {
   castReceiverSetting,
   crashReportingSetting,
   engineSetting,
-  gpuRenderingSetting,
   keyboardLayoutSetting,
   localeSetting,
   perfHudSetting,
@@ -46,7 +45,6 @@ const playback: SettingsGroup = {
 const deviceItems = [
   keyboardLayoutSetting,
   castReceiverSetting,
-  gpuRenderingSetting,
   artworkSetting,
   crashReportingSetting,
 ];

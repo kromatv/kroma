@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=KROMA
+Exec=kroma-desktop
+Icon=tv.kroma.app
+Terminal=false
+Categories=AudioVideo;Video;Player;TV;

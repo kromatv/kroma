@@ -31,7 +31,7 @@ looking for the code and is not part of the requirement; the mapping lives in
 | Other TV | `clients/tv-native` | Apple TV / Android TV native |
 | Public demo | `apps/demo` | The TV app, the web app and the admin at demo.kroma.tv, each visitor on a server of their own; it reaches no other server |
 | Mobile | `clients/mobile` | Offline downloads |
-| Desktop | `clients/desktop` | 10-foot UI, gamepad or remote; auto-update |
+| Desktop | `clients/tv-native` | 10-foot UI, gamepad or remote; auto-update |
 | NAS | `clients/synology` | Packaging, not a client |
 
 ## The baseline

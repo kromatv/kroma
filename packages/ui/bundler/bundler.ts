@@ -25,7 +25,7 @@ const SOURCE_EXT = /\.(ts|tsx|mdx)$/; // an .mdx guide ships too, and draws icon
 // A slug a fixture happens to spell is a false hit costing a real glyph.
 // Stories are NOT excluded: the workbench ships them.
 const NOT_SHIPPED = /\.(test|spec)\.(ts|tsx)$/;
-// `ios`, `android` and `src-tauri` hold no TypeScript, and `ios/Pods` alone is
+// `ios` and `android` hold no TypeScript, and `ios/Pods` alone is
 // ~7,100 directories - most of the walk's cost on every Metro start.
 const SKIP = new Set([
   'node_modules',
@@ -36,7 +36,6 @@ const SKIP = new Set([
   '.vite',
   'ios',
   'android',
-  'src-tauri',
 ]);
 const LITERAL = /['"`]([a-z][a-z0-9]*(?:-[a-z0-9]+)*)['"`]/g;
 

@@ -17,7 +17,7 @@ bun run ci version                        version, triplet, channel, build numbe
 bun run ci canary publish [--rename] ...  files onto the rolling `canary` prerelease, with retention
 bun run ci testflight changed | feed | crashes  whether an Apple app changed since its last upload; a TestFlight group fed; the crashes testers shared
 bun run ci cache prune --prefix X         retire older Actions cache entries under a key prefix
-bun run ci tools ffmpeg | tauri-deps      apt installs, from another mirror after a stall
+bun run ci tools ffmpeg                   apt installs, from another mirror after a stall
 bun run ci unstarted                      starts again the jobs of an ended run that never got a runner
 bun run ci sonar prepare                  the tree as the scanner wants it
 bun run ci advisories                     bun audit of bun.lock, as SARIF for code scanning
@@ -32,7 +32,6 @@ lanes ─┬─ checks (typecheck + lint, js; else format)    code
        ├─ build (web, site, tizen, webos, tv-native)    fleet, off on a push to main
        ├─ android (Kotlin compile)                      android
        ├─ ios (phone app, simulator build)              ios, off on most pushes to main
-       ├─ desktop (cargo check, Linux mpv path)         desktop
        ├─ sdk (the npm package, staged and smoked,
        │       the pages of kromatv/modules on it)      sdk, off on a push to main
        ├─ rust (server, module host, server clippy)     rust
@@ -119,8 +118,8 @@ A push to main turns **fleet** and **sdk** off (`forPush` in `lanes.ts`). The
 pull request built them already, and the same push builds them again from
 that commit elsewhere: Build & Release the TV clients and the SDK package,
 Synology the web SPA, `site.yml` the site. A break still turns a run red.
-**android** and **desktop** stay on: their jobs write the Gradle, ccache and
-cargo caches the pull requests read, and only main writes a cache.
+**android** stays on: its job writes the Gradle and ccache caches the pull
+requests read, and only main writes a cache.
 
 **ios** and **tvos** run on main only when `bun.lock` or `patches/` change, which
 are what their ccache entries are named after. Build & Release archives both apps
@@ -463,9 +462,9 @@ not acquired by Runner of type hosted even after multiple attempts". On
 2026-12-22 one Mac job in four ended that way, and no run built the iPhone app
 between 14:00 and 17:00 UTC. A push that waits behind the run builds what is
 missing. When none does, `unstarted-jobs.yml` runs `ci unstarted`, which starts
-the run's lost jobs again, three times at most. It does the same for CI and
-Desktop auto-update on main: in the three days to 2026-12-23, 20 of the 26 red
-CI runs there and all 9 red desktop runs had lost a Mac job and nothing else.
+the run's lost jobs again, three times at most. It does the same for CI on
+main: in the three days to 2026-12-23, 20 of the 26 red
+CI runs there had lost a Mac job and nothing else.
 TV simulators and Wasm host are watched as well: the first run of each with a Mac
 lost it.
 
@@ -697,28 +696,22 @@ native code, so a push that changes none builds nothing. Each system is a run of
 jobs run the install scripts of dependencies and only read the repository; the
 `publish` jobs, which write the release, run none.
 
-`steamdeck.yml` compiles the same app for the
-[Steam Deck](setup/steam-deck.md) with `rn-tv linux package`, on a push to main
-that changes it, and swaps the result in as the `steamdeck-latest` prerelease:
-one `.AppImage`, the `latest.json` an installed app updates itself from, and an
-install script. The version is `<X.Y.Z>-<build>`, as for the desktop's canary. It
-is not part of a release or of its candidate. The compiler cache is one entry,
-written on main and pruned to the newest: a first build takes over an hour, the
-next ones a few minutes.
+`_release-desktop.yml` compiles the same app for the computers: Linux with the
+[Steam Deck](setup/steam-deck.md), Windows and the Mac. Linux machines compile the
+first two, and the Mac's needs a Mac. The build jobs run the install scripts of
+dependencies and hold no secret; they start the app they built, on Windows from
+its installed copy. A job apart for each, which runs no script of a dependency,
+packs the `.deb` and the styled disk image, signs the Mac app with the Developer ID
+when there is a valid one, and signs the updates with the desktop update key. Each
+has one compiler cache entry, written on main and pruned to the newest: a first
+build takes over an hour, the next ones a few minutes.
 
-`windows.yml` does the same for Windows with `rn-tv windows package`, which a
-Linux machine compiles too: one installer on the `windows-latest` prerelease.
-The app takes only an update signed with the desktop update key, so a job apart,
-which runs no script of a dependency, signs the installer and writes the feed
-with `bun run ci desktop-feed publish --platform windows-x86_64`.
-
-`macos.yml` does it for Apple silicon Macs with `rn-tv macos package`, which needs
-a Mac: a disk image, and the `.app.tar.gz` an installed app updates itself from,
-on the `macos-latest` prerelease. Its second job signs the app with the Developer
-ID when there is a valid one, packs the styled disk image of `clients/desktop`,
-starts the app from it, and signs the update. It runs at night and on a push that
-changes `clients/tv-native`, not on every push: a pull request waits for the same
-few Macs.
+A release runs it for the three (`release.yml`). `steamdeck.yml`, `windows.yml` and
+`macos.yml` run it for one through `_desktop-canary.yml`, on a push to main that
+changes the app, and swap the result in as the `steamdeck-latest`, `windows-latest`
+or `macos-latest` prerelease. Their version is `<X.Y.Z>-<build>`. The Mac's runs at
+night and on a push that changes `clients/tv-native`, not on every push: a pull
+request waits for the same few Macs.
 
 The web apps are still built beside them. Samsung's ships as four files from
 one build (`clients/tizen/scripts/package-all.ts`): `KROMA-tizen-<v>.wgt` with
@@ -736,8 +729,8 @@ and not on the page: the native `.ipk` reaches every set it did.
 the releases feed once: `vX.Y.Z` tags become the stable downloads
 (`lib/releases.ts`, one file per platform, the newest release must carry every
 platform or the build fails), and the assets on the `canary`,
-`desktop-latest` and `steamdeck-latest` tags become the archive's canary builds (`lib/channels.ts`,
-grouped by the version each file name carries). `lib/release-targets.ts`
+`steamdeck-latest`, `windows-latest` and `macos-latest` tags become the archive's
+canary builds (`lib/channels.ts`, grouped by the version each file name carries). `lib/release-targets.ts`
 classifies an asset by its file name, so the files the `canary` job uploads
 appear on `/download/archive` with no site change.
 
@@ -801,20 +794,22 @@ signs the Android app with: see [`apps/open`](../apps/open/README.md).
 
 ### The desktop update feeds
 
-The installed desktop apps poll one of two feeds, by the channel of the server
-they are signed into.
+An app on a computer polls the feed of the channel it was built for, for as long as
+it is installed (`clients/tv-native/desktop-updates.ts`).
 
-**`desktop-stable`** serves the promoted candidate's own bytes. The release
-build writes an update signature beside every installer (`createUpdaterArtifacts`)
-and uploads them as `desktop-updater-<os>`, apart from the `kroma-*` artifacts
-the Release attaches. On macOS the update bundle is packed from the app the
-dmg carries, after libmpv is embedded and the bundle signed and stapled; the
-AppImage is signed again after `fix-appimage.sh` repacks it. On a stable
-promotion, `deploy.yml` downloads the installers and their signatures, and
-`bun run ci desktop-feed publish` writes `latest.json` and swaps the release
-in (staged on `desktop-stable-staging`, so a failed upload leaves every app on
-the previous feed). Nothing is rebuilt on promotion, and a candidate without
-the `desktop-updater-*` artifacts is refused before the approval.
+**`desktop-stable`** serves the promoted candidate's own bytes. The release build
+signs each installer and uploads what the feed needs as `desktop-updater-<os>`,
+apart from the `kroma-*` artifacts the Release attaches. On macOS the update is an
+archive of the app the disk image carries. The Windows `.msi` is on the Release and
+in no feed: whoever installed it on a company's computers updates it the same way.
+On a stable promotion, `deploy.yml`
+downloads the installers and their signatures, and `bun run ci desktop-feed publish`
+writes `latest.json` for Windows and the Mac, attaches the `linux.json` the Linux
+app reads, and swaps the release in (staged on `desktop-stable-staging`, so a failed
+upload leaves every app on the previous feed). Nothing is rebuilt on promotion, and
+a candidate without the `desktop-updater-*` artifacts is refused before the
+approval. KROMA for desktop up to 0.1.41 reads the same `latest.json` and becomes
+the app of today by its own update.
 
 Stapling on macOS depends on Apple's ticket service, which macOS runners can
 lose the connection to. `macos-staple.sh` retries an unreachable
@@ -824,25 +819,9 @@ then continues with a warning in the job summary. Notarization is already
 that an unstapled build needs a network on first launch. A rejected or revoked
 ticket still fails the job, and so does any notarization verdict but `Accepted`.
 
-**`desktop-latest`**, the canary feed, is still its own build:
-`desktop-autoupdate.yml` builds the three installers again per desktop-facing
-push. Each push needs a strictly newer version than the last, and the
-candidate is stamped with the release's X.Y.Z; a `-<build>` suffix cannot go
-into the candidate because the .msi's fourth version field stops at 65535,
-and the build number is past three million. The macOS canary also still lacks
-libmpv, since tauri-action packs its bundle before anything could be embedded.
-
-### A macOS build of a pull request
-
-`desktop-preview.yml` builds a pull request's dmg on demand: add the
-`preview:mac` label, and every push after rebuilds it until the label comes
-off. It is the release's macOS leg (libmpv embedded, the styled dmg, the
-launch check) stamped `<X.Y.Z>-pr.<number>`, without an updater bundle and
-publishing nothing. The dmg is a run artifact kept seven days, and one comment
-on the pull request links the newest. The dmg is unsigned, because the job
-runs the pull request's own scripts and the signing secrets are out of its
-reach (see [Secrets](#secrets-only-protected-branches-can-read-them)); a fork's run also
-gets no comment. It reads the release build's Rust cache and never writes one.
+**The canary** has a feed for each system, on `steamdeck-latest`, `windows-latest` and
+`macos-latest`: a push builds only the systems it changes. The `<X.Y.Z>-<build>` of
+each build is newer than the last.
 
 ## The modules release from their own repository
 
@@ -867,7 +846,7 @@ same checks and no rewrite, and only an administrator can cut one:
 
 | environment | holds | read by |
 |---|---|---|
-| `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `app-store.yml`, `public-stores.yml`, `desktop-autoupdate.yml`, `windows.yml`, `apple-signing-doctor.yml` |
+| `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `app-store.yml`, `public-stores.yml`, `steamdeck.yml`, `windows.yml`, `macos.yml`, `apple-signing-doctor.yml` |
 | `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `demo.yml`, `repo-worker.yml`, `status.yml`, `open.yml` |
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |
@@ -921,8 +900,6 @@ copies go before anything a run still reads.
 |---|---|---|
 | `rust-server` (instrumented) | ~1.0 GB | ci.yml on main |
 | `rust-server-media`, `rust-server-host` | measured on their first save | ci.yml on main |
-| `desktop-check` | ~0.4 GB | ci.yml on main |
-| `desktop-release` x4 (both Macs, Windows, Linux) | ~1.6 GB | _release-desktop.yml, desktop-autoupdate.yml |
 | `dd-tvnative-v1-*`, `dd-mobile-v1-*` | ~0.8 + 0.6 GB, one each | the Apple jobs, pruned to one |
 | `ios-tvnative-v4-*`, `ios-mobile-v5-*` | ~0.2 GB each | the Apple jobs, keyed by the config and the local native sources |
 | `ccache-tvnative-v2-*`, `ccache-mobile-ios-v2-*` | measured on their first save | the Apple jobs, keyed by Xcode and `bun.lock` |
@@ -930,17 +907,14 @@ copies go before anything a run still reads.
 | `ccache-androidtv-release-v2-*`, `ccache-mobile-release-v2-*`, `ccache-androidtv-debug-v2-*` | measured on their first save, at most 1 GB each | the release Android jobs, ci.yml on main |
 | `ccache-mobile-ios-sim-v1-*`, `ccache-tvnative-debug-v1-*` | measured on their first save, at most 1 GB each | ci.yml on main |
 | `synology-v4`, `synology-aarch64-v1` | measured on their first save | synology.yml |
-| `steamdeck-v1-*` | at most 0.8 GB, one entry | steamdeck.yml on main |
-| `windows-app-v1-*` | at most 0.8 GB, one entry | windows.yml on main |
-| `macos-app-v1-*` | at most 0.8 GB, one entry | macos.yml on main |
+| `desktop-linux-v1-*`, `desktop-windows-v1-*`, `desktop-macos-v1-*` | at most 0.7 GB, one entry each | _release-desktop.yml on main |
 | `rust-server-clippy` | measured on its first save | ci.yml on main |
 | `modules-crates`, `modules-components` | at most 1.3 GB each | ci.yml on main |
 
 About 9 GB with every entry warm, down from 11.9 GB, and the run that used
 to evict the Rust tree no longer does. Half of what is left is two pairs
 that earn their space: the Apple DerivedData entries (1.4 GB, worth about
-ten minutes per archive) and the Rust target dirs (2.6 GB across the
-server, the desktop check and the three desktop release builds).
+ten minutes per archive) and the Rust target dirs of the server (1.0 GB).
 
 What went, and why it was not worth its space:
 

@@ -25,8 +25,6 @@ function fakeStorage(initial: Record<string, string> = {}) {
   };
 }
 
-const tauri = { core: { invoke: () => undefined }, event: { listen: () => undefined } };
-
 beforeEach(() => {
   platform.current = { OS: 'web' };
 });
@@ -74,8 +72,8 @@ describe('getEnginePref / setEnginePref', () => {
       },
     });
     expect(m.getEnginePref()).toBe('auto');
-    expect(() => m.setEnginePref('mpv')).not.toThrow();
-    expect(m.getEnginePref()).toBe('mpv');
+    expect(() => m.setEnginePref('vlc')).not.toThrow();
+    expect(m.getEnginePref()).toBe('vlc');
   });
 
   it('reads a store installed after this module was evaluated', async () => {
@@ -102,21 +100,11 @@ describe('getEnginePref / setEnginePref', () => {
   });
 });
 
-const WITH_MPV = ['mpv', 'webview', 'shaka'];
-
 describe('availableEngines', () => {
   it.each<[string, string, Record<string, unknown>, string[]]>([
     ['avplay on Tizen', '(SMART-TV; Tizen 6.0)', {}, ['avplay', 'shaka']],
     ['webview on webOS', '(Web0S; LG)', {}, ['webview', 'shaka']],
     ['webview on an unknown platform', '(Macintosh)', {}, ['webview', 'shaka']],
-    ['mpv on a Linux Tauri shell', '(X11; Linux x86_64) Tauri', { __TAURI__: tauri }, WITH_MPV],
-    [
-      'mpv on a macOS Tauri shell that flagged libmpv',
-      '(Macintosh; Intel Mac OS X) Tauri',
-      { __TAURI__: tauri, __KROMA_MPV__: true },
-      WITH_MPV,
-    ],
-    ['no mpv on Tauri Android', '(Linux; Android 12)', { __TAURI__: tauri }, ['webview', 'shaka']],
     ['no shaka on the legacy tier', '(Web0S; LG)', { __KROMA_LEGACY_TIER__: true }, ['webview']],
   ])('offers %s, between auto and the remux', (...[, system, globals, engines]) => {
     vi.stubGlobal('navigator', { userAgent: `Mozilla/5.0 ${system}` });
@@ -145,7 +133,7 @@ describe('availableEngines', () => {
 
 describe('ENGINE_LABEL_KEY', () => {
   it('maps every engine to its i18n label key', () => {
-    const engines: EnginePref[] = ['auto', 'avplay', 'webview', 'shaka', 'remux', 'mpv'];
+    const engines: EnginePref[] = ['auto', 'avplay', 'webview', 'shaka', 'remux', 'vlc'];
     for (const e of engines) {
       expect(ENGINE_LABEL_KEY[e]).toBe(`playbackEngine.${e}`);
     }

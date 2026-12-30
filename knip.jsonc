@@ -99,7 +99,7 @@
         // reading stdin (`bun run sonar:precheck`).
         "src/cli.ts",
         "src/precheck.ts",
-        "scripts/*.ts",
+        "scripts/**/*.ts",
         // A package's Vite plugin, and the CLI beside it (`bun run i18n:types`).
         "vite/*.ts",
       ],
@@ -124,7 +124,7 @@
         "tv.target.ts",
         // Expo config plugins, named as strings in app.config - never imported.
         "plugins/with-*.{js,ts}",
-        "scripts/*.ts",
+        "scripts/**/*.ts",
         // Loaded by the platform rather than by the bundle. Both sources are
         // TypeScript now and their build output is git-ignored, so this only
         // still covers anything a client drops into public/ by hand.

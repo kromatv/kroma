@@ -13,7 +13,6 @@
     {
       "files": [
         "packages/ci-tools/src/channels/canary-command.ts",
-        "packages/ci-tools/src/channels/desktop-feed-command.ts",
         "packages/ci-tools/src/notes/notes-model.ts",
         "packages/ci-tools/src/npm/npm-command.ts",
         "packages/ci-tools/src/release/history.ts",

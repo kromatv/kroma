@@ -150,7 +150,7 @@ describe('the engine preference', () => {
 
   it('ignores the browser-only prefs, which have no native counterpart', () => {
     nativeDirectPlayable.mockReturnValue(true);
-    for (const pref of ['auto', 'avplay', 'webview', 'mpv'] as EnginePref[]) {
+    for (const pref of ['auto', 'avplay', 'webview'] as EnginePref[]) {
       expect(plan(pref).eng).toBe('expo-direct');
     }
   });

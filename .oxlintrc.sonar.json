@@ -266,7 +266,7 @@
       }
     },
     {
-      "files": ["clients/desktop/scripts/**"],
+      "files": ["clients/tv-native/scripts/macos/**"],
       "rules": {
         "sonarjs/no-os-command-from-path": "off"
       }

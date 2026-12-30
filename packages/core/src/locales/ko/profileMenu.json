@@ -1,6 +1,5 @@
 {
   "profileMenu.changePin": "PIN 변경",
-  "profileMenu.gpuRendering": "GPU 렌더링 (앱 재시작)",
   "profileMenu.off": "끄기",
   "profileMenu.on": "켜기",
   "profileMenu.perfHud": "성능 오버레이",

@@ -208,7 +208,9 @@ jobs:
           merge-multiple: true
           run-id: ${{ inputs.build_run_id }}
           github-token: ${{ github.token }}
-      - run: bun run ci desktop-feed publish --tag desktop-stable --version "$VERSION" --sha "$SHA" feed
+      - run: >-
+          bun run ci desktop-feed publish --tag desktop-stable --version "$VERSION" --sha "$SHA"
+          --attach feed/linux.json feed
 
   # The npm packages (the module SDK, the kit and the TV installer) under
   # `latest`, at the promoted version. Build & Release is the workflow npm

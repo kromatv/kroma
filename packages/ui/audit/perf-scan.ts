@@ -37,7 +37,7 @@ const WHY: Record<Rule, string> = {
   'js-driven-animation':
     'runs every frame through JS for no reason: nothing it drives is a layout property, so the native driver would take it as it stands. Pass useNativeDriver: true.',
   'js-fallback-animation':
-    'asks for the native driver in a file that never forks for the web. react-native-web has no native driver, so on the browser targets - Tizen, webOS, the Tauri shell - it silently becomes a JS rAF loop competing with React for the main thread, and warns once per animation. Fork the file (`.web.ts`) or branch on `WEB`, as lib/focus-transition and virtual-rail/moving-row do.',
+    'asks for the native driver in a file that never forks for the web. react-native-web has no native driver, so on the browser targets, Tizen and webOS, it silently becomes a JS rAF loop competing with React for the main thread, and warns once per animation. Fork the file (`.web.ts`) or branch on `WEB`, as lib/focus-transition and virtual-rail/moving-row do.',
   'layout-animation':
     'drives a layout property, which the native driver cannot take at all, so every frame is a JS round trip AND a Yoga pass. There is no flag for this: it is animate transform instead, or accept the cost. Investigated and declined is a fine answer - say so in the PR, not in a comment.',
   'identity-memo':

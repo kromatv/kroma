@@ -1,10 +1,7 @@
 import type { PlayEnv } from '@kromatv/core';
-import { getTauri, mpvAvailable } from '#tv/shared/playback/engine';
 
 const FIRST_MSE_HEVC_CHROME = 99;
 const FIRST_OWN_HLS_CHROME = 142;
-
-const inTauriOnMac = (ua: string) => getTauri() !== null && /Mac|Macintosh/i.test(ua);
 
 const isWebos = (ua: string) =>
   /web0?s/i.test(ua) || Reflect.get(globalThis, 'webOS') !== undefined;
@@ -31,14 +28,7 @@ export function joinsHlsNearItsEnd(ua: string): boolean {
 }
 
 export function detectTvEnv(): PlayEnv {
-  if (mpvAvailable()) {
-    return { platform: 'desktop', safari: false };
-  }
   const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-  // Tauri on macOS is WKWebView, so it plays like Safari and starts no mpv window.
-  if (inTauriOnMac(ua)) {
-    return { platform: 'web', safari: true };
-  }
   const webos = isWebos(ua);
   return {
     platform: webos ? 'webos' : 'tizen',

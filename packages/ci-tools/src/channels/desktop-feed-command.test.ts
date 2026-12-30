@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { main } from './desktop-feed-command';
 
@@ -54,6 +55,18 @@ describe('bun run ci desktop-feed publish', () => {
     await publish(...WINDOWS, '--attach', 'KROMA.dmg');
 
     expect(releases()[2]).toMatch(/latest\.json KROMA\.dmg$/);
+  });
+
+  it('serves a feed that is already written, beside every other file', async () => {
+    const own = '{ "version": "0.1.41-3700000" }';
+    repo.write({ 'release/linux.json': own, 'release/KROMA.AppImage': 'app' });
+
+    await publish('--feed', repo.at('release/linux.json'));
+
+    const upload = releases()[2] ?? '';
+    expect(upload).toContain('KROMA.AppImage');
+    expect(upload).not.toContain('linux.json');
+    expect(readFileSync(upload.split(' ').at(-1) ?? '', 'utf8')).toBe(own);
   });
 
   it('refuses to publish without a platform it was told to serve', async () => {

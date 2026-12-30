@@ -1,6 +1,6 @@
 import { classes, style } from '@kromatv/ui/kit';
 import { type ReactNode, useState } from 'react';
-import { useShellPip, useVideoPip } from '#tv/features/playback/browser/surface-pip';
+import { useVideoPip } from '#tv/features/playback/browser/surface-pip';
 import type { SurfaceProps } from '#tv/features/playback/player/playback-backend';
 
 const FILL = style({ width: '100%', height: '100%' });
@@ -17,15 +17,7 @@ export function PlayerSurface({ pb, title, pip }: Readonly<SurfaceProps>): React
       />
     );
   }
-  if (surface === 'mpv') {
-    return <MpvSurface pb={pb} title={title} pip={pip} />;
-  }
   return <VideoSurface pb={pb} title={title} pip={pip} />;
-}
-
-function MpvSurface({ pb, title, pip }: Readonly<SurfaceProps>): ReactNode {
-  useShellPip(pip, pb.aspect);
-  return <div className={classes(FILL)} role="img" aria-label={title} />;
 }
 
 function VideoSurface({ pb, pip }: Readonly<SurfaceProps>): ReactNode {

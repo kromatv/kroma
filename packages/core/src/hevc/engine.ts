@@ -16,10 +16,10 @@ import {
   SAFARI_CAPS,
 } from './runtime-caps';
 
-export type PlayerEngineKind = 'direct' | 'web-mse' | 'tizen-avplay' | 'webos' | 'desktop-mpv';
+export type PlayerEngineKind = 'direct' | 'web-mse' | 'tizen-avplay' | 'webos';
 
 export interface PlayEnv {
-  platform: 'web' | 'tizen' | 'webos' | 'desktop';
+  platform: 'web' | 'tizen' | 'webos';
   safari: boolean;
   runtimeCaps?: PlaybackCapabilities;
   // webOS before Chromium 99 cannot decode HEVC through MSE, but plays the master natively.
@@ -151,14 +151,11 @@ function webEngine(item: MediaItem, env: PlayEnv, audioIndex?: number): EngineDe
 
 /**
  * Pick the playback engine and master variant for an item in an environment.
- * Engines that keep a direct→master error fallback (mpv, AVPlay, bare `<video>`)
+ * Engines that keep a direct→master error fallback (AVPlay, bare `<video>`)
  * may be chosen optimistically. `audioIndex` is the track played, which alone says
  * what a browser's master carries.
  */
 export function selectEngine(item: MediaItem, env: PlayEnv, audioIndex?: number): EngineDecision {
-  if (env.platform === 'desktop') {
-    return { kind: 'desktop-mpv', aacMaster: false };
-  }
   if (env.platform === 'tizen') {
     return { kind: 'tizen-avplay', aacMaster: false };
   }
