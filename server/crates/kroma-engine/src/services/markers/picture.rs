@@ -11,6 +11,7 @@ use super::episode;
 use super::fingerprint::abs_ms;
 use super::video::{self, FrameStats};
 use crate::model::MediaItem;
+use crate::services::video_engine::offered;
 
 const MIN_TEXT_S: usize = 20;
 const RUNS_TO_END_S: usize = 10;
@@ -37,7 +38,8 @@ fn scan(pool: &Pool, e: &MediaItem, duration_ms: u64) -> Option<(u64, u64)> {
     let start_s = (window.duration_s - f64::from(window.secs)).max(0.0);
     let stop = || pool.ctx.cancelled();
     let terms = Terms::unhurried(Footprint::decoding(e.video.as_ref()), &stop);
-    match video::scan_tail(path, start_s, &terms) {
+    let engine = offered(&pool.ctx.state);
+    match video::scan_tail(path, start_s..window.duration_s, (engine, &terms)) {
         Ok(frames) => roll_ms(&frames, start_s, duration_ms),
         Err(err) => {
             pool.ctx

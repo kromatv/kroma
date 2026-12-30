@@ -1,6 +1,8 @@
 use super::*;
 use crate::services::jobs::JobContext;
-use crate::services::markers::test_support::credits_clip;
+use crate::domain::flags::{Audience, Flag};
+use crate::services::flags;
+use crate::services::markers::test_support::{credits_clip, disc_credits_clip};
 use crate::test_support::{seed_show_episode, test_state};
 
 fn frames(parts: &[(usize, FrameStats)]) -> Vec<FrameStats> {
@@ -61,6 +63,24 @@ fn a_picture_that_never_rolls_like_credits_has_none() {
     let tail = frames(&[(500, SCENE), (12, TEXT), (28, SCENE)]);
 
     assert_eq!(roll_ms(&tail, 0.0, 540_000), None);
+}
+
+#[test]
+fn the_credits_of_an_episode_on_a_disc_are_seen_once_kv1_is_on() {
+    let state = test_state();
+    let dir = kroma_testing::temp_dir("picture-credits-disc");
+    seed_show_episode(&state, "shw", "ep-1");
+    let mut episode = crate::db::get_item(&state.db, "ep-1").unwrap().unwrap();
+    episode.abs_path = Some(disc_credits_clip(dir.path(), 70).display().to_string());
+    let ctx = JobContext::for_test(state);
+    let found = || picture_credits(&Pool::new(&ctx, 1), &[&episode], &[Some(70_000)]);
+
+    let by_ffmpeg = found();
+    flags::choose(&ctx.state, Flag::Kv1, &Audience::Everyone);
+    let by_kv1 = found();
+
+    assert_eq!(by_ffmpeg, [None]);
+    assert_eq!(by_kv1, [Some((45_000, 70_000))]);
 }
 
 #[test]

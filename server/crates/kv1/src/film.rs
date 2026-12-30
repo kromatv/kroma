@@ -9,7 +9,7 @@ use crate::fragment::{Given, init, named};
 use crate::index::Index;
 use crate::showing::Showing;
 use crate::source::{Chosen, Source, Span};
-use crate::standing::{stands_alone, starts_anew};
+use crate::standing::{can_begin_anew, stands_alone, starts_anew};
 use crate::stills::Stills;
 use crate::track::{Codec, Key, Kind, PICTURE, Sample, Track, Weight};
 use crate::wanted::{Made, Sound, Wanted};
@@ -136,6 +136,15 @@ impl Film {
         Ok(self.picture.codec != Codec::H264 || starts_anew(&self.picture, &self.start_of(key)?))
     }
 
+    /// Whether the picture `key` is can be made one a decoder is started at, for it
+    /// alone.
+    pub(crate) fn can_begin_anew(&self, key: Key) -> io::Result<bool> {
+        Ok(
+            self.picture.codec != Codec::H264
+                || can_begin_anew(&self.picture, &self.start_of(key)?),
+        )
+    }
+
     fn start_of(&self, key: Key) -> io::Result<Vec<u8>> {
         const SETS: usize = 4 << 10;
         self.picture_at(key, (SETS, &mut Vec::new()))
@@ -162,6 +171,11 @@ impl Film {
     pub fn beginnings(&self) -> impl Iterator<Item = f64> {
         let second = f64::from(self.picture.scale);
         self.keys().iter().map(move |key| key.time as f64 / second)
+    }
+
+    /// How long it is, in seconds.
+    pub fn seconds(&self) -> f64 {
+        self.end() as f64 / f64::from(self.picture.scale)
     }
 
     /// What a player reads before the film.

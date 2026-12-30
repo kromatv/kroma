@@ -1,14 +1,41 @@
 //! Pictures picked out of films ffmpeg made, for a sheet of them.
 
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
 use kv1::{Film, Stills};
 
-use crate::support::{PICTURE, film, packets};
+use crate::support::{Made, PICTURE, film, packets};
 
 const MUTE: &[&str] = &["-an"];
 
-fn stills_of(at: &std::path::Path, moments: &[f64]) -> Stills {
+fn stills_of(at: &Path, moments: &[f64]) -> Stills {
     let film = Film::open(at, &[]).expect("open the film");
     film.stills(moments.iter().copied())
+}
+
+fn kept(made: &Made, stills: &Stills) -> PathBuf {
+    let mut given = stills.init();
+    for index in 0..stills.len() {
+        given.extend(stills.still(index).expect("read a picture").expect("one"));
+    }
+    let kept = made.dir.path().join("stills.mp4");
+    std::fs::write(&kept, given).expect("keep what is given");
+    kept
+}
+
+// What each picture of the film at `at` looks like.
+fn drawn(at: &Path) -> Vec<String> {
+    let told = Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin", "-i"])
+        .arg(at)
+        .args(["-fps_mode", "passthrough", "-f", "framemd5", "-"])
+        .output()
+        .expect("run ffmpeg");
+    let told = String::from_utf8(told.stdout).expect("text");
+    let looks = |line: &str| line.rsplit(',').next().map(str::to_owned);
+    let pictures = told.lines().filter(|line| !line.starts_with('#'));
+    pictures.filter_map(looks).collect()
 }
 
 #[test]
@@ -17,12 +44,7 @@ fn each_is_the_last_picture_by_then_that_stands_alone() {
         let made = film(name, MUTE);
         let stills = stills_of(&made.at, &[0.0, 2.3, 4.9, 5.0, 60.0]);
 
-        let mut given = stills.init();
-        for index in 0..stills.len() {
-            given.extend(stills.still(index).expect("read a picture").expect("one"));
-        }
-        let kept = made.dir.path().join("stills.mp4");
-        std::fs::write(&kept, given).expect("keep what is given");
+        let kept = kept(&made, &stills);
 
         let held = packets(&made.at, PICTURE);
         let at = |time: f64| {
@@ -41,15 +63,46 @@ fn each_is_the_last_picture_by_then_that_stands_alone() {
 }
 
 #[test]
-fn those_that_lean_back_are_no_film_together() {
-    let [whole, open] = ["open-gop=0", "open-gop=1"].map(|how| {
-        let made = film("film.mkv", &["-an", "-x264-params", how]);
-        let stills = stills_of(&made.at, &[0.0, 2.3, 4.9]);
-        stills.are_a_film().expect("read the pictures")
-    });
+fn those_that_lean_back_are_drawn_by_one_decoder_as_in_their_film() {
+    for how in ["open-gop=0", "open-gop=1", "open-gop=1:cabac=0:slices=3"] {
+        let coded = ["-an", "-g", "12", "-x264-params", how];
+        let made = film("film.mkv", &coded);
+        let stills = stills_of(&made.at, &[0.0, 2.3, 4.9, 7.0]);
 
-    assert!(whole);
-    assert!(!open);
+        let given = kept(&made, &stills);
+
+        let whole = drawn(&made.at);
+        let drawn = drawn(&given);
+        assert!(stills.are_a_film().expect("read the pictures"));
+        assert_eq!(drawn.len(), 4, "{how}");
+        assert!(drawn.iter().all(|picture| whole.contains(picture)), "{how}");
+    }
+}
+
+#[test]
+fn those_of_a_film_drawn_little_by_little_are_none_together() {
+    let coded = [
+        "-an",
+        "-bf",
+        "0",
+        "-x264-params",
+        "intra-refresh=1:keyint=24",
+    ];
+    let made = film("film.mkv", &coded);
+
+    let stills = stills_of(&made.at, &[0.0, 2.3, 4.9]);
+
+    assert!(!stills.are_a_film().expect("read the pictures"));
+}
+
+#[test]
+fn each_is_there_once_and_tells_for_how_many_moments() {
+    let made = film("film.mkv", MUTE);
+    let mut stills = stills_of(&made.at, &[0.0, 1.0, 2.0, 2.5, 9.7]);
+
+    let moments = stills.once_each();
+
+    assert_eq!((moments, stills.len()), (vec![3, 1, 1], 3));
 }
 
 #[test]

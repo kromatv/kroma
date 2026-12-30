@@ -108,7 +108,16 @@ fn vtt(film: &std::path::Path, track: usize) -> Result<Option<String>, Unread> {
 
 [`Stills`] is a short film of the pictures shown at the moments it is asked for,
 each the last there that stands alone. One decoder reads them all, and none of
-what lies between them. KROMA draws the sheet shown above the seek bar from it.
+what lies between them. KROMA draws the sheet shown above the seek bar from it, and
+looks for the end credits of a film in it.
+
+An H.264 picture is often no beginning for a decoder: those shown just before it lean
+on it as well as on what came earlier, as on most discs, and a decoder that is given
+only such pictures loses nearly all of them. The heads of its slices are written
+again as those of a picture that begins a film, and what they draw is copied as it
+is, so each comes out as it does in the film, bit for bit. Pictures sent by halves,
+and films drawn a strip at a time, have no such picture:
+[`Stills::are_a_film`] says so.
 
 ```rust
 use kv1::{Film, Unread};

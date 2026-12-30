@@ -10,6 +10,7 @@ pub mod audio;
 pub mod external_subtitles;
 pub mod ffmpeg_gate;
 pub mod ffmpeg_run;
+pub mod gray;
 pub mod hls;
 pub mod indexes;
 pub mod input;

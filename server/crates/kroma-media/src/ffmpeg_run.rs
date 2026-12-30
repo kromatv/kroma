@@ -125,9 +125,19 @@ pub fn run_timed(mut cmd: Command, terms: &Terms) -> Result<Duration, Broken> {
 /// beside it, rather than a file.
 #[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::run")]
 pub fn run_read(mut cmd: Command, terms: &Terms) -> Result<Written, Broken> {
-    cmd.stdin(Stdio::null()).stdout(Stdio::piped());
+    cmd.stdin(Stdio::null());
+    read_from(cmd, terms, |_| {})
+}
+
+fn read_from(
+    mut cmd: Command,
+    terms: &Terms,
+    started: impl FnOnce(&mut Child),
+) -> Result<Written, Broken> {
+    cmd.stdout(Stdio::piped());
     let mut output = None;
     let ended = run(cmd, Turn::kept(terms), |child| {
+        started(child);
         output = child.stdout.take().map(reading);
     })?;
     Ok(Written {
@@ -166,6 +176,22 @@ pub fn run_fed(
     feed: impl FnOnce(ChildStdin) + Send,
 ) -> Result<Duration, Broken> {
     fed(cmd, Turn::kept(terms), feed)
+}
+
+/// [`run_fed`] for a pass whose result is what it writes on its output, as with
+/// [`run_read`].
+pub fn run_through(
+    mut cmd: Command,
+    terms: &Terms,
+    feed: impl FnOnce(ChildStdin) + Send,
+) -> Result<Written, Broken> {
+    cmd.stdin(Stdio::piped());
+    std::thread::scope(|threads| {
+        read_from(cmd, terms, |child| {
+            let stdin = child.stdin.take();
+            threads.spawn(move || stdin.map(feed));
+        })
+    })
 }
 
 /// [`run_fed`] for a pass someone waits for, which stands still as one of
@@ -289,77 +315,4 @@ fn stderr_tail(stderr: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_pass_is_asked_after_less_often_the_longer_it_lasts_and_ten_times_a_second_at_least() {
-        let waits = [2, 40, 64, 100].map(|wait| longer(Duration::from_millis(wait)).as_millis());
-
-        assert_eq!(waits, [4, 80, 100, 100]);
-    }
-
-    #[test]
-    fn a_pass_that_used_all_the_time_it_was_given_is_called_off() {
-        let within = Duration::from_secs(5);
-        let terms = Terms {
-            within,
-            need: Footprint::LIGHT,
-            stop: &|| false,
-        };
-
-        assert_eq!(called_off(&terms, Duration::from_millis(4_999)), None);
-        let late = called_off(&terms, within).unwrap();
-        assert_eq!(late, Broken::TimedOut(within));
-        assert_eq!(late.to_string(), "timed out after 5s");
-    }
-
-    fn shell(script: &str) -> Command {
-        let mut cmd = Command::new("sh");
-        cmd.args(["-c", script]);
-        cmd
-    }
-
-    #[test]
-    fn a_pass_that_is_read_hands_over_its_output_and_what_it_said_beside_it() {
-        let script = "printf '\\001\\377'; printf 'I: -23 LUFS \\377' >&2";
-
-        let written = run_read(
-            shell(script),
-            &Terms::unhurried(Footprint::LIGHT, &|| false),
-        );
-
-        let written = written.unwrap();
-        assert_eq!(written.output, [1, 255]);
-        assert_eq!(written.said, "I: -23 LUFS \u{fffd}");
-    }
-
-    #[test]
-    fn a_pass_that_is_read_ends_when_it_is_called_off_and_fails_with_what_it_said() {
-        let begun = Instant::now();
-        let stop = || begun.elapsed() > Duration::from_millis(300);
-        let mut long = Command::new("sleep");
-        long.arg("15");
-
-        let called_off = run_read(long, &Terms::unhurried(Footprint::LIGHT, &stop));
-        let took = begun.elapsed();
-        let failed = run_read(
-            shell("echo no such track >&2; exit 3"),
-            &Terms::unhurried(Footprint::LIGHT, &|| false),
-        );
-
-        assert_eq!(called_off.unwrap_err(), Broken::Cancelled);
-        assert!(took < Duration::from_secs(10), "{took:?}");
-        assert_eq!(failed.unwrap_err().to_string(), "exit 3 (no such track)");
-    }
-
-    #[test]
-    fn a_pass_that_cannot_start_or_fails_without_a_word_still_says_why() {
-        let run = |program: &str| run_capturing(Command::new(program), Duration::from_secs(5));
-
-        let absent = run("/nowhere/ffmpeg").unwrap_err();
-
-        assert!(absent.starts_with("could not start ffmpeg"), "{absent}");
-        assert_eq!(run("false").unwrap_err(), "exit 1");
-    }
-}
+mod tests;
