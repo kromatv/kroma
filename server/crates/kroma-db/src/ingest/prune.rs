@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use anyhow::Result;
-use rusqlite::params;
+use rusqlite::{params, TransactionBehavior};
 
 use kroma_domain::MediaItem;
 
@@ -17,7 +17,7 @@ use crate::Pool;
 /// libraries went.
 pub fn drop_unconfigured_libraries(pool: &Pool, configured: &[&str]) -> Result<usize> {
     let mut conn = pool.get()?;
-    let tx = conn.transaction()?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let dropped = delete_unlisted_libraries(&tx, configured)?;
     if dropped == 0 {
         return Ok(0);

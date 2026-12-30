@@ -75,6 +75,8 @@ mod schema;
 mod failed_reads;
 #[cfg(test)]
 mod failed_writes;
+#[cfg(test)]
+mod writes_in_turn;
 mod visibility;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
