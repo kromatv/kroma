@@ -37,6 +37,7 @@ export function Windows() {
     >
       <AppFile target="windows-exe" label={m.download_for_chip({ chip: 'Windows' })} />
       <OtherFile target="windows-msi" label={fileLabel('windows-msi')} />
+      <OtherFile target="windows-native" label={m.download_windows_new_app()} />
     </DeviceWords>
   );
 }

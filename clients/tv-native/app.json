@@ -68,6 +68,14 @@
               "hero": "./assets/tv/steam-hero.png",
               "logo": "./assets/tv/steam-logo.png"
             }
+          },
+          "windows": {
+            "title": "KROMA",
+            "replaces": "KROMA",
+            "updates": {
+              "feed": "https://github.com/kromatv/kroma/releases/download/windows-latest/latest.json",
+              "publicKey": "RWTtzma1p+IbNlMiHH3hp6hrYvkOq1dPDvf2+btU5TFZxaT3D3sMGknE"
+            }
           }
         }
       ],

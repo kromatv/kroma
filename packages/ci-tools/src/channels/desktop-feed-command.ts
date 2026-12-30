@@ -7,7 +7,14 @@ import { summary } from '../github/actions';
 import { feed, signedBundles } from './desktop-feed';
 
 const USAGE =
-  'usage: bun run ci desktop-feed publish --tag T --version V --sha SHA [--dry-run] <dir>';
+  'usage: bun run ci desktop-feed publish --tag T --version V --sha SHA [--platform P ...] [--title T] [--notes N] [--dry-run] <dir>';
+
+interface Rolling {
+  tag: string;
+  sha: string;
+  title: string;
+  notes: string;
+}
 
 function filesUnder(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -23,11 +30,10 @@ function repository(): string {
   return repo;
 }
 
-async function swap(tag: string, sha: string, version: string, uploads: string[]): Promise<void> {
+async function swap({ tag, sha, title, notes }: Rolling, uploads: string[]): Promise<void> {
   const staging = `${tag}-staging`;
-  const notes = `Self-update feed for KROMA ${version}: the bytes of the promoted candidate.`;
   await $`gh release delete ${staging} --cleanup-tag --yes`.quiet().nothrow();
-  await $`gh release create ${staging} --draft --prerelease --target ${sha} --title ${'KROMA desktop (auto-update)'} --notes ${notes}`;
+  await $`gh release create ${staging} --draft --prerelease --target ${sha} --title ${title} --notes ${notes}`;
   await $`gh release upload ${staging} ${uploads}`;
   await $`gh release delete ${tag} --cleanup-tag --yes`.quiet().nothrow();
   await $`gh release edit ${staging} --tag ${tag} --draft=false --prerelease --latest=false`;
@@ -41,6 +47,9 @@ export async function main(argv: string[]): Promise<void> {
       tag: { type: 'string' },
       version: { type: 'string' },
       sha: { type: 'string' },
+      platform: { type: 'string', multiple: true },
+      title: { type: 'string', default: 'KROMA desktop (auto-update)' },
+      notes: { type: 'string' },
       'dry-run': { type: 'boolean', default: false },
     },
   });
@@ -56,7 +65,11 @@ export async function main(argv: string[]): Promise<void> {
     signature: readFileSync(sig, 'utf8'),
   }));
   const baseUrl = `https://github.com/${repository()}/releases/download/${tag}`;
-  const latest = feed(bundles, version, baseUrl, new Date(), `KROMA ${version}`);
+  const latest = feed(
+    bundles,
+    { version, notes: `KROMA ${version}`, baseUrl, pubDate: new Date() },
+    values.platform,
+  );
   const json = `${JSON.stringify(latest, null, 2)}\n`;
 
   if (values['dry-run']) {
@@ -67,7 +80,9 @@ export async function main(argv: string[]): Promise<void> {
   const out = join(mkdtempSync(join(tmpdir(), 'kroma-feed-')), 'latest.json');
   writeFileSync(out, json);
   const uploads = [...pairs.flatMap(({ bundle, sig }) => [bundle, sig]), out];
-  await swap(tag, sha, version, uploads);
+  const notes =
+    values.notes ?? `Self-update feed for KROMA ${version}: the bytes of the promoted candidate.`;
+  await swap({ tag, sha, title: values.title, notes }, uploads);
 
   const keys = Object.keys(latest.platforms).sort((a, b) => a.localeCompare(b));
   summary(`**${tag}** serves ${version}: ${keys.join(', ')}`);

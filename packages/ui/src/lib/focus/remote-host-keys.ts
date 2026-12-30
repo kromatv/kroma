@@ -21,11 +21,10 @@ function isTyped({ key, altKey, ctrlKey, metaKey }: TVKeyEvent): boolean {
   return !modified && (key === 'Backspace' || key.length === 1);
 }
 
-function type(remote: Remote, event: TVKeyEvent): void {
-  if (isTyped(event)) {
-    for (const handle of remote.typists) {
-      handle(event.key);
-    }
+/** Gives what a keyboard typed to whoever is collecting text. */
+export function typeKey(remote: Remote, key: string): void {
+  for (const handle of remote.typists) {
+    handle(key);
   }
 }
 
@@ -33,7 +32,9 @@ function type(remote: Remote, event: TVKeyEvent): void {
 export function hostKeyDown(remote: Remote, event: TVKeyEvent, perf: PerfSampler | null): void {
   const pad = PAD[event.code];
   if (!pad) {
-    type(remote, event);
+    if (isTyped(event)) {
+      typeKey(remote, event.key);
+    }
     return;
   }
   // A held direction repeats, which scrolls a long rail; a held OK is one press.

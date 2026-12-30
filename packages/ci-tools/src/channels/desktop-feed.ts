@@ -37,11 +37,24 @@ const ARCH: Readonly<Record<string, string>> = {
   x86_64: 'x86_64',
 };
 
-const REQUIRED_PLATFORMS = ['darwin-aarch64', 'windows-x86_64', 'linux-x86_64'] as const;
+/** The systems the desktop app is for: a feed without one would strand it. */
+export const DESKTOP_PLATFORMS: readonly string[] = [
+  'darwin-aarch64',
+  'windows-x86_64',
+  'linux-x86_64',
+];
+
+/** What a feed announces, and where its bundles are. */
+export interface Announced {
+  version: string;
+  notes: string;
+  baseUrl: string;
+  pubDate: Date;
+}
 
 /** The CPU a bundle name says it is for, in the updater's spelling, or null. */
 export function archOf(name: string): string | null {
-  const found = /_(aarch64|arm64|x64|amd64|x86_64)(?=[._-])/.exec(name)?.[1];
+  const found = /[_-](aarch64|arm64|x64|amd64|x86_64)(?=[._-])/.exec(name)?.[1];
   return found === undefined ? null : (ARCH[found] ?? null);
 }
 
@@ -75,13 +88,11 @@ export function signedBundles(paths: readonly string[]): { bundle: string; sig: 
     .map((bundle) => ({ bundle, sig: `${bundle}.sig` }));
 }
 
-/** The feed for a set of signed bundles served from `baseUrl`. */
+/** The feed for a set of signed bundles, refused when it leaves out one of the `required` platforms. */
 export function feed(
   bundles: readonly Signed[],
-  version: string,
-  baseUrl: string,
-  pubDate: Date,
-  notes: string,
+  { version, notes, baseUrl, pubDate }: Announced,
+  required = DESKTOP_PLATFORMS,
 ): Feed {
   const platforms: Feed['platforms'] = {};
   for (const bundle of bundles) {
@@ -100,7 +111,7 @@ export function feed(
       };
     }
   }
-  const missing = REQUIRED_PLATFORMS.filter((key) => !platforms[key]);
+  const missing = required.filter((key) => !platforms[key]);
   if (missing.length > 0) {
     throw new Error(`no bundle for ${missing.join(', ')}`);
   }

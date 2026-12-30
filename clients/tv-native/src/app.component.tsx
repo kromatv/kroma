@@ -1,5 +1,6 @@
 import type { DeviceStore } from '@kromatv/ui/device-store';
 
+import { isComputer } from '@kromatv/core';
 import {
   createDeepLinks,
   createSearchRequests,
@@ -55,6 +56,7 @@ const PLATFORM_LABELS: Record<string, string> = {
   tizen: 'Tizen',
   webos: 'webOS',
   linux: 'Linux',
+  windows: 'Windows',
 };
 
 const PLATFORM = PLATFORM_LABELS[Platform.OS] ?? 'AndroidTV';
@@ -69,10 +71,9 @@ async function readKept(): Promise<Kept> {
   return { deviceStore, sessionAhead: openKeptSession(PLATFORM, deviceStore) };
 }
 
-// Nobody touches a television during a film, so nothing else keeps it awake. A handheld runs on its
-// battery, and its player keeps the screen on by itself.
-const HANDHELD: string = 'linux';
-const useAlwaysAwake = Platform.OS === HANDHELD ? () => undefined : () => useKeepAwake();
+// Nobody touches a television during a film, so nothing else keeps it awake. A computer may sleep,
+// and its player keeps the screen on by itself.
+const useAlwaysAwake = isComputer(Platform.OS) ? () => undefined : () => useKeepAwake();
 
 export function App() {
   const [frameLimits] = useState(decoderFrameLimits);

@@ -705,6 +705,12 @@ is not part of a release or of its candidate. The compiler cache is one entry,
 written on main and pruned to the newest: a first build takes over an hour, the
 next ones a few minutes.
 
+`windows.yml` does the same for Windows with `rn-tv windows package`, which a
+Linux machine compiles too: one installer on the `windows-latest` prerelease.
+The app takes only an update signed with the desktop update key, so a job apart,
+which runs no script of a dependency, signs the installer and writes the feed
+with `bun run ci desktop-feed publish --platform windows-x86_64`.
+
 The web apps are still built beside them. Samsung's ships as four files from
 one build (`clients/tizen/scripts/package-all.ts`): `KROMA-tizen-<v>.wgt` with
 every engine tier for the Store, and one package per Tizen version for
@@ -733,9 +739,9 @@ tag that path is redundant: the tag's `browser_download_url`s need no token,
 no zip wrapper and no thirty-day expiry.
 
 `site.yml` deploys it: on a change to the site's own sources, on a
-`workflow_run` after Build & Release, Synology or Steam Deck, and from Deploy's
-`site` job as soon as the Release is published, because each of those changes
-what a visitor sees. Deploy dispatches it rather than waiting for its own run to end:
+`workflow_run` after Build & Release, Synology, Steam Deck or Windows app, and
+from Deploy's `site` job as soon as the Release is published, because each of
+those changes what a visitor sees. Deploy dispatches it rather than waiting for its own run to end:
 a `workflow_run` deploys only after a green run, and v0.1.39's red TestFlight
 job, after the Release was out, left the page on 0.1.38 for 75 minutes. Until it existed nothing did, and the live
 page sat on 0.1.30 while main shipped 0.1.39.
@@ -850,7 +856,7 @@ same checks and no rewrite, and only an administrator can cut one:
 
 | environment | holds | read by |
 |---|---|---|
-| `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `app-store.yml`, `public-stores.yml`, `desktop-autoupdate.yml`, `apple-signing-doctor.yml` |
+| `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `app-store.yml`, `public-stores.yml`, `desktop-autoupdate.yml`, `windows.yml`, `apple-signing-doctor.yml` |
 | `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `demo.yml`, `repo-worker.yml`, `status.yml`, `open.yml` |
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |
@@ -914,6 +920,7 @@ copies go before anything a run still reads.
 | `ccache-mobile-ios-sim-v1-*`, `ccache-tvnative-debug-v1-*` | measured on their first save, at most 1 GB each | ci.yml on main |
 | `synology-v4`, `synology-aarch64-v1` | measured on their first save | synology.yml |
 | `steamdeck-v1-*` | at most 0.8 GB, one entry | steamdeck.yml on main |
+| `windows-app-v1-*` | at most 0.8 GB, one entry | windows.yml on main |
 | `rust-server-clippy` | measured on its first save | ci.yml on main |
 | `modules-crates`, `modules-components` | at most 1.3 GB each | ci.yml on main |
 

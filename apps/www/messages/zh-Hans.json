@@ -263,6 +263,7 @@
   "download_only_canary": "{platform} 暂无稳定版。这是 canary 版本：包含最新改动，测试较少。",
   "download_only_stable": "{platform} 目前没有 canary 版本。这是稳定版。",
   "download_windows_help": "常规安装请选择 .exe，托管部署请选择 .msi。如果出现 SmartScreen 提示，请选择“更多信息”→“仍要运行”。",
+  "download_windows_new_app": "试用新应用",
   "footer_blurb": "免费开源的媒体服务器，用来播放你自己的电影和剧集。",
   "footer_col_legal": "法律信息",
   "footer_col_product": "KROMA",

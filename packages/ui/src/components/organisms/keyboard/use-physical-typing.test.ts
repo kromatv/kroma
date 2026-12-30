@@ -131,6 +131,18 @@ describe('typing through the remote bridge', () => {
     expect(result.current).toBe('ko');
   });
 
+  it('keeps every character typed before the screen has drawn the last one', () => {
+    const { result } = typing(false);
+
+    act(() => {
+      bridge.send?.('k');
+      bridge.send?.('r');
+      bridge.send?.('o');
+    });
+
+    expect(result.current).toBe('kro');
+  });
+
   it('deletes the last character on Backspace', () => {
     const { result } = typing(false);
     act(() => bridge.send?.('k'));

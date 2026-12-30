@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 const rn = vi.hoisted(() => ({
-  os: 'android' as 'ios' | 'android' | 'tizen' | 'webos' | 'linux' | 'web',
+  os: 'android' as 'ios' | 'android' | 'tizen' | 'webos' | 'linux' | 'windows' | 'web',
 }));
 vi.mock('react-native', () => ({
   Platform: {
@@ -54,12 +54,15 @@ describe('the native player', () => {
     expect(nativeBufferBudget()).toBeNull();
   });
 
-  it('names a linux computer by the player inside the app', () => {
-    rn.os = 'linux';
+  it.each([
+    ['linux', 'Linux'],
+    ['windows', 'Windows'],
+  ] as const)('names a %s computer by the player inside the app', (os, device) => {
+    rn.os = os;
 
     expect([nativePlayerOs(), nativePlayerDevice(), nativePlayerPlane()]).toEqual([
-      'linux',
-      'Linux',
+      os,
+      device,
       'mpv',
     ]);
   });
@@ -94,11 +97,14 @@ describe('the native player', () => {
 });
 
 describe('nativeFineRate', () => {
-  it.each(['ios', 'android', 'linux'] as const)('trusts the %s player with a rate', (os) => {
-    rn.os = os;
+  it.each(['ios', 'android', 'linux', 'windows'] as const)(
+    'trusts the %s player with a rate',
+    (os) => {
+      rn.os = os;
 
-    expect(nativeFineRate()).toBe(true);
-  });
+      expect(nativeFineRate()).toBe(true);
+    },
+  );
 
   it.each(['tizen', 'webos'] as const)('keeps the %s player at its normal rate', (os) => {
     rn.os = os;

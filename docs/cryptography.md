@@ -145,7 +145,7 @@ still does not fit fails.
 | Mail relay identity | ECDSA P-256, one key per server | KROMA (`packages/mail-relay`) |
 | KROMA+ passes, requests about a name, relay challenges, the keys a relay agrees on, introductions and traffic reports ([KROMA+](kroma-plus.md#signatures)) | Ed25519. A pass lives a day, so one forged later opens nothing | KROMA (`kroma-pass`) |
 | Sign-in to the KROMA+ operator's page | ECDSA P-256 passkeys (WebAuthn) | Phones and browsers, which offer no post-quantum passkey yet |
-| Desktop updates | minisign (Ed25519) | Tauri's updater |
+| Desktop updates | minisign (Ed25519) | Tauri's updater, and the native Windows app, which reads the same signatures (`@kromatv/react-native-webos`) |
 | Synology self-update | SHA-256 from the release listing, fetched over HTTPS | Rests on TLS and the web's certificate authorities |
 | Tizen packages | RSA author and distributor certificates | Samsung |
 

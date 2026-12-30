@@ -320,7 +320,6 @@
   "react-hooks/rules-of-hooks": {
     "packages/ui/src/components/atoms/img/use-cross-fade.hook.ts": 2,
     "packages/ui/src/components/organisms/cropper/cropper-gestures.hook.ts": 4,
-    "packages/ui/src/components/organisms/keyboard/use-physical-typing.hook.ts": 1,
     "packages/ui/src/lib/form/use-form.types.test.ts": 1,
     "packages/ui/src/lib/keys/seam-keys.hook.ts": 1,
     "packages/ui/src/lib/player/use-player-keys.hook.ts": 2,

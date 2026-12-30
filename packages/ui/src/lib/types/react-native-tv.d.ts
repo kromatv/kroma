@@ -15,6 +15,8 @@ declare module 'react-native' {
     /** 0 = key down, 1 = key up. Absent on platforms that only report presses. */
     eventKeyAction?: number | undefined;
     tag?: number | undefined;
+    /** What a computer's keyboard typed, on a `keyPress` event: a character or `Backspace`. */
+    key?: string | undefined;
   };
 
   /** Remote events the OS focus engine does not route to a focusable (Back /

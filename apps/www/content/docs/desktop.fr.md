@@ -60,6 +60,50 @@ Si Windows refuse sans proposer de bouton **Exécuter quand même**, le
 applications non signées, sans exception possible pour une seule application.
 Utilisez plutôt la version web dans votre navigateur.
 
+### Essayer la nouvelle application pour Windows
+
+KROMA pour Windows change d'application : la nouvelle dessine ses écrans
+directement avec votre carte graphique, sans navigateur web à l'intérieur. Elle
+est deux fois plus légère, et ce sont les écrans que vous connaissez sur un
+téléviseur. Elle n'est pour l'instant que dans le canal **canary**, celui de la
+version la plus fraîche de KROMA.
+
+Il vous faut Windows 10 ou 11 en 64 bits, avec un processeur Intel ou AMD.
+
+1. Ouvrez
+   [kroma.tv/download?channel=canary](https://kroma.tv/download?channel=canary)
+   sur votre ordinateur.
+2. Sélectionnez **Windows**, puis **Essayer la nouvelle app**. Le fichier
+   s'appelle `KROMA-VERSION-x64-setup.exe`.
+3. Ouvrez-le. Quand Windows affiche **Windows a protégé votre ordinateur**,
+   sélectionnez **Informations complémentaires**, puis **Exécuter quand même**.
+
+Le programme d'installation ne demande rien. Il enlève l'application KROMA que
+vous avez, met la nouvelle à sa place et l'ouvre. Il vous reste à vous
+reconnecter : voir
+[Se connecter sur le téléviseur](tv.md#se-connecter-sur-le-téléviseur).
+
+| Touche | Action |
+| --- | --- |
+| Flèches | Se déplacer |
+| Entrée | Sélectionner |
+| Échap | Retour |
+| Espace | Lecture ou pause |
+| Lettres et chiffres | Écrire dans la recherche et taper un code PIN |
+| F11 | Plein écran, puis retour à la fenêtre |
+
+La souris, un écran tactile et une manette fonctionnent aussi. L'application
+télécharge les nouvelles versions pendant que vous l'utilisez, et les installe
+quand vous la fermez.
+
+Pour revenir en arrière, ouvrez **Paramètres** > **Applications** >
+**Applications installées**, désinstallez **KROMA**, puis installez la version
+stable depuis [kroma.tv/download](https://kroma.tv/download).
+
+En cas de problème, écrivez-nous dans les
+[issues](https://github.com/kromatv/kroma/issues) en joignant
+`%LOCALAPPDATA%\tv.kroma.app\logs\log.txt`.
+
 ## Linux
 
 - Sur Debian et Ubuntu, installez `KROMA_VERSION_amd64.deb`, par exemple avec
