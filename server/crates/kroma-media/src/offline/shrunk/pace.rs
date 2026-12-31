@@ -6,6 +6,7 @@
 mod chip;
 mod rest;
 mod saves;
+mod time;
 
 use std::time::Duration;
 
@@ -20,22 +21,13 @@ use saves::{Saved, Saves, Took, Weighs};
 const FILM_PER_SECOND: f64 = 25.0;
 /// How many seconds the shortest film is given, and the longest.
 const WITHIN: [f64; 2] = [30.0, 270.0];
-/// How much of that time is taken whatever the connection carries, for the film to be a
-/// small one.
-const AT_LEAST: f64 = 0.5;
 /// So many megabits go as they are at first, which shows at once how fast the phone takes
 /// them, and at most such a share of the film.
 const AT_FIRST: f64 = 1024.0;
 const FIRST_SHARE: f64 = 0.04;
-/// The film is made in so much of the time the phone needs to take it, for the phone to
-/// find more of it at any time.
-const AHEAD: f64 = 0.85;
 /// The first part and then one in so many is made with more effort, to know what that saves
 /// of this film.
 const TRIED: usize = 16;
-/// How many megabits a unit of work saves at least, however much time there is.
-const WORTH_IT: f64 = 0.01;
-const ROUNDS: usize = 16;
 
 /// The time a film is made in, and what was found of it so far. Times are in
 /// seconds.
@@ -163,7 +155,9 @@ impl Pace {
                 return Way::Drawn;
             }
         }
-        let effort = saves.best(&part, price).map(|effort| self.tried(effort));
+        let effort = saves.best(&part, price);
+        let effort = effort.filter(|effort| self.is_soon_enough((&part, *effort), price, now));
+        let effort = effort.map(|effort| self.tried(effort));
         self.coming += part.megabits * (1.0 - saves.of(effort));
         effort.map_or(Way::Left, Way::Smaller)
     }
@@ -189,9 +183,9 @@ impl Pace {
         let (part, took) = (&made.part, took.as_secs_f64());
         self.beside.add(part.seconds, made.megabits - made.pictures);
         let Some(effort) = made.effort else {
-            return self.other.add(part.seconds, took);
+            return self.other.add_work(part.seconds, took);
         };
-        self.smaller.add(part.work(effort), took);
+        self.smaller.add_work(part.work(effort), took);
         let saved = match effort {
             Effort::Less => &mut self.less,
             Effort::More => &mut self.more,
@@ -214,35 +208,6 @@ impl Pace {
     fn saves(&self) -> Saves {
         let less = self.less.share(0.54);
         Saves { less, more: self.more.share(less + 0.05) }
-    }
-
-    // What a unit of work has to save at least, in megabits, for the film to be made by the
-    // time the phone can have it.
-    fn price(&self, now: &Now) -> f64 {
-        let is_in_time = |price: f64| {
-            let rest = self.rest(price, now);
-            rest.time <= self.due(&rest, now)
-        };
-        if is_in_time(WORTH_IT) {
-            return WORTH_IT;
-        }
-        let [mut low, mut high] = [WORTH_IT, 1.0];
-        for _ in 0..ROUNDS {
-            let price = (low + high) / 2.0;
-            *(if is_in_time(price) { &mut high } else { &mut low }) = price;
-        }
-        high
-    }
-
-    // How much time there is for the rest of the film: no end of it until it is known how
-    // fast the phone takes it.
-    fn due(&self, rest: &Rest, now: &Now) -> f64 {
-        let left_of = |share: f64| (self.within * share - now.after.as_secs_f64()).max(0.0);
-        now.flow.map_or(left_of(1.0), |flow| {
-            let beside = self.film * self.beside.each();
-            let to_carry = self.coming + rest.megabits + beside - flow.sent;
-            left_of(AT_LEAST).max(AHEAD * to_carry / flow.each_second)
-        })
     }
 
     // The rest of the film is taken to be like what was seen of it.

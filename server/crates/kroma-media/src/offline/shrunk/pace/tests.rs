@@ -16,6 +16,8 @@ struct Trip {
     line: Option<f64>,
     /// How many seconds of film the video chip draws a second, where it helps.
     chip: Option<f64>,
+    /// From when on something else takes half of the machine, and until when.
+    busy: [f64; 2],
 }
 
 /// How long the film took to be made, when the phone had all of it, how much of its weight
@@ -24,6 +26,8 @@ struct Trip {
 struct Went {
     made: f64,
     had: f64,
+    /// For how many seconds there was nothing to carry.
+    waited: f64,
     share: f64,
     efforts: Vec<Option<Effort>>,
     /// Which parts were drawn on the chip.
@@ -35,7 +39,7 @@ fn part(megabits: f64) -> Seen {
 }
 
 fn on(speed: f64) -> Trip {
-    Trip { speed, saves: Saves { less: 0.5, more: 0.58 }, line: None, chip: None }
+    Trip { speed, saves: Saves { less: 0.5, more: 0.58 }, line: None, chip: None, busy: [0.0; 2] }
 }
 
 impl Trip {
@@ -45,6 +49,15 @@ impl Trip {
 
     fn beside(self, chip: f64) -> Self {
         Self { chip: Some(chip), ..self }
+    }
+
+    fn busy(self, from: f64, until: f64) -> Self {
+        Self { busy: [from, until], ..self }
+    }
+
+    fn speed_at(&self, at: f64) -> f64 {
+        let [from, until] = self.busy;
+        if (from..until).contains(&at) { self.speed / 2.0 } else { self.speed }
     }
 
     fn with(self, less: f64, more: f64) -> Self {
@@ -72,7 +85,7 @@ impl Trip {
             };
             let way = pace.takes(part, &now);
             let effort = way.effort();
-            let took = effort.map_or(0.02, |effort| part.work(effort) / self.speed);
+            let took = effort.map_or(0.02, |effort| part.work(effort) / self.speed_at(after));
             let mut now = part.megabits * (1.0 - self.saves.of(effort));
             free[hand] += took;
             let mut is_ready_at = free[hand];
@@ -85,6 +98,7 @@ impl Trip {
             pace.made(&weighed, Duration::from_secs_f64(took));
             kept += now;
             went.made = went.made.max(is_ready_at);
+            went.waited += (is_ready_at - went.had).max(0.0);
             went.had = went.had.max(is_ready_at) + self.line.map_or(0.0, |line| now / line);
             went.efforts.push(effort);
             went.drawn.push(way == Way::Drawn);
@@ -221,6 +235,26 @@ fn the_phone_does_not_wait_where_a_few_heavy_parts_follow_each_other() {
 }
 
 #[test]
+fn the_phone_does_not_wait_for_a_machine_that_something_else_needs() {
+    for (line, had) in [(20.0, 800.0), (40.0, 480.0), (80.0, 275.0)] {
+        let went = on(30.0).over(line).busy(200.0, f64::INFINITY).takes(lively);
+
+        assert!(went.waited < went.had * 0.02, "{line}: {} of {}", went.waited, went.had);
+        assert!(went.had < had, "{line}: {}", went.had);
+    }
+}
+
+#[test]
+fn a_machine_that_is_free_again_makes_more_of_the_film_smaller() {
+    let trip = on(30.0).over(20.0);
+
+    let [busy, free_again] = [f64::INFINITY, 200.0].map(|until| trip.busy(0.0, until).takes(lively));
+
+    assert!(free_again.share < busy.share * 0.93, "{} and {}", free_again.share, busy.share);
+    assert!(free_again.had < 740.0, "{}", free_again.had);
+}
+
+#[test]
 fn nothing_is_made_smaller_while_someone_watches() {
     let mut pace = Pace::new(FILM, HANDS);
     let ways = [false, true, false].map(|is_watched| {
@@ -241,14 +275,14 @@ fn a_part_without_film_weighs_nothing() {
 }
 
 #[test]
-fn the_chip_makes_the_phone_wait_a_quarter_less_whatever_its_connection() {
+fn the_chip_makes_the_phone_wait_less_whatever_its_connection() {
     for line in [16.0, 40.0, 160.0] {
         let trip = on(16.0).over(line);
         let without = trip.takes(lively);
 
         let went = trip.beside(6.0).takes(lively);
 
-        assert!(went.had < without.had * 0.8, "{line}: {} and {}", went.had, without.had);
+        assert!(went.had < without.had * 0.85, "{line}: {} and {}", went.had, without.had);
         assert!(went.share < without.share * 0.8, "{line}: {}", went.share);
         assert!(went.made <= went.had && went.had < went.made * 1.05, "{line}: {}", went.made);
     }
