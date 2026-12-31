@@ -1,0 +1,31 @@
+name: Try
+options:
+  deploymentTarget: { iOS: "17.0", tvOS: "17.0" }
+settings:
+  base: { GENERATE_INFOPLIST_FILE: "YES", CODE_SIGNING_ALLOWED: "NO", SWIFT_VERSION: "5.0" }
+targets:
+  HostPhone:
+    type: application
+    platform: iOS
+    sources: [Host.swift]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: tv.kroma.try.host } }
+  TryPhone:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Phone.swift, Shots.swift]
+    dependencies: [{ target: HostPhone }]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: tv.kroma.try.phone, TEST_TARGET_NAME: HostPhone } }
+  HostTv:
+    type: application
+    platform: tvOS
+    sources: [Host.swift]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: tv.kroma.try.host } }
+  TryTv:
+    type: bundle.ui-testing
+    platform: tvOS
+    sources: [Tv.swift, Shots.swift]
+    dependencies: [{ target: HostTv }]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: tv.kroma.try.tv, TEST_TARGET_NAME: HostTv } }
+schemes:
+  Phone: { build: { targets: { HostPhone: all, TryPhone: [test] } }, test: { targets: [TryPhone] } }
+  Tv: { build: { targets: { HostTv: all, TryTv: [test] } }, test: { targets: [TryTv] } }
