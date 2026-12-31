@@ -107,7 +107,12 @@ export function useCastOrders(
     const sender = { client, set, latest, remote, refresh, bringBack };
     return {
       playOn: (receiverId: DeviceId, itemId: ItemId, { positionMs = 0, roomId }: CastFrom = {}) =>
-        start(sender, receiverId, { type: 'play', itemId, positionMs, roomId }),
+        start(sender, receiverId, {
+          type: 'play',
+          itemId,
+          positionMs: Math.round(positionMs),
+          roomId,
+        }),
       sendTo: (receiverId: DeviceId, command: CastCommand) => order(sender, receiverId, command),
       select: (receiverId: DeviceId | null) => drive(sender, receiverId),
       release: () => release(sender),

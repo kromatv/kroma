@@ -274,6 +274,20 @@ describe('sending', () => {
     expect(result.current.position()).toBeGreaterThanOrEqual(60_000);
   });
 
+  it('starts a title at a whole millisecond, the only one a server takes', async () => {
+    const client = castClient();
+    const result = await listed(client);
+
+    await act(() =>
+      result.current.playOn(SALON_ID, ItemId.parse('it1'), { positionMs: 1.001 * 1000 }),
+    );
+
+    expect(client.cast.command).toHaveBeenCalledWith(
+      SALON_ID,
+      expect.objectContaining({ positionMs: 1001 }),
+    );
+  });
+
   it('starts a title in the room people watch it in together', async () => {
     const client = castClient();
     const result = await listed(client);
