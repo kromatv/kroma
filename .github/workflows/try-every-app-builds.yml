@@ -7,7 +7,7 @@ permissions:
 jobs:
   phone:
     name: iPhone app for the simulator
-    if: contains(github.event.head_commit.message, '[apps]')
+    if: contains(github.event.head_commit.message, '[apps]') || contains(github.event.head_commit.message, '[phone]')
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
@@ -35,10 +35,14 @@ jobs:
         run: |
           xcodebuild -workspace KROMA.xcworkspace -scheme KROMA -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -skipPackagePluginValidation -skipMacroValidation \
-            -derivedDataPath /tmp/app-build ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1 \
+            -derivedDataPath /tmp/app-build ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= build > /tmp/build.log 2>&1 \
             || { grep -E 'error:' /tmp/build.log | sort -u | head -30; tail -40 /tmp/build.log; exit 1; }
           mkdir -p "$GITHUB_WORKSPACE/out"
-          tar -czf "$GITHUB_WORKSPACE/out/KROMA.app.tgz" -C "$(dirname "$(find /tmp/app-build/Build/Products -maxdepth 2 -name 'KROMA.app' | head -1)")" KROMA.app
+          built=$(find /tmp/app-build/Build/Products -maxdepth 2 -name 'KROMA.app' | head -1)
+          otool -X -s __TEXT __entitlements "$built/KROMA" | head -5
+          codesign -dv "$built" 2>&1 | head -8
+          find /tmp/app-build -name '*-Simulated.xcent' -exec cat {} +
+          tar -czf "$GITHUB_WORKSPACE/out/KROMA.app.tgz" -C "$(dirname "$built")" KROMA.app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: simulator-iphone
