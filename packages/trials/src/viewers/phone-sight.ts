@@ -5,6 +5,7 @@ import { tryUpTo, until } from './patience';
 const LOOK_MS = 20_000;
 const SETTLE_MS = 700;
 const MOST_SCROLLS = 6;
+const BAR_ENDS = ['Home', 'Account'];
 
 function isWhereItWas(before: Thing | undefined, now: Thing | undefined): boolean {
   if (before === undefined || now === undefined) {
@@ -12,6 +13,14 @@ function isWhereItWas(before: Thing | undefined, now: Thing | undefined): boolea
   }
   const [was, is] = [middleOf(before.place), middleOf(now.place)];
   return was.x === is.x && was.y === is.y;
+}
+
+function isUnderPageBar(thing: Thing, frontFirst: readonly Thing[]): boolean {
+  const [first, last] = BAR_ENDS.map((end) => frontFirst.find(({ name }) => name === end)?.place);
+  if (first === undefined || first.y !== last?.y || first.y === thing.place.y) {
+    return false;
+  }
+  return Math.abs(middleOf(thing.place).y - middleOf(first).y) < first.height;
 }
 
 /** Finds things on the screen of a phone by their name, and presses them once they stand still. */
@@ -46,20 +55,25 @@ export class PhoneSight {
 
   /** `tap`, further down the page too. */
   async choose(name: RegExp): Promise<void> {
-    const isHere = until(`${String(name)} to press`, SETTLE_MS * 3, () => this.find(name));
+    const isHere = until(`${String(name)} to press`, SETTLE_MS * 3, () => this.within(name));
     await isHere.catch(() => this.scrollTo(name));
     await this.tap(name);
   }
 
   async scrollTo(name: RegExp): Promise<void> {
     await tryUpTo(MOST_SCROLLS, async () => {
-      if ((await this.find(name)) !== undefined) {
+      if ((await this.within(name)) !== undefined) {
         return true;
       }
       await this.phone.scroll();
       await setTimeout(SETTLE_MS);
       return false;
     });
+  }
+
+  private async within(name: RegExp): Promise<Thing | undefined> {
+    const things = (await this.phone.things()).reverse();
+    return things.find((thing) => name.test(thing.name) && !isUnderPageBar(thing, things));
   }
 
   private async still(name: RegExp): Promise<Thing | undefined> {

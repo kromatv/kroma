@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import type { Place } from '../apps/phone';
 import { quickTime } from '../quick-time.fixture';
 import { FakePhone } from './phone.fixture';
 import { PhoneSight } from './phone-sight';
@@ -30,6 +31,29 @@ it('scrolls to a button before it presses it', async () => {
   await new PhoneSight(phone).choose(/^Season/);
 
   expect(phone.done).toEqual(['scroll', 'tap Season 2']);
+});
+
+it('scrolls a title out from under the bar of pages before it presses it', async () => {
+  const phone = new FakePhone(['Paper Boats']);
+  const bar = ['Home', 'Account'].map((name, at) => ({
+    name,
+    place: { x: at * 200, y: 700, width: 60, height: 80 },
+  }));
+  let titleAt = 650;
+  phone.things = async () => [
+    { name: 'Paper Boats', place: { x: 0, y: titleAt, width: 100, height: 150 } },
+    ...bar,
+  ];
+  phone.scroll = async () => {
+    titleAt -= 300;
+  };
+  const pressed: Place[] = [];
+  phone.tap = async (place) => void pressed.push(place);
+
+  await new PhoneSight(phone).choose(/^Paper Boats$/);
+  await new PhoneSight(phone).choose(/^Account$/);
+
+  expect(pressed.map(({ y }) => y)).toEqual([350, 700]);
 });
 
 it('says what it never saw', async () => {

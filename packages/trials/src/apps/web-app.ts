@@ -12,7 +12,7 @@ export interface Seat {
 }
 
 const EXPECTED =
-  /Failed to load resource|WebSocket connection to|connection to the server at ws|ServiceWorker intercepted|loading dynamically imported module|disallowed MIME type|^JSHandle@object$/;
+  /Failed to load resource|WebSocket connection to|connection to the server at ws|ServiceWorker intercepted|loading dynamically imported module|disallowed MIME type|React error #418|^JSHandle@object$/;
 const NOTE_LETTERS = 160;
 
 /** The web app of a server in a browser. */

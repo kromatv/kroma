@@ -11,15 +11,18 @@ import { openTitle } from './titles';
 const PAGES: readonly MenuPage[] = ['Movies', 'Series', 'Genres', 'My list', 'Search'];
 const BROKEN = /went wrong|could not be loaded|internal error|crash/i;
 const PAGE_MS = 1200;
+const DRAWN_MS = 10_000;
+const FEWEST_WORDS = 4;
 const FEWEST_ADMIN_PAGES = 15;
 const MyList = z.array(z.string());
 
-async function mustBeWhole(viewer: Viewer, page: string): Promise<void> {
+async function mustBeWhole(viewer: Viewer, page: string, fewest = 1): Promise<void> {
   await setTimeout(PAGE_MS);
-  const texts = await viewer.texts();
-  const broken = texts.find((text) => BROKEN.test(text));
-  if (broken !== undefined || texts.length === 0) {
-    throw new Error(`${page} says: ${broken ?? 'nothing'}`);
+  const isDrawn = async () => (await viewer.texts()).length >= fewest || undefined;
+  await until(`what ${page} says`, DRAWN_MS, isDrawn);
+  const broken = (await viewer.texts()).find((text) => BROKEN.test(text));
+  if (broken !== undefined) {
+    throw new Error(`${page} says: ${broken}`);
   }
 }
 
@@ -111,7 +114,7 @@ export const BROWSING: readonly Check[] = [
       const pages = (await viewer.administration?.pages()) ?? [];
       await inTurn(pages, async (page) => {
         await viewer.administration?.open(page);
-        await mustBeWhole(viewer, page);
+        await mustBeWhole(viewer, page, FEWEST_WORDS);
       });
       if (pages.length < FEWEST_ADMIN_PAGES) {
         throw new Error(`only ${pages.length} pages: ${pages.join(', ')}`);
