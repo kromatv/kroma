@@ -9,6 +9,10 @@ import android.content.pm.PackageManager
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.os.Build
+import androidx.annotation.RequiresApi
 
 /**
  * One of the app's icons: a launcher entry of its manifest. The one the app is installed with has
@@ -17,7 +21,7 @@ import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 internal data class LauncherIcon(val name: String?, val component: ComponentName, val atInstall: Boolean)
 
 /** The launcher entries the Expo plugin wrote, of which one at a time is on. */
-internal class LauncherIcons(context: Context) {
+internal class LauncherIcons(private val context: Context) {
   private val packages = context.packageManager
 
   val icons: List<LauncherIcon> = packages
@@ -33,6 +37,9 @@ internal class LauncherIcons(context: Context) {
     val chosen = icons.firstOrNull { it.name == name } ?: throw UnknownIconException(name)
     turn(chosen, true)
     open?.startActivity(openedFrom(chosen))
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+      moveShortcuts(chosen)
+    }
     icons.filter { it != chosen && isOn(it) }.forEach { turn(it, false) }
   }
 
@@ -45,12 +52,23 @@ internal class LauncherIcons(context: Context) {
 
   /**
    * Android closes an app opened from an entry that is turned off. Opened again from the one that is
-   * on, the app stays as it is, and Android remembers that entry in place of the first.
+   * on, the app stays as it is, and Android remembers that entry in place of the first: the activity
+   * is a `singleTask` with `relinquishTaskIdentity`.
    */
   private fun openedFrom(icon: LauncherIcon): Intent = Intent(Intent.ACTION_MAIN)
     .addCategory(Intent.CATEGORY_LAUNCHER)
     .setComponent(icon.component)
     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+  /** Android removes the shortcuts of an entry that is turned off. An update keeps all it is not given. */
+  @RequiresApi(Build.VERSION_CODES.N_MR1)
+  private fun moveShortcuts(icon: LauncherIcon) {
+    val shortcuts = context.getSystemService(ShortcutManager::class.java) ?: return
+    val ids = (shortcuts.dynamicShortcuts + shortcuts.pinnedShortcuts).map { it.id }.distinct()
+    if (ids.isNotEmpty()) {
+      shortcuts.updateShortcuts(ids.map { ShortcutInfo.Builder(context, it).setActivity(icon.component).build() })
+    }
+  }
 
   private fun iconOf(activity: ActivityInfo): LauncherIcon? {
     val name = activity.metaData?.getString(ICON_KEY) ?: return null
