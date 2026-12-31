@@ -137,12 +137,12 @@ jobs:
           packages/trials/scripts/start-android.sh "$KIND"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: needs.library.outputs.web
+        if: needs.library.outputs.web && matrix.browser
         with:
           ref: ${{ needs.library.outputs.web }}
           path: web-under-trial
       - name: Build the pages under trial
-        if: needs.library.outputs.web
+        if: needs.library.outputs.web && matrix.browser
         working-directory: web-under-trial
         run: |
           bun install --frozen-lockfile

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
@@ -12,6 +12,8 @@ const APP = '/Applications/KROMA.app';
 const PROGRAM = 'kroma-desktop';
 const KEPT = 'tv.kroma.desktop';
 const REPORTS = join(homedir(), 'Library', 'Logs', 'DiagnosticReports');
+const SAID = join(tmpdir(), 'kroma-desktop-said.txt');
+const WRONG = /panicked|failed|unavailable/;
 const OPENS_MS = 60_000;
 const CLOSES_MS = 1500;
 const KEYS: Record<RemoteKey, number> = {
@@ -23,6 +25,16 @@ const KEYS: Record<RemoteKey, number> = {
   Back: 53,
   PlayPause: 49,
 };
+
+function crashes(): string[] {
+  const reports = existsSync(REPORTS) ? readdirSync(REPORTS) : [];
+  return reports.filter((name) => name.startsWith(PROGRAM));
+}
+
+function complaints(): string[] {
+  const said = existsSync(SAID) ? readFileSync(SAID, 'utf8') : '';
+  return said.split('\n').filter((line) => WRONG.test(line));
+}
 
 function script(words: string): string {
   return run('osascript', ['-e', `tell application "System Events" to ${words}`]);
@@ -59,7 +71,7 @@ function sizeOfScreen(): string {
 }
 
 async function start(): Promise<void> {
-  run('open', ['-a', APP]);
+  run('open', ['--stderr', SAID, '-a', APP]);
   await until('the window of the app', OPENS_MS, async () => {
     try {
       return script(`get name of window 1 of process "${PROGRAM}"`).trim() || undefined;
@@ -97,9 +109,7 @@ export class MacApp extends InstalledApp implements Television {
   }
 
   async trouble(): Promise<string[]> {
-    return existsSync(REPORTS)
-      ? readdirSync(REPORTS).filter((name) => name.startsWith(PROGRAM))
-      : [];
+    return [...crashes(), ...complaints()];
   }
 
   async close(): Promise<void> {
