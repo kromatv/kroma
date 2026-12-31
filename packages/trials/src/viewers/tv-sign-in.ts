@@ -15,6 +15,8 @@ const ANSWERS_MS = 8000;
 /** What a television says when nobody ever signed in on it. */
 export const FIRST_SCREEN = /watching/;
 
+const ADDRESS_SCREEN = /Enter your KROMA|example.?kroma/;
+
 async function pressUntil(tv: Television, words: RegExp): Promise<void> {
   await tryUpTo(PRESSES, async () => {
     await tv.press('Enter');
@@ -68,7 +70,7 @@ export async function signInOnTv(tv: Television, { server, owner }: House): Prom
   await untilItSays(tv, FIRST_SCREEN);
   await pressUntil(tv, /Add manually/);
   await tv.press('Enter');
-  await untilItSays(tv, /Enter your KROMA server/);
+  await untilItSays(tv, ADDRESS_SCREEN);
   await typeAddress(tv, `localhost:${server.port}`);
   await untilItSays(tv, CODE);
   await approve(tv, owner);
