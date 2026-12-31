@@ -1,0 +1,45 @@
+name: Probe Android
+on:
+  push:
+    branches: [test/probe-android]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    name: ${{ matrix.kind }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: tv, package: kroma-androidtv-apk, old: 'KROMA-androidtv-*.apk' }
+          - { kind: phone, package: kroma-mobile-apk, old: 'KROMA-mobile-*.apk' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Bring the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ matrix.package }}
+          OLD: ${{ matrix.old }}
+        run: |
+          gh run download 53039625730 -n "$PACKAGE" -D apk
+          gh release download v0.1.40 --repo "$GITHUB_REPOSITORY" -D old -p "$OLD"
+      - name: Start
+        env:
+          KIND: ${{ matrix.kind }}
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2>/dev/null | grep -iE 'system-images.*tv' | head -40 || true
+          bash probe/start-android.sh "$KIND"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Look
+        env:
+          KIND: ${{ matrix.kind }}
+        run: bash "probe/$KIND.sh"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: probe-${{ matrix.kind }}
+          path: out
+          retention-days: 3
