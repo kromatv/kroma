@@ -1,3 +1,4 @@
+import { APP } from './adb';
 import { AndroidApp } from './android-app';
 import { AndroidDriver, type AndroidHands } from './android-driver';
 import { thingsIn } from './android-things';
@@ -16,7 +17,7 @@ export class AndroidPhone extends AndroidApp implements Phone {
   }
 
   async things(): Promise<Thing[]> {
-    return thingsIn(await this.driver.source());
+    return thingsIn(await this.driver.source(), APP);
   }
 
   async tap(place: Place): Promise<void> {
@@ -42,7 +43,7 @@ export class AndroidPhone extends AndroidApp implements Phone {
   }
 
   async follow(link: string): Promise<void> {
-    const view = ['-a', 'android.intent.action.VIEW', '-d', link, 'tv.kroma.app'];
+    const view = ['-a', 'android.intent.action.VIEW', '-d', link, APP];
     this.device.shell('am', 'start', '-W', ...view);
   }
 

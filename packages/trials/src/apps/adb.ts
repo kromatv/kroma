@@ -1,6 +1,7 @@
 import { run } from '../run';
 
-const APP = 'tv.kroma.app';
+/** What Android calls KROMA. */
+export const APP = 'tv.kroma.app';
 const FAILED =
   /FATAL EXCEPTION|ReactNativeJS.*(TypeError|ReferenceError|RangeError|Invariant|Unhandled)/;
 
