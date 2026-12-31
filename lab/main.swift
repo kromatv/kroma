@@ -31,10 +31,12 @@ func config(_ kind: String) -> URLSessionConfiguration {
 }
 
 func ask(_ name: String, _ lane: Int, _ how: String) -> URLRequest {
-  URLRequest(url: URL(string: "https://localhost:8443/f?case=\(name)&lane=\(lane)&how=\(how)")!)
+  var r = URLRequest(url: URL(string: "https://localhost:8443/f?case=\(name)&lane=\(lane)&how=\(how)")!)
+  r.setValue("Bearer kept", forHTTPHeaderField: "Authorization")
+  return r
 }
 
-func run(_ name: String, _ kind: String, how: String, inTurn: Bool, lanes: Int = 4, moved: Bool = false, apart: Bool = false) {
+func run(_ name: String, _ kind: String, how: String, inTurn: Bool, lanes: Int = 4, moved: Bool = false, back: Bool = false, apart: Bool = false) {
   print("== \(name): \(kind), how \(how), in turn \(inTurn), moved \(moved), a session each \(apart)")
   let lanesOf = Lanes()
   var sessions = [URLSession(configuration: config(kind), delegate: lanesOf, delegateQueue: nil)]
@@ -53,7 +55,7 @@ func run(_ name: String, _ kind: String, how: String, inTurn: Bool, lanes: Int =
   } else { for n in 0..<lanes { start(n) } }
   if moved {
     Thread.sleep(forTimeInterval: 1.5)
-    let other = URLSession(configuration: config("background"), delegate: lanesOf, delegateQueue: nil)
+    let other = URLSession(configuration: config(back ? "background" : "default"), delegate: lanesOf, delegateQueue: nil)
     sessions.append(other)
     for (n, t) in lock.withLock({ tasks }) {
       t.cancel(byProducingResumeData: { data in
@@ -72,5 +74,6 @@ func run(_ name: String, _ kind: String, how: String, inTurn: Bool, lanes: Int =
 setvbuf(stdout, nil, _IOLBF, 0)
 run("A", "default", how: "old+open+star", inTurn: false, moved: true)
 run("B", "default", how: "old+open+huge", inTurn: false, moved: true)
-run("C", "default", how: "old+open+odd", inTurn: false, moved: true)
-run("D", "default", how: "old+open", inTurn: false, moved: true)
+run("C", "default", how: "old", inTurn: false, moved: true)
+run("D", "background", how: "old+open+huge", inTurn: false, moved: true, back: true)
+run("E", "background", how: "old+open+star", inTurn: false, moved: true, back: true)

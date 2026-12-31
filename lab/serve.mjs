@@ -10,7 +10,7 @@ server.on('secureConnection', (t) => { t.id = ++ids; });
 server.on('request', (req, res) => {
   const url = new URL(req.url, 'https://x'); const s = req.stream?.session; const conn = s ?? req.socket;
   const at = Number(/bytes=(\d+)-/.exec(req.headers.range ?? '')?.[1] ?? 0);
-  console.log(`  ${url.searchParams.get('case')} lane ${url.searchParams.get('lane')} h${req.httpVersion} conn ${conn.id} from ${at} if-range ${req.headers['if-range'] ?? '-'} t ${(performance.now() / 1000).toFixed(2)}`);
+  console.log(`  ${url.searchParams.get('case')} lane ${url.searchParams.get('lane')} h${req.httpVersion} conn ${conn.id} from ${at} if-range ${req.headers['if-range'] ?? '-'} range ${req.headers.range ?? '-'} auth ${req.headers.authorization ?? '-'} t ${(performance.now() / 1000).toFixed(2)}`);
   const how = url.searchParams.get('how') ?? '';
   if (s && how.includes('goaway') && !s.told) { s.told = true; s.goaway(0, 2 ** 31 - 1); }
   if (s && how.includes('refuse') && s.lanes) { console.log('    refused'); return req.stream.close(7); }
