@@ -1,0 +1,23 @@
+name: App icons lab
+on:
+  push:
+    branches: [ci/app-icons-lab]
+permissions:
+  contents: read
+jobs:
+  actool:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Xcode
+        run: |
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"; xcodebuild -version
+      - run: bash lab/lab.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: lab
+          path: out
+          retention-days: 3
