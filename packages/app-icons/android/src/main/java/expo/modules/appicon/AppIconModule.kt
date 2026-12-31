@@ -15,6 +15,6 @@ class AppIconModule : Module() {
 
     AsyncFunction("read") { launcher.shown()?.name }
 
-    AsyncFunction("show") { icon: String? -> launcher.show(icon) }
+    AsyncFunction("show") { icon: String? -> launcher.show(icon, appContext.currentActivity) }
   }
 }
