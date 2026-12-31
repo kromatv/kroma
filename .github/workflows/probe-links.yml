@@ -1,0 +1,165 @@
+name: Probe links
+# The apps to try are the names after "Try:" in the message of the commit, and the checks the ones
+# after "Only:", all of them without that line.
+on:
+  push:
+    branches: [test/probe-links]
+permissions:
+  contents: read
+  actions: read
+env:
+  BUILD_RUN: '53039625730'
+  SERVER_RUN: '53037892004'
+  SIMULATOR_RUN: '53034299840'
+  MAC_SERVER_RUN: '53040472408'
+jobs:
+  library:
+    name: The film library
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      apps: ${{ steps.pick.outputs.apps }}
+      only: ${{ steps.pick.outputs.only }}
+      web: ${{ steps.pick.outputs.web }}
+      names: ${{ steps.pick.outputs.names }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: pick
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          wanted=$(sed -n 's/^Try: *//p' <<< "$MESSAGE" | jq -Rc 'split(", *"; null)')
+          jq -c --argjson wanted "$wanted" '{include: map(select(.app as $app | $wanted | index($app)))}' \
+            packages/trials/apps.json | sed 's/^/apps=/' >> "$GITHUB_OUTPUT"
+          echo "names=$wanted" >> "$GITHUB_OUTPUT"
+          echo "web=$(sed -n 's/^Web: *//p' <<< "$MESSAGE")" >> "$GITHUB_OUTPUT"
+          echo "only=$(sed -n 's/^Only: *//p' <<< "$MESSAGE")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: library
+        with:
+          path: library
+          key: trial-library-${{ hashFiles('packages/trials/src/server/library.ts') }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: steps.library.outputs.cache-hit != 'true'
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Make it
+        if: steps.library.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg fonts-dejavu-core
+          bun -e "import { makeLibrary } from './packages/trials/src/server/library'; makeLibrary('library')"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trial-library
+          path: library
+          retention-days: 3
+          compression-level: 0
+  app:
+    name: ${{ matrix.app }}
+    needs: library
+    if: fromJSON(needs.library.outputs.apps).include[0] != null
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.library.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - run: bun install --frozen-lockfile
+      - name: Bring the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ matrix.package }}
+          SIMULATED: ${{ matrix.simulated }}
+          SERVER: ${{ matrix.server }}
+        run: |
+          bring() { gh run download "$1" -n "$2" -D "packages-under-trial/$2"; }
+          bring "$SERVER_RUN" kroma-synology-spk
+          [[ -z "$PACKAGE" ]] || bring "$BUILD_RUN" "$PACKAGE"
+          if [[ -n "$SIMULATED" ]]; then
+            bring "$SIMULATOR_RUN" "$SIMULATED"
+            bring "$SIMULATOR_RUN" simulator-driver
+          fi
+          [[ -z "$SERVER" ]] || bring "$MAC_SERVER_RUN" "$SERVER"
+          mkdir -p released
+          released() { gh release download --repo "$GITHUB_REPOSITORY" -D released -p "$1" --clobber; }
+          case "$PACKAGE" in
+            kroma-tizen-tpk) released 'KROMA-tizen-*.tpk' ;;
+            kroma-webos-native-ipk) released 'KROMA-webos-*.ipk' ;;
+            kroma-desktop-linux) released '*_amd64.AppImage' ;;
+            kroma-desktop-macos) released 'KROMA_*_aarch64.dmg' ;;
+            kroma-mobile-apk) released 'KROMA-mobile-*.apk' ;;
+            kroma-androidtv-apk) released 'KROMA-androidtv-*.apk' ;;
+            '') [[ -n "$SERVER" ]] || released 'kroma-*-x86_64.spk' ;;
+          esac
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: trial-library
+          path: library
+      - name: Install what reads the screen
+        env:
+          EXTRA: ${{ matrix.extra }}
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            brew install --quiet tesseract imagemagick ffmpeg
+          else
+            # shellcheck disable=SC2086 # a list of packages
+            sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr imagemagick $EXTRA
+          fi
+      - name: Install the browser
+        if: matrix.browser
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: cd packages/trials && bunx playwright install --with-deps "$BROWSER"
+      - name: Select Xcode
+        if: matrix.simulated
+        run: |
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+          xcrun simctl list runtimes
+      - name: Start the phone
+        if: matrix.phone
+        env:
+          KIND: ${{ matrix.phone }}
+          GPU: ${{ matrix.gpu }}
+        run: |
+          mkdir -p driver packages-under-trial/android-driver
+          curl -fsSL https://registry.npmjs.org/appium-uiautomator2-server/-/appium-uiautomator2-server-11.10.12.tgz | tar -xz -C driver --strip-components 1
+          cp driver/apks/appium-uiautomator2-server-v11.10.12.apk packages-under-trial/android-driver/server.apk
+          cp driver/apks/appium-uiautomator2-server-debug-androidTest.apk packages-under-trial/android-driver/runner.apk
+          packages/trials/scripts/start-android.sh "$KIND"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.library.outputs.web
+        with:
+          ref: ${{ needs.library.outputs.web }}
+          path: web-under-trial
+      - name: Build the pages under trial
+        if: needs.library.outputs.web
+        working-directory: web-under-trial
+        run: |
+          bun install --frozen-lockfile
+          bun run build:web
+          echo "KROMA_TRIALS_WEB=$PWD/clients/web/dist/client" >> "$GITHUB_ENV"
+      - name: Look
+        run: bun probe/links.ts
+      - name: What the device itself said
+        if: ${{ !cancelled() && (matrix.phone || matrix.simulated) }}
+        run: |
+          tail -n 60 "$RUNNER_TEMP/android/emulator.log" "${TMPDIR:-/tmp}"/kroma-trials-driver-*.log 2>/dev/null || true
+          pgrep -af 'qemu|Simulator' || echo 'no device any more'
+          free -m 2>/dev/null || vm_stat
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: probe-links
+          path: |
+            out
+            !out/server
+          retention-days: 3
