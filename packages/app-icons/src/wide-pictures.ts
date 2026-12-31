@@ -1,4 +1,5 @@
 import original from '../art/original/wide.webp';
+import full from '../art/full/wide.webp';
 import beams from '../art/beams/wide.webp';
 import stage from '../art/stage/wide.webp';
 import daylight from '../art/daylight/wide.webp';
@@ -17,6 +18,7 @@ import type { AppIconPictures } from './app-icon-picker.component';
 /** Each icon as a television shows it, wider than tall. */
 export const WIDE_PICTURES: AppIconPictures = {
   original,
+  full,
   beams,
   stage,
   daylight,

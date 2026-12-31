@@ -49,7 +49,7 @@ describe('<AppIconPicker>', () => {
     await open();
 
     expect(canChangeAppIcon).toBe(true);
-    expect(screen.getAllByRole('radio')).toHaveLength(14);
+    expect(screen.getAllByRole('radio')).toHaveLength(Object.keys(SQUARE_PICTURES).length);
     expect(isWorn('Original')).toBe(true);
     expect(refusal()).toBeNull();
   });

@@ -1,4 +1,5 @@
 import original from '../art/original/square.webp';
+import full from '../art/full/square.webp';
 import beams from '../art/beams/square.webp';
 import stage from '../art/stage/square.webp';
 import daylight from '../art/daylight/square.webp';
@@ -17,6 +18,7 @@ import type { AppIconPictures } from './app-icon-picker.component';
 /** Each icon as a phone shows it. */
 export const SQUARE_PICTURES: AppIconPictures = {
   original,
+  full,
   beams,
   stage,
   daylight,

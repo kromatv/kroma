@@ -29,11 +29,11 @@ describe('the icons of an Android phone', () => {
     ]);
     expect(entries.filter(({ $ }) => $?.['android:enabled'] !== 'false')).toHaveLength(1);
     expect(entries[1]).toMatchObject({
-      $: { 'android:targetActivity': '.AppActivity', 'android:icon': '@mipmap/app_icon_beams' },
+      $: { 'android:targetActivity': '.AppActivity', 'android:icon': '@mipmap/app_icon_full' },
       'intent-filter': [
         { category: [{ $: { 'android:name': 'android.intent.category.LAUNCHER' } }] },
       ],
-      'meta-data': [{ $: { 'android:name': 'tv.kroma.APP_ICON', 'android:value': 'beams' } }],
+      'meta-data': [{ $: { 'android:name': 'tv.kroma.APP_ICON', 'android:value': 'full' } }],
     });
     expect(entries[1]?.$).not.toHaveProperty('android:banner');
   });
