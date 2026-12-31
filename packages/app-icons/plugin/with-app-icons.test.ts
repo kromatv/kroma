@@ -1,0 +1,135 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { AndroidConfig } from 'expo/config-plugins';
+import { describe, expect, it } from 'vitest';
+import { OTHER_ICONS } from '../src/icons.ts';
+import { prebuilt } from './native-app.fixture.ts';
+
+const resources = (root: string, folder: string) =>
+  readdirSync(join(root, 'android/app/src/main/res', folder));
+
+async function applicationOf(root: string) {
+  const path = join(root, 'android/app/src/main/AndroidManifest.xml');
+  const manifest = await AndroidConfig.Manifest.readAndroidManifestAsync(path);
+  return AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
+}
+
+const xcodeProject = (root: string) =>
+  readFileSync(join(root, 'ios/KROMA.xcodeproj/project.pbxproj'), 'utf8');
+
+describe('the icons of an Android phone', () => {
+  it('are launcher entries of which only the first is on', async () => {
+    const root = await prebuilt('android', 'mobile');
+
+    const entries = (await applicationOf(root))['activity-alias'] ?? [];
+
+    expect(entries.map(({ $ }) => $?.['android:name'])).toEqual([
+      '.MainActivity',
+      ...OTHER_ICONS.map((icon) => `.icon.${icon}`),
+    ]);
+    expect(entries.filter(({ $ }) => $?.['android:enabled'] !== 'false')).toHaveLength(1);
+    expect(entries[1]).toMatchObject({
+      $: { 'android:targetActivity': '.AppActivity', 'android:icon': '@mipmap/app_icon_beams' },
+      'intent-filter': [
+        { category: [{ $: { 'android:name': 'android.intent.category.LAUNCHER' } }] },
+      ],
+      'meta-data': [{ $: { 'android:name': 'tv.kroma.APP_ICON', 'android:value': 'beams' } }],
+    });
+    expect(entries[1]?.$).not.toHaveProperty('android:banner');
+  });
+
+  it('leave the links to the activity, which gives its name to the first entry', async () => {
+    const root = await prebuilt('android', 'mobile');
+
+    const [activity] = (await applicationOf(root)).activity ?? [];
+    const source = join(root, 'android/app/src/main/java/tv/kroma/app/MainActivity.kt');
+
+    expect(activity?.$['android:name']).toBe('.AppActivity');
+    expect(activity?.['intent-filter']).toEqual([
+      expect.objectContaining({ data: [{ $: { 'android:scheme': 'kroma' } }] }),
+    ]);
+    expect(readFileSync(source, 'utf8')).toContain('class AppActivity : ReactActivity()');
+  });
+
+  it('come in layers, with one for a themed Home Screen', async () => {
+    const root = await prebuilt('android', 'mobile');
+
+    const adaptive = join(root, 'android/app/src/main/res/mipmap-anydpi-v26/app_icon_crown.xml');
+
+    expect(readFileSync(adaptive, 'utf8')).toContain('@mipmap/app_icon_crown_monochrome');
+    expect(resources(root, 'mipmap-xxxhdpi').filter((file) => file.includes('crown'))).toEqual([
+      'app_icon_crown.webp',
+      'app_icon_crown_background.webp',
+      'app_icon_crown_foreground.webp',
+      'app_icon_crown_monochrome.webp',
+    ]);
+  });
+});
+
+describe('the icons of an Android television', () => {
+  it('are a banner each', async () => {
+    const root = await prebuilt('android', 'tv');
+
+    const entries = (await applicationOf(root))['activity-alias'] ?? [];
+
+    expect(entries.at(-1)?.$).toMatchObject({
+      'android:banner': '@drawable/app_icon_stars_banner',
+    });
+    expect(resources(root, 'drawable-xxxhdpi')).toHaveLength(OTHER_ICONS.length);
+    expect(existsSync(join(root, 'android/app/src/main/res/mipmap-anydpi-v26'))).toBe(false);
+  });
+});
+
+describe('the icons of an iPhone', () => {
+  it('are in the project, which names them all', async () => {
+    const root = await prebuilt('ios', 'mobile');
+
+    const project = xcodeProject(root);
+
+    expect(project).toContain(
+      `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "${OTHER_ICONS.join(' ')}"`,
+    );
+    for (const icon of OTHER_ICONS) {
+      expect(project).toContain(`/* ${icon}.icon in Resources */ = {isa = PBXBuildFile;`);
+      expect(project).toContain(`/* ${icon}.icon in Resources */,`);
+      expect(existsSync(join(root, 'ios/KROMA', `${icon}.icon`, 'icon.json'))).toBe(true);
+    }
+  });
+
+  it('are added once to a project generated twice', async () => {
+    const root = await prebuilt('ios', 'mobile');
+    const once = xcodeProject(root);
+
+    await prebuilt('ios', 'mobile', root);
+
+    expect(xcodeProject(root)).toBe(once);
+  });
+});
+
+describe('the icons of an Apple TV', () => {
+  it('are stacks of two layers, each at both sizes', async () => {
+    const root = await prebuilt('ios', 'tv');
+
+    const stack = join(root, 'ios/KROMA/Images.xcassets/crown.imagestack');
+
+    expect(JSON.parse(readFileSync(join(stack, 'Contents.json'), 'utf8'))).toMatchObject({
+      layers: [{ filename: 'front.imagestacklayer' }, { filename: 'back.imagestacklayer' }],
+    });
+    expect(readdirSync(join(stack, 'back.imagestacklayer/Content.imageset')).sort()).toEqual([
+      'Contents.json',
+      'back.png',
+      'back@2x.png',
+    ]);
+  });
+
+  it('are named in a list, which Xcode does not write over', async () => {
+    const root = await prebuilt('ios', 'tv');
+
+    const plist = readFileSync(join(root, 'ios/KROMA/Info.plist'), 'utf8').replace(/\s/g, '');
+
+    expect(plist).toContain(
+      `<key>CFBundleAlternateIcons</key><array><string>${OTHER_ICONS.join('</string><string>')}</string></array>`,
+    );
+    expect(xcodeProject(root)).toContain('ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO');
+  });
+});

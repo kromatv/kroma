@@ -143,6 +143,18 @@ follows the language and the region of the device.
 You can make the same choice on the web, in your account settings, and on a TV,
 in **Settings**.
 
+## Choose the app's icon
+
+KROMA comes with 14 icons. To choose the one on your Home Screen, open
+**Account** > **Settings** > **App icon** and tap the one you like. The icon
+changes at once, on this device only.
+
+On an iPhone or an iPad, a message says that the icon changed. On some Android
+phones, the icon moves to another place: drag it back where you want it.
+
+An Apple TV and an Android TV have the same choice, in **Settings** >
+**App icon**.
+
 ## Have something to watch before a flight
 
 A download started at the gate depends on the airport's network. KROMA can fill

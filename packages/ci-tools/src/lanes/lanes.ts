@@ -50,7 +50,7 @@ export const LANES = {
   android: {
     paths: [
       'clients/tv-native/**',
-      'packages/{lan-beacon,lan-reach,media3-ffmpeg}/**',
+      'packages/{app-icons,lan-beacon,lan-reach,media3-ffmpeg}/**',
       'packages/gl-film/{android,common}/**',
       'packages/gl-film/*.json',
       'packages/room-call/{android/**,*.json}',
@@ -63,7 +63,7 @@ export const LANES = {
       'clients/mobile/{app.json,app.config.ts,package.json}',
       'clients/mobile/{app-intents,assets/images,modules,plugins}/**',
       'clients/{android-build,build-info}/**',
-      'packages/{lan-beacon,lan-reach,media3-ffmpeg}/**',
+      'packages/{app-icons,lan-beacon,lan-reach,media3-ffmpeg}/**',
       'packages/gl-film/{ios/**,common/**,*.podspec,*.json}',
       'packages/room-call/{ios/**,*.json}',
       ...INSTALL,
@@ -75,7 +75,7 @@ export const LANES = {
       'clients/tv-native/{app.json,app.config.ts,package.json,react-native.config.ts}',
       'clients/tv-native/{modules,plugins,targets}/**',
       'clients/{android-build,build-info}/**',
-      'packages/{lan-beacon,lan-reach,media3-ffmpeg}/**',
+      'packages/{app-icons,lan-beacon,lan-reach,media3-ffmpeg}/**',
       'packages/gl-film/{ios/**,common/**,*.podspec,*.json}',
       'packages/room-call/{ios/**,*.json}',
       ...INSTALL,

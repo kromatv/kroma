@@ -4,7 +4,7 @@
     "slug": "kroma-tv",
     "version": "0.1.3",
     "orientation": "landscape",
-    "icon": "./assets/icon.png",
+    "icon": "../../packages/app-icons/art/original/icon.png",
     "scheme": "kroma",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
@@ -29,6 +29,7 @@
       "permissions": ["android.permission.INTERNET"]
     },
     "plugins": [
+      ["@kromatv/app-icons/plugin", { "formFactor": "tv" }],
       ["@kromatv/android-build/plugin", { "formFactor": "tv" }],
       [
         "@kromatv/react-native-tv",
@@ -38,12 +39,21 @@
             "tvosDeploymentTarget": "17.0",
             "androidTVRequired": true,
             "showVerboseWarnings": false,
-            "androidTVBanner": "./assets/tv/android-tv-banner.png",
-            "androidTVIcon": "./assets/tv/android-tv-icon.png",
+            "androidTVBanner": "../../packages/app-icons/art/original/tv-banner.png",
+            "androidTVIcon": "../../packages/app-icons/art/original/tv-icon.png",
             "appleTVImages": {
-              "iconSmall": "./assets/tv/apple-icon-small.png",
-              "iconSmall2x": "./assets/tv/apple-icon-small-2x.png",
-              "icon": "./assets/tv/apple-icon.png",
+              "iconSmallLayers": {
+                "front": "../../packages/app-icons/art/original/tv-front.png",
+                "back": "../../packages/app-icons/art/original/tv-back.png"
+              },
+              "iconSmall2xLayers": {
+                "front": "../../packages/app-icons/art/original/tv-front@2x.png",
+                "back": "../../packages/app-icons/art/original/tv-back@2x.png"
+              },
+              "iconLayers": {
+                "front": "../../packages/app-icons/art/original/tv-store-front.png",
+                "back": "../../packages/app-icons/art/original/tv-store-back.png"
+              },
               "topShelf": "./assets/tv/apple-top-shelf.jpg",
               "topShelf2x": "./assets/tv/apple-top-shelf-2x.jpg",
               "topShelfWide": "./assets/tv/apple-top-shelf-wide.jpg",

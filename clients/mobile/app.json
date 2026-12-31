@@ -4,12 +4,13 @@
     "slug": "kroma",
     "version": "0.1.3",
     "orientation": "default",
-    "icon": "./assets/images/icon.png",
+    "icon": "../../packages/app-icons/art/original/icon.png",
     "scheme": "kroma",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#0A0A0C",
     "ios": {
       "bundleIdentifier": "tv.kroma.app",
+      "icon": "../../packages/app-icons/art/original/original.icon",
       "supportsTablet": true,
       "associatedDomains": ["applinks:open.kroma.tv"],
       "infoPlist": {
@@ -58,8 +59,9 @@
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#0A0A0C",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "../../packages/app-icons/art/original/android-foreground.png",
+        "backgroundImage": "../../packages/app-icons/art/original/android-background.png",
+        "monochromeImage": "../../packages/app-icons/art/original/android-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "intentFilters": [
@@ -78,6 +80,7 @@
       "blockedPermissions": ["android.permission.ACTIVITY_RECOGNITION"]
     },
     "plugins": [
+      ["@kromatv/app-icons/plugin", { "formFactor": "mobile" }],
       ["@kromatv/android-build/plugin", { "formFactor": "mobile" }],
       "expo-router",
       "./plugins/with-cleartext-traffic",

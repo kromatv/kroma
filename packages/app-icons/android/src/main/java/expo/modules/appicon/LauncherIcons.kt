@@ -1,0 +1,74 @@
+package expo.modules.appicon
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
+import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+
+/**
+ * One of the app's icons: a launcher entry of its manifest. The one the app is installed with has
+ * no name.
+ */
+internal data class LauncherIcon(val name: String?, val component: ComponentName, val atInstall: Boolean)
+
+/** The launcher entries the Expo plugin wrote, of which one at a time is on. */
+internal class LauncherIcons(context: Context) {
+  private val packages = context.packageManager
+
+  val icons: List<LauncherIcon> = packages
+    .getPackageInfo(context.packageName, EVERY_ENTRY)
+    .activities
+    .orEmpty()
+    .mapNotNull(::iconOf)
+
+  fun shown(): LauncherIcon? = icons.firstOrNull(::isOn)
+
+  /** Shows the icon called [name], or the one of the install for null. */
+  fun show(name: String?) {
+    val chosen = icons.firstOrNull { it.name == name } ?: throw UnknownIconException(name)
+    turn(chosen, true)
+    icons.filter { it != chosen && isOn(it) }.forEach { turn(it, false) }
+  }
+
+  /** The launcher has no way into an app whose chosen icon left it in an update. */
+  fun keepOneShown() {
+    if (icons.isNotEmpty() && shown() == null) {
+      show(null)
+    }
+  }
+
+  private fun iconOf(activity: ActivityInfo): LauncherIcon? {
+    val name = activity.metaData?.getString(ICON_KEY) ?: return null
+    val atInstall = name == AT_INSTALL
+    val component = ComponentName(activity.packageName, activity.name)
+    return LauncherIcon(name.takeUnless { atInstall }, component, atInstall)
+  }
+
+  private fun isOn(icon: LauncherIcon): Boolean =
+    when (val state = packages.getComponentEnabledSetting(icon.component)) {
+      COMPONENT_ENABLED_STATE_DEFAULT -> icon.atInstall
+      else -> state == COMPONENT_ENABLED_STATE_ENABLED
+    }
+
+  private fun turn(icon: LauncherIcon, on: Boolean) {
+    val state = when {
+      on == icon.atInstall -> COMPONENT_ENABLED_STATE_DEFAULT
+      on -> COMPONENT_ENABLED_STATE_ENABLED
+      else -> COMPONENT_ENABLED_STATE_DISABLED
+    }
+    packages.setComponentEnabledSetting(icon.component, state, PackageManager.DONT_KILL_APP)
+  }
+
+  private companion object {
+    const val ICON_KEY = "tv.kroma.APP_ICON"
+    const val AT_INSTALL = "default"
+
+    @Suppress("DEPRECATION")
+    const val EVERY_ENTRY = PackageManager.GET_ACTIVITIES or
+      PackageManager.GET_META_DATA or
+      PackageManager.GET_DISABLED_COMPONENTS
+  }
+}

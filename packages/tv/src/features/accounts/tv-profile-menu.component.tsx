@@ -6,7 +6,7 @@ import { useConnection } from '#tv/shared/providers/connection';
 import { useDemo } from '#tv/shared/providers/demo';
 import { PROFILE_GROUPS } from '#tv/shared/settings/groups';
 import { accountPanes } from './settings/account-panes';
-import { appPanes } from './settings/app-panes';
+import { useAppPanes } from './settings/app-panes.hook';
 import type { SettingsPane } from './settings/panes';
 import { SettingsPanes } from './settings/settings-panes.component';
 
@@ -21,6 +21,7 @@ export function TvProfileMenu() {
   const { activeServerUrl, client } = useConnection();
   const { user, switchProfile, logout, forget } = useAuth();
   const demo = useDemo();
+  const appPanes = useAppPanes();
   if (!user || !client) {
     return null;
   }

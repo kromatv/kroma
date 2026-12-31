@@ -1,0 +1,107 @@
+import { I18nProvider } from '@kromatv/ui';
+import { onScreen } from '@kromatv/ui/testing';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { layout } from '@kromatv/ui/testing';
+
+const phone = vi.hoisted(() => ({
+  canChange: true,
+  read: vi.fn<() => Promise<string | null>>(),
+  show: vi.fn<(icon: string | null) => Promise<void>>(),
+}));
+
+vi.mock('expo', () => ({ requireOptionalNativeModule: () => phone }));
+
+const { AppIconPicker, canChangeAppIcon } = await import('./index');
+const { SQUARE_PICTURES } = await import('./square-pictures');
+const { WIDE_PICTURES } = await import('./wide-pictures');
+
+beforeEach(() => {
+  phone.read.mockResolvedValue(null);
+  phone.show.mockResolvedValue();
+});
+
+async function open(pictures = SQUARE_PICTURES, aspect = 1) {
+  render(
+    onScreen(
+      <I18nProvider locale="en">
+        <AppIconPicker pictures={pictures} aspect={aspect} />
+      </I18nProvider>,
+    ),
+  );
+  await act(() => Promise.resolve());
+  for (const { lastElementChild: grid } of screen.getByRole('radiogroup').children) {
+    layout(grid ?? expect.unreachable('a group with no icons'), { width: 520 });
+  }
+}
+
+const icon = (name: string) => screen.getByRole('radio', { name });
+const isWorn = (name: string) => icon(name).getAttribute('aria-checked') === 'true';
+const refusal = () => screen.queryByText('The icon could not be changed. Try again.');
+const choose = (name: string) => act(async () => fireEvent.click(icon(name)));
+
+describe('<AppIconPicker>', () => {
+  it('offers every icon, and marks the one the app is installed with', async () => {
+    await open();
+
+    expect(canChangeAppIcon).toBe(true);
+    expect(screen.getAllByRole('radio')).toHaveLength(14);
+    expect(isWorn('Original')).toBe(true);
+    expect(refusal()).toBeNull();
+  });
+
+  it('marks the icon a person gave the app before', async () => {
+    phone.read.mockResolvedValue('crown');
+
+    await open(WIDE_PICTURES, 5 / 3);
+
+    expect(isWorn('Crown')).toBe(true);
+  });
+
+  it('marks the first icon in place of one a later version had', async () => {
+    phone.read.mockResolvedValue('popcorn');
+
+    await open();
+
+    expect(isWorn('Original')).toBe(true);
+  });
+
+  it('gives the app the icon pressed', async () => {
+    await open();
+
+    await choose('Beanie');
+
+    expect(phone.show).toHaveBeenCalledExactlyOnceWith('beanie');
+    expect(isWorn('Beanie')).toBe(true);
+  });
+
+  it('goes back to the icon of the install', async () => {
+    phone.read.mockResolvedValue('stars');
+    await open();
+
+    await choose('Original');
+
+    expect(phone.show).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  it('says that the system refused, and marks the icon the app still has', async () => {
+    phone.show.mockRejectedValue(new Error('refused'));
+    await open();
+
+    await choose('Plush');
+
+    expect(refusal()).toBeTruthy();
+    expect(isWorn('Original')).toBe(true);
+  });
+
+  it('forgets the refusal once the system takes an icon', async () => {
+    phone.show.mockRejectedValueOnce(new Error('refused'));
+    await open();
+    await choose('Plush');
+
+    await choose('Cap');
+
+    expect(refusal()).toBeNull();
+    expect(isWorn('Cap')).toBe(true);
+  });
+});

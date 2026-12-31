@@ -367,6 +367,11 @@ Each surface ships and updates the way its host expects. Deploy mechanics are
   person installs it by hand from a downloaded package ([setup guides](../../setup/README.md));
   a published source URL is what turns this SHIPPED.
 
+- **SURF-98** (SHIPPED) - The phone app and the television app offer other icons in their
+  settings: KROMA's wheel, its light and its Kromies. The one chosen shows on the Home Screen
+  at once, for that device alone, and an update of the app keeps it. The choice is absent
+  where the system fixes the icon at installation: Samsung, LG, the web and the desktop.
+
 ### Version skew
 
 Status: **SHIPPED**, from [RFC 627](../../rfcs/627-version-compatibility.md).

@@ -13,7 +13,15 @@ const storage = vi.hoisted(() => ({
   clear: vi.fn(() => Promise.resolve()),
 }));
 
-vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const icons = vi.hoisted(() => ({ canChange: true }));
+const push = vi.hoisted(() => vi.fn());
+
+vi.mock('@kromatv/app-icons', () => ({
+  get canChangeAppIcon() {
+    return icons.canChange;
+  },
+}));
+vi.mock('expo-router', () => ({ useRouter: () => ({ push }) }));
 vi.mock('#mobile/lib/bar-room.hook', () => ({ useUnderBar: () => ({}) }));
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: undefined }) }));
 vi.mock('#mobile/lib/i18n', () => ({
@@ -57,6 +65,7 @@ const page = () => (
 );
 
 afterEach(() => {
+  icons.canChange = true;
   app.user = { id: 'u1', kids: false };
   time.pref = null;
   storage.left = { entries: [], bytes: 0, drop: vi.fn(() => Promise.resolve()) };
@@ -72,6 +81,22 @@ describe('the settings screen', () => {
 
     expect(line.getAttribute('aria-checked')).toBe('true');
     expect(localStorage.getItem('kroma.crashReports')).toBe('1');
+  });
+
+  it("leads to the app's icons", () => {
+    render(page());
+
+    fireEvent.click(screen.getByText('appIcon.title'));
+
+    expect(push).toHaveBeenCalledWith('/settings/app-icon');
+  });
+
+  it('offers no icon where the system keeps the one of the install', () => {
+    icons.canChange = false;
+
+    render(page());
+
+    expect(screen.queryByText('appIcon.title')).toBeNull();
   });
 
   it('leads to the notification choices', () => {

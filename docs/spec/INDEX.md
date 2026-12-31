@@ -1201,3 +1201,4 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-95** (SHIPPED) - A title already in H.265, of at most 1080p, is made light without a
 - **SURF-96** (SHIPPED) - A shared link does not spell out the server's address nor the page:
 - **SURF-97** (SHIPPED) - A link to a server that a profile of the phone is on asks no question.
+- **SURF-98** (SHIPPED) - The phone app and the television app offer other icons in their
