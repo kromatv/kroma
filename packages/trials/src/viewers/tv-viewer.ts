@@ -60,6 +60,9 @@ export class TvViewer extends SameWays implements Viewer {
   }
 
   search(letters: string): Promise<void> {
+    if (this.app.search !== undefined) {
+      return this.app.search(letters);
+    }
     return inTurn(Array.from(letters.toUpperCase()), (letter) =>
       this.remote.choose(new RegExp(`^${letter}$`)),
     );

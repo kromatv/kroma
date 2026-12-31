@@ -42,9 +42,9 @@ it('says which page is broken, in its words', async () => {
 });
 
 it('says which page is empty', async () => {
-  const run = check('pages')?.run(viewerSeeing('KROMA'));
+  const run = check('pages')?.run(viewerSeeing());
 
-  await expect(run).rejects.toThrow('Movies says: KROMA');
+  await expect(run).rejects.toThrow('Movies says: nothing');
 });
 
 it('counts the pages of the administration', async () => {

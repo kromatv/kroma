@@ -32,4 +32,6 @@ export interface Television extends TrialApp {
   /** Types on a real keyboard. Absent on a television, which draws its own, and on a version whose
    * own keyboard is the only one that works. */
   type?(text: string): Promise<void>;
+  /** Types on the search page, just opened. Absent where KROMA draws the letters itself. */
+  search?(letters: string): Promise<void>;
 }

@@ -43,6 +43,16 @@ it('types letter by letter on the keyboard of the search', async () => {
   expect(tv.done).toEqual(['Right', 'Enter', 'Left', 'Enter', 'Right', 'Enter']);
 });
 
+it('leaves the letters to a television that draws its own', async () => {
+  const written: string[] = [];
+  const search = async (letters: string) => void written.push(letters);
+  const tv = Object.assign(new FakeTelevision(PAGES, 'Search'), { search });
+
+  await viewerOf(tv).search('pap');
+
+  expect([written, tv.done]).toEqual([['pap'], []]);
+});
+
 it('reads the version on the page that says it', async () => {
   const tv = new FakeTelevision(PAGES);
 
