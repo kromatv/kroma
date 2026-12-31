@@ -64,6 +64,7 @@ export const TROUBLE: readonly Check[] = [
   },
   {
     id: 'updates',
+    longestMs: 600_000,
     suits: (viewer) => viewer.app.update !== undefined,
     run: async (viewer) => {
       await viewer.app.update?.(async () => {

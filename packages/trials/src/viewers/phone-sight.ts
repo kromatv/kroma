@@ -76,10 +76,14 @@ export class PhoneSight {
     return things.find((thing) => name.test(thing.name) && !isUnderPageBar(thing, things));
   }
 
+  private async nearest(name: RegExp): Promise<Thing | undefined> {
+    return (await this.within(name)) ?? this.find(name);
+  }
+
   private async still(name: RegExp): Promise<Thing | undefined> {
-    const before = await this.find(name);
+    const before = await this.nearest(name);
     await setTimeout(before === undefined ? 0 : SETTLE_MS / 2);
-    const now = await this.find(name);
+    const now = await this.nearest(name);
     return isWhereItWas(before, now) ? now : undefined;
   }
 }
