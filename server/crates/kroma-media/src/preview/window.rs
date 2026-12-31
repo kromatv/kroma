@@ -2,8 +2,9 @@ use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
 
+use kv1::sound::Pauses;
+
 use super::cuts::{LATEST, LONGEST_SCENE};
-use super::levels::{Levels, SAMPLES_A_SLOT};
 use super::Desk;
 use crate::ffmpeg_gate::{self, Footprint};
 use crate::ffmpeg_run::{run_aside, Broken, Terms};
@@ -14,13 +15,15 @@ pub(super) const RATE: usize = 12;
 pub(super) const WIDTH: usize = 96;
 pub(super) const HEIGHT: usize = 54;
 pub(super) const PIXELS: usize = WIDTH * HEIGHT;
+/// How many samples of sound go with one picture of a window.
+pub(super) const SAMPLES_A_SLOT: usize = 640;
 const LASTS: usize = LATEST + LONGEST_SCENE;
 const LONGEST: Duration = Duration::from_secs(120);
 
 /// Some seconds of the film, small and grey, and how loud each moment of them is.
 pub(super) struct Window {
     pub pictures: Vec<u8>,
-    pub levels: Levels,
+    pub pauses: Pauses,
 }
 
 impl Window {
@@ -60,8 +63,15 @@ fn read(from: f64, sound: Option<u32>, desk: &Desk) -> Result<Window, Broken> {
     run_aside(cmd, &terms)?;
     Ok(Window {
         pictures: taken(&seen)?,
-        levels: Levels::of(&sound.map_or(Ok(Vec::new()), |_| taken(&heard))?),
+        pauses: pauses(&sound.map_or(Ok(Vec::new()), |_| taken(&heard))?),
     })
+}
+
+// Of one channel of 16 bits.
+fn pauses(sound: &[u8]) -> Pauses {
+    let samples = sound.as_chunks::<2>().0.iter();
+    let samples = samples.map(|two| f32::from(i16::from_le_bytes(*two)) / 32768.0);
+    Pauses::of(&samples.collect::<Vec<f32>>(), SAMPLES_A_SLOT)
 }
 
 fn taken(file: &Path) -> std::io::Result<Vec<u8>> {

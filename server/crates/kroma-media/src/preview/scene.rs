@@ -51,7 +51,7 @@ pub(super) fn apart(one: Scene, other: Scene) -> bool {
 fn best(window: &Window) -> Option<(Edges, f32)> {
     let (pictures, _) = window.pictures.as_chunks::<PIXELS>();
     let moved = moved(pictures);
-    let cutter = Cutter::new(&moved, &window.levels);
+    let cutter = Cutter::new(&moved, &window.pauses);
     let scenes = cutter.scenes().into_iter().filter_map(|scene| {
         let (opens, ends) = scene;
         let steps = moved[opens..ends - 1].iter();
@@ -91,7 +91,8 @@ fn moved(pictures: &[[u8; PIXELS]]) -> Vec<f32> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::levels::Levels;
+    use kv1::sound::Pauses;
+
     use super::*;
 
     const DULL: u8 = 4;
@@ -114,7 +115,7 @@ mod tests {
     fn unheard(pictures: Vec<u8>) -> Window {
         Window {
             pictures,
-            levels: Levels::of(&[]),
+            pauses: Pauses::of(&[], 1),
         }
     }
 

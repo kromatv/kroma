@@ -3,6 +3,10 @@ use super::tables::{
 };
 use crate::writer::Writer;
 
+mod read;
+
+pub(super) use read::{read, read_change};
+
 /// How many books there are, the one for silence included.
 pub(super) const COUNT: usize = 12;
 /// The book whose last code stands for any number from there on.

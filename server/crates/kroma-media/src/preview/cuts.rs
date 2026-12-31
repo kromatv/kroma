@@ -1,4 +1,5 @@
-use super::levels::Levels;
+use kv1::sound::Pauses;
+
 use super::window::RATE;
 
 /// A scene opens in the first six seconds of a window.
@@ -19,16 +20,16 @@ pub(super) type Edges = (usize, usize);
 /// the middle of a shot, never on a glimpse of one, and rather in a pause than in the
 /// middle of a word.
 pub(super) struct Cutter<'a> {
-    levels: &'a Levels,
+    pauses: &'a Pauses,
     cuts: Vec<usize>,
     pictures: usize,
 }
 
 impl<'a> Cutter<'a> {
     /// `moved` is how much each picture differs from the one before.
-    pub fn new(moved: &[f32], levels: &'a Levels) -> Self {
+    pub fn new(moved: &[f32], pauses: &'a Pauses) -> Self {
         Self {
-            levels,
+            pauses,
             cuts: cuts(moved),
             pictures: moved.len() + 1,
         }
@@ -64,11 +65,11 @@ impl<'a> Cutter<'a> {
     }
 
     fn opening(&self, at: usize) -> f32 {
-        self.levels.calm(at..at + 3) + self.on_a_cut(at)
+        self.pauses.calm(at..at + 3) + self.on_a_cut(at)
     }
 
     fn ending(&self, at: usize) -> f32 {
-        self.levels.calm(at.saturating_sub(1)..at + 4) + self.on_a_cut(at)
+        self.pauses.calm(at.saturating_sub(1)..at + 4) + self.on_a_cut(at)
     }
 
     fn on_a_cut(&self, at: usize) -> f32 {

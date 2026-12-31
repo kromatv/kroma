@@ -1,24 +1,30 @@
-//! Stereo AAC (low complexity) in one pass: how coarse each band is coded is
-//! worked out from what is not heard, and never searched for.
+//! AAC (low complexity). It is made in stereo and in one pass: how coarse each band
+//! is coded is worked out from what is not heard, and never searched for. It is read
+//! with every channel it has, as ISO/IEC 14496-3 tells it.
 
 mod bands;
 mod books;
 mod channel;
+mod decoder;
 mod hearing;
+mod layout;
 mod pace;
 mod sections;
 mod silence;
 mod spectrum;
+mod stream;
 mod tables;
 mod window;
 
 use crate::writer::Writer;
 use bands::{Bands, Layout};
 use channel::Channel;
+pub(crate) use decoder::Decoder;
 use hearing::{Heard, energies};
 use pace::Pace;
 pub use silence::silent_aac;
 use spectrum::Spectrum;
+pub use stream::Stream;
 use window::{Chooser, Window};
 
 const LINES: usize = 1024;

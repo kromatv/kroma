@@ -5,9 +5,10 @@ const SIZE: usize = 896;
 const LOSSLESS: &[u8] = b"fLaC\x80\0\0\x22\x01\0\x01\0\0\0\0\0\0\0\x0B\xB8\x03\x70\0\0\0\0";
 const OPUS: &[u8] = b"OpusHead\x01\x02\x38\x01\x44\xAC\0\0\0\xFA\0";
 
-fn every() -> [Stream; 5] {
+fn every() -> [Stream; 6] {
     let lossless = [LOSSLESS, &[0; 16]].concat();
     [
+        aac::Stream::of(&[0x11, 0x90]).map(Stream::Aac),
         dolby::Stream::of(&TONES[..SIZE]).map(Stream::Dolby),
         dts::Stream::of(&dts::testing::with(7, 8)).map(Stream::Dts),
         flac::Stream::of(&lossless).map(Stream::Flac),
@@ -22,6 +23,7 @@ fn a_track_says_how_long_and_at_what_rate_whatever_it_is_coded_as() {
     let told = every().map(|stream| (stream.lasting(), stream.rate()));
 
     let expected = [
+        (1024, 48_000),
         (1536, 48_000),
         (512, 44_100),
         (256, 48_000),
@@ -42,7 +44,7 @@ fn a_sample_that_says_nothing_is_silent_and_as_long_as_the_track_says() {
         silence.len() / 2
     });
 
-    assert_eq!(heard, [0, 0, 256, 1920, 40]);
+    assert_eq!(heard, [1024, 0, 0, 256, 1920, 40]);
 }
 
 const SPEAKERS: usize = CINEMA;
@@ -55,7 +57,8 @@ const TONES_OF: [(usize, f32, f32); 5] = [
     (4, 880.0, 3277.0),
     (5, 55.0, 9000.0),
 ];
-const IN_A_ROOM: [(&str, &[u8]); 5] = [
+const IN_A_ROOM: [(&str, &[u8]); 6] = [
+    ("AAC", include_bytes!("../../tests/sounds/aac.packets")),
     ("AC-3", include_bytes!("../../tests/sounds/ac-3.packets")),
     (
         "E-AC-3",
@@ -79,6 +82,7 @@ fn blocks(mut rest: &[u8]) -> Vec<&[u8]> {
 
 fn stream(name: &str, told: &[u8], first: &[u8]) -> Option<Stream> {
     match name {
+        "AAC" => aac::Stream::of(told).map(Stream::Aac),
         "DTS" => dts::Stream::of(first).map(Stream::Dts),
         "FLAC" => flac::Stream::of(told).map(Stream::Flac),
         "Opus" => opus::Stream::of(told, first).map(Stream::Opus),

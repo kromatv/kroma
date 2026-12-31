@@ -8,7 +8,7 @@ use super::{Film, FEWEST_SCENES};
 use crate::hls::AudioMode;
 use crate::indexes;
 
-const LASTS: f64 = 10.0;
+const LASTS: f64 = 11.5;
 const INIT: &str = "init.mp4";
 const PIECE: &str = ".m4s";
 
@@ -63,11 +63,7 @@ impl Live {
 
 impl Heard<'_> {
     fn wanted(&self) -> (usize, Wanted) {
-        let mode = match self.track.codec.as_str() {
-            "aac" => AudioMode::Copy,
-            _ => AudioMode::AacStandard,
-        };
-        let making = mode.making(self.speech);
-        (self.track.index as usize, making.map_or(Wanted::Kept, Wanted::Made))
+        let making = AudioMode::AacStandard.making(self.speech);
+        (self.track.index as usize, making.map_or(Wanted::Kept, Wanted::Blended))
     }
 }
