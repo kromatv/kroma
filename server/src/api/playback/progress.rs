@@ -5,7 +5,7 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::Json;
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 use serde_json::{Value, json};
 
 use crate::api::sent::held;
@@ -23,7 +23,13 @@ use crate::state::SharedState;
 #[serde(rename_all = "camelCase")]
 pub struct ProgressBody {
     pub position_ms: i64,
+    #[serde(default, deserialize_with = "whole_ms")]
     pub duration_ms: Option<i64>,
+}
+
+fn whole_ms<'de, D: Deserializer<'de>>(body: D) -> Result<Option<i64>, D::Error> {
+    let ms = Option::<f64>::deserialize(body)?;
+    Ok(ms.map(|ms| ms.round() as i64))
 }
 
 /// `PUT /api/progress/:id` (Bearer) `{ positionMs, durationMs }` → 200

@@ -2,7 +2,7 @@
 //! is a **receiver**; a phone or browser is a **sender** acting as its remote.
 //! Pure data, no I/O - the live roster lives in `kroma-engine`'s `services::cast`.
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::media::MediaItem;
 
@@ -110,7 +110,7 @@ pub enum CastCommand {
     Play {
         #[serde(rename = "itemId")]
         item_id: String,
-        #[serde(rename = "positionMs", default)]
+        #[serde(rename = "positionMs", default, deserialize_with = "whole_ms")]
         position_ms: i64,
         // The room to play it in: a receiver from before rooms plays it alone.
         #[serde(rename = "roomId", default, skip_serializing_if = "Option::is_none")]
@@ -120,12 +120,12 @@ pub enum CastCommand {
     Resume,
     TogglePlay,
     Seek {
-        #[serde(rename = "positionMs")]
+        #[serde(rename = "positionMs", deserialize_with = "whole_ms")]
         position_ms: i64,
     },
     // Relative jump in milliseconds; negative goes back.
     Skip {
-        #[serde(rename = "deltaMs")]
+        #[serde(rename = "deltaMs", deserialize_with = "whole_ms")]
         delta_ms: i64,
     },
     SkipNext,
@@ -139,6 +139,11 @@ pub enum CastCommand {
     },
 }
 
+// A phone makes milliseconds out of seconds, and 1001 comes out as 1000.9999999999999.
+fn whole_ms<'de, D: Deserializer<'de>>(deserializer: D) -> Result<i64, D::Error> {
+    Ok(f64::deserialize(deserializer)?.round() as i64)
+}
+
 /// Sequenced so a receiver that gets a command twice (WS push *and* the
 /// heartbeat response) applies it once, and acks it by number.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -150,6 +155,30 @@ pub struct CastCommandEnvelope {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_place_or_a_step_between_two_milliseconds_is_the_nearest_whole_one() {
+        let read = |sent: &str| serde_json::from_str::<CastCommand>(sent).unwrap();
+
+        assert_eq!(
+            read(r#"{"type":"play","itemId":"it1","positionMs":1000.9999999999999}"#),
+            CastCommand::Play {
+                item_id: "it1".into(),
+                position_ms: 1001,
+                room_id: None,
+            }
+        );
+        assert_eq!(
+            read(r#"{"type":"seek","positionMs":59999.6}"#),
+            CastCommand::Seek {
+                position_ms: 60_000
+            }
+        );
+        assert_eq!(
+            read(r#"{"type":"skip","deltaMs":-9999.6}"#),
+            CastCommand::Skip { delta_ms: -10_000 }
+        );
+    }
 
     #[test]
     fn commands_round_trip_as_tagged_json() {
