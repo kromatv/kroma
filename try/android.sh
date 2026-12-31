@@ -90,11 +90,10 @@ else
   mkdir -p "$OUT/launcher"
   for each in $(adb shell pm path "$LAUNCHER" | cut -d: -f2 | tr -d '\r'); do adb pull "$each" "$OUT/launcher/" >/dev/null 2>&1; done
   apps() {
-    key KEYCODE_HOME; sleep 6
     if [ "$KIND" = tv ]; then
-      key KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT; sleep 4; shot "apps-$1"
-      key KEYCODE_DPAD_DOWN; sleep 2; shot "apps-$1-below"
+      adb shell am start -a android.intent.action.ALL_APPS >/dev/null; sleep 6; shot "apps-$1"
     else
+      key KEYCODE_HOME; sleep 6
       shot "home-$1"; key KEYCODE_DPAD_DOWN; sleep 2; shot "home-$1-below"; key KEYCODE_DPAD_DOWN; sleep 2; shot "home-$1-further"
     fi
   }
@@ -104,19 +103,20 @@ else
     key KEYCODE_DPAD_LEFT KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER "$@"; shot "at-$name"
     key KEYCODE_DPAD_CENTER; sleep 3; shot "chosen-$name"; entries "$name"
   }
+  restart() {
+    adb reboot; sleep 20
+    # shellcheck disable=SC2016
+    timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done'
+    sleep 25
+  }
   apps before
   choose full KEYCODE_DPAD_RIGHT; apps full
-  adb shell am force-stop "$LAUNCHER"; sleep 3; apps full-launcher-restarted
-  adb shell am force-stop "$APP"
+  restart; apps full-restarted
   choose kromie KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN; apps kromie
   echo "--- the same app installed again over itself"
-  timeout 300 adb install -r "$APK"; sleep 8; entries "after an update"; apps updated
-  adb shell am force-stop "$APP"
+  timeout 300 adb install -r "$APK"; sleep 8; entries "after an update"; apps kromie-updated
   choose beside KEYCODE_DPAD_RIGHT; apps beside
-  adb reboot; sleep 20
-  # shellcheck disable=SC2016
-  timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done'
-  sleep 25; apps restarted
+  restart; apps beside-restarted
 fi
 timeout 60 adb logcat -b crash -d >"$OUT/$KIND.crash.log"
 timeout 60 adb logcat -d | grep -E 'AppIcon|AndroidRuntime|ReactNativeJS|LauncherIcons' | tail -60 >"$OUT/$KIND.log"
