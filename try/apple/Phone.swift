@@ -42,11 +42,11 @@ final class PhoneTests: XCTestCase {
     shots.note(app.debugDescription)
     showIcon()
     shots.take("home first")
-    for name in ["Full color", "Beanie", "On stage", "Daylight", "Plush"] { choose(name) }
+    for name in ["Full color", "Hello", "On stage", "Grumpy", "Plush"] { choose(name) }
     XCUIDevice.shared.appearance = .dark
     sleep(2)
     shots.take("home Plush dark")
-    for name in ["Daylight", "Crown", "Light and beams"] { choose(name) }
+    for name in ["In love", "Headphones", "Light and beams"] { choose(name) }
     app.terminate()
     app.launch()
     sleep(12)
