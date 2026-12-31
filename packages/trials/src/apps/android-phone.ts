@@ -90,9 +90,9 @@ export function androidPhone(
     await eyes();
     device.launch('LAUNCHER');
   };
-  const update = async (older: string, use: () => Promise<void>) => {
+  const update = async (older: string, useIt: () => Promise<void>) => {
     await openNew(older);
-    await use();
+    await useIt();
     device.replace(now);
     device.launch('LAUNCHER');
   };
@@ -100,7 +100,7 @@ export function androidPhone(
     name: 'Android phone',
     computer: 'localhost',
     open: () => openNew(now),
-    update: released === undefined ? undefined : (use) => update(released, use),
+    update: released === undefined ? undefined : (useIt) => update(released, useIt),
     reopen: async () => {
       device.close();
       device.launch('LAUNCHER');

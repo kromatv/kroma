@@ -68,7 +68,7 @@ function unpacked(archive: string): string {
 
 /** What presses and reads on a simulated device, and how to stop it. */
 export interface AppleDriver extends Driver {
-  stop(): void;
+  readonly stop: () => void;
 }
 
 /** Starts the driver packed in `archive` on `device`, with what is in front as its app. */

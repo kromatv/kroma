@@ -6,19 +6,19 @@ const FAILED =
 
 /** The Android device plugged in, or the emulator that runs, and KROMA on it. */
 export interface AndroidDevice {
-  shell(...words: readonly string[]): string;
+  readonly shell: (...words: readonly string[]) => string;
   /** Puts the app on the device as if it had never been there. */
-  install(apk: string): void;
+  readonly install: (apk: string) => void;
   /** Puts another version of the app over the one there, which keeps what it holds. */
-  replace(apk: string): void;
+  readonly replace: (apk: string) => void;
   /** Starts the app from the icon of a phone or the banner of a television. */
-  launch(from: 'LAUNCHER' | 'LEANBACK_LAUNCHER'): void;
+  readonly launch: (from: 'LAUNCHER' | 'LEANBACK_LAUNCHER') => void;
   /** Closes the app, which keeps what it holds. */
-  close(): void;
-  picture(file: string): void;
-  trouble(): string[];
+  readonly close: () => void;
+  readonly picture: (file: string) => void;
+  readonly trouble: () => string[];
   /** Makes `localhost:port` lead to this computer from the device. */
-  bringBack(port: number): void;
+  readonly bringBack: (port: number) => void;
 }
 
 const LOST = /device offline|no devices\/emulators found|device '[^']*' not found/;

@@ -17,15 +17,15 @@ export interface Thing {
 /** An app used with a finger, on a phone or a tablet. */
 export interface Phone extends TrialApp {
   /** Everything on screen, what is in front last. */
-  things(): Promise<Thing[]>;
-  tap(place: Place): Promise<void>;
+  readonly things: () => Promise<Thing[]>;
+  readonly tap: (place: Place) => Promise<void>;
   /** Draws the page up by most of the screen. */
-  scroll(): Promise<void>;
+  readonly scroll: () => Promise<void>;
   /** Types in the field that is open. It may begin with backspaces and end with a new line. */
-  type(text: string): Promise<void>;
-  back(): Promise<void>;
+  readonly type: (text: string) => Promise<void>;
+  readonly back: () => Promise<void>;
   /** Opens a link, as another app or a message would. */
-  follow(link: string): Promise<void>;
+  readonly follow: (link: string) => Promise<void>;
   /** The host the phone reaches this computer at. */
   readonly computer: string;
 }

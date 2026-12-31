@@ -42,9 +42,9 @@ export function simulatedTv(
     rmSync(join(home, kept), { recursive: true, force: true });
     await simulator('restart', '--no-logs');
   };
-  const update = async (older: string, use: () => Promise<void>) => {
+  const update = async (older: string, useIt: () => Promise<void>) => {
     await openNew(older);
-    await use();
+    await useIt();
     await install(now);
     await simulator('restart', '--no-logs');
   };
@@ -52,7 +52,7 @@ export function simulatedTv(
   return {
     name,
     open: () => openNew(now),
-    update: released === undefined ? undefined : (use) => update(released, use),
+    update: released === undefined ? undefined : (useIt) => update(released, useIt),
     reopen: async () => {
       await simulator('restart', '--no-logs');
     },

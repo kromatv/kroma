@@ -34,14 +34,14 @@ export interface AppleDevice {
 export interface AppleSimulator {
   readonly id: string;
   /** Puts the app on a device that never had it. */
-  install(app: string): void;
-  launch(): void;
-  close(): void;
-  follow(link: string): void;
-  picture(file: string): void;
-  trouble(): string[];
+  readonly install: (app: string) => void;
+  readonly launch: () => void;
+  readonly close: () => void;
+  readonly follow: (link: string) => void;
+  readonly picture: (file: string) => void;
+  readonly trouble: () => string[];
   /** Turns the device off and forgets it. */
-  forget(): void;
+  readonly forget: () => void;
 }
 
 function simctl(...args: readonly string[]): string {

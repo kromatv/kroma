@@ -19,16 +19,16 @@ export function androidTv({ now, released }: Versions, port: number): Television
     device.bringBack(port);
     device.launch('LEANBACK_LAUNCHER');
   };
-  const update = async (older: string, use: () => Promise<void>) => {
+  const update = async (older: string, useIt: () => Promise<void>) => {
     openNew(older);
-    await use();
+    await useIt();
     device.replace(now);
     device.launch('LEANBACK_LAUNCHER');
   };
   return {
     name: 'Android TV',
     open: async () => openNew(now),
-    update: released === undefined ? undefined : (use) => update(released, use),
+    update: released === undefined ? undefined : (useIt) => update(released, useIt),
     reopen: async () => {
       device.close();
       device.launch('LEANBACK_LAUNCHER');

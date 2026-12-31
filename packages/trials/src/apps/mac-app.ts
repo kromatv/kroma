@@ -85,9 +85,9 @@ export function macApp({ now, released }: Versions): Television {
     await setTimeout(CLOSES_MS);
     await start();
   };
-  const update = async (older: string, use: () => Promise<void>) => {
+  const update = async (older: string, useIt: () => Promise<void>) => {
     await openNew(older);
-    await use();
+    await useIt();
     quit();
     await setTimeout(CLOSES_MS);
     install(now);
@@ -97,7 +97,7 @@ export function macApp({ now, released }: Versions): Television {
     name: 'Mac app',
     open: () => openNew(now),
     reopen,
-    update: released === undefined ? undefined : (use) => update(released, use),
+    update: released === undefined ? undefined : (useIt) => update(released, useIt),
     press: async (...keys) => {
       for (const key of keys) {
         script(`key code ${KEYS[key]}`);

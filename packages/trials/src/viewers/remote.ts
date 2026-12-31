@@ -17,15 +17,15 @@ export type Wanted = RegExp | ((stop: Stop) => boolean);
 /** A person on the sofa: they look at the screen, and move until the frame is where they want. */
 export interface Remote {
   readonly tv: Television;
-  stops(): Promise<Stop[]>;
-  texts(): Promise<string[]>;
+  readonly stops: () => Promise<Stop[]>;
+  readonly texts: () => Promise<string[]>;
   /** Waits until a text or a button on screen matches, and gives it whole. */
-  see(words: RegExp, longestMs?: number): Promise<string>;
+  readonly see: (words: RegExp, longestMs?: number) => Promise<string>;
   /** Moves the frame onto what is wanted, one press at a time. */
-  goTo(wanted: Wanted): Promise<void>;
+  readonly goTo: (wanted: Wanted) => Promise<void>;
   /** `goTo`, then OK. */
-  choose(wanted: Wanted): Promise<void>;
-  back(): Promise<void>;
+  readonly choose: (wanted: Wanted) => Promise<void>;
+  readonly back: () => Promise<void>;
 }
 
 function apart(from: ScreenBox, to: ScreenBox): boolean {

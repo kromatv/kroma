@@ -26,9 +26,9 @@ const RELEASED: ReadonlyMap<string, RegExp> = new Map([
  * leaves them. */
 export interface Packages {
   /** The one file of the build called `build` that ends with `ending`. */
-  file(build: string, ending: string): string;
+  readonly file: (build: string, ending: string) => string;
   /** The same package as people have it today, when it is there. */
-  released(build: string): string | undefined;
+  readonly released: (build: string) => string | undefined;
 }
 
 /** The packages downloaded to `folder`, and the ones of the page of the latest release, downloaded

@@ -9,10 +9,10 @@ export interface Check {
   /** A second try would hide what the first one found. */
   readonly once?: boolean;
   /** Whether the line means something on this app. Always, when absent. */
-  suits?(viewer: Viewer): boolean;
+  readonly suits?: (viewer: Viewer) => boolean;
   /** Throws when the line is not true. May answer with a detail worth keeping, such as how long
    * it took. */
-  run(viewer: Viewer): Promise<string | undefined>;
+  readonly run: (viewer: Viewer) => Promise<string | undefined>;
 }
 
 /** How one check went on one app. */

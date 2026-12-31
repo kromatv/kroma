@@ -13,7 +13,7 @@ export interface Seat {
 /** The web app of a server in a browser. */
 export interface WebApp extends TrialApp {
   /** The tab it is open in now. */
-  page(): Page;
+  readonly page: () => Page;
 }
 
 const FAILED =
@@ -53,11 +53,11 @@ export function webApp({ name, browser, window }: Seat, server: TrialServer): We
     await tab?.close();
     await newTab();
   };
-  const update = async (use: () => Promise<void>) => {
+  const update = async (useIt: () => Promise<void>) => {
     await server.update?.(async () => {
       await signInOwner(server.url);
       await open();
-      await use();
+      await useIt();
     });
     await reopen();
   };

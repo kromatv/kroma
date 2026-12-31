@@ -21,11 +21,11 @@ export interface ServerPlace {
 export interface TrialServer {
   readonly url: string;
   readonly port: number;
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  /** Starts the released version on data of its own, has `use` go around in it, then starts the
+  readonly start: () => Promise<void>;
+  readonly stop: () => Promise<void>;
+  /** Starts the released version on data of its own, has `useIt` go around in it, then starts the
    * version under trial on those data. Absent without a released version. */
-  update?(use: () => Promise<void>): Promise<void>;
+  readonly update?: (useIt: () => Promise<void>) => Promise<void>;
 }
 
 function environment({ program, media, data, port }: ServerPlace): NodeJS.ProcessEnv {
@@ -94,13 +94,13 @@ export function trialServer(place: ServerPlace): TrialServer {
       await ended(child);
     }
   };
-  const update = async (released: string, use: () => Promise<void>) => {
+  const update = async (released: string, useIt: () => Promise<void>) => {
     const data = `${place.data}-updated`;
     rmSync(data, { recursive: true, force: true });
     await stop();
     here = { ...place, program: released, data };
     await start();
-    await use();
+    await useIt();
     await stop();
     here = { ...place, data };
     await start();
@@ -111,6 +111,6 @@ export function trialServer(place: ServerPlace): TrialServer {
     port: place.port,
     start,
     stop,
-    update: released === undefined ? undefined : (use) => update(released, use),
+    update: released === undefined ? undefined : (useIt) => update(released, useIt),
   };
 }

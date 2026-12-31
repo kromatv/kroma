@@ -126,9 +126,9 @@ export function linuxApp({ now, released }: Versions): Television {
     await until('the app closed', OPENS_MS, async () => ((await window()) ? undefined : true));
     await openApp();
   };
-  const update = async (older: string, use: () => Promise<void>) => {
+  const update = async (older: string, useIt: () => Promise<void>) => {
     await openNew(older);
-    await use();
+    await useIt();
     appImage = now;
     await reopen();
   };
@@ -138,7 +138,7 @@ export function linuxApp({ now, released }: Versions): Television {
     name: 'Linux app',
     open: () => openNew(now),
     reopen,
-    update: released === undefined ? undefined : (use) => update(released, use),
+    update: released === undefined ? undefined : (useIt) => update(released, useIt),
     press: async (...keys) => {
       for (const key of keys) {
         xdo('key', KEYS[key] ?? key);

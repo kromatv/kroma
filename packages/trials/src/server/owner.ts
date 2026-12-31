@@ -17,7 +17,7 @@ const Playing = z.object({ sessions: z.array(PlaybackSession) });
 /** What the owner asks the server directly, past any app. */
 export interface Owner {
   ask<S extends z.ZodType>(path: string, schema: S, question?: Question): Promise<z.infer<S>>;
-  tell(path: string, question?: Question): Promise<void>;
+  readonly tell: (path: string, question?: Question) => Promise<void>;
 }
 
 async function firstVisit(api: string): Promise<AuthResult> {

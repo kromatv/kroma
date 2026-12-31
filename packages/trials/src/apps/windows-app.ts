@@ -66,16 +66,16 @@ export function windowsApp({ now, released }: Versions): Television {
     await ask('forget');
     await ask('open');
   };
-  const update = async (older: string, use: () => Promise<void>) => {
+  const update = async (older: string, useIt: () => Promise<void>) => {
     await openNew(older);
-    await use();
+    await useIt();
     await install(now);
     await ask('open');
   };
   return {
     name: 'Windows app',
     open: () => openNew(now),
-    update: released === undefined ? undefined : (use) => update(released, use),
+    update: released === undefined ? undefined : (useIt) => update(released, useIt),
     reopen: async () => {
       await ask('close');
       await ask('open');
