@@ -1,6 +1,6 @@
 import http2 from 'node:http2';
 import fs from 'node:fs';
-const SIZE = 12_000_000, PACE = 2_000_000, block = Buffer.alloc(32768, 7);
+const SIZE = 6_000_000, PACE = 2_000_000, block = Buffer.alloc(32768, 7);
 let ids = 0;
 const server = http2.createSecureServer({ key: fs.readFileSync('key.pem'), cert: fs.readFileSync('cert.pem'), allowHTTP1: true });
 server.on('session', (s) => { s.id = ++ids; s.open = new Set(); s.on('close', () => console.log(`  conn ${s.id} closed`)); s.pump = setInterval(() => {
@@ -11,7 +11,11 @@ server.on('request', (req, res) => {
   const url = new URL(req.url, 'https://x'); const s = req.stream?.session; const conn = s ?? req.socket;
   const at = Number(/bytes=(\d+)-/.exec(req.headers.range ?? '')?.[1] ?? 0);
   console.log(`  ${url.searchParams.get('case')} lane ${url.searchParams.get('lane')} h${req.httpVersion} conn ${conn.id} from ${at} if-range ${req.headers['if-range'] ?? '-'} t ${(performance.now() / 1000).toFixed(2)}`);
-  if (url.searchParams.get('retire') && s) s.goaway(0, 2 ** 31 - 1);
+  const how = url.searchParams.get('how') ?? '';
+  if (s && how.includes('goaway') && !s.told) { s.told = true; s.goaway(0, 2 ** 31 - 1); }
+  if (s && how.includes('refuse') && s.lanes) { console.log('    refused'); return req.stream.close(7); }
+  if (s && how.includes('old')) { console.log('    http/1.1 required'); return req.stream.close(13); }
+  if (s) s.lanes = (s.lanes ?? 0) + 1;
   const head = { 'content-type': 'video/mp4', etag: '"one"', 'accept-ranges': 'bytes', 'content-length': SIZE - at };
   if (at) head['content-range'] = `bytes ${at}-${SIZE - 1}/${SIZE}`;
   res.writeHead(at ? 206 : 200, head);
