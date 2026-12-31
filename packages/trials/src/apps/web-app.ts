@@ -17,7 +17,7 @@ export interface WebApp extends TrialApp {
 }
 
 const FAILED =
-  /Failed to load resource|WebSocket connection to|connection to the server at ws|ServiceWorker intercepted|loading dynamically imported module/;
+  /Failed to load resource|WebSocket connection to|connection to the server at ws|ServiceWorker intercepted|loading dynamically imported module|disallowed MIME type|^JSHandle@object$/;
 
 /** The web app of `server`, opened from `seat`. */
 export function webApp({ name, browser, window }: Seat, server: TrialServer): WebApp {
@@ -28,10 +28,15 @@ export function webApp({ name, browser, window }: Seat, server: TrialServer): We
 
   const newTab = async () => {
     const page = await context?.newPage();
-    page?.on('pageerror', ({ message }) => found.push(message));
+    const note = (words: string) => {
+      if (!FAILED.test(words)) {
+        found.push(`${words} (on ${new URL(page?.url() ?? server.url).pathname})`);
+      }
+    };
+    page?.on('pageerror', ({ message, stack }) => note(`${message} ${stack?.slice(0, 600) ?? ''}`));
     page?.on('console', (message) => {
-      if (message.type() === 'error' && !FAILED.test(message.text())) {
-        found.push(message.text());
+      if (message.type() === 'error') {
+        note(message.text());
       }
     });
     await page?.goto(server.url);

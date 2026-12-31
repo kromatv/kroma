@@ -211,12 +211,6 @@ jobs:
           ONLY: ${{ needs.library.outputs.only }}
           WSLENV: ONLY
         run: wsl -d Ubuntu-24.04 -u root -- bash packages/trials/scripts/try-windows.sh
-      - name: What Windows says of the windows
-        if: ${{ !cancelled() }}
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force trials/probe | Out-Null
-          powershell -NoProfile -ExecutionPolicy Bypass -File packages/trials/tmp/probe.ps1 (Resolve-Path trials/probe).Path
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
