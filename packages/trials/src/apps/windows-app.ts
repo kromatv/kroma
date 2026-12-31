@@ -50,20 +50,15 @@ export class WindowsApp extends InstalledApp implements Television {
   }
 
   protected async openNew(setup: string): Promise<void> {
-    await this.install(setup);
     await this.ask('forget');
-    await this.ask('open');
+    await this.openOver(setup);
   }
 
   protected async openOver(setup: string): Promise<void> {
-    await this.install(setup);
-    await this.ask('open');
-  }
-
-  private async install(setup: string): Promise<void> {
     mkdirSync(SHARED, { recursive: true });
     copyFileSync(setup, SETUP);
     await this.ask('install', forWindows(SETUP));
+    await this.ask('open');
   }
 
   private ask(verb: string, rest?: string): Promise<string> {

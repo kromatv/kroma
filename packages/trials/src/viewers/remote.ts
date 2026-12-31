@@ -45,10 +45,13 @@ function labels(stops: readonly Stop[]): string {
 /** The remote of a television signed in to the server of `owner`, in the hand of a person who looks
  * at the screen and moves until the frame is where they want. */
 export class Remote {
-  constructor(
-    private readonly tv: Television,
-    private readonly owner: Owner,
-  ) {}
+  private readonly tv: Television;
+  private readonly owner: Owner;
+
+  constructor(tv: Television, owner: Owner) {
+    this.tv = tv;
+    this.owner = owner;
+  }
 
   async stops(): Promise<Stop[]> {
     return stopsOf(await this.screen());

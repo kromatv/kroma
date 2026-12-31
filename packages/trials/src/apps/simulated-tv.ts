@@ -6,7 +6,6 @@ import type { RemoteKey, Television, Versions } from './app';
 import { InstalledApp } from './installed-app';
 
 const APP = join(import.meta.dirname, '..', '..', '..', '..', 'clients', 'tv-native');
-const KEYS: Partial<Record<RemoteKey, string>> = { PlayPause: 'Play' };
 const CRASHED = /unhandled|uncaught|fatal|TypeError|ReferenceError|RangeError|Invariant/i;
 
 const TVS = {
@@ -39,7 +38,7 @@ export class SimulatedTv extends InstalledApp implements Television {
 
   async press(...keys: readonly RemoteKey[]): Promise<void> {
     for (const key of keys) {
-      this.simulator('key', KEYS[key] ?? key);
+      this.simulator('key', key === 'PlayPause' ? 'Play' : key);
     }
   }
 

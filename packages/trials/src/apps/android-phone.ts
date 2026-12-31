@@ -1,25 +1,18 @@
-import { AndroidDevice } from './adb';
+import { AndroidApp } from './android-app';
 import { AndroidDriver, type AndroidHands } from './android-driver';
 import { thingsIn } from './android-things';
 import type { Versions } from './app';
-import { InstalledApp } from './installed-app';
 import { middleOf, type Phone, type Place, type Thing } from './phone';
 
 /** The Android app, on the device plugged in, with the hands that read and press. */
-export class AndroidPhone extends InstalledApp implements Phone {
+export class AndroidPhone extends AndroidApp implements Phone {
   readonly name = 'Android phone';
   readonly computer = 'localhost';
-  private readonly device = new AndroidDevice();
   private readonly driver: AndroidDriver;
 
   constructor(versions: Versions, hands: AndroidHands) {
-    super(versions);
+    super(versions, 'LAUNCHER');
     this.driver = new AndroidDriver(hands);
-  }
-
-  async reopen(): Promise<void> {
-    this.device.close();
-    this.device.launch('LAUNCHER');
   }
 
   async things(): Promise<Thing[]> {
@@ -57,27 +50,12 @@ export class AndroidPhone extends InstalledApp implements Phone {
     this.device.shell('input', 'keyevent', 'KEYCODE_BACK');
   }
 
-  async picture(file: string): Promise<void> {
-    this.device.picture(file);
-  }
-
-  async trouble(): Promise<string[]> {
-    return this.device.trouble();
-  }
-
-  async close(): Promise<void> {
-    this.device.close();
+  override async close(): Promise<void> {
+    await super.close();
     this.driver.stop();
   }
 
-  protected async openNew(apk: string): Promise<void> {
-    this.device.install(apk);
+  protected async prepare(): Promise<void> {
     await this.driver.ready();
-    this.device.launch('LAUNCHER');
-  }
-
-  protected async openOver(apk: string): Promise<void> {
-    this.device.replace(apk);
-    this.device.launch('LAUNCHER');
   }
 }

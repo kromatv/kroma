@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import type { Phone, Place } from '../apps/phone';
+import type { Place } from '../apps/phone';
 import type { PhoneSight } from './phone-sight';
 
 const SHOWN_MS = 350;
@@ -17,10 +17,7 @@ function filmIn(screen: Place): Place {
 
 /** The player of the phone app, whose controls hide by themselves. */
 export class PhonePlayer {
-  constructor(
-    private readonly phone: Phone,
-    private readonly sight: PhoneSight,
-  ) {}
+  constructor(private readonly sight: PhoneSight) {}
 
   async press(name: RegExp): Promise<void> {
     await this.wake();
@@ -44,8 +41,9 @@ export class PhonePlayer {
 
   private async wake(): Promise<void> {
     if ((await this.sight.find(/^(Pause|Play)$/)) === undefined) {
-      const [screen] = await this.phone.things();
-      await this.phone.tap(filmIn(screen?.place ?? NO_SCREEN));
+      const { phone } = this.sight;
+      const [screen] = await phone.things();
+      await phone.tap(filmIn(screen?.place ?? NO_SCREEN));
       await setTimeout(SHOWN_MS);
     }
   }

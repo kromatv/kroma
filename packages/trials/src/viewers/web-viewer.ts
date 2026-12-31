@@ -40,7 +40,7 @@ export class WebViewer extends SameWays implements Viewer {
     readonly house: House,
   ) {
     super();
-    this.administration = new WebAdministration(app, house.server);
+    this.administration = new WebAdministration(app);
   }
 
   async arrive(): Promise<void> {

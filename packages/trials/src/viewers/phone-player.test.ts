@@ -1,0 +1,46 @@
+import '../quick-time.fixture';
+import { expect, it } from 'vitest';
+import { FakePhone } from './phone.fixture';
+import { PhonePlayer } from './phone-player';
+import { PhoneSight } from './phone-sight';
+
+function playerOf(phone: FakePhone): PhonePlayer {
+  return new PhonePlayer(new PhoneSight(phone));
+}
+
+it('wakes the controls that hid, then presses the one asked for', async () => {
+  const phone = new FakePhone(['The film'], { 'The film': ['The film', 'Pause'] });
+
+  await playerOf(phone).press(/^Pause$/);
+
+  expect(phone.done).toEqual(['tap The film', 'tap Pause']);
+});
+
+it('opens the panel for a control that is not on the picture', async () => {
+  const phone = new FakePhone(['Pause', 'Settings'], { Settings: ['Forward 10 s', 'Pause'] });
+
+  await playerOf(phone).press(/^Forward/);
+
+  expect(phone.done).toEqual(['tap Settings', 'tap Forward 10 s']);
+});
+
+it('chooses a sound, and closes the panel when it stays', async () => {
+  const phone = new FakePhone(['Audio tracks'], { 'Audio tracks': ['French', 'Close'] });
+
+  await playerOf(phone).track('sound', /^French/);
+
+  expect(phone.done).toEqual(['tap Audio tracks', 'tap French', 'tap Close']);
+});
+
+it('leaves a panel alone that closed by itself', async () => {
+  const phone = new FakePhone(['Subtitles'], { Subtitles: ['French'] });
+
+  await playerOf(phone).track('subtitles', /^French/);
+
+  expect(phone.done).toEqual(['tap Subtitles', 'tap French']);
+});
+
+it('knows an open player by its controls', async () => {
+  await expect(playerOf(new FakePhone(['Seek bar'])).isOpen()).resolves.toBe(true);
+  await expect(playerOf(new FakePhone(['Home'])).isOpen()).resolves.toBe(false);
+});

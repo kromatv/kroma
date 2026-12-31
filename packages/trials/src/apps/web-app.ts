@@ -1,7 +1,8 @@
 import type { Browser, BrowserContext, BrowserContextOptions, BrowserType, Page } from 'playwright';
 import { signInOwner } from '../server/owner';
-import type { TrialServer } from '../server/server';
+import type { HouseServer } from '../viewers/viewer';
 import type { TrialApp } from './app';
+import { opened } from './opened';
 
 /** The browser a web app is opened in, and the window a person gives it. */
 export interface Seat {
@@ -25,7 +26,7 @@ export class WebApp implements TrialApp {
 
   constructor(
     private readonly seat: Seat,
-    private readonly server: TrialServer,
+    readonly server: HouseServer,
   ) {
     this.name = seat.name;
     if (server.update !== undefined) {
@@ -35,10 +36,7 @@ export class WebApp implements TrialApp {
 
   /** The tab it is open in now. */
   page(): Page {
-    if (this.tab === undefined) {
-      throw new Error(`${this.name} is not open`);
-    }
-    return this.tab;
+    return opened(this.name, this.tab);
   }
 
   async open(): Promise<void> {

@@ -1,6 +1,7 @@
 import type { TrialApp } from './app';
 import { type AppleDriver, appleDriver } from './apple-driver';
 import { type AppleDevice, AppleSimulator } from './apple-simulator';
+import { opened } from './opened';
 
 /** What a trial on one of Apple's simulators starts from: the app, and the driver's archive. */
 export interface AppleKit {
@@ -42,14 +43,13 @@ export abstract class AppleApp implements TrialApp {
   }
 
   async close(): Promise<void> {
-    this.hand?.driver.stop();
-    this.hand?.device.forget();
+    if (this.hand !== undefined) {
+      this.hand.driver.stop();
+      this.hand.device.forget();
+    }
   }
 
   protected held(): Hand {
-    if (this.hand === undefined) {
-      throw new Error(`the ${this.name} is not open yet`);
-    }
-    return this.hand;
+    return opened(this.name, this.hand);
   }
 }

@@ -6,9 +6,12 @@ import type { TrialServer } from '../server/server';
 /** The pages every app has in its menu. */
 export type MenuPage = 'Home' | 'Movies' | 'Series' | 'Genres' | 'My list' | 'Search';
 
+/** What a trial needs of its server. */
+export type HouseServer = Pick<TrialServer, 'url' | 'port' | 'start' | 'stop' | 'update'>;
+
 /** The server of a trial and the account that owns it. */
 export interface House {
-  readonly server: TrialServer;
+  readonly server: HouseServer;
   readonly owner: Owner;
 }
 

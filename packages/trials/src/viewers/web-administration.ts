@@ -1,6 +1,5 @@
 import type { Page } from 'playwright';
 import type { WebApp } from '../apps/web-app';
-import type { TrialServer } from '../server/server';
 import { until } from './patience';
 import type { Administration } from './viewer';
 
@@ -16,10 +15,7 @@ async function adminLinks(page: Page): Promise<string[]> {
 
 /** The administration of the web app, whose menu is behind a button on a narrow screen. */
 export class WebAdministration implements Administration {
-  constructor(
-    private readonly app: WebApp,
-    private readonly server: TrialServer,
-  ) {}
+  constructor(private readonly app: WebApp) {}
 
   async pages(): Promise<readonly string[]> {
     await this.open('/admin');
@@ -38,6 +34,6 @@ export class WebAdministration implements Administration {
   }
 
   async open(page: string): Promise<void> {
-    await this.app.page().goto(this.server.url + page);
+    await this.app.page().goto(this.app.server.url + page);
   }
 }

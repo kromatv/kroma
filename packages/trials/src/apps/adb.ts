@@ -52,8 +52,8 @@ export class AndroidDevice {
     adb('install', '-r', '-g', apk);
   }
 
-  /** Starts the app from the icon of a phone or the banner of a television. */
-  launch(from: 'LAUNCHER' | 'LEANBACK_LAUNCHER'): void {
+  /** Starts the app from the entry of a launcher. */
+  launch(from: string): void {
     adb('shell', 'monkey', '-p', APP, '-c', `android.intent.category.${from}`, '1');
   }
 

@@ -108,9 +108,8 @@ export class MacApp extends InstalledApp implements Television {
 
   protected async openNew(dmg: string): Promise<void> {
     await quitAndWait();
-    install(dmg);
     forget();
-    await start();
+    await this.openOver(dmg);
   }
 
   protected async openOver(dmg: string): Promise<void> {

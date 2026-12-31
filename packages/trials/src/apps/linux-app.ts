@@ -4,10 +4,15 @@ import { until } from '../viewers/patience';
 import type { RemoteKey, Television, Versions } from './app';
 import { InstalledApp } from './installed-app';
 import { DESK, LinuxDesk } from './linux-desk';
+import { opened } from './opened';
 
 const OPENS_MS = 60_000;
 const SETTLES_MS = 700;
-const KEYS: Partial<Record<RemoteKey, string>> = {
+const KEYS: Record<RemoteKey, string> = {
+  Up: 'Up',
+  Down: 'Down',
+  Left: 'Left',
+  Right: 'Right',
   Enter: 'Return',
   Back: 'Escape',
   PlayPause: 'space',
@@ -39,7 +44,7 @@ export class LinuxApp extends InstalledApp implements Television {
 
   async press(...keys: readonly RemoteKey[]): Promise<void> {
     for (const key of keys) {
-      this.at().hand('key', KEYS[key] ?? key);
+      this.at().hand('key', KEYS[key]);
     }
   }
 
@@ -70,10 +75,7 @@ export class LinuxApp extends InstalledApp implements Television {
   }
 
   private at(): LinuxDesk {
-    if (this.desk === undefined) {
-      throw new Error('the Linux app is not open yet');
-    }
-    return this.desk;
+    return opened(this.name, this.desk);
   }
 
   private window(): string | undefined {

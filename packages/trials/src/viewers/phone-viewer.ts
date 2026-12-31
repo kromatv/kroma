@@ -39,7 +39,7 @@ export class PhoneViewer implements Viewer {
     readonly house: House,
   ) {
     this.sight = new PhoneSight(app);
-    this.player = new PhonePlayer(app, this.sight);
+    this.player = new PhonePlayer(this.sight);
     this.administration = {
       pages: async () => ADMIN_PAGES,
       open: (page) => app.follow(`kroma://admin/${page}`),

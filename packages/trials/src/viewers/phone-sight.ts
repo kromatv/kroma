@@ -16,7 +16,7 @@ function isWhereItWas(before: Thing | undefined, now: Thing | undefined): boolea
 
 /** Finds things on the screen of a phone by their name, and presses them once they stand still. */
 export class PhoneSight {
-  constructor(private readonly phone: Phone) {}
+  constructor(readonly phone: Phone) {}
 
   async texts(): Promise<string[]> {
     return (await this.phone.things()).map(({ name }) => name);
