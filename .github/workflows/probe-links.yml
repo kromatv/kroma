@@ -8,8 +8,8 @@ permissions:
   contents: read
   actions: read
 env:
-  BUILD_RUN: '53039625730'
-  SERVER_RUN: '53037892004'
+  BUILD_RUN: '53048517636'
+  SERVER_RUN: '53048517656'
   SIMULATOR_RUN: '53034299840'
   MAC_SERVER_RUN: '53040472408'
 jobs:
@@ -145,11 +145,11 @@ jobs:
         working-directory: web-under-trial
         run: |
           bun install --frozen-lockfile
-          bun run build:web
+          (cd clients/web && NODE_ENV=development bunx vite build --mode development)
           echo "KROMA_TRIALS_WEB=$PWD/clients/web/dist/client" >> "$GITHUB_ENV"
       - name: Look
         run: |
-          if [[ -n "$BROWSER" ]]; then sudo safaridriver --enable; bun probe/safari.ts; else bun probe/links.ts; fi
+          if [[ -n "$BROWSER" ]]; then bun probe/firefox.ts; else bun probe/links.ts; fi
         env:
           BROWSER: ${{ matrix.browser }}
       - name: What the device itself said
