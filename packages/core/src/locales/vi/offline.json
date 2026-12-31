@@ -22,7 +22,7 @@
   "offline.inProgress": "Đang tải xuống",
   "offline.inProgressCount": "{count} đang tải",
   "offline.keptImages": "Bộ nhớ đệm hình ảnh",
-  "offline.lightOffer": "Máy chủ có thể gửi một bản nhẹ hơn đến điện thoại này, chỉ giữ một ngôn ngữ âm thanh. Bản này được tạo trong lúc tải xuống và tạm dừng khi có người đang xem.",
+  "offline.lightOffer": "Máy chủ có thể gửi một bản nhẹ hơn đến điện thoại này, chỉ giữ một ngôn ngữ âm thanh. Bản này được tạo trong lúc tải xuống.",
   "offline.measuring": "Đang tính thời gian còn lại",
   "offline.noticeEmptyHint": "Không kết nối được với máy chủ và chưa có nội dung nào được tải xuống để xem khi không có mạng.",
   "offline.noticeHint": "Không kết nối được với máy chủ. Bạn vẫn xem được nội dung đã tải xuống.",

@@ -22,7 +22,7 @@
   "offline.inProgress": "ダウンロード中",
   "offline.inProgressCount": "{count}件をダウンロード中",
   "offline.keptImages": "画像キャッシュ",
-  "offline.lightOffer": "サーバーからこのスマートフォンに、音声を1言語に絞った軽量版を送信できます。ダウンロードと並行して作成し、誰かが視聴している間は一時停止します。",
+  "offline.lightOffer": "サーバーからこのスマートフォンに、音声を1言語に絞った軽量版を送信できます。ダウンロードと並行して作成します。",
   "offline.measuring": "残り時間を計算中",
   "offline.noticeEmptyHint": "サーバーに接続できません。オフラインで視聴できるダウンロードはまだありません。",
   "offline.noticeHint": "サーバーに接続できません。ダウンロードした作品は視聴できます。",

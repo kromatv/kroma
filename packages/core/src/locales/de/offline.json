@@ -23,7 +23,7 @@
   "offline.inProgress": "Wird geladen",
   "offline.inProgressCount": "Laufend: {count}",
   "offline.keptImages": "Bild-Cache",
-  "offline.lightOffer": "Dein Server kann eine kleinere Version an dieses Smartphone senden, mit nur einer Audiosprache. Er erstellt sie während des Downloads und macht Pause, solange jemand schaut.",
+  "offline.lightOffer": "Dein Server kann eine kleinere Version an dieses Smartphone senden, mit nur einer Audiosprache. Er erstellt sie während des Downloads.",
   "offline.measuring": "Restzeit wird berechnet",
   "offline.noticeEmptyHint": "Dein Server ist nicht erreichbar, und du hast noch keine Downloads, die du offline ansehen kannst.",
   "offline.noticeHint": "Dein Server ist nicht erreichbar. Deine Downloads kannst du trotzdem ansehen.",

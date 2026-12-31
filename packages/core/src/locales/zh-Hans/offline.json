@@ -22,7 +22,7 @@
   "offline.inProgress": "正在下载",
   "offline.inProgressCount": "{count} 个正在下载",
   "offline.keptImages": "图片缓存",
-  "offline.lightOffer": "服务器可以向这台手机发送一个小体积版本，只保留一种音频语言。制作与下载同时进行，有人观看时会暂停。",
+  "offline.lightOffer": "服务器可以向这台手机发送一个小体积版本，只保留一种音频语言。制作与下载同时进行。",
   "offline.measuring": "正在计算剩余时间",
   "offline.noticeEmptyHint": "无法访问服务器，也还没有可离线观看的下载内容。",
   "offline.noticeHint": "无法访问服务器。已下载的内容仍可观看。",

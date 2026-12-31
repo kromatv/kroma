@@ -23,7 +23,7 @@
   "offline.inProgress": "En cours",
   "offline.inProgressCount": "{count} en cours",
   "offline.keptImages": "Cache des images",
-  "offline.lightOffer": "Votre serveur peut envoyer une version allégée à ce téléphone, avec une seule langue audio. Il la prépare pendant le téléchargement et fait une pause dès que quelqu'un regarde.",
+  "offline.lightOffer": "Votre serveur peut envoyer une version allégée à ce téléphone, avec une seule langue audio. Il la prépare pendant le téléchargement.",
   "offline.measuring": "Calcul du temps restant",
   "offline.noticeEmptyHint": "Votre serveur est injoignable et vous n'avez pas encore de téléchargement à regarder hors ligne.",
   "offline.noticeHint": "Votre serveur est injoignable. Vous pouvez toujours regarder vos téléchargements.",
