@@ -148,7 +148,10 @@ jobs:
           bun run build:web
           echo "KROMA_TRIALS_WEB=$PWD/clients/web/dist/client" >> "$GITHUB_ENV"
       - name: Look
-        run: bun probe/links.ts
+        run: |
+          if [[ -n "$BROWSER" ]]; then bun probe/webkit.ts; else bun probe/links.ts; fi
+        env:
+          BROWSER: ${{ matrix.browser }}
       - name: What the device itself said
         if: ${{ !cancelled() && (matrix.phone || matrix.simulated) }}
         run: |
