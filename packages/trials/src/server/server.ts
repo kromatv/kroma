@@ -1,10 +1,9 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { mkdirSync, openSync, rmSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
-import { setTimeout } from 'node:timers/promises';
+import { until } from '../viewers/patience';
 
 const READY_MS = 60_000;
-const ASK_EVERY_MS = 250;
 
 /** Where a trial server lives and what it serves. */
 export interface ServerPlace {
@@ -15,17 +14,6 @@ export interface ServerPlace {
   readonly media: string;
   readonly data: string;
   readonly port: number;
-}
-
-/** A server the trials start, stop and start again on the same data. */
-export interface TrialServer {
-  readonly url: string;
-  readonly port: number;
-  readonly start: () => Promise<void>;
-  readonly stop: () => Promise<void>;
-  /** Starts the released version on data of its own, has `useIt` go around in it, then starts the
-   * version under trial on those data. Absent without a released version. */
-  readonly update?: (useIt: () => Promise<void>) => Promise<void>;
 }
 
 function environment({ program, media, data, port }: ServerPlace): NodeJS.ProcessEnv {
@@ -52,17 +40,6 @@ async function answers(url: string): Promise<boolean> {
   }
 }
 
-async function untilItAnswers(url: string): Promise<void> {
-  const deadline = Date.now() + READY_MS;
-  while (Date.now() < deadline) {
-    if (await answers(url)) {
-      return;
-    }
-    await setTimeout(ASK_EVERY_MS);
-  }
-  throw new Error(`the server at ${url} did not answer within ${READY_MS / 1000} seconds`);
-}
-
 function ended(child: ChildProcess): Promise<void> {
   return new Promise((resolve) => {
     if (child.exitCode !== null) {
@@ -73,44 +50,56 @@ function ended(child: ChildProcess): Promise<void> {
   });
 }
 
-/** A server of the package at `place.program`, not started yet. Its log is `server.log` in its data. */
-export function trialServer(place: ServerPlace): TrialServer {
-  const url = `http://127.0.0.1:${place.port}`;
-  let here = place;
-  let running: ChildProcess | null = null;
-  process.once('exit', () => running?.kill());
-  const start = async () => {
-    mkdirSync(here.data, { recursive: true });
-    const log = openSync(join(here.data, 'server.log'), 'a');
-    const program = join(here.program, 'bin', 'kroma-server');
-    running = spawn(program, [], { env: environment(here), stdio: ['ignore', log, log] });
-    await untilItAnswers(url);
-  };
-  const stop = async () => {
-    const child = running;
-    running = null;
-    if (child !== null) {
-      child.kill('SIGTERM');
-      await ended(child);
+/** A server the trials start, stop and start again on the same data, not started yet. Its log is
+ * `server.log` in its data. */
+export class TrialServer {
+  readonly url: string;
+  readonly port: number;
+  /** Starts the released version on data of its own, has `goAround` go around in it, then starts the
+   * version under trial on those data. Absent without a released version. */
+  readonly update?: (goAround: () => Promise<void>) => Promise<void>;
+  private here: ServerPlace;
+  private running: ChildProcess | undefined;
+
+  constructor(private readonly place: ServerPlace) {
+    const { released, port } = place;
+    this.url = `http://127.0.0.1:${port}`;
+    this.port = port;
+    this.here = place;
+    process.once('exit', () => this.running?.kill());
+    if (released !== undefined) {
+      this.update = (goAround) => this.updateFrom(released, goAround);
     }
-  };
-  const update = async (released: string, useIt: () => Promise<void>) => {
-    const data = `${place.data}-updated`;
+  }
+
+  async start(): Promise<void> {
+    const { data, program } = this.here;
+    mkdirSync(data, { recursive: true });
+    const log = openSync(join(data, 'server.log'), 'a');
+    this.running = spawn(join(program, 'bin', 'kroma-server'), [], {
+      env: environment(this.here),
+      stdio: ['ignore', log, log],
+    });
+    const isUp = async () => (await answers(this.url)) || undefined;
+    await until(`an answer of the server at ${this.url}`, READY_MS, isUp);
+  }
+
+  async stop(): Promise<void> {
+    const child = this.running;
+    this.running = undefined;
+    child?.kill('SIGTERM');
+    await (child && ended(child));
+  }
+
+  private async updateFrom(released: string, goAround: () => Promise<void>): Promise<void> {
+    const data = `${this.place.data}-updated`;
     rmSync(data, { recursive: true, force: true });
-    await stop();
-    here = { ...place, program: released, data };
-    await start();
-    await useIt();
-    await stop();
-    here = { ...place, data };
-    await start();
-  };
-  const { released } = place;
-  return {
-    url,
-    port: place.port,
-    start,
-    stop,
-    update: released === undefined ? undefined : (useIt) => update(released, useIt),
-  };
+    await this.stop();
+    this.here = { ...this.place, program: released, data };
+    await this.start();
+    await goAround();
+    await this.stop();
+    this.here = { ...this.place, data };
+    await this.start();
+  }
 }

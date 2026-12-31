@@ -9,7 +9,7 @@ import { AT_HOME } from './titles';
 const LONGEST_MS = 240_000;
 const BACK_MS = 60_000;
 const PICTURE_MS = 30_000;
-const NOTE_LETTERS = 500;
+const NOTE_LETTERS = 800;
 
 /** A person in front of an app, and the folder its marks and pictures go in. */
 export interface Trial {
@@ -52,19 +52,19 @@ async function wordsOf(viewer: Viewer, file: string): Promise<void> {
   }
 }
 
-async function reopen({ app, see }: Viewer): Promise<void> {
+async function reopen(viewer: Viewer): Promise<void> {
   try {
-    await atMost(BACK_MS, app.reopen());
-    await see(AT_HOME, BACK_MS);
+    await atMost(BACK_MS, viewer.app.reopen());
+    await viewer.see(AT_HOME, BACK_MS);
   } catch {
     return;
   }
 }
 
-async function startOver({ app, arrive }: Viewer): Promise<void> {
+async function startOver(viewer: Viewer): Promise<void> {
   try {
-    await atMost(BACK_MS, app.open());
-    await arrive();
+    await atMost(BACK_MS, viewer.app.open());
+    await viewer.arrive();
   } catch {
     return;
   }
@@ -105,8 +105,8 @@ async function tryOne(trial: Trial, check: Check): Promise<Outcome> {
 
 function say({ viewer }: Trial, { id, passed, seconds, note }: Outcome): void {
   const detail = note === undefined ? '' : `\n    ${note}`;
-  console.log(
-    `${passed ? '✓' : '✗'} ${viewer.app.name}: ${sentenceOf(id)} (${seconds} s)${detail}`,
+  process.stdout.write(
+    `${passed ? '✓' : '✗'} ${viewer.app.name}: ${sentenceOf(id)} (${seconds} s)${detail}\n`,
   );
 }
 
@@ -114,25 +114,29 @@ function notTried({ id }: Check): Outcome {
   return { id, passed: false, seconds: 0, tries: 0, note: 'Not tried: a check before it failed.' };
 }
 
+async function tryNext(
+  trial: Trial,
+  checks: readonly Check[],
+  done: Outcome[],
+): Promise<Outcome[]> {
+  const [check, ...rest] = checks;
+  if (check === undefined) {
+    return done;
+  }
+  const outcome = await tryOne(trial, check);
+  const isStuck = check.needed === true && !outcome.passed;
+  const all = [...done, outcome, ...(isStuck ? rest.map(notTried) : [])];
+  say(trial, outcome);
+  writeFileSync(
+    join(trial.folder, 'marks.json'),
+    JSON.stringify({ app: trial.viewer.app.name, outcomes: all }, null, 2),
+  );
+  return isStuck ? all : tryNext(trial, rest, all);
+}
+
 /** Runs `checks` one after the other on one app, a failed one twice, and writes `marks.json`
  * and a picture of each. */
-export async function tryAll(trial: Trial, checks: readonly Check[]): Promise<Outcome[]> {
-  const { viewer, folder } = trial;
-  const outcomes: Outcome[] = [];
-  mkdirSync(folder, { recursive: true });
-  for (const [at, check] of checks.entries()) {
-    const outcome = await tryOne(trial, check);
-    outcomes.push(outcome);
-    say(trial, outcome);
-    const stuck = check.needed === true && !outcome.passed;
-    const rest = stuck ? checks.slice(at + 1).map(notTried) : [];
-    writeFileSync(
-      join(folder, 'marks.json'),
-      JSON.stringify({ app: viewer.app.name, outcomes: [...outcomes, ...rest] }, null, 2),
-    );
-    if (stuck) {
-      break;
-    }
-  }
-  return outcomes;
+export function tryAll(trial: Trial, checks: readonly Check[]): Promise<Outcome[]> {
+  mkdirSync(trial.folder, { recursive: true });
+  return tryNext(trial, checks, []);
 }

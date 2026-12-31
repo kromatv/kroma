@@ -49,4 +49,4 @@ writeFileSync(
   join(out, 'index.html'),
   page.replace('id="data">null', () => `id="data">${json}`),
 );
-console.log(join(out, 'index.html'));
+process.stdout.write(`${join(out, 'index.html')}\n`);

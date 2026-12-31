@@ -30,20 +30,6 @@ export interface AppleDevice {
   readonly model: RegExp;
 }
 
-/** One of Apple's devices, simulated on this Mac, and KROMA on it. */
-export interface AppleSimulator {
-  readonly id: string;
-  /** Puts the app on a device that never had it. */
-  readonly install: (app: string) => void;
-  readonly launch: () => void;
-  readonly close: () => void;
-  readonly follow: (link: string) => void;
-  readonly picture: (file: string) => void;
-  readonly trouble: () => string[];
-  /** Turns the device off and forgets it. */
-  readonly forget: () => void;
-}
-
 function simctl(...args: readonly string[]): string {
   return run('xcrun', ['simctl', ...args], { longestMs: BOOTS_MS });
 }
@@ -73,48 +59,48 @@ function crashesSince(start: number): string[] {
     .map((file) => readFileSync(file, 'utf8').slice(0, 1000));
 }
 
-/** Creates a device and turns it on, which takes a minute or two. */
-export function appleSimulator(device: AppleDevice): AppleSimulator {
-  const id = created(device);
-  const start = Date.now();
-  simctl('boot', id);
-  simctl('bootstatus', id, '-b');
-  return {
-    id,
-    install: (app) => {
-      simctl('install', id, app);
-    },
-    launch: () => {
-      simctl('launch', id, APP);
-    },
-    close: () => {
-      spawnSync('xcrun', ['simctl', 'terminate', id, APP]);
-    },
-    follow: (link) => {
-      simctl('openurl', id, link);
-    },
-    picture: (file) => {
-      simctl('io', id, 'screenshot', file);
-    },
-    trouble: () => {
-      const minutes = `${Math.ceil((Date.now() - start) / 60_000)}m`;
-      const said = simctl(
-        'spawn',
-        id,
-        'log',
-        'show',
-        '--style',
-        'compact',
-        '--last',
-        minutes,
-        '--predicate',
-        SAID,
-      );
-      return [...crashesSince(start), ...said.split('\n').filter((line) => FAILED.test(line))];
-    },
-    forget: () => {
-      simctl('shutdown', id);
-      simctl('delete', id);
-    },
-  };
+/** One of Apple's devices, simulated on this Mac, and KROMA on it. To create one turns it on, which
+ * takes a minute or two. */
+export class AppleSimulator {
+  readonly id: string;
+  private readonly start = Date.now();
+
+  constructor(device: AppleDevice) {
+    this.id = created(device);
+    simctl('boot', this.id);
+    simctl('bootstatus', this.id, '-b');
+  }
+
+  install(app: string): void {
+    simctl('install', this.id, app);
+  }
+
+  launch(): void {
+    simctl('launch', this.id, APP);
+  }
+
+  close(): void {
+    spawnSync('xcrun', ['simctl', 'terminate', this.id, APP]);
+  }
+
+  follow(link: string): void {
+    simctl('openurl', this.id, link);
+  }
+
+  picture(file: string): void {
+    simctl('io', this.id, 'screenshot', file);
+  }
+
+  trouble(): string[] {
+    const minutes = `${Math.ceil((Date.now() - this.start) / 60_000)}m`;
+    const wanted = ['--style', 'compact', '--last', minutes, '--predicate', SAID];
+    const said = simctl('spawn', this.id, 'log', 'show', ...wanted);
+    return [...crashesSince(this.start), ...said.split('\n').filter((line) => FAILED.test(line))];
+  }
+
+  /** Turns the device off and forgets it. */
+  forget(): void {
+    simctl('shutdown', this.id);
+    simctl('delete', this.id);
+  }
 }

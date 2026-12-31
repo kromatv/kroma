@@ -1,0 +1,86 @@
+import { AppleApp, type AppleKit } from './apple-app';
+import { thingsSeen } from './apple-driver';
+import type { AppleDevice } from './apple-simulator';
+import { middleOf, type Phone, type Place, type Thing } from './phone';
+
+/** The iPhone and the iPad the list is tried on, the iPad lying on its side. */
+export const HANDHELDS = {
+  iphone: { name: 'iPhone', device: { system: 'iOS', model: /^iPhone \d+ Pro$/ }, turned: false },
+  ipad: { name: 'iPad', device: { system: 'iOS', model: /^iPad Pro 13/ }, turned: true },
+} as const satisfies Record<string, { name: string; device: AppleDevice; turned: boolean }>;
+
+const QUICK_S = 0.05;
+const NO_SCREEN: Place = { x: 0, y: 0, width: 400, height: 800 };
+
+type Point = Pick<Place, 'x' | 'y'>;
+
+/** The phone app, on a simulated iPhone or iPad. */
+export class AppleHandheld extends AppleApp implements Phone {
+  readonly name: string;
+  readonly computer = 'localhost';
+  protected readonly model: AppleDevice;
+  private readonly turned: boolean;
+
+  constructor(kit: AppleKit, kind: keyof typeof HANDHELDS) {
+    super(kit);
+    const { name, device, turned } = HANDHELDS[kind];
+    this.name = name;
+    this.model = device;
+    this.turned = turned;
+  }
+
+  override async open(): Promise<void> {
+    await super.open();
+    if (this.turned) {
+      await this.tell('/orientation', { orientation: 'LANDSCAPE' });
+    }
+  }
+
+  async things(): Promise<Thing[]> {
+    return thingsSeen(await this.held().driver.ask('/source?format=json'));
+  }
+
+  tap(place: Place): Promise<void> {
+    return this.tell('/wda/tap', middleOf(place));
+  }
+
+  async scroll(): Promise<void> {
+    const { width, height } = await this.screen();
+    await this.drag({ x: width / 2, y: height * 0.75 }, { x: width / 2, y: height * 0.3 });
+  }
+
+  type(text: string): Promise<void> {
+    return this.tell('/wda/keys', { value: Array.from(text) });
+  }
+
+  erase(letters: number): Promise<void> {
+    return this.type('\b'.repeat(letters));
+  }
+
+  enter(): Promise<void> {
+    return this.type('\n');
+  }
+
+  async follow(link: string): Promise<void> {
+    this.held().device.follow(link);
+  }
+
+  async back(): Promise<void> {
+    const { height } = await this.screen();
+    await this.drag({ x: 1, y: height / 2 }, { x: 300, y: height / 2 });
+  }
+
+  private async tell(path: string, body: object): Promise<void> {
+    await this.held().driver.tell(path, body);
+  }
+
+  private drag(from: Point, to: Point): Promise<void> {
+    const way = { fromX: from.x, fromY: from.y, toX: to.x, toY: to.y };
+    return this.tell('/wda/dragfromtoforduration', { ...way, duration: QUICK_S });
+  }
+
+  private async screen(): Promise<Place> {
+    const [screen] = await this.things();
+    return screen?.place ?? NO_SCREEN;
+  }
+}

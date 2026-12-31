@@ -1,5 +1,6 @@
 import { setTimeout } from 'node:timers/promises';
 import { type FlagAudience, FlagList } from '@kromatv/client/flags';
+import { inTurn } from '../in-turn';
 import { PLAIN_FILM } from '../server/library';
 import { untilFilmIsAt } from '../viewers/film-clock';
 import type { House } from '../viewers/viewer';
@@ -32,7 +33,7 @@ export const TROUBLE: readonly Check[] = [
   },
   {
     id: 'slideshow',
-    suits: ({ layout }) => layout !== undefined,
+    suits: (viewer) => viewer.layout !== undefined,
     run: async (viewer) => {
       await switchTo(viewer.house, NEW_HOME, { to: 'everyone' });
       await viewer.app.reopen();
@@ -51,30 +52,26 @@ export const TROUBLE: readonly Check[] = [
     run: async (viewer) => {
       const { app, house } = viewer;
       const { flags } = await house.owner.ask('/admin/flags', FlagList);
-      for (const { key } of flags) {
-        await switchTo(house, key, { to: 'everyone' });
-      }
+      await inTurn(flags, ({ key }) => switchTo(house, key, { to: 'everyone' }));
       await app.reopen();
       await viewer.see(AT_HOME, 60_000);
       await play(viewer, PLAIN_FILM.name);
       const at = await untilFilmIsAt(app, 0);
       await untilFilmIsAt(app, at + 3);
-      for (const { key, audience } of flags) {
-        await switchTo(house, key, audience);
-      }
+      await inTurn(flags, ({ key, audience }) => switchTo(house, key, audience));
       return flags.map(({ name }) => name).join(', ');
     },
   },
   {
     id: 'updates',
-    suits: ({ app }) => app.update !== undefined,
-    run: async ({ app, arrive, signIn, see }) => {
-      await app.update?.(async () => {
-        await arrive();
-        await signIn();
-        await see(AT_HOME, UPDATED_MS);
+    suits: (viewer) => viewer.app.update !== undefined,
+    run: async (viewer) => {
+      await viewer.app.update?.(async () => {
+        await viewer.arrive();
+        await viewer.signIn();
+        await viewer.see(AT_HOME, UPDATED_MS);
       });
-      await see(AT_HOME, UPDATED_MS);
+      await viewer.see(AT_HOME, UPDATED_MS);
       return undefined;
     },
   },

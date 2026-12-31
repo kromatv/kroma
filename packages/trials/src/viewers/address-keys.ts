@@ -22,14 +22,11 @@ function steps(distance: number, forward: RemoteKey, back: RemoteKey): RemoteKey
 
 /** The remote keys that type `address` on the TV's own keyboard from its first key. */
 export function addressKeys(address: string): RemoteKey[] {
-  const places = [...address].map(placeOf);
-  return places.flatMap(({ row, column }, index): RemoteKey[] => {
+  const places = Array.from(address, placeOf);
+  return places.flatMap(({ row, column }, index) => {
     const from = places[index - 1] ?? { row: 0, column: 0 };
-    return [
-      ...steps(row - from.row, 'Down', 'Up'),
-      ...steps(column - from.column, 'Right', 'Left'),
-      'Enter',
-    ];
+    const down = steps(row - from.row, 'Down', 'Up');
+    return down.concat(steps(column - from.column, 'Right', 'Left'), 'Enter');
   });
 }
 

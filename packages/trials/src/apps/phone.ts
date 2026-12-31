@@ -16,16 +16,25 @@ export interface Thing {
 
 /** An app used with a finger, on a phone or a tablet. */
 export interface Phone extends TrialApp {
-  /** Everything on screen, what is in front last. */
-  readonly things: () => Promise<Thing[]>;
-  readonly tap: (place: Place) => Promise<void>;
-  /** Draws the page up by most of the screen. */
-  readonly scroll: () => Promise<void>;
-  /** Types in the field that is open. It may begin with backspaces and end with a new line. */
-  readonly type: (text: string) => Promise<void>;
-  readonly back: () => Promise<void>;
-  /** Opens a link, as another app or a message would. */
-  readonly follow: (link: string) => Promise<void>;
   /** The host the phone reaches this computer at. */
   readonly computer: string;
+  /** Everything on screen, what is in front last. */
+  things(): Promise<Thing[]>;
+  tap(place: Place): Promise<void>;
+  /** Draws the page up by most of the screen. */
+  scroll(): Promise<void>;
+  /** Types in the field that is open. */
+  type(text: string): Promise<void>;
+  /** Takes the last `letters` out of the field that is open. */
+  erase(letters: number): Promise<void>;
+  /** Presses the key that ends the field, which often sends the form. */
+  enter(): Promise<void>;
+  back(): Promise<void>;
+  /** Opens a link, as another app or a message would. */
+  follow(link: string): Promise<void>;
+}
+
+/** Where a finger goes to press what is at a place. */
+export function middleOf({ x, y, width, height }: Place): Pick<Place, 'x' | 'y'> {
+  return { x: x + width / 2, y: y + height / 2 };
 }

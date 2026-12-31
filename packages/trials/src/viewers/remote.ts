@@ -1,32 +1,19 @@
 import { setTimeout } from 'node:timers/promises';
-import type { ScreenBox } from '@kromatv/client/diagnostics';
+import type { Screen, ScreenBox } from '@kromatv/client/diagnostics';
 import type { RemoteKey, Television } from '../apps/app';
 import { type Owner, readScreen, screens } from '../server/owner';
-import { until } from './patience';
+import { tryUpTo, until } from './patience';
 import { type Stop, stopsOf, textsOf } from './screen';
 
 const MOST_PRESSES = 24;
 const SETTLE_MS = 400;
 const LOOK_MS = 15_000;
+const RAW_LETTERS = 4000;
 const NOWHERE: ScreenBox = { x: 0, y: 0, width: 0, height: 0 };
 const WAKE: RemoteKey = 'Up';
 
 /** A control by its label, or by anything else a stop says of itself. */
 export type Wanted = RegExp | ((stop: Stop) => boolean);
-
-/** A person on the sofa: they look at the screen, and move until the frame is where they want. */
-export interface Remote {
-  readonly tv: Television;
-  readonly stops: () => Promise<Stop[]>;
-  readonly texts: () => Promise<string[]>;
-  /** Waits until a text or a button on screen matches, and gives it whole. */
-  readonly see: (words: RegExp, longestMs?: number) => Promise<string>;
-  /** Moves the frame onto what is wanted, one press at a time. */
-  readonly goTo: (wanted: Wanted) => Promise<void>;
-  /** `goTo`, then OK. */
-  readonly choose: (wanted: Wanted) => Promise<void>;
-  readonly back: () => Promise<void>;
-}
 
 function apart(from: ScreenBox, to: ScreenBox): boolean {
   return to.y >= from.y + from.height || to.y + to.height <= from.y;
@@ -55,69 +42,74 @@ function labels(stops: readonly Stop[]): string {
     .slice(0, 400);
 }
 
-/** Holds the remote of `tv`, signed in to the server of `owner` under the screen name it said hello with. */
-export function remoteOf(tv: Television, owner: Owner): Remote {
-  const screen = async () => {
-    const [mine] = await until('the app in the list of screens', LOOK_MS, async () => {
-      const all = await screens(owner);
-      return all.length === 0 ? undefined : all;
-    });
-    return readScreen(owner, mine?.id ?? '');
-  };
-  const stops = async () => stopsOf(await screen());
-  const texts = async () => {
-    const now = await screen();
-    const all = textsOf(now);
-    return all.length === 0 ? [JSON.stringify(now).slice(0, 4000)] : all;
-  };
+/** The remote of a television signed in to the server of `owner`, in the hand of a person who looks
+ * at the screen and moves until the frame is where they want. */
+export class Remote {
+  constructor(
+    private readonly tv: Television,
+    private readonly owner: Owner,
+  ) {}
 
-  const see = async (words: RegExp, longestMs = LOOK_MS) =>
-    until(`"${words.source}"`, longestMs, async () => {
-      const now = await screen();
+  async stops(): Promise<Stop[]> {
+    return stopsOf(await this.screen());
+  }
+
+  async texts(): Promise<string[]> {
+    const now = await this.screen();
+    const all = textsOf(now);
+    return all.length === 0 ? [JSON.stringify(now).slice(0, RAW_LETTERS)] : all;
+  }
+
+  /** Waits until a text or a button on screen matches, and gives it whole. */
+  see(words: RegExp, longestMs = LOOK_MS): Promise<string> {
+    return until(`"${words.source}"`, longestMs, async () => {
+      const now = await this.screen();
       const all = [...textsOf(now), ...stopsOf(now).map(({ label }) => label)];
       return all.find((text) => words.test(text));
     });
+  }
 
-  const step = async (wanted: Wanted): Promise<boolean> => {
-    const all = await stops();
+  /** Moves the frame onto what is wanted, one press at a time. */
+  async goTo(wanted: Wanted): Promise<void> {
+    if (!(await tryUpTo(MOST_PRESSES, () => this.step(wanted)))) {
+      const among = labels(await this.stops());
+      throw new Error(`the remote never reached ${String(wanted)} among ${among}`);
+    }
+  }
+
+  /** `goTo`, then OK. */
+  async choose(wanted: Wanted): Promise<void> {
+    await this.goTo(wanted);
+    await setTimeout(SETTLE_MS);
+    await this.press('Enter');
+  }
+
+  async press(key: RemoteKey): Promise<void> {
+    await this.tv.press(key);
+    await setTimeout(SETTLE_MS);
+  }
+
+  private async screen(): Promise<Screen> {
+    const mine = await until('the app in the list of screens', LOOK_MS, async () =>
+      (await screens(this.owner)).at(0),
+    );
+    return readScreen(this.owner, mine.id);
+  }
+
+  private async step(wanted: Wanted): Promise<boolean> {
+    const all = await this.stops();
     const from = all.find(({ focused }) => focused);
     const to = nearest(all, wanted, from?.box ?? NOWHERE);
     if (to?.focused === true) {
       return true;
     }
     if (from === undefined) {
-      await tv.press(WAKE);
-    } else if (to !== undefined) {
-      await tv.press(towards(from.box, to.box));
+      await this.press(WAKE);
+    } else if (to === undefined) {
+      await setTimeout(SETTLE_MS);
+    } else {
+      await this.press(towards(from.box, to.box));
     }
-    await setTimeout(SETTLE_MS);
     return false;
-  };
-
-  const goTo = async (wanted: Wanted) => {
-    for (let pressed = 0; pressed < MOST_PRESSES; pressed += 1) {
-      if (await step(wanted)) {
-        return;
-      }
-    }
-    throw new Error(`the remote never reached ${String(wanted)} among ${labels(await stops())}`);
-  };
-
-  return {
-    tv,
-    stops,
-    texts,
-    see,
-    goTo,
-    choose: async (wanted) => {
-      await goTo(wanted);
-      await setTimeout(SETTLE_MS);
-      await tv.press('Enter');
-      await setTimeout(SETTLE_MS);
-    },
-    back: async () => {
-      await tv.press('Back');
-      await setTimeout(SETTLE_MS);
-    },
-  };
+  }
 }

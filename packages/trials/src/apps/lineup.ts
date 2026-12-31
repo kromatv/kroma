@@ -1,24 +1,31 @@
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { type Packages, unpackApple, unpackTizen, unpackWebos } from '../packages/packages';
-import { phoneViewer } from '../viewers/phone-viewer';
-import { tvViewer } from '../viewers/tv-viewer';
+import { PhoneViewer } from '../viewers/phone-viewer';
+import { TvViewer } from '../viewers/tv-viewer';
 import type { House, Viewer } from '../viewers/viewer';
-import { webViewer } from '../viewers/web-viewer';
-import type { Versions } from './app';
-import { androidPhone } from './android-phone';
-import { androidTv } from './android-tv';
-import { appleTv } from './apple-tv';
-import { applePhone, HANDHELDS } from './iphone';
-import { linuxApp } from './linux-app';
-import { macApp } from './mac-app';
-import { simulatedTv } from './simulated-tv';
-import { type Seat, webApp } from './web-app';
-import { windowsApp } from './windows-app';
+import { WebViewer } from '../viewers/web-viewer';
+import { AndroidPhone } from './android-phone';
+import { AndroidTv } from './android-tv';
+import type { Television, Versions } from './app';
+import type { AppleKit } from './apple-app';
+import { AppleHandheld, type HANDHELDS } from './apple-handheld';
+import { AppleTv } from './apple-tv';
+import { LinuxApp } from './linux-app';
+import { MacApp } from './mac-app';
+import { SimulatedTv } from './simulated-tv';
+import { type Seat, WebApp } from './web-app';
+import { WindowsApp } from './windows-app';
+
+type Opening = (packages: Packages, house: House) => Viewer;
 
 const COMPUTER = { viewport: { width: 1440, height: 900 } };
 
-function web(seat: Seat): (packages: Packages, house: House) => Viewer {
-  return (_, house) => webViewer(webApp(seat, house.server), house);
+function web(seat: Seat): Opening {
+  return (_, house) => new WebViewer(new WebApp(seat, house.server), house);
+}
+
+function tv(app: (packages: Packages, house: House) => Television): Opening {
+  return (packages, house) => new TvViewer(app(packages, house), house);
 }
 
 function versions(packages: Packages, build: string, ending: string): Versions {
@@ -37,67 +44,49 @@ function webos(packages: Packages): Versions {
   return unpacked(versions(packages, 'kroma-webos-native-ipk', '.ipk'), unpackWebos);
 }
 
-const IOS_DRIVER = 'driver-ios.tgz';
-
-function apple(kind: keyof typeof HANDHELDS): (packages: Packages, house: House) => Viewer {
-  return (packages, house) => {
-    const driver = packages.file('simulator-driver', IOS_DRIVER);
-    return phoneViewer(
-      applePhone({ app: unpackApple(packages, 'simulator-iphone'), driver }, kind),
-      house,
-    );
+function apple(packages: Packages, app: string, driver: string): AppleKit {
+  return {
+    app: unpackApple(packages, app),
+    driver: packages.file('simulator-driver', driver),
   };
 }
 
+function handheld(kind: keyof typeof HANDHELDS): Opening {
+  return (packages, house) => {
+    const kit = apple(packages, 'simulator-iphone', 'driver-ios.tgz');
+    return new PhoneViewer(new AppleHandheld(kit, kind), house);
+  };
+}
+
+function android(packages: Packages, house: House): Viewer {
+  const hands = {
+    server: packages.file('android-driver', 'server.apk'),
+    runner: packages.file('android-driver', 'runner.apk'),
+    port: house.server.port,
+  };
+  return new PhoneViewer(
+    new AndroidPhone(versions(packages, 'kroma-mobile-apk', '.apk'), hands),
+    house,
+  );
+}
+
 /** Every app the trials know how to open, by the name the command takes. */
-export const LINEUP: ReadonlyMap<string, (packages: Packages, house: House) => Viewer> = new Map([
-  [
-    'samsung',
-    (packages, house) => tvViewer(simulatedTv('tizen', tizen(packages), 'trial-samsung'), house),
-  ],
-  ['lg', (packages, house) => tvViewer(simulatedTv('webos', webos(packages), 'trial-lg'), house)],
-  [
-    'linux',
-    (packages, house) =>
-      tvViewer(linuxApp(versions(packages, 'kroma-desktop-linux', '.AppImage')), house),
-  ],
-  [
-    'windows',
-    (packages, house) =>
-      tvViewer(windowsApp(versions(packages, 'kroma-desktop-windows', '-setup.exe')), house),
-  ],
-  [
-    'mac',
-    (packages, house) => tvViewer(macApp(versions(packages, 'kroma-desktop-macos', '.dmg')), house),
-  ],
+export const LINEUP: ReadonlyMap<string, Opening> = new Map([
+  ['samsung', tv((packages) => new SimulatedTv('tizen', tizen(packages)))],
+  ['lg', tv((packages) => new SimulatedTv('webos', webos(packages)))],
+  ['linux', tv((all) => new LinuxApp(versions(all, 'kroma-desktop-linux', '.AppImage')))],
+  ['windows', tv((all) => new WindowsApp(versions(all, 'kroma-desktop-windows', '-setup.exe')))],
+  ['mac', tv((all) => new MacApp(versions(all, 'kroma-desktop-macos', '.dmg')))],
   [
     'android-tv',
-    (packages, house) =>
-      tvViewer(
-        androidTv(versions(packages, 'kroma-androidtv-apk', '.apk'), house.server.port),
-        house,
-      ),
+    tv(
+      (all, { server }) => new AndroidTv(versions(all, 'kroma-androidtv-apk', '.apk'), server.port),
+    ),
   ],
-  [
-    'android',
-    (packages, house) => {
-      const driver = {
-        server: packages.file('android-driver', 'server.apk'),
-        runner: packages.file('android-driver', 'runner.apk'),
-      };
-      const both = versions(packages, 'kroma-mobile-apk', '.apk');
-      return phoneViewer(androidPhone(both, house.server.port, driver), house);
-    },
-  ],
-  ['iphone', apple('iphone')],
-  ['ipad', apple('ipad')],
-  [
-    'apple-tv',
-    (packages, house) => {
-      const driver = packages.file('simulator-driver', 'driver-tvos.tgz');
-      return tvViewer(appleTv({ app: unpackApple(packages, 'simulator-appletv'), driver }), house);
-    },
-  ],
+  ['android', android],
+  ['iphone', handheld('iphone')],
+  ['ipad', handheld('ipad')],
+  ['apple-tv', tv((all) => new AppleTv(apple(all, 'simulator-appletv', 'driver-tvos.tgz')))],
   ['chrome', web({ name: 'Web, Chrome', browser: chromium, window: COMPUTER })],
   ['safari', web({ name: 'Web, Safari', browser: webkit, window: COMPUTER })],
   ['firefox', web({ name: 'Web, Firefox', browser: firefox, window: COMPUTER })],

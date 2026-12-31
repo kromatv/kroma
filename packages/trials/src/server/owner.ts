@@ -1,8 +1,8 @@
-import { setTimeout } from 'node:timers/promises';
 import { AuthConfig, AuthResult, SessionResult } from '@kromatv/client/accounts';
 import { PlaybackSession } from '@kromatv/client/admin';
 import { Screen, ScreenRoster } from '@kromatv/client/diagnostics';
 import { z } from 'zod';
+import { until } from '../viewers/patience';
 import { ask, type Question } from './ask';
 
 /** Who owns the trial server, and signs in on every app. */
@@ -10,14 +10,13 @@ export const OWNER = { email: 'owner@kroma.test', username: 'Max', password: 'tr
 
 const TOKEN_MS = 5 * 60_000;
 const LIBRARY_MS = 180_000;
-const ASK_EVERY_MS = 1000;
 const Titles = z.array(z.object({ id: z.string(), title: z.string() }));
 const Playing = z.object({ sessions: z.array(PlaybackSession) });
 
 /** What the owner asks the server directly, past any app. */
 export interface Owner {
   ask<S extends z.ZodType>(path: string, schema: S, question?: Question): Promise<z.infer<S>>;
-  readonly tell: (path: string, question?: Question) => Promise<void>;
+  tell(path: string, question?: Question): Promise<void>;
 }
 
 async function firstVisit(api: string): Promise<AuthResult> {
@@ -62,15 +61,8 @@ async function titlesOf(owner: Owner): Promise<z.infer<typeof Titles>> {
 
 /** Resolves once the server lists `count` films and series. */
 export async function untilLibraryIsRead(owner: Owner, count: number): Promise<void> {
-  const deadline = Date.now() + LIBRARY_MS;
-  let titles = await titlesOf(owner);
-  while (titles.length < count) {
-    if (Date.now() > deadline) {
-      throw new Error(`the server read ${titles.length} titles of ${count}`);
-    }
-    await setTimeout(ASK_EVERY_MS);
-    titles = await titlesOf(owner);
-  }
+  const isWhole = async () => (await titlesOf(owner)).length >= count || undefined;
+  await until(`the ${count} titles of the library`, LIBRARY_MS, isWhole);
 }
 
 /** The server's id of the film or series called `name`. */

@@ -9,7 +9,7 @@ import { tryAll } from './checks/try-all';
 import { packagesIn, unpackServer, unpackSpk } from './packages/packages';
 import { makeLibrary, TITLES } from './server/library';
 import { signInOwner, untilLibraryIsRead } from './server/owner';
-import { trialServer } from './server/server';
+import { TrialServer } from './server/server';
 
 const CLOSING_MS = 30_000;
 
@@ -32,7 +32,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 const [name = ''] = positionals;
 const app = LINEUP.get(name);
 if (app === undefined) {
-  console.error(`Which app? One of: ${[...LINEUP.keys()].join(', ')}`);
+  process.stderr.write(`Which app? One of: ${[...LINEUP.keys()].join(', ')}\n`);
   process.exit(2);
 }
 
@@ -46,7 +46,7 @@ const folder = resolve(values.out, name);
 const data = join(folder, 'server');
 rmSync(folder, { recursive: true, force: true });
 const olderSpk = packages.released('kroma-synology-spk');
-const server = trialServer({
+const server = new TrialServer({
   program: unpackServer(packages),
   released: olderSpk === undefined ? undefined : unpackSpk(olderSpk),
   media: library,
@@ -59,7 +59,7 @@ await untilLibraryIsRead(owner, TITLES);
 
 const only = values.only?.split(',');
 const viewer = app(packages, { server, owner });
-const checks = CHECKS.filter(({ suits }) => suits?.(viewer) ?? true).filter(
+const checks = CHECKS.filter((check) => check.suits?.(viewer) ?? true).filter(
   ({ id, needed }) => only === undefined || needed || only.includes(id),
 );
 const outcomes = await tryAll({ viewer, folder }, checks);

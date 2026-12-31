@@ -1,7 +1,7 @@
+import { inTurn } from '../in-turn';
 import type { RemoteKey, Television } from './app';
-import { type AppleDriver, appleDriver } from './apple-driver';
-import { type AppleSimulator, appleSimulator } from './apple-simulator';
-import type { AppleKit } from './iphone';
+import { AppleApp } from './apple-app';
+import type { AppleDevice } from './apple-simulator';
 
 const BUTTONS: Record<RemoteKey, string> = {
   Up: 'up',
@@ -13,42 +13,14 @@ const BUTTONS: Record<RemoteKey, string> = {
   PlayPause: 'playpause',
 };
 
-interface Set {
-  readonly device: AppleSimulator;
-  readonly driver: AppleDriver;
-}
+/** The Apple TV app, on a simulated Apple TV. */
+export class AppleTv extends AppleApp implements Television {
+  readonly name = 'Apple TV';
+  protected readonly model: AppleDevice = { system: 'tvOS', model: /^Apple TV 4K.*1080p/ };
 
-/** The Apple TV app in `kit`, on a simulated Apple TV. */
-export function appleTv(kit: AppleKit): Television {
-  let set: Set | undefined;
-  const plugged = (): Set => {
-    if (set === undefined) {
-      throw new Error('the Apple TV is not open yet');
-    }
-    return set;
-  };
-  return {
-    name: 'Apple TV',
-    open: async () => {
-      const device = appleSimulator({ system: 'tvOS', model: /^Apple TV 4K.*1080p/ });
-      device.install(kit.app);
-      device.launch();
-      set = { device, driver: await appleDriver(kit.driver, device) };
-    },
-    reopen: async () => {
-      plugged().device.close();
-      plugged().device.launch();
-    },
-    press: async (...keys) => {
-      for (const key of keys) {
-        await plugged().driver.tell('/wda/pressButton', { name: BUTTONS[key] });
-      }
-    },
-    picture: async (file) => plugged().device.picture(file),
-    trouble: async () => plugged().device.trouble(),
-    close: async () => {
-      set?.driver.stop();
-      set?.device.forget();
-    },
-  };
+  press(...keys: readonly RemoteKey[]): Promise<void> {
+    return inTurn(keys, (key) =>
+      this.held().driver.tell('/wda/pressButton', { name: BUTTONS[key] }),
+    );
+  }
 }

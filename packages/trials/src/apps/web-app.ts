@@ -10,74 +10,87 @@ export interface Seat {
   readonly window: BrowserContextOptions;
 }
 
-/** The web app of a server in a browser. */
-export interface WebApp extends TrialApp {
-  /** The tab it is open in now. */
-  readonly page: () => Page;
-}
-
-const FAILED =
+const EXPECTED =
   /Failed to load resource|WebSocket connection to|connection to the server at ws|ServiceWorker intercepted|loading dynamically imported module|disallowed MIME type|^JSHandle@object$/;
+const NOTE_LETTERS = 160;
 
-/** The web app of `server`, opened from `seat`. */
-export function webApp({ name, browser, window }: Seat, server: TrialServer): WebApp {
-  const found: string[] = [];
-  let running: Browser | undefined;
-  let context: BrowserContext | undefined;
-  let tab: Page | undefined;
+/** The web app of a server in a browser. */
+export class WebApp implements TrialApp {
+  readonly name: string;
+  readonly update?: (goAround: () => Promise<void>) => Promise<void>;
+  private readonly found: string[] = [];
+  private running: Browser | undefined;
+  private context: BrowserContext | undefined;
+  private tab: Page | undefined;
 
-  const newTab = async () => {
-    const page = await context?.newPage();
-    const note = (words: string) => {
-      if (!FAILED.test(words)) {
-        found.push(`${words} (on ${new URL(page?.url() ?? server.url).pathname})`);
-      }
-    };
-    page?.on('pageerror', ({ message, stack }) => note(`${message} ${stack?.slice(0, 600) ?? ''}`));
-    page?.on('console', (message) => {
-      if (message.type() === 'error') {
-        note(message.text());
-      }
-    });
-    await page?.goto(server.url);
-    tab = page;
-  };
-  const page = () => {
-    if (tab === undefined) {
-      throw new Error(`${name} is not open`);
+  constructor(
+    private readonly seat: Seat,
+    private readonly server: TrialServer,
+  ) {
+    this.name = seat.name;
+    if (server.update !== undefined) {
+      this.update = (goAround) => this.updateServer(goAround);
     }
-    return tab;
-  };
-  const open = async () => {
-    await running?.close();
-    running = await browser.launch({ executablePath: process.env.KROMA_TRIALS_BROWSER });
-    context = await running.newContext(window);
-    await newTab();
-  };
-  const reopen = async () => {
-    await tab?.close();
-    await newTab();
-  };
-  const update = async (useIt: () => Promise<void>) => {
-    await server.update?.(async () => {
-      await signInOwner(server.url);
-      await open();
-      await useIt();
+  }
+
+  /** The tab it is open in now. */
+  page(): Page {
+    if (this.tab === undefined) {
+      throw new Error(`${this.name} is not open`);
+    }
+    return this.tab;
+  }
+
+  async open(): Promise<void> {
+    await this.close();
+    const { browser, window } = this.seat;
+    this.running = await browser.launch({ executablePath: process.env.KROMA_TRIALS_BROWSER });
+    this.context = await this.running.newContext(window);
+    await this.openTab();
+  }
+
+  async reopen(): Promise<void> {
+    await this.tab?.close();
+    await this.openTab();
+  }
+
+  async picture(file: string): Promise<void> {
+    await this.page().screenshot({ path: file });
+  }
+
+  async trouble(): Promise<string[]> {
+    return this.found;
+  }
+
+  async close(): Promise<void> {
+    await this.running?.close();
+  }
+
+  private async openTab(): Promise<void> {
+    this.tab = await this.context?.newPage();
+    const page = this.page();
+    page.on('pageerror', ({ message }) => this.note(page, message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') {
+        this.note(page, message.text());
+      }
     });
-    await reopen();
-  };
-  return {
-    name,
-    page,
-    open,
-    reopen,
-    update: server.update === undefined ? undefined : update,
-    picture: async (file) => {
-      await page().screenshot({ path: file });
-    },
-    trouble: async () => found,
-    close: async () => {
-      await running?.close();
-    },
-  };
+    await page.goto(this.server.url);
+  }
+
+  private note(page: Page, words: string): void {
+    if (!EXPECTED.test(words)) {
+      const path = page.url().replace(this.server.url, '');
+      this.found.push(`On ${path}: ${words.slice(0, NOTE_LETTERS)}`);
+    }
+  }
+
+  private async updateServer(goAround: () => Promise<void>): Promise<void> {
+    await this.server.update?.(async () => {
+      await signInOwner(this.server.url);
+      await this.open();
+      await goAround();
+    });
+    await this.reopen();
+  }
 }

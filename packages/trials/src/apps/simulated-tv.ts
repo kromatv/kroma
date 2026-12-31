@@ -3,77 +3,86 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { run } from '../run';
 import type { RemoteKey, Television, Versions } from './app';
+import { InstalledApp } from './installed-app';
 
 const APP = join(import.meta.dirname, '..', '..', '..', '..', 'clients', 'tv-native');
 const KEYS: Partial<Record<RemoteKey, string>> = { PlayPause: 'Play' };
 const CRASHED = /unhandled|uncaught|fatal|TypeError|ReferenceError|RangeError|Invariant/i;
 
-/** The TVs with a simulator, by the name of their system. */
-export type SimulatedSystem = 'tizen' | 'webos';
-
 const TVS = {
-  tizen: { name: 'Samsung TV', bundle: 'index.tizen.hbc', kept: 'data' },
-  webos: { name: 'LG TV', bundle: 'index.webos.hbc', kept: 'appdata' },
+  tizen: { name: 'Samsung TV', bundle: 'index.tizen.hbc', kept: 'data', room: 'trial-samsung' },
+  webos: { name: 'LG TV', bundle: 'index.webos.hbc', kept: 'appdata', room: 'trial-lg' },
 };
 
+/** The TVs with a simulator, by the name of their system. */
+export type SimulatedSystem = keyof typeof TVS;
+
 /** The app of a Samsung or LG package, each version the `res` folder of one, on that maker's
- * simulator. `room` tells one simulated TV from another. */
-export function simulatedTv(
-  system: SimulatedSystem,
-  { now, released }: Versions,
-  room: string,
-): Television {
-  const { name, bundle, kept } = TVS[system];
-  const instance = ['--instance', room];
-  const home = join(homedir(), `rn-${system}-simulator`, 'instances', room);
-  const simulator = async (...args: readonly string[]) =>
-    run(process.execPath, ['x', 'rn-tv', system, 'simulator', ...args, ...instance], { cwd: APP });
-  const packaged = ['app.config', 'assets', bundle];
+ * simulator. */
+export class SimulatedTv extends InstalledApp implements Television {
+  readonly name: string;
+  private readonly home: string;
 
-  const install = async (resources: string) => {
-    await simulator('run', '--no-logs', '--bundle', join(resources, bundle));
-    await simulator('stop');
-    for (const part of packaged) {
-      cpSync(join(resources, part), join(home, 'app', part), { recursive: true });
+  constructor(
+    private readonly system: SimulatedSystem,
+    versions: Versions,
+  ) {
+    super(versions);
+    const { name, room } = TVS[system];
+    this.name = name;
+    this.home = join(homedir(), `rn-${system}-simulator`, 'instances', room);
+  }
+
+  async reopen(): Promise<void> {
+    this.simulator('restart', '--no-logs');
+  }
+
+  async press(...keys: readonly RemoteKey[]): Promise<void> {
+    for (const key of keys) {
+      this.simulator('key', KEYS[key] ?? key);
     }
-  };
-  const openNew = async (resources: string) => {
-    await install(resources);
-    rmSync(join(home, kept), { recursive: true, force: true });
-    await simulator('restart', '--no-logs');
-  };
-  const update = async (older: string, useIt: () => Promise<void>) => {
-    await openNew(older);
-    await useIt();
-    await install(now);
-    await simulator('restart', '--no-logs');
-  };
+  }
 
-  return {
-    name,
-    open: () => openNew(now),
-    update: released === undefined ? undefined : (useIt) => update(released, useIt),
-    reopen: async () => {
-      await simulator('restart', '--no-logs');
-    },
-    press: async (...keys) => {
-      for (const key of keys) {
-        await simulator('key', KEYS[key] ?? key);
-      }
-    },
-    picture: async (file) => {
-      await simulator('screenshot', '--out', file);
-    },
-    trouble: async () => {
-      const lines = (await simulator('logs', '-n', '5000')).split('\n');
-      const crash = await simulator('crash');
-      return [
-        ...lines.filter((line) => CRASHED.test(line)),
-        ...(crash.includes('has not crashed') ? [] : [crash.trim().slice(0, 1000)]),
-      ];
-    },
-    close: async () => {
-      await simulator('stop');
-    },
-  };
+  async picture(file: string): Promise<void> {
+    this.simulator('screenshot', '--out', file);
+  }
+
+  async trouble(): Promise<string[]> {
+    const lines = this.simulator('logs', '-n', '5000').split('\n');
+    const crash = this.simulator('crash');
+    return [
+      ...lines.filter((line) => CRASHED.test(line)),
+      ...(crash.includes('has not crashed') ? [] : [crash.trim().slice(0, 1000)]),
+    ];
+  }
+
+  async close(): Promise<void> {
+    this.simulator('stop');
+  }
+
+  protected async openNew(resources: string): Promise<void> {
+    this.install(resources);
+    rmSync(join(this.home, TVS[this.system].kept), { recursive: true, force: true });
+    await this.reopen();
+  }
+
+  protected async openOver(resources: string): Promise<void> {
+    this.install(resources);
+    await this.reopen();
+  }
+
+  private install(resources: string): void {
+    const { bundle } = TVS[this.system];
+    this.simulator('run', '--no-logs', '--bundle', join(resources, bundle));
+    this.simulator('stop');
+    for (const part of ['app.config', 'assets', bundle]) {
+      cpSync(join(resources, part), join(this.home, 'app', part), { recursive: true });
+    }
+  }
+
+  private simulator(...args: readonly string[]): string {
+    const instance = ['--instance', TVS[this.system].room];
+    const command = ['x', 'rn-tv', this.system, 'simulator', ...args, ...instance];
+    return run(process.execPath, command, { cwd: APP });
+  }
 }

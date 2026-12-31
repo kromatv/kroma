@@ -1,5 +1,6 @@
 import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
+import { inTurn } from '../in-turn';
 import { PLAIN_FILM, SERIES } from '../server/library';
 import { titleId } from '../server/owner';
 import { until } from '../viewers/patience';
@@ -71,10 +72,10 @@ export const BROWSING: readonly Check[] = [
   {
     id: 'pages',
     run: async (viewer) => {
-      for (const page of PAGES) {
+      await inTurn(PAGES, async (page) => {
         await viewer.open(page);
         await mustBeWhole(viewer, page);
-      }
+      });
       return PAGES.join(', ');
     },
   },
@@ -108,10 +109,10 @@ export const BROWSING: readonly Check[] = [
     suits: ({ administration }) => administration !== undefined,
     run: async (viewer) => {
       const pages = (await viewer.administration?.pages()) ?? [];
-      for (const page of pages) {
+      await inTurn(pages, async (page) => {
         await viewer.administration?.open(page);
         await mustBeWhole(viewer, page);
-      }
+      });
       if (pages.length < FEWEST_ADMIN_PAGES) {
         throw new Error(`only ${pages.length} pages: ${pages.join(', ')}`);
       }

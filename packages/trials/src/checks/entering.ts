@@ -18,7 +18,7 @@ export const ENTERING: readonly Check[] = [
   },
   {
     id: 'wrong-password',
-    suits: ({ signInWrong }) => signInWrong !== undefined,
+    suits: (viewer) => viewer.signInWrong !== undefined,
     run: async (viewer) => {
       const said = await viewer.signInWrong?.();
       if (said !== undefined && !REFUSED.test(said)) {
@@ -38,9 +38,9 @@ export const ENTERING: readonly Check[] = [
   },
   {
     id: 'reopens',
-    run: async ({ app, see }) => {
-      await app.reopen();
-      await see(AT_HOME, OPENING_MS);
+    run: async (viewer) => {
+      await viewer.app.reopen();
+      await viewer.see(AT_HOME, OPENING_MS);
       return undefined;
     },
   },

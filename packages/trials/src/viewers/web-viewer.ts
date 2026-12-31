@@ -1,17 +1,18 @@
 import { setTimeout } from 'node:timers/promises';
-import type { Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
 import type { WebApp } from '../apps/web-app';
+import { inTurn } from '../in-turn';
 import { OWNER } from '../server/owner';
 import { findByName, listNames, listPlaces } from './page-names';
 import { until } from './patience';
-import { sameWays } from './same-ways';
-import type { House, MenuPage, Viewer } from './viewer';
+import { SameWays } from './same-ways';
+import type { Administration, House, Layout, MenuPage, Viewer } from './viewer';
+import { WebAdministration } from './web-administration';
 
 const LOOK_MS = 15_000;
 const SAVED_MS = 1000;
 const SEEN_MS = 400;
 const MORE = 'Settings';
-const FEWEST_LINKS = 5;
 const PATHS: Record<MenuPage, string> = {
   Home: '/',
   Movies: '/movies',
@@ -24,140 +25,135 @@ const LANGUAGE_ROW = /: (English|Français|العربية)$/;
 const PRESSABLE =
   'a, button, [role=button], [role=menuitem], [role=menuitemradio], [role=option], [role=tab], [role=radio], [role=link], [role=combobox]';
 
-function namesOf(page: Page): Promise<string[]> {
-  return page.evaluate(listNames, PRESSABLE);
-}
-
-async function adminLinks(page: Page): Promise<string[]> {
-  const links = await page
-    .locator('a[href^="/admin"]')
-    .evaluateAll((all) => all.map((link) => link.getAttribute('href') ?? ''));
-  return [...new Set(links)].filter((link) => link !== '/admin' && !link.includes('?'));
-}
-
-async function textsOf(page: Page): Promise<string[]> {
-  const text = await page.locator('body').innerText();
-  return text.split('\n').flatMap((line) => line.trim() || []);
+function drawnAgain(error: unknown): undefined {
+  if (!String(error).includes('not attached')) {
+    throw error;
+  }
 }
 
 /** A person at a computer or with a phone, in front of the web app of the house. */
-export function webViewer(app: WebApp, house: House): Viewer {
-  const look = async () => {
-    const page = app.page();
-    const names = await namesOf(page);
-    return [...(await textsOf(page)), ...names];
-  };
-  const see = (words: RegExp, longestMs = LOOK_MS) =>
-    until(`"${words.source}"`, longestMs, async () =>
-      (await look()).find((text) => words.test(text)),
-    );
+export class WebViewer extends SameWays implements Viewer {
+  readonly administration: Administration;
 
-  const choose = async (name: RegExp) => {
+  constructor(
+    readonly app: WebApp,
+    readonly house: House,
+  ) {
+    super();
+    this.administration = new WebAdministration(app, house.server);
+  }
+
+  async arrive(): Promise<void> {
+    await this.see(/^Sign in$/);
+  }
+
+  signIn(): Promise<void> {
+    return this.signInWith(OWNER.password);
+  }
+
+  async signInWrong(): Promise<string> {
+    await this.signInWith('not-the-password');
+    const answer = this.page().getByRole('alert').first();
+    return (await answer.innerText({ timeout: LOOK_MS })).trim();
+  }
+
+  async texts(): Promise<string[]> {
+    const text = await this.page().locator('body').innerText();
+    return text.split('\n').flatMap((line) => line.trim() || []);
+  }
+
+  see(words: RegExp, longestMs = LOOK_MS): Promise<string> {
+    return until(`"${words.source}"`, longestMs, async () =>
+      (await this.look()).find((text) => words.test(text)),
+    );
+  }
+
+  async choose(name: RegExp): Promise<void> {
     const wanted = { selector: PRESSABLE, source: name.source };
-    const found = await until(
-      `${String(name)} to press`,
-      LOOK_MS,
-      async () => (await app.page().evaluateHandle(findByName, wanted)).asElement() ?? undefined,
+    await until(`${String(name)} to press`, LOOK_MS, async () => {
+      const found = (await this.page().evaluateHandle(findByName, wanted)).asElement();
+      await setTimeout(SEEN_MS);
+      return found?.click({ timeout: LOOK_MS }).then(() => true, drawnAgain);
+    });
+  }
+
+  back(): Promise<void> {
+    return this.page().keyboard.press('Escape');
+  }
+
+  async open(page: MenuPage): Promise<void> {
+    await this.goTo(PATHS[page]);
+  }
+
+  async search(letters: string): Promise<void> {
+    const field = this.page().getByRole('searchbox').or(this.page().getByRole('textbox'));
+    await field.first().fill(letters);
+  }
+
+  async speak(language: RegExp): Promise<void> {
+    await this.goTo('/account?section=preferences');
+    await this.choose(LANGUAGE_ROW);
+    await this.choose(language);
+    await until('the language on its row', LOOK_MS, async () =>
+      (await this.look()).find((text) => LANGUAGE_ROW.test(text) && language.test(text)),
     );
-    await setTimeout(SEEN_MS);
-    await found.click({ timeout: LOOK_MS });
-  };
+    await setTimeout(SAVED_MS);
+    await this.goTo('/');
+  }
 
-  const signIn = async (password: string) => {
-    const page = app.page();
-    await page.getByRole('textbox', { name: 'Email or username' }).fill(OWNER.username);
-    await page.getByRole('textbox', { name: 'Password' }).fill(password);
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  };
+  async version(): Promise<string> {
+    await this.goTo('/about');
+    return this.see(/^v?\d+\.\d+\.\d+/);
+  }
 
-  const wake = async () => {
-    const { width, height } = app.page().viewportSize() ?? { width: 800, height: 600 };
-    await app.page().mouse.move(width / 2, height / 2);
-    await app.page().mouse.move(width / 2 + 20, height / 2 + 20);
-  };
+  async layout(): Promise<Layout> {
+    const { width, height } = this.page().viewportSize() ?? { width: 0, height: 0 };
+    const things = await this.page().evaluate(listPlaces, PRESSABLE);
+    return { screen: { x: 0, y: 0, width, height }, things };
+  }
 
-  const back = async () => {
-    await app.page().keyboard.press('Escape');
-  };
+  async control(name: RegExp, times = 1): Promise<void> {
+    await this.wake();
+    await inTurn(Array.from({ length: times }), async () =>
+      (await this.shown(name)).click({ timeout: LOOK_MS }),
+    );
+  }
 
-  const shown = async (name: RegExp) => {
-    const button = app.page().getByRole('button', { name }).last();
+  async watching(): Promise<boolean> {
+    return this.page().url().includes('/watch/');
+  }
+
+  private page(): Page {
+    return this.app.page();
+  }
+
+  private async goTo(path: string): Promise<void> {
+    await this.page().goto(this.house.server.url + path);
+  }
+
+  private async look(): Promise<string[]> {
+    const names = await this.page().evaluate(listNames, PRESSABLE);
+    return [...(await this.texts()), ...names];
+  }
+
+  private async signInWith(password: string): Promise<void> {
+    await this.page().getByRole('textbox', { name: 'Email or username' }).fill(OWNER.username);
+    await this.page().getByRole('textbox', { name: 'Password' }).fill(password);
+    await this.page().getByRole('button', { name: 'Sign in', exact: true }).click();
+  }
+
+  private async wake(): Promise<void> {
+    const { width, height } = this.page().viewportSize() ?? { width: 800, height: 600 };
+    await this.page().mouse.move(width / 2, height / 2);
+    await this.page().mouse.move(width / 2 + 20, height / 2 + 20);
+  }
+
+  private async shown(name: RegExp): Promise<Locator> {
+    const button = this.page().getByRole('button', { name }).last();
     if (!(await button.isVisible())) {
-      await app.page().getByRole('button', { name: MORE }).last().click({ timeout: LOOK_MS });
+      const more = this.page().getByRole('button', { name: MORE }).last();
+      await more.click({ timeout: LOOK_MS });
     }
     return button;
-  };
-
-  const control = async (name: RegExp, times = 1) => {
-    await wake();
-    for (let time = 0; time < times; time += 1) {
-      await (await shown(name)).click({ timeout: LOOK_MS });
-    }
-  };
-
-  return {
-    ...sameWays({ see, choose, back, control }),
-    app,
-    house,
-    see,
-    choose,
-    texts: () => textsOf(app.page()),
-    arrive: async () => {
-      await see(/^Sign in$/);
-    },
-    signIn: () => signIn(OWNER.password),
-    signInWrong: async () => {
-      await signIn('not-the-password');
-      return (await app.page().getByRole('alert').first().innerText({ timeout: LOOK_MS })).trim();
-    },
-    back,
-    open: async (page) => {
-      await app.page().goto(house.server.url + PATHS[page]);
-    },
-    search: async (letters) => {
-      await app
-        .page()
-        .getByRole('searchbox')
-        .or(app.page().getByRole('textbox'))
-        .first()
-        .fill(letters);
-    },
-    speak: async (language) => {
-      await app.page().goto(`${house.server.url}/account?section=preferences`);
-      await choose(LANGUAGE_ROW);
-      await choose(language);
-      await until('the language on its row', LOOK_MS, async () =>
-        (await look()).find((text) => LANGUAGE_ROW.test(text) && language.test(text)),
-      );
-      await setTimeout(SAVED_MS);
-      await app.page().goto(house.server.url);
-    },
-    version: async () => {
-      await app.page().goto(`${house.server.url}/about`);
-      return see(/^v?\d+\.\d+\.\d+/);
-    },
-    layout: async () => {
-      const { width, height } = app.page().viewportSize() ?? { width: 0, height: 0 };
-      const things = await app.page().evaluate(listPlaces, PRESSABLE);
-      return { screen: { x: 0, y: 0, width, height }, things };
-    },
-    administration: {
-      pages: async () => {
-        await app.page().goto(`${house.server.url}/admin`);
-        await see(/^Dashboard$/);
-        if ((await adminLinks(app.page())).length < FEWEST_LINKS) {
-          await choose(/^Toggle Sidebar$|^Menu$/);
-        }
-        await until('the menu of the administration', LOOK_MS, async () =>
-          (await adminLinks(app.page())).at(1),
-        );
-        return adminLinks(app.page());
-      },
-      open: async (page) => {
-        await app.page().goto(house.server.url + page);
-      },
-    },
-    control,
-    watching: async () => app.page().url().includes('/watch/'),
-  };
+  }
 }

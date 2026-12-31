@@ -1,5 +1,6 @@
 import type { RemoteKey, Television, Versions } from './app';
-import { androidDevice } from './adb';
+import { AndroidDevice } from './adb';
+import { InstalledApp } from './installed-app';
 
 const KEYS: Record<RemoteKey, string> = {
   Up: 'KEYCODE_DPAD_UP',
@@ -12,34 +13,48 @@ const KEYS: Record<RemoteKey, string> = {
 };
 
 /** The Android TV app, on the device plugged in, for a server on `port` of this computer. */
-export function androidTv({ now, released }: Versions, port: number): Television {
-  const device = androidDevice();
-  const openNew = (apk: string) => {
-    device.install(apk);
-    device.bringBack(port);
-    device.launch('LEANBACK_LAUNCHER');
-  };
-  const update = async (older: string, useIt: () => Promise<void>) => {
-    openNew(older);
-    await useIt();
-    device.replace(now);
-    device.launch('LEANBACK_LAUNCHER');
-  };
-  return {
-    name: 'Android TV',
-    open: async () => openNew(now),
-    update: released === undefined ? undefined : (useIt) => update(released, useIt),
-    reopen: async () => {
-      device.close();
-      device.launch('LEANBACK_LAUNCHER');
-    },
-    press: async (...keys) => {
-      for (const key of keys) {
-        device.shell('input', 'keyevent', KEYS[key]);
-      }
-    },
-    picture: async (file) => device.picture(file),
-    trouble: async () => device.trouble(),
-    close: async () => device.close(),
-  };
+export class AndroidTv extends InstalledApp implements Television {
+  readonly name = 'Android TV';
+  private readonly device = new AndroidDevice();
+
+  constructor(
+    versions: Versions,
+    private readonly port: number,
+  ) {
+    super(versions);
+  }
+
+  async reopen(): Promise<void> {
+    this.device.close();
+    this.device.launch('LEANBACK_LAUNCHER');
+  }
+
+  async press(...keys: readonly RemoteKey[]): Promise<void> {
+    for (const key of keys) {
+      this.device.shell('input', 'keyevent', KEYS[key]);
+    }
+  }
+
+  async picture(file: string): Promise<void> {
+    this.device.picture(file);
+  }
+
+  async trouble(): Promise<string[]> {
+    return this.device.trouble();
+  }
+
+  async close(): Promise<void> {
+    this.device.close();
+  }
+
+  protected async openNew(apk: string): Promise<void> {
+    this.device.install(apk);
+    this.device.bringBack(this.port);
+    this.device.launch('LEANBACK_LAUNCHER');
+  }
+
+  protected async openOver(apk: string): Promise<void> {
+    this.device.replace(apk);
+    this.device.launch('LEANBACK_LAUNCHER');
+  }
 }

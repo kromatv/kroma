@@ -145,10 +145,10 @@ function hardFile(file: string): void {
   ffmpeg(...PICTURE, ...LOW_SOUND, '-t', '300', ...H265, ...sound, file);
 }
 
-function addFilm(films: string, title: Title, make: (file: string) => void, kind = 'mp4'): string {
+function addFilm(films: string, title: Title, make: (base: string) => void): string {
   const folder = folderOf(films, title);
   const base = join(folder, `${title.name} (${title.year})`);
-  make(`${base}.${kind}`);
+  make(base);
   writeFileSync(join(folder, 'movie.nfo'), nfo('movie', title));
   artwork(folder, title);
   return base;
@@ -170,26 +170,14 @@ function addSeries(root: string): void {
  * posters, their files of facts and their subtitles. Nothing is downloaded. */
 export function makeLibrary(root: string): void {
   const films = join(root, 'Films');
-  const base = addFilm(films, PLAIN_FILM, (file) => plainFile(file, FILM_SECONDS));
+  const base = addFilm(films, PLAIN_FILM, (to) => plainFile(`${to}.mp4`, FILM_SECONDS));
   writeFileSync(`${base}.en.srt`, subtitles(FILM_SECONDS, 'The boat is at'));
   writeFileSync(`${base}.fr.srt`, subtitles(FILM_SECONDS, 'Le bateau est à'));
-  addFilm(films, HARD_FILM, hardFile, 'mkv');
+  addFilm(films, HARD_FILM, (to) => hardFile(`${to}.mkv`));
+  const copied = ['-t', OTHER_SECONDS, '-i', `${base}.mp4`, '-map', '0', '-c', 'copy'];
   for (const title of OTHER_FILMS) {
-    addFilm(films, title, (file) => {
-      ffmpeg(
-        '-t',
-        OTHER_SECONDS,
-        '-i',
-        `${base}.mp4`,
-        '-map',
-        '0',
-        '-c',
-        'copy',
-        '-metadata',
-        `title=${title.name}`,
-        file,
-      );
-    });
+    const named = ['-metadata', `title=${title.name}`];
+    addFilm(films, title, (to) => ffmpeg(...copied, ...named, `${to}.mp4`));
   }
   addSeries(join(root, 'Series'));
 }

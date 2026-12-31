@@ -4,23 +4,6 @@ const APP = 'tv.kroma.app';
 const FAILED =
   /FATAL EXCEPTION|ReactNativeJS.*(TypeError|ReferenceError|RangeError|Invariant|Unhandled)/;
 
-/** The Android device plugged in, or the emulator that runs, and KROMA on it. */
-export interface AndroidDevice {
-  readonly shell: (...words: readonly string[]) => string;
-  /** Puts the app on the device as if it had never been there. */
-  readonly install: (apk: string) => void;
-  /** Puts another version of the app over the one there, which keeps what it holds. */
-  readonly replace: (apk: string) => void;
-  /** Starts the app from the icon of a phone or the banner of a television. */
-  readonly launch: (from: 'LAUNCHER' | 'LEANBACK_LAUNCHER') => void;
-  /** Closes the app, which keeps what it holds. */
-  readonly close: () => void;
-  readonly picture: (file: string) => void;
-  readonly trouble: () => string[];
-  /** Makes `localhost:port` lead to this computer from the device. */
-  readonly bringBack: (port: number) => void;
-}
-
 const LOST = /device offline|no devices\/emulators found|device '[^']*' not found/;
 const LOST_MS = 60_000;
 
@@ -50,39 +33,51 @@ function uninstall(): void {
   }
 }
 
-/** The one Android device `adb` sees. */
-export function androidDevice(): AndroidDevice {
-  return {
-    shell: (...words) => adb('shell', ...words),
-    install: (apk) => {
-      stillAnimations();
-      uninstall();
-      adb('install', '-g', apk);
-      adb('logcat', '-b', 'all', '-c');
-    },
-    replace: (apk) => {
-      adb('install', '-r', '-g', apk);
-    },
-    launch: (from) => {
-      adb('shell', 'monkey', '-p', APP, '-c', `android.intent.category.${from}`, '1');
-    },
-    close: () => {
-      adb('shell', 'am', 'force-stop', APP);
-    },
-    picture: (file) => {
-      adb('shell', 'screencap', '-p', '/sdcard/trial.png');
-      adb('pull', '/sdcard/trial.png', file);
-    },
-    trouble: () => [
-      ...adb('logcat', '-b', 'crash', '-d')
-        .split('\n')
-        .filter((line) => line.includes(APP)),
-      ...adb('logcat', '-d')
-        .split('\n')
-        .filter((line) => FAILED.test(line)),
-    ],
-    bringBack: (port) => {
-      adb('reverse', `tcp:${port}`, `tcp:${port}`);
-    },
-  };
+/** The one Android device `adb` sees, plugged in or emulated, and KROMA on it. */
+export class AndroidDevice {
+  shell(...words: readonly string[]): string {
+    return adb('shell', ...words);
+  }
+
+  /** Puts the app on the device as if it had never been there. */
+  install(apk: string): void {
+    stillAnimations();
+    uninstall();
+    adb('install', '-g', apk);
+    adb('logcat', '-b', 'all', '-c');
+  }
+
+  /** Puts another version of the app over the one there, which keeps what it holds. */
+  replace(apk: string): void {
+    adb('install', '-r', '-g', apk);
+  }
+
+  /** Starts the app from the icon of a phone or the banner of a television. */
+  launch(from: 'LAUNCHER' | 'LEANBACK_LAUNCHER'): void {
+    adb('shell', 'monkey', '-p', APP, '-c', `android.intent.category.${from}`, '1');
+  }
+
+  /** Closes the app, which keeps what it holds. */
+  close(): void {
+    adb('shell', 'am', 'force-stop', APP);
+  }
+
+  picture(file: string): void {
+    adb('shell', 'screencap', '-p', '/sdcard/trial.png');
+    adb('pull', '/sdcard/trial.png', file);
+  }
+
+  trouble(): string[] {
+    const crashes = adb('logcat', '-b', 'crash', '-d').split('\n');
+    const lines = adb('logcat', '-d').split('\n');
+    return [
+      ...crashes.filter((line) => line.includes(APP)),
+      ...lines.filter((line) => FAILED.test(line)),
+    ];
+  }
+
+  /** Makes `localhost:port` lead to this computer from the device. */
+  bringBack(port: number): void {
+    adb('reverse', `tcp:${port}`, `tcp:${port}`);
+  }
 }

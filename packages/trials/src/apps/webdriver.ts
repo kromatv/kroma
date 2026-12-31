@@ -6,8 +6,8 @@ const Session = z.object({ sessionId: z.string() });
 
 /** A driver that speaks WebDriver at `url`, with one session open on an app. */
 export interface Driver {
-  readonly ask: (path: string) => Promise<unknown>;
-  readonly tell: (path: string, body: object) => Promise<unknown>;
+  ask(path: string): Promise<unknown>;
+  tell(path: string, body: object): Promise<unknown>;
 }
 
 async function call(url: string, body?: object): Promise<unknown> {

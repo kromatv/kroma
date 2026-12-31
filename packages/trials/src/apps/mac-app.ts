@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { run } from '../run';
 import { until } from '../viewers/patience';
-import type { RemoteKey, Television, Versions } from './app';
+import type { RemoteKey, Television } from './app';
+import { InstalledApp } from './installed-app';
 
 const APP = '/Applications/KROMA.app';
 const PROGRAM = 'kroma-desktop';
@@ -71,43 +72,50 @@ async function start(): Promise<void> {
   script(`set size of window 1 of process "${PROGRAM}" to {${sizeOfScreen()}}`);
 }
 
+async function quitAndWait(): Promise<void> {
+  quit();
+  await setTimeout(CLOSES_MS);
+}
+
 /** The app of the Mac disk image, on this Mac. */
-export function macApp({ now, released }: Versions): Television {
-  const openNew = async (dmg: string) => {
+export class MacApp extends InstalledApp implements Television {
+  readonly name = 'Mac app';
+
+  async reopen(): Promise<void> {
+    await quitAndWait();
+    await start();
+  }
+
+  async press(...keys: readonly RemoteKey[]): Promise<void> {
+    for (const key of keys) {
+      script(`key code ${KEYS[key]}`);
+    }
+  }
+
+  async picture(file: string): Promise<void> {
+    run('screencapture', ['-x', '-m', file]);
+  }
+
+  async trouble(): Promise<string[]> {
+    return existsSync(REPORTS)
+      ? readdirSync(REPORTS).filter((name) => name.startsWith(PROGRAM))
+      : [];
+  }
+
+  async close(): Promise<void> {
     quit();
-    await setTimeout(CLOSES_MS);
+  }
+
+  protected async openNew(dmg: string): Promise<void> {
+    await quitAndWait();
     install(dmg);
     forget();
     await start();
-  };
-  const reopen = async () => {
-    quit();
-    await setTimeout(CLOSES_MS);
+  }
+
+  protected async openOver(dmg: string): Promise<void> {
+    await quitAndWait();
+    install(dmg);
     await start();
-  };
-  const update = async (older: string, useIt: () => Promise<void>) => {
-    await openNew(older);
-    await useIt();
-    quit();
-    await setTimeout(CLOSES_MS);
-    install(now);
-    await start();
-  };
-  return {
-    name: 'Mac app',
-    open: () => openNew(now),
-    reopen,
-    update: released === undefined ? undefined : (useIt) => update(released, useIt),
-    press: async (...keys) => {
-      for (const key of keys) {
-        script(`key code ${KEYS[key]}`);
-      }
-    },
-    picture: async (file) => {
-      run('screencapture', ['-x', '-m', file]);
-    },
-    trouble: async () =>
-      existsSync(REPORTS) ? readdirSync(REPORTS).filter((name) => name.startsWith(PROGRAM)) : [],
-    close: async () => quit(),
-  };
+  }
 }

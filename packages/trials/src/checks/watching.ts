@@ -135,7 +135,7 @@ export const WATCHING: readonly Check[] = [
   },
   {
     id: 'downloads',
-    suits: ({ openDownloads }) => openDownloads !== undefined,
+    suits: (viewer) => viewer.openDownloads !== undefined,
     run: async (viewer) => {
       const { app, house } = viewer;
       await openTitle(viewer, PLAIN_FILM.name);
