@@ -43,34 +43,50 @@ const rule = (advisory: Advisory) => ({
   },
 });
 
-/** The 1-based line of the package's first entry in a text `bun.lock`, or 1 when it has none. */
-export function lockLine(lock: string, name: string): number {
-  const index = lock.split('\n').findIndex((line) => line.includes(`": ["${name}@`));
-  return index + 1 || 1;
+const result = (name: string, advisory: Advisory, startLine: number) => ({
+  ruleId: ruleId(advisory),
+  level: LEVEL[advisory.severity],
+  message: { text: `${name} ${advisory.vulnerable_versions}: ${advisory.title}` },
+  locations: [
+    { physicalLocation: { artifactLocation: { uri: 'bun.lock' }, region: { startLine } } },
+  ],
+});
+
+/**
+ * The 1-based line of a text `bun.lock` that installs the first copy of the package `affected`
+ * accepts. Its first copy when it accepts none, 1 when the lockfile names none.
+ */
+export function lockLine(
+  lock: string,
+  name: string,
+  affected: (version: string) => boolean,
+): number {
+  const copies = lock.split('\n').flatMap((text, index) => {
+    const version = text.split(`": ["${name}@`)[1]?.split('"')[0];
+    return version === undefined ? [] : [{ version, line: index + 1 }];
+  });
+  const atFault = copies.filter(({ version }) => affected(version));
+  const [{ line } = { line: 1 }] = [...atFault, ...copies];
+  return line;
 }
 
 /**
  * The audit as one SARIF run for code scanning, each finding placed on the
- * package's entry in `bun.lock` so an alert keeps its place between runs.
+ * entry in `bun.lock` of the copy at fault, so an alert keeps its place between runs.
  */
-export function auditSarif(audit: BunAudit, lock: string) {
+export function auditSarif(
+  audit: BunAudit,
+  lock: string,
+  satisfies: (version: string, range: string) => boolean,
+) {
   const found = Object.entries(audit).flatMap(([name, advisories]) =>
     advisories.map((advisory) => ({ name, advisory })),
   );
   const rules = new Map(found.map(({ advisory }) => [ruleId(advisory), rule(advisory)]));
-  const results = found.map(({ name, advisory }) => ({
-    ruleId: ruleId(advisory),
-    level: LEVEL[advisory.severity],
-    message: { text: `${name} ${advisory.vulnerable_versions}: ${advisory.title}` },
-    locations: [
-      {
-        physicalLocation: {
-          artifactLocation: { uri: 'bun.lock' },
-          region: { startLine: lockLine(lock, name) },
-        },
-      },
-    ],
-  }));
+  const results = found.map(({ name, advisory }) => {
+    const affected = (version: string) => satisfies(version, advisory.vulnerable_versions);
+    return result(name, advisory, lockLine(lock, name, affected));
+  });
   return {
     version: '2.1.0',
     runs: [{ tool: { driver: { name: 'bun audit', rules: [...rules.values()] } }, results }],
