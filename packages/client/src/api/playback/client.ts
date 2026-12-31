@@ -8,6 +8,13 @@ function wholeMs(ms: number | null | undefined): number | null {
   return typeof ms === 'number' ? Math.round(ms) : null;
 }
 
+function placeOf(itemId: ItemId, positionMs: number, durationMs?: number | null) {
+  return {
+    params: { itemId },
+    body: { positionMs: Math.round(positionMs), durationMs: wholeMs(durationMs) },
+  };
+}
+
 /** Playback progress, resume rails and live-session heartbeats. */
 export default function playbackApi(ctx: RequestContext) {
   return {
@@ -17,11 +24,12 @@ export default function playbackApi(ctx: RequestContext) {
       ctx.get('/progress/:itemId', ProgressEntry.nullable(), { params: { itemId } }),
 
     /** Answers whether the title now counts as watched. */
-    save: (itemId: ItemId, positionMs: number, durationMs?: number | null) =>
-      ctx.put('/progress/:itemId', ProgressReceipt, {
-        params: { itemId },
-        body: { positionMs: Math.round(positionMs), durationMs: wholeMs(durationMs) },
-      }),
+    save: (...place: Parameters<typeof placeOf>) =>
+      ctx.put('/progress/:itemId', ProgressReceipt, placeOf(...place)),
+
+    /** `save`, from a page that is closing: the request outlives it. */
+    saveOnLeaving: (...place: Parameters<typeof placeOf>) =>
+      ctx.put('/progress/:itemId', ProgressReceipt, { ...placeOf(...place), keepalive: true }),
 
     forget: (itemId: ItemId) => ctx.delete('/progress/:itemId', { params: { itemId } }),
 
