@@ -137,13 +137,15 @@ describe('a title that will not play', () => {
     expect(engine.current.failed).toBe(false);
   });
 
-  it('asks for AAC next when nobody probed its picture', async () => {
-    await open(ITEM);
+  it('asks for AAC last when nobody probed its picture', async () => {
+    const engine = await open({ ...ITEM, video: null });
+    await failsAndRetries();
+    await failsAndRetries();
 
-    await failsAndRetries();
-    await failsAndRetries();
+    await fails();
 
     expect(asked().map(([, aac]) => aac)).toEqual([false, true]);
+    expect(engine.current.failed).toBe(true);
   });
 
   it('never goes back to a file that failed', async () => {

@@ -8,10 +8,10 @@ const ALWAYS_DRAWN = 'h264';
 
 function pictureRefused(core: EngineCore, item: MediaItem): Partial<EngineCore> | null {
   const codec = item.video?.codec;
-  if (!codec || codec === ALWAYS_DRAWN || core.refusedPictures.includes(codec)) {
+  if (!codec || codec === ALWAYS_DRAWN || core.refusedVideoCodecs.includes(codec)) {
     return null;
   }
-  return { refusedPictures: [...core.refusedPictures, codec] };
+  return { refusedVideoCodecs: [...core.refusedVideoCodecs, codec] };
 }
 
 const av1Refused = (core: EngineCore, item: MediaItem) =>
