@@ -4,76 +4,16 @@ on:
     branches: [ci/app-icons-update]
 permissions:
   contents: read
+  actions: read
 jobs:
-  build:
-    name: Build ${{ matrix.app }} ${{ matrix.when }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [phone, tv]
-        when: [before, after]
-        include:
-          - { app: phone, folder: clients/mobile, cache: mobile }
-          - { app: tv, folder: clients/tv-native, cache: androidtv }
-    env:
-      CCACHE_MAXSIZE: 1G
-      CCACHE_SLOPPINESS: pch_defines,time_macros
-      CCACHE_COMPILERCHECK: content
-      CMAKE_C_COMPILER_LAUNCHER: ccache
-      CMAKE_CXX_COMPILER_LAUNCHER: ccache
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ matrix.when == 'before' && '8b70e40762138e4314a45df9ba11a521a880fdf3' || github.sha }}
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version-file: .bun-version
-          no-cache: true
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          gradle-version: '9.4.1'
-          cache-read-only: true
-      - run: bun install --frozen-lockfile
-      - run: sudo apt-get update -q; sudo apt-get install -y -q --no-install-recommends ccache
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ccache
-          key: ccache-${{ matrix.cache }}-release-v2-try
-          restore-keys: ccache-${{ matrix.cache }}-release-v2-
-      - if: matrix.app == 'phone'
-        run: cd clients/mobile && npx expo prebuild --platform android --no-install
-      - if: matrix.app == 'tv'
-        run: bun run --filter '@kromatv/tv-native' prebuild -- --platform android
-      - name: Build the app
-        env:
-          GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g
-        run: |
-          gradle -p ${{ matrix.folder }}/android assembleRelease --no-daemon --build-cache -PreactNativeArchitectures=x86_64
-          mkdir -p app
-          cp ${{ matrix.folder }}/android/app/build/outputs/apk/release/app-release.apk app/${{ matrix.app }}-${{ matrix.when }}.apk
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: apk-${{ matrix.app }}-${{ matrix.when }}
-          path: app
-          retention-days: 3
   update:
     name: Update the ${{ matrix.app }} app
-    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        app: [phone, tv]
+        app: [phone]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -81,6 +21,8 @@ jobs:
           pattern: apk-${{ matrix.app }}-*
           merge-multiple: true
           path: app
+          run-id: 52952216851
+          github-token: ${{ github.token }}
       - run: bash try/update.sh ${{ matrix.app }} app/${{ matrix.app }}-before.apk app/${{ matrix.app }}-after.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

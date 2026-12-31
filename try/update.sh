@@ -48,6 +48,20 @@ for node in E.parse(sys.argv[1]).iter('node'):
         break
 P
 }
+# The icon a person put on the Home Screen, not the one the launcher suggests in its last line.
+placed() {
+  timeout 60 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 30 adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  python3 - "$OUT/ui.xml" <<'P'
+import re, sys, xml.etree.ElementTree as E
+for node in E.parse(sys.argv[1]).iter('node'):
+    if 'KROMA' in (node.get('content-desc'), node.get('text')):
+        a, b, c, d = map(int, re.findall(r'\d+', node.get('bounds')))
+        if (b + d) // 2 < 1900:
+            print((a + c) // 2, (b + d) // 2)
+            break
+P
+}
 tap() {
   local at; at=$(spot "$1")
   [ -n "$at" ] || { echo "NOT ON SCREEN: $1"; return 1; }
@@ -58,8 +72,8 @@ install() { timeout 300 adb install -r "$1"; verdict $? "install: $2"; sleep 10;
 
 home_icon_opens() {
   key KEYCODE_HOME; sleep 3; shot "home-$1"
-  local at; at=$(spot KROMA)
-  [ -n "$at" ]; verdict $? "$1: the icon is on the Home Screen"
+  local at; at=$(placed)
+  [ -n "$at" ]; verdict $? "$1: the icon is on the Home Screen, at ${at:-no place}"
   [ -n "$at" ] || return
   # shellcheck disable=SC2086
   adb shell input tap $at; sleep "${2:-10}"
@@ -72,16 +86,21 @@ picks() {
   entries "$1"
 }
 
-timeout 300 adb install "$OLD"; verdict $? 'install: the version before the icons'
+adb push "$OLD" /data/local/tmp/old.apk >/dev/null
+key KEYCODE_HOME; sleep 3
+adb shell pm install --install-reason 4 /data/local/tmp/old.apk; verdict $? 'install: the version before the icons'; sleep 10
 adb logcat -b all -c
 entries 'before the icons'
 
 if [ "$KIND" = phone ]; then
   key KEYCODE_HOME; sleep 2
-  adb shell input swipe 540 1900 540 500 300; sleep 3
-  at=$(spot KROMA)
-  # shellcheck disable=SC2086
-  [ -n "$at" ] && { adb shell input draganddrop $at 540 1000 2500; sleep 3; }
+  if [ -z "$(placed)" ]; then
+    echo 'the launcher did not put it there by itself: dragged by hand'
+    adb shell input swipe 540 1900 540 500 300; sleep 3; shot all-apps
+    at=$(spot KROMA); echo "in the list of apps at $at"
+    read -r x y <<<"$at"
+    adb shell "input motionevent DOWN $x $y; sleep 1.5; input motionevent MOVE $x $((y + 40)); sleep 0.3; input motionevent MOVE 540 1100; sleep 1; input motionevent MOVE 540 900; sleep 1.5; input motionevent UP 540 900"; sleep 3
+  fi
   home_icon_opens before 25
   install "$NEW" 'the version with the icons, over it'
   entries 'after the update'
