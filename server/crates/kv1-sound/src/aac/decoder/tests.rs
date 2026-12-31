@@ -95,6 +95,46 @@ fn noise_is_as_loud_as_it_is_told_and_never_the_same() {
 }
 
 #[test]
+fn how_high_noise_is_shaped_goes_by_the_rate() {
+    const AT_44_100: [u8; 2] = [0x12, 0x08];
+    let hiss = |filters: Fields| {
+        let shape = [(0, 1), (0, 2), (0, 1), (42, 6), (0, 1)];
+        let bands = [
+            (0, 4),
+            (31, 5),
+            (9, 5),
+            (13, 4),
+            (2, 5),
+            (256 + 40, 9),
+            (0, 1),
+        ];
+        let begins = [(0, 3), (0, 4), (90, 8)];
+        vec![[&begins[..], &shape, &bands, &filters, &[(0, 1)]].concat()]
+    };
+    let plain = frame(&hiss(vec![(0, 1), (0, 1)]));
+    let shaped = [
+        (0, 1),
+        (1, 1),
+        (1, 2),
+        (0, 1),
+        (49, 6),
+        (1, 5),
+        (0, 1),
+        (0, 1),
+        (1, 3),
+    ];
+    let shaped = frame(&hiss(shaped.to_vec()));
+
+    let is_shaped = |config| {
+        let [plain, shaped] = [&plain, &shaped].map(|frame| heard(&mut decoder(config), frame));
+        assert!(power(&plain) > 0.0 && power(&shaped) > 0.0);
+        plain != shaped
+    };
+
+    assert_eq!([ONE, AT_44_100].map(is_shaped), [false, true]);
+}
+
+#[test]
 fn what_is_no_sound_is_passed() {
     let fill = vec![
         (6, 3),
@@ -123,7 +163,7 @@ fn what_is_no_sound_is_passed() {
 fn data_that_is_aligned_and_a_list_of_channels_are_passed() {
     let data = vec![(4, 3), (0, 4), (1, 1), (255, 8), (1, 8)];
     let bytes = vec![(0xA5, 8); 256];
-    let listed = vec![
+    let begins = [
         (5, 3),
         (0, 4),
         (1, 2),
@@ -132,14 +172,14 @@ fn data_that_is_aligned_and_a_list_of_channels_are_passed() {
         (0, 4),
         (0, 4),
         (0, 2),
-        (0, 3),
-        (0, 4),
     ];
-    let ends = vec![(0, 3), (0, 1), (0, 4), (0, 6), (1, 8), (0xFF, 8)];
+    let others = [(1, 3), (1, 4), (0, 3)];
+    let listed = [(0, 1), (0, 4), (0, 4), (0, 5), (0, 5), (1, 8), (0xFF, 8)];
+    let listed = [&begins[..], &others, &listed].concat();
     let plain = heard(&mut decoder(ONE), &frame(&[hisses(40)]));
 
     let after_data = heard(&mut decoder(ONE), &frame(&[data, bytes, hisses(40)]));
-    let after_list = heard(&mut decoder(ONE), &frame(&[listed, ends, hisses(40)]));
+    let after_list = heard(&mut decoder(ONE), &frame(&[listed, hisses(40)]));
 
     assert!(after_data == plain);
     assert!(after_list == plain);

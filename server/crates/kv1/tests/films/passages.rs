@@ -218,11 +218,15 @@ fn a_piece_asked_for_alone_is_heard_when_it_is_in_its_turn() {
     let passages = open();
     let last = passages.len() - 1;
     let piece = passages.piece(last).expect("read").expect("a piece");
+    let jumped = open();
+    jumped.piece(0).expect("read");
+    let after_a_jump = jumped.piece(last).expect("read").expect("a piece");
     let at = made.dir.path().join("alone.mp4");
-    std::fs::write(&at, [passages.init(), piece].concat()).expect("write it");
+    std::fs::write(&at, [&passages.init()[..], &piece].concat()).expect("write it");
 
     let alone = times(&packets(&at, SOUND));
 
+    assert!(after_a_jump == piece);
     assert!(alone.len() > 5 && alone.len() < in_turn.len());
     assert_eq!(alone, in_turn[in_turn.len() - alone.len()..]);
 }
@@ -253,6 +257,10 @@ fn sound_that_begins_in_the_middle_of_a_passage_is_heard_when_it_is_in_the_film(
     assert!(goes_on(&blocks, A_BLOCK), "{blocks:?}");
     let all = (lasting(&passages) / A_BLOCK).ceil();
     assert_eq!(blocks.len(), all as usize);
+    let first = passages.piece(0).expect("read").expect("a piece");
+    let at = made.dir.path().join("first.mp4");
+    std::fs::write(&at, [passages.init(), first].concat()).expect("write it");
+    assert!(packets(&at, SOUND).len() > 100);
 }
 
 #[test]

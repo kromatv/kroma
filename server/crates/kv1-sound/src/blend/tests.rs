@@ -74,9 +74,20 @@ impl Heard {
 
     /// How loud a tone is around a moment, where one is as loud as it was.
     fn loud(&self, frequency: f32, seconds: f32) -> f32 {
+        let [sine, cosine] = self.waves((frequency, seconds), 0);
+        f32::hypot(sine, cosine)
+    }
+
+    /// How much of a tone around a moment is of one that began at a sample.
+    fn begun(&self, tone: (f32, f32), at: i64) -> f32 {
+        self.waves(tone, at)[0]
+    }
+
+    fn waves(&self, (frequency, seconds): (f32, f32), begun: i64) -> [f32; 2] {
         const AROUND: usize = 960;
         let first = (samples(seconds) - self.from) as usize - AROUND / 2;
-        let turns = |at: usize| at as f32 * frequency * TAU / RATE as f32;
+        let since = first as i64 + self.from as i64 - begun;
+        let turns = |at: usize| (since + at as i64) as f32 * frequency * TAU / RATE as f32;
         let sound = self.left[first..first + AROUND].iter().enumerate();
         let (sine, cosine) = sound.fold((0.0, 0.0), |(sine, cosine), (at, sample)| {
             (
@@ -84,7 +95,7 @@ impl Heard {
                 cosine + sample * turns(at).cos(),
             )
         });
-        f32::hypot(sine, cosine) * 2.0 / AROUND as f32 / LOUD
+        [sine, cosine].map(|wave| wave * 2.0 / AROUND as f32 / LOUD)
     }
 }
 
@@ -215,6 +226,35 @@ fn sound_that_stops_for_a_while_goes_on_when_it_does_in_the_film() {
     assert_eq!(loud, [true, false, false, true, false]);
     assert!((samples(0.9)..samples(1.1)).contains(&(count * STEP)));
     assert_eq!(frames.sizes.len() as u64, samples(4.0).div_ceil(STEP));
+}
+
+#[test]
+fn a_passage_is_heard_when_it_is_in_the_film_wherever_what_is_read_begins() {
+    const OFF: i64 = 1030;
+    let mut blend = Blend::new(&stream(), Form::Stereo, 0);
+    let [first, second] = [passage(0.0..2.0, false), passage(2.0..4.0, true)];
+    let late = samples(2.0) as i64 + OFF;
+
+    let frames = blend.hear(&first, (-OFF, slices(&tone(LOW, 3.0))));
+    let frames = frames.and(blend.end());
+    let frames = frames.and(blend.hear(&second, (late, slices(&tone(HIGH, 2.0)))));
+    let sound = Heard::of(&frames.and(blend.end()));
+
+    assert!(sound.begun((LOW, 1.0), -OFF) > 0.95);
+    assert!(sound.begun((HIGH, 3.0), late) > 0.95);
+}
+
+#[test]
+fn sound_that_stops_before_the_passage_begins_is_heard_when_it_goes_on() {
+    let mut blend = Blend::new(&stream(), Form::Stereo, 0);
+    let heard = passage(0.0..2.0, true);
+    let sound = tone(LOW, 1.0);
+
+    let frames = blend.hear(&heard, (-3030, slices(&sound[..1])));
+    let frames = frames.and(blend.hear(&heard, (1030, slices(&sound))));
+    let sound = Heard::of(&frames.and(blend.end()));
+
+    assert!(sound.begun((LOW, 0.6), 1030) > 0.95);
 }
 
 #[test]

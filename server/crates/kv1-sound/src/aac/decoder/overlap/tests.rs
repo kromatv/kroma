@@ -58,14 +58,16 @@ fn is_the_sound(heard: &[f32], from: usize) -> bool {
 fn what_was_cut_by_any_slope_is_heard_again_whole() {
     let mut overlap = Overlap::new();
     let [sine, kaiser] = [false, true].map(|is_kaiser| overlap.slope(is_kaiser, false).to_vec());
-    let short = overlap.slope(true, true).to_vec();
-    let blocks =
-        (0..8).flat_map(|block| lines((2 * LINES + 448 + block * SHORT, SHORT), [&short; 2]));
+    let [softer, short] = [false, true].map(|is_kaiser| overlap.slope(is_kaiser, true).to_vec());
+    let blocks = (0..8).flat_map(|block| {
+        let rising = if block == 0 { &softer } else { &short };
+        lines((2 * LINES + 448 + block * SHORT, SHORT), [rising, &short])
+    });
     let frames = [
         (shape(Window::Long, false), lines((0, LINES), [&sine; 2])),
         (
-            shape(Window::Start, true),
-            lines((LINES, LINES), [&sine, &steep(&short)]),
+            shape(Window::Start, false),
+            lines((LINES, LINES), [&sine, &steep(&softer)]),
         ),
         (shape(Window::Short, true), blocks.collect()),
         (

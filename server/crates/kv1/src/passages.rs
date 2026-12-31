@@ -3,7 +3,7 @@ mod edges;
 use std::io;
 use std::panic::resume_unwind;
 use std::sync::{Arc, Mutex};
-use std::thread;
+use std::thread::{self, ScopedJoinHandle};
 
 use kv1_sound::{Blend, Frames, Passage as Run};
 
@@ -85,7 +85,7 @@ impl Film {
                 .into_iter()
                 .map(|moment| scope.spawn(move || self.passage_by((moment, seconds))));
             let begun: Vec<_> = begun.collect();
-            let found = begun.into_iter().map(|one| one.join());
+            let found = begun.into_iter().map(ScopedJoinHandle::join);
             found
                 .map(|found| found.unwrap_or_else(|panic| resume_unwind(panic)))
                 .collect()

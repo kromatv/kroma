@@ -21,6 +21,15 @@ fn a_pause_between_two_sentences_is_calm_and_a_sentence_is_not() {
 }
 
 #[test]
+fn a_moment_is_as_calm_as_it_is_quiet_and_the_last_one_too() {
+    let half_as_calm = heard(&[(20, 0.25), (5, 0.25 / 2.818), (20, 0.25)]);
+    let last = Pauses::of(&[0.25, -0.25].repeat(10 * SLOT + SLOT / 20), SLOT);
+
+    assert!((half_as_calm.calm(21..24) - 0.5).abs() < 0.01);
+    assert!(last.calm(20..21) < 0.05);
+}
+
+#[test]
 fn a_pause_someone_speaks_in_for_a_moment_is_not_calm() {
     let pauses = heard(&[(20, 0.25), (3, 0.001), (1, 0.25), (3, 0.001), (20, 0.25)]);
 

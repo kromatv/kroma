@@ -108,22 +108,20 @@ impl Blend {
         self.is_begun = false;
         self.hearing = Hearing::new(&self.stream, self.making);
         self.early = 0;
-        self.heard = Vec::new();
     }
 
-    // Has what is read next heard at the sample `at`. A track that goes on is told so
-    // within a few samples, by the clock of its file.
+    // Has what is read next heard at the sample `at`, once all that was read is mixed. A
+    // track that goes on is told so within a few samples, by the clock of its file.
     fn go_to(&mut self, at: i64) {
         let channels = self.channels();
-        let next = self.at as i64 + (self.heard.len() / channels) as i64;
-        let late = at - next + (self.early / channels) as i64;
-        if self.is_begun && late < self.samples(UNEVEN) as i64 {
+        let late = at - self.at as i64;
+        let missing = late + (self.early / channels) as i64;
+        if self.is_begun && missing < self.samples(UNEVEN) as i64 {
             return;
         }
         self.is_begun = true;
         self.early = (-late).max(0) as usize * channels;
-        let silence = late.max(0) as usize * channels;
-        self.heard.resize(self.heard.len() + silence, 0.0);
+        self.heard = vec![0.0; late.max(0) as usize * channels];
     }
 
     // Has the next `count` samples coded, or those that are left of the passage.
