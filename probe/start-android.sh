@@ -24,10 +24,14 @@ mkdir -p "$ANDROID_AVD_HOME"
 echo no | avdmanager create avd --name "$KIND" --package "$IMAGE" --device "$DEVICE"
 emulator -avd "$KIND" -no-window -no-snapshot -no-audio -no-boot-anim \
   -gpu "${GPU:-swangle_indirect}" -memory 4096 >"$LOG/emulator.log" 2>&1 &
-for _ in $(seq 60); do
-  is_up && break
-  timeout 10 adb reconnect offline >/dev/null 2>&1 || true
-  sleep 5
-done
-is_up || { echo 'the device never answered'; adb devices; exit 1; }
+answers() {
+  for _ in $(seq 40); do
+    is_up && return 0
+    timeout 10 adb reconnect offline >/dev/null 2>&1 || true
+    sleep 5
+  done
+  return 1
+}
+
+answers || { adb kill-server; answers; } || { echo 'the device never answered'; adb devices; exit 1; }
 sleep 15

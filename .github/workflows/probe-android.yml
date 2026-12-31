@@ -15,7 +15,6 @@ jobs:
       matrix:
         include:
           - { kind: tv, package: kroma-androidtv-apk, old: 'KROMA-androidtv-*.apk' }
-          - { kind: phone, package: kroma-mobile-apk, old: 'KROMA-mobile-*.apk' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Bring the packages
