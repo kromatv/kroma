@@ -9,6 +9,8 @@
   "flags.newTitlePagesHint": "La page s'ouvre sur une grande image, les saisons se suivent dans une même liste et les titres similaires forment un diaporama.",
   "flags.newTv": "Nouvelle interface TV",
   "flags.newTvHint": "Un appui long sur OK ouvre un titre sur tout l'écran, avec du mouvement entre les pages.",
+  "flags.parallelDownloads": "Téléchargements plus rapides loin de chez vous",
+  "flags.parallelDownloadsHint": "Loin de chez vous, un téléphone télécharge un film sur quatre connexions à la fois : il arrive plus tôt.",
   "flags.previewClips": "Extraits des titres",
   "flags.previewClipsHint": "Un extrait du titre se lance quand on s’y arrête. Le serveur prépare ces extraits quand personne n’utilise KROMA. Avec le moteur vidéo KV1 activé, des scènes du film passent en attendant l’extrait.",
   "flags.watchTogether": "Regarder ensemble",

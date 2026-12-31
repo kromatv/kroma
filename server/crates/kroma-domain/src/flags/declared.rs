@@ -10,6 +10,7 @@ pub enum Flag {
     NewLayouts,
     NewTitlePages,
     NewTv,
+    ParallelDownloads,
     PreviewClips,
     WatchTogether,
 }
@@ -21,19 +22,23 @@ impl Flag {
         Flag::NewLayouts,
         Flag::NewTitlePages,
         Flag::NewTv,
+        Flag::ParallelDownloads,
         Flag::PreviewClips,
         Flag::WatchTogether,
     ];
 
+    const DECLARED: [(&str, Stage); Self::ALL.len()] = [
+        ("kv1", Stage::Beta),
+        ("lightDownloads", Stage::Beta),
+        ("newLayouts", Stage::Beta),
+        ("newTitlePages", Stage::Beta),
+        ("newTv", Stage::Beta),
+        ("parallelDownloads", Stage::Beta),
+        ("previewClips", Stage::Beta),
+        ("watchTogether", Stage::Released),
+    ];
+
     pub(super) fn declared(self) -> (&'static str, Stage) {
-        match self {
-            Flag::Kv1 => ("kv1", Stage::Beta),
-            Flag::LightDownloads => ("lightDownloads", Stage::Beta),
-            Flag::NewLayouts => ("newLayouts", Stage::Beta),
-            Flag::NewTitlePages => ("newTitlePages", Stage::Beta),
-            Flag::NewTv => ("newTv", Stage::Beta),
-            Flag::PreviewClips => ("previewClips", Stage::Beta),
-            Flag::WatchTogether => ("watchTogether", Stage::Released),
-        }
+        Self::DECLARED[self as usize]
     }
 }

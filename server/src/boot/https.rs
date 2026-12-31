@@ -15,6 +15,7 @@ use kroma_module_host::HostCtx;
 use kroma_tls::{ByPeer, Shown};
 use tracing::{info, warn};
 
+use super::own_connection::served;
 use crate::api::direct::OverHttps;
 
 /// Where a device fetches the self-signed certificate, to trust it.
@@ -41,12 +42,12 @@ pub fn spawn_https_listener(https: &Https, app: &axum::Router, handle: Handle<So
     let socket = https.socket;
     let acceptor = https.acceptor.clone();
     info!("KROMA listening on https://{socket}  (self-signed)");
-    let app_https = app.clone().layer(axum::Extension(OverHttps));
+    let app_https = served(app.clone().layer(axum::Extension(OverHttps)));
     tokio::spawn(async move {
         if let Err(e) = axum_server::bind(socket)
             .acceptor(acceptor)
             .handle(handle)
-            .serve(app_https.into_make_service_with_connect_info::<SocketAddr>())
+            .serve(app_https)
             .await
         {
             warn!(error = %e, "HTTPS listener stopped");

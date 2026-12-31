@@ -2029,6 +2029,8 @@
     "flags.newTitlePagesHint": "d5106487 25d1693f",
     "flags.newTv": "f4f74828 f089871c mt",
     "flags.newTvHint": "bbaef554 719a39e2 mt",
+    "flags.parallelDownloads": "2203c62c cd4a1cec mt",
+    "flags.parallelDownloadsHint": "33bbb906 a1567308 mt",
     "flags.previewClips": "639bbc85 554b510a",
     "flags.previewClipsHint": "66ac0267 5937eb5e",
     "flags.watchTogether": "ab9c83a6 15030a59 mt",

@@ -27,6 +27,10 @@ export const downloadQuery = ({ copy, video, audio, size, mixed }: DownloadChoic
   mixed,
 });
 
+/** One of the connections a download comes on: of `lanes`, the one numbered `lane`
+ * from 0 on, which carries every `lanes`-th block of `stripe` bytes. */
+export type DownloadLane = Readonly<Record<'lane' | 'lanes' | 'stripe', number>>;
+
 const kept = {
   audio: z.array(z.number().int().nonnegative()).optional(),
   picture: z.string().optional(),

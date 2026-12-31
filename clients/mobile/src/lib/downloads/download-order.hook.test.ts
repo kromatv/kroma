@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
+import { FlagsProvider } from '@kromatv/core/react';
 import { act, renderHook } from '@testing-library/react';
+import { createElement, type PropsWithChildren } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface Signed {
@@ -22,6 +24,9 @@ const item = movie([dub(0, 'eng'), dub(1, 'fre')]);
 beforeEach(() => {
   session.user = { audioLanguage: 'fr' };
 });
+
+const flags = { value: { parallelDownloads: true } };
+const InLanes = ({ children }: PropsWithChildren) => createElement(FlagsProvider, flags, children);
 
 describe('useDownloadOrder', () => {
   it('keeps every track while the viewer has not asked for less', () => {
@@ -75,5 +80,12 @@ describe('useDownloadOrder', () => {
     const { result } = renderHook(() => useDownloadOrder());
 
     expect(result.current(item)).toEqual({ item, audio: [1], size: 'small' });
+  });
+
+  it('lets several connections carry a title, in either size, once the account has that', () => {
+    const { result } = renderHook(() => useDownloadOrder(), { wrapper: InLanes });
+
+    expect(result.current(item)).toEqual({ item, audio: null, lanes: true });
+    expect(result.current(item, 'small')).toMatchObject({ size: 'small', lanes: true });
   });
 });

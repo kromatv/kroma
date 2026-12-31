@@ -5,7 +5,10 @@ import {
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import { onceReadable } from '#mobile/lib/once-readable';
+import { filesInLanes, isCut } from './lanes/lane-files';
+import { lanesLeft } from './lanes/lanes-left';
 import type { QueueBoard } from './queue-board';
+import type { DrivenTask } from './drive-task';
 import { execute, type QueueRig } from './queue-transfer';
 import { readIndex, readPaused, readWanted, sweepOrphans } from './store';
 import { adoptTransfer, type HeldTask } from './transfer';
@@ -14,7 +17,7 @@ import { transferMetaOf } from './transfer-order';
 const ADOPTABLE: ReadonlySet<DownloadTask['state']> = new Set(['DOWNLOADING', 'PAUSED', 'DONE']);
 
 // The system pauses a task too, so only the viewer's own pause is kept.
-function settlePaused(task: DownloadTask, viewerPaused: ReadonlySet<string>, board: QueueBoard) {
+function settlePaused(task: DrivenTask, viewerPaused: ReadonlySet<string>, board: QueueBoard) {
   if (task.state !== 'PAUSED') {
     return;
   }
@@ -25,14 +28,35 @@ function settlePaused(task: DownloadTask, viewerPaused: ReadonlySet<string>, boa
   void task.resume().catch(() => undefined);
 }
 
-function progressOf({ bytesTotal, bytesDownloaded }: DownloadTask): number {
+type Counted = DrivenTask & Pick<DownloadTask, 'bytesTotal' | 'bytesDownloaded'>;
+type Held = HeldTask & { task: Counted };
+
+function progressOf({ bytesTotal, bytesDownloaded }: Counted): number {
   return bytesTotal > 0 ? Math.min(0.99, bytesDownloaded / bytesTotal) : -1;
 }
 
-function adoptable(task: DownloadTask, stored: ReadonlySet<string>): HeldTask | null {
+function adoptable(task: DownloadTask, stored: ReadonlySet<string>): Held | null {
   const meta = transferMetaOf(task);
   return meta && ADOPTABLE.has(task.state) && !stored.has(meta.item.id) ? { task, meta } : null;
 }
+
+async function heldTransfers(stored: ReadonlySet<string>): Promise<Held[]> {
+  const tasks = await getExistingDownloadTasks().catch(() => []);
+  const inLanes = (await lanesLeft(tasks)).filter(({ meta }) => !stored.has(meta.item.id));
+  const lanes = new Set(inLanes.flatMap(({ ids }) => ids));
+  const held: Held[] = [...inLanes];
+  for (const task of tasks.filter(({ id }) => !lanes.has(id))) {
+    const found = adoptable(task, stored);
+    if (found) {
+      held.push(found);
+    } else {
+      void task.stop().catch(() => undefined);
+    }
+  }
+  return held;
+}
+
+const filesOf = ({ meta }: HeldTask) => (isCut(meta) ? filesInLanes(meta) : [meta.fileUri]);
 
 interface Reconciliation {
   client: KromaClient;
@@ -46,23 +70,16 @@ async function adoptTasks(
   stored: ReadonlySet<string>,
 ): Promise<string[]> {
   const viewerPaused = new Set(await readPaused());
-  const tasks = await getExistingDownloadTasks().catch(() => []);
-  const live: string[] = [];
-  for (const task of tasks) {
-    const held = adoptable(task, stored);
-    if (!held) {
-      void task.stop().catch(() => undefined);
-      continue;
-    }
-    live.push(held.meta.fileUri);
-    settlePaused(task, viewerPaused, rig.board);
+  const transfers = await heldTransfers(stored);
+  for (const held of transfers) {
+    settlePaused(held.task, viewerPaused, rig.board);
     execute(rig, {
       item: held.meta.item,
       run: (hooks) => adoptTransfer(client, held, hooks),
-      startingProgress: progressOf(task),
+      startingProgress: progressOf(held.task),
     });
   }
-  return live;
+  return transfers.flatMap(filesOf);
 }
 
 /** Puts the queue back together after a launch: adopts the platform's tasks,

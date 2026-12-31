@@ -35,9 +35,11 @@ impl Flag {
     pub const ALL: &[Flag] = &[
 ${lines(({ name }) => `        Flag::${name},\n`)}    ];
 
+    const DECLARED: [(&str, Stage); Self::ALL.len()] = [
+${lines(({ key, stage }) => `        ("${key}", Stage::${stage}),\n`)}    ];
+
     pub(super) fn declared(self) -> (&'static str, Stage) {
-        match self {
-${lines(({ name, key, stage }) => `            Flag::${name} => ("${key}", Stage::${stage}),\n`)}        }
+        Self::DECLARED[self as usize]
     }
 }
 `;

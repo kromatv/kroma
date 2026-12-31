@@ -19,6 +19,11 @@ pub(super) fn parse_range(headers: &HeaderMap, total: u64) -> RangeOutcome {
     }
 }
 
+/// The first byte the `Range` header asks for, whatever comes after it.
+pub(super) fn first_byte(headers: &HeaderMap) -> Option<u64> {
+    single_range(headers)?.0.parse().ok()
+}
+
 fn single_range(headers: &HeaderMap) -> Option<(&str, &str)> {
     let raw = headers.get(header::RANGE)?.to_str().ok()?;
     let spec = raw.strip_prefix("bytes=")?.trim();

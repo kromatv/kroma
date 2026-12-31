@@ -307,6 +307,11 @@ describe('the URL builders, which make no request', () => {
       client.media.downloadUrl(spaced, { audio: [1] }),
       '/items/i%201/download?audio=1',
     ],
+    [
+      'downloadLaneUrl',
+      client.media.downloadLaneUrl(spaced, { audio: [1] }, { lane: 0, lanes: 4, stripe: 100 }),
+      '/items/i%201/download/lane?audio=1&lane=0&lanes=4&stripe=100',
+    ],
   ])('%s', (_name, url, path) => {
     expect(url).toBe(`http://kroma.test/api${path}`);
   });

@@ -6,6 +6,7 @@ import { FlagsProvider } from '@kromatv/core/react';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
+import type { lanesLeft } from './lanes/lanes-left';
 import { movie } from './media-item.fixture';
 import type { DownloadAccount } from './owners';
 import type { DownloadEntry } from './store';
@@ -132,6 +133,9 @@ export const order = {
   }),
 };
 vi.doMock('./transfer-order', () => order);
+
+export const lanes = { lanesLeft: vi.fn<typeof lanesLeft>() };
+vi.doMock('./lanes/lanes-left', () => lanes);
 
 const { DownloadsProvider, useDownloads } = await import('./index');
 
@@ -280,6 +284,7 @@ export function resetDownloads() {
   store.readPaused.mockResolvedValue([]);
   downloader.getExistingDownloadTasks.mockResolvedValue([]);
   order.transferMetaOf.mockReturnValue(null);
+  lanes.lanesLeft.mockResolvedValue([]);
   transfer.runTransfer.mockImplementation((_client, { item }, hooks) =>
     park('download', item.id, hooks),
   );

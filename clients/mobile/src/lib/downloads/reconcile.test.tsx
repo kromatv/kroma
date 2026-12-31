@@ -7,6 +7,7 @@ import {
   entryFor,
   finishes,
   flush,
+  lanes,
   media,
   mount,
   mounted,
@@ -20,6 +21,7 @@ import {
   transfer,
   transferred,
 } from './downloads.fixture';
+import { LaneTasks } from './lanes/lane-tasks';
 
 beforeEach(resetDownloads);
 
@@ -120,6 +122,44 @@ describe('a transfer the platform kept alive', () => {
     expect(transfer.adoptTransfer).not.toHaveBeenCalled();
     expect(transfer.runTransfer).toHaveBeenCalledTimes(1);
     expect(view.result.current.stateFor('a')).toEqual({ status: 'downloading', progress: 0 });
+  });
+});
+
+const leftInLanes = (id: string) => ({
+  meta: { ...adoptable(id), raw: false, cut: { lanes: 2, stripe: 100 } },
+  ids: [`${id}~0`, `${id}~1`],
+  task: new LaneTasks(id, [], 60),
+});
+
+describe('a transfer several connections were carrying', () => {
+  it('is adopted as one, with its files, and the lanes of no such transfer are stopped', async () => {
+    const [ours, stray] = [
+      platformTask('a~1', 'DOWNLOADING', [10, 0]),
+      platformTask('b~0', 'DOWNLOADING', [10, 0]),
+    ];
+    downloader.getExistingDownloadTasks.mockResolvedValue([ours, stray]);
+    lanes.lanesLeft.mockResolvedValue([leftInLanes('a')]);
+    order.transferMetaOf.mockReturnValue(null);
+
+    const view = await mounted();
+
+    expect(transfer.adoptTransfer).toHaveBeenCalledTimes(1);
+    expect(ours.stop).not.toHaveBeenCalled();
+    expect(stray.stop).toHaveBeenCalledTimes(1);
+    expect(trail).toContain(
+      'sweep [file:///docs/a.mp4 file:///docs/a.mp4.plan file:///docs/a.mp4.lane0 file:///docs/a.mp4.lane1]',
+    );
+    expect(view.result.current.stateFor('a')).toEqual({ status: 'downloading', progress: -1 });
+  });
+
+  it('is left to the sweep when its title is on the phone already', async () => {
+    lanes.lanesLeft.mockResolvedValue([leftInLanes('a')]);
+    store.readIndex.mockResolvedValue([owned('a', 'u1')]);
+
+    await mounted();
+
+    expect(transfer.adoptTransfer).not.toHaveBeenCalled();
+    expect(trail).toContain('sweep []');
   });
 });
 
