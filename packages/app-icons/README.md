@@ -53,6 +53,10 @@ off. So the module first opens the app again from the new entry: the activity is
 remember the new entry in place of the first. Android also removes the shortcuts
 of an entry that is turned off, so the module moves them to the new one.
 
+Android TV's launcher keeps the banners it has drawn, by app and by the time the
+app was last updated. So it shows the new one only after the television restarts
+or the app is updated, and the settings say so there.
+
 The module looks at the entries again after each update of the app. When the
 icon chosen is gone from the new version, it turns the first one back on: an app
 with no entry on could not be opened.

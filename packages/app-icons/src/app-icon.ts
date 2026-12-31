@@ -3,6 +3,7 @@ import { type AppIconId, FIRST_ICON, isAppIcon } from './icons.ts';
 
 declare class AppIconNativeModule extends NativeModule {
   readonly canChange: boolean;
+  readonly canShowLate?: boolean;
   read(): Promise<string | null>;
   show(icon: string | null): Promise<void>;
 }
@@ -11,6 +12,12 @@ const native = requireOptionalNativeModule<AppIconNativeModule>('AppIcon');
 
 /** Whether this device lets the app change its icon. A Mac running the iPhone app does not. */
 export const canChangeAppIcon = native?.canChange === true;
+
+/**
+ * Whether the Home Screen may keep the icon from before until the device restarts. Android TV's
+ * does.
+ */
+export const canShowIconLate = native?.canShowLate === true;
 
 /** The icon the system shows for the app. */
 export async function readAppIcon(): Promise<AppIconId> {
