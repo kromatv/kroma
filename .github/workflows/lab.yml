@@ -1,0 +1,17 @@
+name: Several connections lab
+on:
+  push:
+    branches: [ci/several-connections-lab]
+permissions:
+  contents: read
+jobs:
+  measure:
+    name: Measure
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash run.sh
+        working-directory: lab

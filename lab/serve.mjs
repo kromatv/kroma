@@ -1,0 +1,25 @@
+import http2 from 'node:http2';
+import fs from 'node:fs';
+const SIZE = 12_000_000, PACE = 2_000_000, block = Buffer.alloc(32768, 7);
+let ids = 0;
+const server = http2.createSecureServer({ key: fs.readFileSync('key.pem'), cert: fs.readFileSync('cert.pem'), allowHTTP1: true });
+server.on('session', (s) => { s.id = ++ids; s.open = new Set(); s.on('close', () => console.log(`  conn ${s.id} closed`)); s.pump = setInterval(() => {
+  const each = PACE / 50 / Math.max(1, s.open.size);
+  for (const one of s.open) one(each); }, 20); s.on('close', () => clearInterval(s.pump)); });
+server.on('secureConnection', (t) => { t.id = ++ids; });
+server.on('request', (req, res) => {
+  const url = new URL(req.url, 'https://x'); const s = req.stream?.session; const conn = s ?? req.socket;
+  const at = Number(/bytes=(\d+)-/.exec(req.headers.range ?? '')?.[1] ?? 0);
+  console.log(`  ${url.searchParams.get('case')} lane ${url.searchParams.get('lane')} h${req.httpVersion} conn ${conn.id} from ${at} if-range ${req.headers['if-range'] ?? '-'} t ${(performance.now() / 1000).toFixed(2)}`);
+  if (url.searchParams.get('retire') && s) s.goaway(0, 2 ** 31 - 1);
+  const head = { 'content-type': 'video/mp4', etag: '"one"', 'accept-ranges': 'bytes', 'content-length': SIZE - at };
+  if (at) head['content-range'] = `bytes ${at}-${SIZE - 1}/${SIZE}`;
+  res.writeHead(at ? 206 : 200, head);
+  let sent = at;
+  const give = (n) => { let left = Math.min(n, SIZE - sent); while (left > 0) { const k = Math.min(left, block.length); res.write(block.subarray(0, k)); sent += k; left -= k; } if (sent >= SIZE) { res.end(); stop(); } };
+  let timer; const stop = () => { s?.open.delete(give); clearInterval(timer); };
+  if (s) s.open.add(give); else timer = setInterval(() => give(PACE / 50), 20);
+  res.on('close', stop);
+});
+server.on('sessionError', (e) => console.log('  sessionError', e.message));
+server.listen(8443, '127.0.0.1', () => console.log('up'));
