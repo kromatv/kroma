@@ -37,7 +37,7 @@ try {
   session = `/session/${made.sessionId}`;
   await ask('POST', '/window/rect', { x: 0, y: 0, width: 1400, height: 900 });
   await tell('open', () => ask('POST', '/url', { url: server.url }));
-  await setTimeout(3000);
+  for (let turn = 0; turn < 60 && !(await script('return !!document.querySelector("input[type=password]")')); turn++) await setTimeout(500);
   await tell('first', says);
   await tell('name', async () => ask('POST', `/element/${await element('(//input)[1]')}/value`, { text: OWNER.username }));
   await tell('password', async () => ask('POST', `/element/${await element('//input[@type="password"]')}/value`, { text: OWNER.password }));
