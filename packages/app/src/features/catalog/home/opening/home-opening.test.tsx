@@ -12,6 +12,7 @@ import { HomeOpening } from './home-opening.component';
 
 const PHONE = 390;
 const UPRIGHT_TABLET = 820;
+const TABLET_ON_ITS_SIDE = 1180;
 const WIDE = 1440;
 
 const heat = movieEntry('itm_1', 'Heat', {
@@ -175,6 +176,22 @@ describe("the home's opening", () => {
 
     expect(screen.getAllByRole('tab').some((tab) => tab.querySelector('img'))).toBe(false);
   });
+
+  it.each([
+    { width: PHONE, grows: '1' },
+    { width: TABLET_ON_ITS_SIDE, grows: '0' },
+    { width: WIDE, grows: '0' },
+  ])(
+    'gives Play the whole line only where nothing stands beside it, at $width px',
+    ({ width, grows }) => {
+      windowWidth(width);
+
+      draw();
+
+      const play = screen.getByRole('link', { name: 'Play' });
+      expect(getComputedStyle(play).flexGrow).toBe(grows);
+    },
+  );
 
   it('draws nothing to press when it has no title', () => {
     draw({ entries: [] });

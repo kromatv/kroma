@@ -10,7 +10,6 @@ import { useStopsLook } from './stops-look.hook';
 import type { SlidesSize } from './title-slides.component';
 
 const s = styles({
-  actions: { w: '100%', maxW: 440 },
   turns: { row: true, align: 'center', justify: 'flex-end', gap: 10 },
   under: { mt: 8 },
   beside: { flex: true, alignSelf: 'center' },
@@ -59,7 +58,7 @@ export function OpeningFoot(props: Readonly<OpeningFootProps>) {
       <OpeningActions
         entry={row.entry}
         progress={entryProgress(row.entry, resumable)}
-        style={size === 'narrow' ? s.actions : null}
+        size={size}
       />
       <OpeningTurns {...props} />
     </>
