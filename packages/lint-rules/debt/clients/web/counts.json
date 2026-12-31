@@ -32,7 +32,6 @@
     "clients/web/src/shared/ui/commands/command-palette.component.tsx": 1,
     "clients/web/src/shared/ui/posters/poster-tile.component.tsx": 1,
     "clients/web/src/shared/ui/posters/poster.component.tsx": 1,
-    "clients/web/src/shared/ui/posters/tile-caption.component.tsx": 1,
     "clients/web/src/shared/ui/requests/request-card.component.tsx": 1,
     "clients/web/src/sw.fixture.ts": 1
   },
