@@ -125,6 +125,8 @@ function paintedText(paint: Readonly<TextPaint>, { step, scope, host }: TextPlac
   );
 }
 
+const LETTERS_TALL = 1.2;
+
 const haloUnder = (ink: string) =>
   ink.startsWith('white') ? artHalo : { ...artHalo, textShadowColor: 'bg/80' };
 
@@ -134,6 +136,7 @@ function typeStyle(
   scope: StyleScope,
 ): StyleProp<TextStyle> {
   const wraps = (lines ?? 1) > 1;
+  const isTight = activeTheme(scope.theme).typeSpec[variant].ratio < LETTERS_TALL;
   const key = `txt:${variant}|${color}|${font}|${wraps}|${onArt}|${step}|${split.key}`;
   return sharedStyle(
     key,
@@ -144,6 +147,7 @@ function typeStyle(
       ...(onArt && haloUnder(color)),
       shrink: 1,
       ...(!wraps && { textAlign: 'start' }),
+      ...(wraps && isTight && { overflowClipMargin: '0.1em' }),
       ...split.shorthand,
     },
     scope,
