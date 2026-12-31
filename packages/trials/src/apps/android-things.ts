@@ -10,7 +10,7 @@ const ENTITIES: ReadonlyMap<string, string> = new Map([
 ]);
 
 function attribute(node: string, name: string): string {
-  const [, value = ''] = new RegExp(`\\b${name}="([^"]*)"`).exec(node) ?? [];
+  const [, value = ''] = new RegExp(`(?:^|\\s)${name}="([^"]*)"`).exec(node) ?? [];
   return value
     .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
     .replace(/&\w+;/g, (entity) => ENTITIES.get(entity) ?? entity);

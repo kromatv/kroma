@@ -4,6 +4,7 @@ const APP = 'tv.kroma.app';
 const FAILED =
   /FATAL EXCEPTION|ReactNativeJS.*(TypeError|ReferenceError|RangeError|Invariant|Unhandled)/;
 
+const MOST_LINES = 40;
 const LOST = /device offline|no devices\/emulators found|device '[^']*' not found/;
 const LOST_MS = 60_000;
 
@@ -71,7 +72,7 @@ export class AndroidDevice {
     const crashes = adb('logcat', '-b', 'crash', '-d').split('\n');
     const lines = adb('logcat', '-d').split('\n');
     return [
-      ...crashes.filter((line) => line.includes(APP)),
+      ...(crashes.some((line) => line.includes(APP)) ? crashes.slice(0, MOST_LINES) : []),
       ...lines.filter((line) => FAILED.test(line)),
     ];
   }

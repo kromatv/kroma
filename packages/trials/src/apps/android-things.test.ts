@@ -18,3 +18,9 @@ it('turns what XML hides back into letters', () => {
 
   expect(thingsIn(source).map(({ name }) => name)).toEqual(['Tom & éva "1"']);
 });
+
+it('takes no name from an attribute that only ends like one', () => {
+  const source = '<a.B text="" showing-hint="false" bounds="[0,0][1,1]" />';
+
+  expect(thingsIn(source)).toEqual([]);
+});
