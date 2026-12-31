@@ -13,7 +13,7 @@ export function RecentSearches({ terms, onPick }: Readonly<RecentSearchesProps>)
     return null;
   }
   return (
-    <Box mt={28} gap={12} minH={0}>
+    <Box gap={12}>
       <Text variant="overlineTv" color="textDim">
         {t('search.recent')}
       </Text>

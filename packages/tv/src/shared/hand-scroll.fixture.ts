@@ -1,7 +1,8 @@
 import { declared, layout } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';
 
-function scrollerOf(text: string): Element {
+/** What scrolls the page that holds `text`. */
+export function scrollerOf(text: string): Element {
   for (let at = screen.getByText(text).parentElement; at; at = at.parentElement) {
     if (declared(at, 'overflow-y') === 'auto') {
       return at;

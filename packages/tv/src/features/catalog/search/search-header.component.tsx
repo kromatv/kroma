@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { BackButton, Box, Text } from '@kromatv/ui/kit';
+import { BackButton, Box } from '@kromatv/ui/kit';
 import { useNav } from '#tv/shared/navigation/router';
 import { KromaMark, WallClock } from '#tv/shared/ui';
 
@@ -12,9 +12,6 @@ export function SearchHeader() {
       {canGoBack ? <BackButton onPress={back} label={t('common.back')} /> : null}
       <KromaMark size={28} />
       <Box flex />
-      <Text variant="labelTv" color="textDim">
-        {t('search.backHint')}
-      </Text>
       <WallClock />
     </Box>
   );

@@ -1,5 +1,5 @@
 import type { DiscoverEntry } from '@kromatv/client/discovery';
-import { posterColors, qualityBadge, qualityBadgeForVideo } from '@kromatv/core';
+import { posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { useMemo } from 'react';
 import { type TvNav, useClient, useNav } from '#tv/shared/navigation/router';
@@ -21,6 +21,8 @@ export interface SearchTileHandlers {
 }
 
 export interface SearchTiles {
+  /** The search they answer, empty until one is answered. */
+  found: string;
   people: SearchPerson[];
   sections: SearchSection[];
 }
@@ -40,7 +42,7 @@ function showTile(
   return {
     id: show.id,
     title: show.title,
-    badge: qualityBadgeForVideo(show.video),
+    caption: 'fallback',
     poster: c.art.showPosterFor(show, RESULT_W),
     colors: posterColors(show.id),
     onOpen: () => {
@@ -56,7 +58,7 @@ function itemTile(hit: ItemHit, c: TileContext): SearchResult {
   return {
     id: m.id,
     title: hit.type === 'episode' ? (hit.item.episodeTitle ?? m.title) : m.title,
-    badge: qualityBadge(m),
+    caption: hit.type === 'episode' ? 'over' : 'fallback',
     poster: c.art.posterFor(m, RESULT_W),
     colors: posterColors(m.id),
     onOpen: () => {
@@ -78,7 +80,7 @@ const hitTile = (hit: LibraryHit, c: TileContext) =>
 const entryTile = (entry: DiscoverEntry, c: TileContext): SearchResult => ({
   id: `tmdb:${entry.tmdbId}`,
   title: entry.title,
-  badge: null,
+  caption: 'fallback',
   poster: c.art.resolve(entry.posterUrl, RESULT_W),
   colors: posterColors(String(entry.tmdbId)),
   onOpen: () => {
@@ -114,6 +116,7 @@ export function useSearchTiles(
     const context: TileContext = { art: client.media.artwork, nav, found, remember, hold };
 
     return {
+      found,
       people: people.map((person) => personTile(person, context)),
       sections: [
         {

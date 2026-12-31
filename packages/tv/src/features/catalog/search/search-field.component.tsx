@@ -25,7 +25,12 @@ export function SearchField({ query, onQuery, onListen }: Readonly<SearchFieldPr
   ) : null;
   return (
     <Field.Root label={t('nav.search')} hideLabel value={query} onValueChange={onQuery} mb={26}>
-      <Field.Input icon="search" physicalKeyboard={physicalKeyboard} trailing={microphone} />
+      <Field.Input
+        icon="search"
+        placeholder={t('search.placeholder')}
+        physicalKeyboard={physicalKeyboard}
+        trailing={microphone}
+      />
     </Field.Root>
   );
 }

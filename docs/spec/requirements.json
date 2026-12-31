@@ -4427,7 +4427,7 @@
     "status": "SHIPPED",
     "text": "A person's page lists the titles of the library that credit them,",
     "file": "docs/spec/browse/README.md",
-    "line": 494
+    "line": 498
   },
   {
     "id": "BROWSE-50",
@@ -4437,7 +4437,7 @@
     "status": "AGREED",
     "text": "Under them it lists the rest of the person's filmography, the titles",
     "file": "docs/spec/browse/README.md",
-    "line": 497
+    "line": 501
   },
   {
     "id": "BROWSE-51",
@@ -4447,7 +4447,7 @@
     "status": "SHIPPED",
     "text": "A guest spot as oneself on a talk show is not part of a filmography.",
     "file": "docs/spec/browse/README.md",
-    "line": 504
+    "line": 508
   },
   {
     "id": "BROWSE-52",
@@ -4477,7 +4477,7 @@
     "status": "DESIGN, NOT IMPLEMENTED",
     "text": "Themes read from the provider's keywords. The",
     "file": "docs/spec/browse/README.md",
-    "line": 510
+    "line": 514
   },
   {
     "id": "BROWSE-55",
@@ -4507,7 +4507,7 @@
     "status": "SHIPPED",
     "text": "Nothing the home or the search recognises in text depends on one",
     "file": "docs/spec/browse/README.md",
-    "line": 430
+    "line": 434
   },
   {
     "id": "BROWSE-58",
@@ -4517,7 +4517,7 @@
     "status": "SHIPPED",
     "text": "Adding a language is adding its copy. Its words join the vocabulary",
     "file": "docs/spec/browse/README.md",
-    "line": 436
+    "line": 440
   },
   {
     "id": "BROWSE-59",
@@ -4527,7 +4527,7 @@
     "status": "SHIPPED",
     "text": "A synopsis shown on the home is cut by sentence, never by the box:",
     "file": "docs/spec/browse/README.md",
-    "line": 439
+    "line": 443
   },
   {
     "id": "BROWSE-60",
@@ -4537,7 +4537,7 @@
     "status": "SHIPPED",
     "text": "A rank is drawn as a shape in the display face, the same on a",
     "file": "docs/spec/browse/README.md",
-    "line": 443
+    "line": 447
   },
   {
     "id": "BROWSE-61",
@@ -4567,7 +4567,7 @@
     "status": "SHIPPED",
     "text": "Under a maturity ceiling, a person's page lists only the titles the",
     "file": "docs/spec/browse/README.md",
-    "line": 501
+    "line": 505
   },
   {
     "id": "BROWSE-64",
@@ -4577,7 +4577,7 @@
     "status": "SHIPPED",
     "text": "The Films and Series pages filter by audio language and by subtitle",
     "file": "docs/spec/browse/README.md",
-    "line": 361
+    "line": 365
   },
   {
     "id": "BROWSE-65",
@@ -4587,7 +4587,7 @@
     "status": "SHIPPED",
     "text": "A subtitle file beside a video, and a subtitle downloaded for it,",
     "file": "docs/spec/browse/README.md",
-    "line": 368
+    "line": 372
   },
   {
     "id": "BROWSE-66",
@@ -4597,7 +4597,7 @@
     "status": "SHIPPED",
     "text": "With both filters set, a series passes only when one of its episodes",
     "file": "docs/spec/browse/README.md",
-    "line": 372
+    "line": 376
   },
   {
     "id": "BROWSE-67",
@@ -4627,7 +4627,7 @@
     "status": "SHIPPED",
     "text": "The Films page and the Series page lay sections across their grid,",
     "file": "docs/spec/browse/README.md",
-    "line": 405
+    "line": 409
   },
   {
     "id": "BROWSE-70",
@@ -4637,7 +4637,7 @@
     "status": "SHIPPED",
     "text": "A section is a title of that kind picked for the viewer, a collection",
     "file": "docs/spec/browse/README.md",
-    "line": 411
+    "line": 415
   },
   {
     "id": "BROWSE-71",
@@ -4647,7 +4647,7 @@
     "status": "SHIPPED",
     "text": "A section shows only titles the grid holds as filtered, none another",
     "file": "docs/spec/browse/README.md",
-    "line": 418
+    "line": 422
   },
   {
     "id": "BROWSE-72",
@@ -4657,7 +4657,7 @@
     "status": "SHIPPED",
     "text": "What the sections pick turns once a day, at the viewer's midnight, and",
     "file": "docs/spec/browse/README.md",
-    "line": 422
+    "line": 426
   },
   {
     "id": "BROWSE-73",
@@ -4797,7 +4797,7 @@
     "status": "SHIPPED",
     "text": "The Films and Series pages offer every genre their titles carry in one",
     "file": "docs/spec/browse/README.md",
-    "line": 391
+    "line": 395
   },
   {
     "id": "BROWSE-87",
@@ -4807,7 +4807,7 @@
     "status": "SHIPPED",
     "text": "The list marks the genre that is set, and its first choice goes back to",
     "file": "docs/spec/browse/README.md",
-    "line": 395
+    "line": 399
   },
   {
     "id": "BROWSE-88",
@@ -4817,7 +4817,7 @@
     "status": "SHIPPED",
     "text": "On the web and on mobile, the page of a genre opens the same list, and",
     "file": "docs/spec/browse/README.md",
-    "line": 398
+    "line": 402
   },
   {
     "id": "BROWSE-89",
@@ -5027,7 +5027,7 @@
     "status": "SHIPPED",
     "text": "The new pages of a film and of a series are a beta an owner turns on for",
     "file": "docs/spec/browse/README.md",
-    "line": 451
+    "line": 455
   },
   {
     "id": "BROWSE-140",
@@ -5037,7 +5037,7 @@
     "status": "SHIPPED",
     "text": "With the beta, a film's page tells its story first, then who plays in it,",
     "file": "docs/spec/browse/README.md",
-    "line": 454
+    "line": 458
   },
   {
     "id": "BROWSE-141",
@@ -5047,7 +5047,7 @@
     "status": "SHIPPED",
     "text": "With the beta, a series shows the episode the viewer goes on with, named",
     "file": "docs/spec/browse/README.md",
-    "line": 462
+    "line": 466
   },
   {
     "id": "BROWSE-142",
@@ -5057,7 +5057,7 @@
     "status": "SHIPPED",
     "text": "With the beta, the episodes of every season are one list: the next season",
     "file": "docs/spec/browse/README.md",
-    "line": 465
+    "line": 469
   },
   {
     "id": "BROWSE-143",
@@ -5067,7 +5067,7 @@
     "status": "SHIPPED",
     "text": "The movement between the television's pages and the title a held OK opens",
     "file": "docs/spec/browse/README.md",
-    "line": 475
+    "line": 479
   },
   {
     "id": "BROWSE-144",
@@ -5077,7 +5077,7 @@
     "status": "SHIPPED",
     "text": "With the beta, OK on a title grows its picture until it is the picture of",
     "file": "docs/spec/browse/README.md",
-    "line": 479
+    "line": 483
   },
   {
     "id": "BROWSE-145",
@@ -5087,7 +5087,7 @@
     "status": "SHIPPED",
     "text": "With the beta, a held OK opens the title over the whole screen, with its",
     "file": "docs/spec/browse/README.md",
-    "line": 483
+    "line": 487
   },
   {
     "id": "BROWSE-146",
@@ -5097,7 +5097,7 @@
     "status": "SHIPPED",
     "text": "With the beta, Back from far down a section of the top bar first goes to",
     "file": "docs/spec/browse/README.md",
-    "line": 487
+    "line": 491
   },
   {
     "id": "BROWSE-147",
@@ -5137,7 +5137,7 @@
     "status": "SHIPPED",
     "text": "The Films and Series pages can be narrowed to one library, ahead of",
     "file": "docs/spec/browse/README.md",
-    "line": 375
+    "line": 379
   },
   {
     "id": "BROWSE-151",
@@ -5147,7 +5147,7 @@
     "status": "SHIPPED",
     "text": "The library filter is there only when the titles on the page come from",
     "file": "docs/spec/browse/README.md",
-    "line": 380
+    "line": 384
   },
   {
     "id": "BROWSE-152",
@@ -5157,7 +5157,7 @@
     "status": "SHIPPED",
     "text": "With the beta, what is like a film or a series is a slideshow: one title",
     "file": "docs/spec/browse/README.md",
-    "line": 458
+    "line": 462
   },
   {
     "id": "BROWSE-155",
@@ -5207,7 +5207,7 @@
     "status": "SHIPPED",
     "text": "Once a library is picked, the page offers the genres and the languages",
     "file": "docs/spec/browse/README.md",
-    "line": 383
+    "line": 387
   },
   {
     "id": "BROWSE-160",
@@ -5248,6 +5248,16 @@
     "text": "A title whose clip is not made yet plays four scenes of about eleven",
     "file": "docs/spec/browse/preview-clips.md",
     "line": 50
+  },
+  {
+    "id": "BROWSE-164",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 164,
+    "status": "SHIPPED",
+    "text": "Before a word is typed, a television's search screen offers what is",
+    "file": "docs/spec/browse/README.md",
+    "line": 357
   },
   {
     "id": "DISC-1",

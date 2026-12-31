@@ -36,7 +36,7 @@ export function TvSearch() {
 
   if (!platform) {
     return (
-      <KeyboardSearch search={search} tiles={tiles} recent={recent}>
+      <KeyboardSearch search={search} tiles={tiles} recent={recent} onHold={hold}>
         {menu}
       </KeyboardSearch>
     );
@@ -45,7 +45,7 @@ export function TvSearch() {
     <>
       <platform.Shell value={query} onChange={setQuery} placeholder={t('nav.search')}>
         {({ width }) => (
-          <TvSearchResults {...tiles} query={query} width={resultsWidth(width)} header={recent} />
+          <TvSearchResults {...tiles} width={resultsWidth(width)} header={recent} onHold={hold} />
         )}
       </platform.Shell>
       {menu}

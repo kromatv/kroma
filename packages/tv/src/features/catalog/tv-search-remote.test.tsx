@@ -17,6 +17,8 @@ vi.mock('#tv/shared/providers/continue', () => ({
   useContinue: () => ({ refresh: () => undefined }),
 }));
 
+vi.mock('#tv/shared/providers/recommend', () => ({ useRecommend: () => ({ sections: [] }) }));
+
 const cells = new Map<string, string>();
 
 beforeEach(() => {

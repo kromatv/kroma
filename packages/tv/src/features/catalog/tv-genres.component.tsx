@@ -1,80 +1,40 @@
-import {
-  collectGenres,
-  type GenreCount,
-  genreAccent,
-  genreColors,
-  genreLabel,
-  genreShowcases,
-  genreTint,
-} from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import {
   Box,
-  CategoryTile,
   FocusScroll,
   genreIcon,
   Grid,
   styles,
   Text,
-  tintGradient,
   TopFade,
   useFocusNav,
 } from '@kromatv/ui/kit';
-import { type ComponentProps, useMemo } from 'react';
 import { BrowseEmpty } from '#tv/features/catalog/browse/browse-empty.component';
+import { GenreTile } from '#tv/features/catalog/genre-tile.component';
+import { type LibraryGenres, useLibraryGenres } from '#tv/features/catalog/library-genres.hook';
 import { FOCUS_REST, UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
-import { useClient, useNav } from '#tv/shared/navigation/router';
-import { useConnection } from '#tv/shared/providers/connection';
+import { useNav } from '#tv/shared/navigation/router';
 
 const CARD_MIN = 320;
 const GAP = 12;
 
-type GenreTileProps = Pick<ComponentProps<typeof CategoryTile>, 'art' | 'autoFocus' | 'onPress'> & {
-  genre: GenreCount;
-};
-
-function GenreTile({ genre: { slug, name, count }, ...tile }: Readonly<GenreTileProps>) {
+function GenreTiles({ genres, showcases }: Readonly<LibraryGenres>) {
   const t = useT();
-  return (
-    <CategoryTile
-      {...tile}
-      label={genreLabel(t, name)}
-      icon={genreIcon(slug)}
-      meta={t('person.titleCount', { count })}
-      background={tintGradient(genreColors(slug))}
-      wash={genreTint(slug)}
-      accent={genreAccent(slug)}
-    />
-  );
-}
-
-function useLibraryGenres() {
-  const { movies, shows } = useConnection();
-  return useMemo(() => {
-    const titles = [...movies, ...shows];
-    return { genres: collectGenres(titles), showcases: genreShowcases(titles) };
-  }, [movies, shows]);
-}
-
-function GenreTiles({ genres, showcases }: Readonly<ReturnType<typeof useLibraryGenres>>) {
-  const { artwork } = useClient().media;
-  const { go } = useNav();
   return (
     <TopFade>
       <FocusScroll style={s.scroll} contentStyle={s.content} offsetFromStart={FOCUS_REST}>
         <Grid min={CARD_MIN} gap={GAP}>
-          {genres.map((genre, index) => {
-            const showcase = showcases.get(genre.slug);
-            return (
-              <GenreTile
-                key={genre.slug}
-                genre={genre}
-                autoFocus={index === 0}
-                art={showcase ? artwork.backdropFor(showcase, CARD_MIN) : null}
-                onPress={() => go('genre', { slug: genre.slug })}
-              />
-            );
-          })}
+          {genres.map((genre, index) => (
+            <GenreTile
+              key={genre.slug}
+              genre={genre}
+              showcases={showcases}
+              artWidth={CARD_MIN}
+              icon={genreIcon(genre.slug)}
+              meta={t('person.titleCount', { count: genre.count })}
+              autoFocus={index === 0}
+            />
+          ))}
         </Grid>
       </FocusScroll>
     </TopFade>
