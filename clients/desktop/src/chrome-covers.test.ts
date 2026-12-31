@@ -63,6 +63,32 @@ describe('the chrome over the picture', () => {
     expect(chromeLayers(root, stage)).toEqual([{ root: outer, leaves: [outer, inner] }]);
   });
 
+  it('takes the bars of a full-window container one by one', () => {
+    const { root, stage } = player();
+    const column = added(added(root, 'position: absolute'), 'position: absolute');
+    const top = added(column, `position: absolute; ${FILLED}`, 0);
+    const bottom = added(column, `position: absolute; ${FILLED}`, 400);
+
+    const layers = chromeLayers(root, stage);
+
+    expect(layers).toEqual([
+      { root: top, leaves: [top] },
+      { root: bottom, leaves: [bottom] },
+    ]);
+    expect(coversOver(layers)).toEqual([
+      { left: 0, top: 0, right: WIDTH, bottom: 40 },
+      { left: 0, top: 400, right: WIDTH, bottom: 440 },
+    ]);
+  });
+
+  it('has no cover for a bar that fades with its container', () => {
+    const { root, stage } = player();
+    const container = added(root, 'position: absolute; opacity: 0');
+    added(container, `position: absolute; ${FILLED}`);
+
+    expect(coversOver(chromeLayers(root, stage))).toEqual([]);
+  });
+
   it.each(['opacity: 0', 'opacity: 0.02', 'visibility: hidden', 'display: none'])(
     'has no cover for a layer with %s',
     (hidden) => {

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join } from 'node:path/posix';
 import { type DoorIo, type DoorWalk, walkDoors } from './door-walk.ts';
 
 const PLATFORM = /^(?:\.(?:web|native|ios|android))?\.tsx?$/;
@@ -12,7 +12,7 @@ export const DOORS = ['index.ts', 'kit.ts'];
 
 function baseOf(specifier: string, from: string, srcRoot: string): string | null {
   if (specifier.startsWith('.')) {
-    return resolve(dirname(from), specifier);
+    return join(dirname(from), specifier);
   }
   return specifier.startsWith('#ui/') ? join(srcRoot, specifier.slice('#ui/'.length)) : null;
 }
@@ -58,9 +58,10 @@ export function kitIo(srcRoot: string): DoorIo {
   };
 }
 
-/** The names the kit's doors give, read from the sources under `repoRoot`. */
+/** The names the kit's doors give, read from the sources under `repoRoot`. A file is written
+ *  with forward slashes, as the bundler writes the id of a module on Windows too. */
 export function walkKit(repoRoot: string): DoorWalk {
-  const srcRoot = join(repoRoot, 'packages', 'ui', 'src');
+  const srcRoot = join(repoRoot.replaceAll('\\', '/'), 'packages', 'ui', 'src');
   return walkDoors(
     DOORS.map((door) => join(srcRoot, door)),
     kitIo(srcRoot),

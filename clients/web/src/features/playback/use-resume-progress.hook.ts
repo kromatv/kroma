@@ -41,7 +41,9 @@ interface Progress {
   getPosition: () => number;
 }
 
-function useSaveProgress({ videoRef, item, getPosition }: Progress): () => void {
+type Save = 'save' | 'saveOnLeaving';
+
+function useSaveProgress({ videoRef, item, getPosition }: Progress, save: Save): () => void {
   const { client, user } = useAuth();
   const { noteWatched } = useWatched();
   const viewer = user?.id;
@@ -52,8 +54,7 @@ function useSaveProgress({ videoRef, item, getPosition }: Progress): () => void 
     if (!length || position < NOT_YET_WATCHING_SEC) {
       return;
     }
-    client.playback
-      .save(item.id, position * 1000, length * 1000)
+    client.playback[save](item.id, position * 1000, length * 1000)
       .then((receipt) => receipt.watched && noteWatched(item.id))
       .catch(() => undefined);
   };
@@ -68,16 +69,18 @@ export function useResumeProgress(progress: Progress): number | null {
   const { videoRef, mounted, item } = progress;
   const viewer = useAuth().user?.id;
   const { setWatched } = useWatched();
-  const saveProgress = useSaveProgress(progress);
+  const saveProgress = useSaveProgress(progress, 'save');
+  const saveOnLeaving = useSaveProgress(progress, 'saveOnLeaving');
 
   useEffect(() => {
     const interval = setInterval(saveProgress, SAVE_EVERY_MS);
-    window.addEventListener('beforeunload', saveProgress);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('beforeunload', saveProgress);
-    };
+    return () => clearInterval(interval);
   }, [saveProgress]);
+
+  useEffect(() => {
+    window.addEventListener('pagehide', saveOnLeaving);
+    return () => window.removeEventListener('pagehide', saveOnLeaving);
+  }, [saveOnLeaving]);
 
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `mounted` is the trigger; the <video> is keyed by it.
   useEffect(() => {

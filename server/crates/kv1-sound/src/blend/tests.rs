@@ -258,6 +258,19 @@ fn sound_that_stops_before_the_passage_begins_is_heard_when_it_goes_on() {
 }
 
 #[test]
+fn a_clock_that_jumps_by_hours_leaves_a_passage_as_long_as_it_is() {
+    const A_DAY: i64 = 24 * 3600 * RATE as i64;
+    let tone = tone(LOW, 1.0);
+    let mut blend = Blend::new(&stream(), Form::Stereo, 0);
+
+    let made = blend.hear(&passage(0.0..2.0, true), (A_DAY, slices(&tone)));
+    let made = made.and(blend.end());
+
+    assert_eq!(made.sizes.len() as u64, samples(2.0).div_ceil(STEP));
+    assert_eq!(Heard::of(&made).loud(LOW, 1.0), 0.0);
+}
+
+#[test]
 fn a_clock_that_is_a_little_uneven_leaves_no_hole() {
     let sound = tone(LOW, 2.0);
     let heard = passage(0.0..2.0, true);

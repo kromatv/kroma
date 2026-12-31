@@ -56,6 +56,7 @@ export interface WebStyle {
   position?: Wide<'position', 'absolute' | 'relative' | 'static' | 'fixed' | 'sticky'>;
   overflowX?: 'visible' | 'hidden' | 'clip' | 'scroll' | 'auto';
   overflowY?: 'visible' | 'hidden' | 'clip' | 'scroll' | 'auto';
+  overflowClipMargin?: string;
   inset?: Wide<'inset'>;
   width?: Wide<'width'>;
   height?: Wide<'height'>;

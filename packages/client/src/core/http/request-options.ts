@@ -18,6 +18,9 @@ export interface RequestOptions {
   /** `fetch`'s own `cache` mode. `no-cache` asks the server again even when the
    * browser holds a copy it still thinks fresh. */
   cache?: RequestCache;
+  /** Let the request go on once the page that sent it is gone, for what a page says as it closes.
+   * The older Chromium of a television refuses it across origins. */
+  keepalive?: boolean;
   /** What to do when the same request is already in flight. Omitted, requests are
    * independent. `share` hands the in-flight promise to an identical call, which
    * is what a catalogue read wants. `latest` aborts the previous call under the
