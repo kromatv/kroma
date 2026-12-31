@@ -53,7 +53,7 @@ it('tries again from a fresh start what failed once', async () => {
 
   expect(outcome).toMatchObject({ passed: true, tries: 2 });
   expect(app.done).toContain('reopen');
-  expect(readFileSync(join(trial.folder, 'plays-failed.txt'), 'utf8')).toBe('Home');
+  expect(readFileSync(join(trial.folder, 'plays-failed-1.txt'), 'utf8')).toBe('Home');
 });
 
 it('does not try again what a second try would hide', async () => {
@@ -84,7 +84,7 @@ it('goes on without the picture of a screen that gives none', async () => {
   const [outcome] = await tryAll(trial, [failing(2)]);
 
   expect(outcome).toMatchObject({ passed: false, picture: undefined });
-  expect(readFileSync(join(trial.folder, 'plays-failed.txt'), 'utf8')).toBe(
+  expect(readFileSync(join(trial.folder, 'plays-failed-1.txt'), 'utf8')).toBe(
     'Nothing could be read: no screen',
   );
 });

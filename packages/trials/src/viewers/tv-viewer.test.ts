@@ -69,3 +69,12 @@ it('shows the controls of the player, and presses one as often as asked', async 
   expect(tv.done.slice(-2)).toEqual(['Enter', 'Enter']);
   await expect(viewer.watching()).resolves.toBe(true);
 });
+
+it('goes on with the film before it presses a control under the card that asks', async () => {
+  const controls = [['Seek bar'], ['Pause', 'Forward 10 s']];
+  const tv = new FakeTelevision({ Home: [['Restart', 'Resume'], ...controls], Resume: controls });
+
+  await viewerOf(tv).control(/^Forward/);
+
+  expect(tv.done).toEqual(['Right', 'Enter', 'Up', 'Down', 'Right', 'Enter']);
+});

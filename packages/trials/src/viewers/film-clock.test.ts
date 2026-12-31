@@ -21,9 +21,9 @@ it('waits for a moment of the film, past the screens without one', async () => {
   await expect(untilFilmIsAt(watching('Loading', '00:00:03.1', '00:00:09.0'), 5)).resolves.toBe(9);
 });
 
-it('says how long it waited for a film that never shows', async () => {
-  await expect(untilFilmIsAt(watching('Loading'), 0)).rejects.toThrow(
-    'never saw the film at 0 seconds, after 40 seconds',
+it('says how long it waited for a moment that never comes, and where the film was', async () => {
+  await expect(untilFilmIsAt(watching('Loading', '00:00:03.1'), 5)).rejects.toThrow(
+    'never saw the film at 5 seconds, after 40 seconds. It was last at 3 seconds',
   );
 });
 

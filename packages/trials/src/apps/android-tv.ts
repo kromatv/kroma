@@ -1,5 +1,6 @@
-import type { RemoteKey, Television, Versions } from './app';
+import { APP } from './adb';
 import { AndroidApp } from './android-app';
+import type { RemoteKey, Television, Versions } from './app';
 
 const KEYS: Record<RemoteKey, string> = {
   Up: 'KEYCODE_DPAD_UP',
@@ -22,6 +23,7 @@ export class AndroidTv extends AndroidApp implements Television {
   }
 
   async press(...keys: readonly RemoteKey[]): Promise<void> {
+    this.agreeToWhatAndroidAsks();
     for (const key of keys) {
       this.device.shell('input', 'keyevent', KEYS[key]);
     }
@@ -29,5 +31,12 @@ export class AndroidTv extends AndroidApp implements Television {
 
   protected async prepare(): Promise<void> {
     this.device.bringBack(this.port);
+  }
+
+  private agreeToWhatAndroidAsks(): void {
+    const front = this.device.shell('dumpsys window | grep mCurrentFocus || true');
+    if (front.includes('/') && !front.includes(APP)) {
+      this.device.shell('input', 'keyevent', KEYS.Enter);
+    }
   }
 }

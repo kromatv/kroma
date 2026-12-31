@@ -31,8 +31,12 @@ export function untilFilmIsAt(
   second: number,
   longestMs = FILM_MS,
 ): Promise<number> {
-  return until(`the film at ${second} seconds`, longestMs, async () => {
-    const at = await filmClock(viewer);
-    return at !== undefined && at >= second ? at : undefined;
+  let last: number | undefined;
+  const reached = async () => {
+    last = (await filmClock(viewer)) ?? last;
+    return last !== undefined && last >= second ? last : undefined;
+  };
+  return until(`the film at ${second} seconds`, longestMs, reached).catch((error: unknown) => {
+    throw new Error(`${String(error)}. It was last at ${last ?? 'no'} seconds`);
   });
 }
