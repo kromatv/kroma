@@ -8,6 +8,7 @@ import { AT_HOME } from './titles';
 
 const LONGEST_MS = 240_000;
 const BACK_MS = 60_000;
+const PICTURE_MS = 30_000;
 const NOTE_LETTERS = 500;
 
 /** A person in front of an app, and the folder its marks and pictures go in. */
@@ -16,13 +17,16 @@ export interface Trial {
   readonly folder: string;
 }
 
-function tooLong(): Promise<never> {
-  return new Promise((_, fail) => {
-    setTimeout(
-      () => fail(new Error(`not done after ${LONGEST_MS / 1000} seconds`)),
-      LONGEST_MS,
-    ).unref();
-  });
+function atMost<T>(longestMs: number, work: Promise<T>): Promise<T> {
+  return Promise.race([
+    work,
+    new Promise<never>((_, fail) => {
+      setTimeout(
+        () => fail(new Error(`not done after ${longestMs / 1000} seconds`)),
+        longestMs,
+      ).unref();
+    }),
+  ]);
 }
 
 function inShort(error: unknown): string {
@@ -33,7 +37,7 @@ function inShort(error: unknown): string {
 async function pictureOf(app: TrialApp, folder: string, id: string): Promise<string | undefined> {
   const picture = `${id}.png`;
   try {
-    await app.picture(join(folder, picture));
+    await atMost(PICTURE_MS, app.picture(join(folder, picture)));
     return picture;
   } catch {
     return undefined;
@@ -42,7 +46,7 @@ async function pictureOf(app: TrialApp, folder: string, id: string): Promise<str
 
 async function wordsOf(viewer: Viewer, file: string): Promise<void> {
   try {
-    writeFileSync(file, (await viewer.texts()).join('\n'));
+    writeFileSync(file, (await atMost(PICTURE_MS, viewer.texts())).join('\n'));
   } catch (error) {
     writeFileSync(file, `Nothing could be read: ${inShort(error)}`);
   }
@@ -50,7 +54,7 @@ async function wordsOf(viewer: Viewer, file: string): Promise<void> {
 
 async function reopen({ app, see }: Viewer): Promise<void> {
   try {
-    await app.reopen();
+    await atMost(BACK_MS, app.reopen());
     await see(AT_HOME, BACK_MS);
   } catch {
     return;
@@ -59,7 +63,7 @@ async function reopen({ app, see }: Viewer): Promise<void> {
 
 async function startOver({ app, arrive }: Viewer): Promise<void> {
   try {
-    await app.open();
+    await atMost(BACK_MS, app.open());
     await arrive();
   } catch {
     return;
@@ -69,7 +73,7 @@ async function startOver({ app, arrive }: Viewer): Promise<void> {
 async function tryOnce(trial: Trial, check: Check, tries: number): Promise<Outcome> {
   const { id } = check;
   const began = Date.now();
-  const outcome = await Promise.race([check.run(trial.viewer), tooLong()]).then(
+  const outcome = await atMost(LONGEST_MS, check.run(trial.viewer)).then(
     (note) => ({ passed: true, note }),
     (error: unknown) => ({ passed: false, note: inShort(error) }),
   );

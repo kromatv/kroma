@@ -16,7 +16,8 @@ export interface WebApp extends TrialApp {
   page(): Page;
 }
 
-const FAILED = /Failed to load resource|WebSocket connection to|connection to the server at ws/;
+const FAILED =
+  /Failed to load resource|WebSocket connection to|connection to the server at ws|ServiceWorker intercepted|loading dynamically imported module/;
 
 /** The web app of `server`, opened from `seat`. */
 export function webApp({ name, browser, window }: Seat, server: TrialServer): WebApp {
@@ -33,9 +34,13 @@ export function webApp({ name, browser, window }: Seat, server: TrialServer): We
         found.push(message.text());
       }
     });
-    page?.on('requestfailed', (request) => {
-      console.log(`    not loaded: ${request.url()} ${request.failure()?.errorText ?? ''}`);
-    });
+    if (process.env.KEEP_ALIVE !== undefined) {
+      await page?.addInitScript(() => {
+        const plain = globalThis.fetch.bind(globalThis);
+        globalThis.fetch = (input, init) =>
+          plain(input, init?.method === 'PUT' ? { ...init, keepalive: true } : init);
+      });
+    }
     await page?.goto(server.url);
     tab = page;
   };

@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { existsSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { LINEUP } from './apps/lineup';
 import { CHECKS } from './checks/checks';
@@ -9,6 +10,8 @@ import { packagesIn, unpackServer, unpackSpk } from './packages/packages';
 import { makeLibrary, TITLES } from './server/library';
 import { signInOwner, untilLibraryIsRead } from './server/owner';
 import { trialServer } from './server/server';
+
+const CLOSING_MS = 30_000;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -60,6 +63,5 @@ const checks = CHECKS.filter(({ suits }) => suits?.(viewer) ?? true).filter(
   ({ id, needed }) => only === undefined || needed || only.includes(id),
 );
 const outcomes = await tryAll({ viewer, folder }, checks);
-await viewer.app.close();
-await server.stop();
+await Promise.race([viewer.app.close().then(() => server.stop()), setTimeout(CLOSING_MS)]);
 process.exit(outcomes.every(({ passed }) => passed) ? 0 : 1);

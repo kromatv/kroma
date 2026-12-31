@@ -93,7 +93,7 @@ jobs:
             kroma-desktop-macos) released 'KROMA_*_aarch64.dmg' ;;
             kroma-mobile-apk) released 'KROMA-mobile-*.apk' ;;
             kroma-androidtv-apk) released 'KROMA-androidtv-*.apk' ;;
-            '') [[ -n "$SIMULATED" ]] || released 'kroma-*-x86_64.spk' ;;
+            '') [[ -n "$SERVER" ]] || released 'kroma-*-x86_64.spk' ;;
           esac
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -138,6 +138,7 @@ jobs:
         env:
           APP: ${{ matrix.app }}
           ONLY: ${{ needs.library.outputs.only }}
+          KEEP_ALIVE: '1'
         run: >-
           bun packages/trials/src/cli.ts "${APP%%+*}" --packages packages-under-trial
           --released released --library library --out trials --port 4040 ${ONLY:+--only "$ONLY"}
@@ -195,6 +196,7 @@ jobs:
         shell: pwsh
         env:
           ONLY: ${{ needs.library.outputs.only }}
+          KEEP_ALIVE: '1'
           WSLENV: ONLY
         run: wsl -d Ubuntu-24.04 -u root -- bash packages/trials/scripts/try-windows.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
