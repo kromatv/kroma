@@ -71,7 +71,7 @@ if [ "$KIND" = phone ]; then
   [ -n "$at" ] && { adb shell input draganddrop $at 540 1000 2500; sleep 3; }
   key KEYCODE_HOME; sleep 2; shot home-with-icon
   hold before-changes
-  for icon in 'Full color' Beanie; do
+  for icon in 'Full color' Hello; do
     open_app 6; tap "$icon"; shot "page-$icon"; entries "$icon"
     key KEYCODE_APP_SWITCH; sleep 3; shot "recents-$icon"
     key KEYCODE_HOME; sleep 5; shot "home-$icon"
