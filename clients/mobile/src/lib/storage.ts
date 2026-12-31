@@ -1,6 +1,18 @@
 import { User } from '@kromatv/client/accounts';
-import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
+
+const kept: Promise<Map<string, string>> = fetch('http://localhost:4144/__held')
+  .then((answer) => answer.json())
+  .then((all: Record<string, string>) => new Map(Object.entries(all)));
+const SecureStore = {
+  getItemAsync: async (key: string): Promise<string | null> => (await kept).get(key) ?? null,
+  setItemAsync: async (key: string, value: string): Promise<void> => {
+    (await kept).set(key, value);
+  },
+  deleteItemAsync: async (key: string): Promise<void> => {
+    (await kept).delete(key);
+  },
+};
 
 const ACCOUNTS_KEY = 'kroma.mobile.accounts';
 const LEGACY_SESSION_KEY = 'kroma.mobile.session';

@@ -1,0 +1,90 @@
+name: Home slideshow, a look
+on:
+  push:
+    branches: [ci/home-slideshow-look]
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cd server && cargo build --bin kroma-server
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: given-server
+          path: server/target/debug/kroma-server
+          retention-days: 2
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Select Xcode
+        run: |
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+      - run: bun install --frozen-lockfile
+      - name: Generate the project
+        run: |
+          cd clients/mobile && npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+      - name: Build the app, then the script of the app as it was
+        run: |
+          mkdir -p /tmp/given
+          build() {
+            (cd clients/mobile/ios && xcodebuild -workspace KROMA.xcworkspace -scheme KROMA -configuration Release -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' -skipPackagePluginValidation -skipMacroValidation \
+              -derivedDataPath /tmp/app-build ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO build) > /tmp/build.log 2>&1 \
+              || { grep -E 'error:' /tmp/build.log | sort -u | head -30; tail -40 /tmp/build.log; return 1; }
+          }
+          build
+          APP=$(find /tmp/app-build/Build/Products -maxdepth 2 -name 'KROMA.app' | head -1)
+          ditto -c -k --keepParent "$APP" /tmp/given/KROMA.app.zip
+          git fetch --depth 1 origin 43b1ca7f8eb08328042bfdca2ac09acde7624028
+          git checkout FETCH_HEAD -- packages/app/src/features/catalog
+          if build; then cp "$APP/main.jsbundle" /tmp/given/before.jsbundle; fi
+          ls -la /tmp/given
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: given-app
+          path: /tmp/given
+          retention-days: 2
+  look:
+    needs: [server, app]
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: given-*
+          merge-multiple: true
+          path: given
+      - name: Select Xcode
+        run: |
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+      - run: bash try/look.sh given
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: look
+          path: out
+          retention-days: 5
