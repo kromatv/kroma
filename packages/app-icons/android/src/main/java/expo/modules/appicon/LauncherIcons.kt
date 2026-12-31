@@ -1,7 +1,9 @@
 package expo.modules.appicon
 
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
@@ -26,10 +28,11 @@ internal class LauncherIcons(context: Context) {
 
   fun shown(): LauncherIcon? = icons.firstOrNull(::isOn)
 
-  /** Shows the icon called [name], or the one of the install for null. */
-  fun show(name: String?) {
+  /** Shows the icon called [name], or the one of the install for null. [open] is the app on screen. */
+  fun show(name: String?, open: Activity? = null) {
     val chosen = icons.firstOrNull { it.name == name } ?: throw UnknownIconException(name)
     turn(chosen, true)
+    open?.startActivity(openedFrom(chosen))
     icons.filter { it != chosen && isOn(it) }.forEach { turn(it, false) }
   }
 
@@ -39,6 +42,15 @@ internal class LauncherIcons(context: Context) {
       show(null)
     }
   }
+
+  /**
+   * Android closes an app opened from an entry that is turned off. Opened again from the one that is
+   * on, the app stays as it is, and Android remembers that entry in place of the first.
+   */
+  private fun openedFrom(icon: LauncherIcon): Intent = Intent(Intent.ACTION_MAIN)
+    .addCategory(Intent.CATEGORY_LAUNCHER)
+    .setComponent(icon.component)
+    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
   private fun iconOf(activity: ActivityInfo): LauncherIcon? {
     val name = activity.metaData?.getString(ICON_KEY) ?: return null

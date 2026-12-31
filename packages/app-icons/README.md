@@ -45,7 +45,11 @@ apart so that an app carries only the pictures it shows.
 On Android, the entry of the first icon keeps the name `.MainActivity` and the
 activity itself becomes `.AppActivity`. Launchers know an app by the name of its
 entry, so an update leaves the icon where the person had put it. Some launchers
-move the icon, or close the app, when it changes to another entry.
+move the icon when it changes to another entry.
+
+Android closes an app that was opened from an entry when that entry is turned
+off. So the module first opens the app again from the new entry: the activity is
+`singleTask`, so it stays as it is, and only what Android remembers changes.
 
 The module looks at the entries again after each update of the app. When the
 icon chosen is gone from the new version, it turns the first one back on: an app
