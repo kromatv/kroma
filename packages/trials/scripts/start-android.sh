@@ -21,6 +21,8 @@ is_up() {
 [[ -w /dev/kvm ]] || sudo chmod 666 /dev/kvm
 (yes || true) | sdkmanager emulator platform-tools "$IMAGE" >"$LOG/sdk.log" 2>&1
 mkdir -p "$ANDROID_AVD_HOME"
+mkdir -p ~/.android
+[[ -f ~/.android/adbkey ]] || adb keygen ~/.android/adbkey
 echo no | avdmanager create avd --name "$KIND" --package "$IMAGE" --device "$DEVICE"
 emulator -avd "$KIND" -no-window -no-snapshot -no-audio -no-boot-anim \
   -gpu "${GPU:-swangle_indirect}" -memory 4096 >"$LOG/emulator.log" 2>&1 &
