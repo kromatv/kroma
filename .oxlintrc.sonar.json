@@ -404,6 +404,12 @@
       }
     },
     {
+      "files": ["packages/trials/src/**"],
+      "rules": {
+        "sonarjs/no-os-command-from-path": "off"
+      }
+    },
+    {
       "files": ["packages/tv/src/features/playback/browser/player-surface.component.tsx"],
       "rules": {
         "sonarjs/object-alt-content": "off"
