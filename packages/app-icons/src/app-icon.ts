@@ -15,7 +15,7 @@ export const canChangeAppIcon = native?.canChange === true;
 /** The icon the system shows for the app. */
 export async function readAppIcon(): Promise<AppIconId> {
   const icon = await native?.read();
-  return icon && isAppIcon(icon) ? icon : FIRST_ICON;
+  return isAppIcon(icon) ? icon : FIRST_ICON;
 }
 
 /** Changes the icon the system shows for the app. Rejects when it refuses. */

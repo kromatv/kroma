@@ -43,6 +43,6 @@ const ids: readonly AppIconId[] = APP_ICON_GROUPS.flatMap(({ icons }) => icons.m
 /** The icons a person can change to, in the order they are offered. */
 export const OTHER_ICONS: readonly AppIconId[] = ids.filter((id) => id !== FIRST_ICON);
 
-export function isAppIcon(name: string): name is AppIconId {
+export function isAppIcon(name: string | null | undefined): name is AppIconId {
   return ids.some((id) => id === name);
 }

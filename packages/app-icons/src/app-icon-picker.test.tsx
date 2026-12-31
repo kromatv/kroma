@@ -1,6 +1,8 @@
 import { I18nProvider } from '@kromatv/ui';
 import { onScreen } from '@kromatv/ui/testing';
+import type { FocusHandle } from '@kromatv/ui/kit';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { layout } from '@kromatv/ui/testing';
 
@@ -22,10 +24,11 @@ beforeEach(() => {
 });
 
 async function open(pictures = SQUARE_PICTURES, aspect = 1) {
+  const entry = createRef<FocusHandle>();
   render(
     onScreen(
       <I18nProvider locale="en">
-        <AppIconPicker pictures={pictures} aspect={aspect} />
+        <AppIconPicker pictures={pictures} aspect={aspect} entry={entry} />
       </I18nProvider>,
     ),
   );
@@ -33,6 +36,7 @@ async function open(pictures = SQUARE_PICTURES, aspect = 1) {
   for (const { lastElementChild: grid } of screen.getByRole('radiogroup').children) {
     layout(grid ?? expect.unreachable('a group with no icons'), { width: 520 });
   }
+  return entry;
 }
 
 const icon = (name: string) => screen.getByRole('radio', { name });
@@ -56,6 +60,15 @@ describe('<AppIconPicker>', () => {
     await open(WIDE_PICTURES, 5 / 3);
 
     expect(isWorn('Crown')).toBe(true);
+  });
+
+  it('takes the focus to the icon the app has', async () => {
+    phone.read.mockResolvedValue('crown');
+    const entry = await open(WIDE_PICTURES, 5 / 3);
+
+    act(() => entry.current?.focus());
+
+    expect(document.activeElement).toBe(icon('Crown'));
   });
 
   it('marks the first icon in place of one a later version had', async () => {

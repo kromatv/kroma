@@ -30,7 +30,7 @@ export function AppIconPicker({ pictures, aspect, entry }: Readonly<AppIconPicke
         aspect={aspect}
         value={icon}
         onValueChange={(next) => {
-          if (next && isAppIcon(next)) {
+          if (isAppIcon(next)) {
             void change(next);
           }
         }}
@@ -58,7 +58,7 @@ function IconGroup({ label, icons, pictures, worn, entry }: Readonly<IconGroupPr
           label={t(icon.label)}
           focusHandle={icon.id === worn ? entry : undefined}
         >
-          <Image source={pictures[icon.id]} accessible={false} style={s.picture} />
+          <Image source={pictures[icon.id]} style={s.picture} />
         </AvatarPicker.Item>
       ))}
     </AvatarPicker.Group>
