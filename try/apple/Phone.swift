@@ -42,7 +42,7 @@ final class PhoneTests: XCTestCase {
     shots.note(app.debugDescription)
     showIcon()
     shots.take("home first")
-    for name in ["Beanie", "On stage", "Daylight", "Plush"] { choose(name) }
+    for name in ["Full color", "Beanie", "On stage", "Daylight", "Plush"] { choose(name) }
     XCUIDevice.shared.appearance = .dark
     sleep(2)
     shots.take("home Plush dark")

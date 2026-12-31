@@ -71,7 +71,7 @@ if [ "$KIND" = phone ]; then
   [ -n "$at" ] && { adb shell input draganddrop $at 540 1000 2500; sleep 3; }
   key KEYCODE_HOME; sleep 2; shot home-with-icon
   hold before-changes
-  for icon in Beanie Crown; do
+  for icon in 'Full color' Beanie; do
     open_app 6; tap "$icon"; shot "page-$icon"; entries "$icon"
     key KEYCODE_APP_SWITCH; sleep 3; shot "recents-$icon"
     key KEYCODE_HOME; sleep 5; shot "home-$icon"
@@ -105,14 +105,14 @@ else
     key KEYCODE_DPAD_CENTER; sleep 3; shot "chosen-$name"; entries "$name"
   }
   apps before
-  choose beams KEYCODE_DPAD_RIGHT; apps beams
-  adb shell am force-stop "$LAUNCHER"; sleep 3; apps beams-launcher-restarted
+  choose full KEYCODE_DPAD_RIGHT; apps full
+  adb shell am force-stop "$LAUNCHER"; sleep 3; apps full-launcher-restarted
   adb shell am force-stop "$APP"
-  choose cap KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN; apps cap
+  choose kromie KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN; apps kromie
   echo "--- the same app installed again over itself"
   timeout 300 adb install -r "$APK"; sleep 8; entries "after an update"; apps updated
   adb shell am force-stop "$APP"
-  choose crown KEYCODE_DPAD_LEFT; apps crown
+  choose beside KEYCODE_DPAD_RIGHT; apps beside
   adb reboot; sleep 20
   # shellcheck disable=SC2016
   timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done'
