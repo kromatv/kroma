@@ -29,11 +29,12 @@ bounds_of() {
 t=sys.stdin.read()
 for x in E.fromstring(t[t.index("<"):]).iter("node"):
     if "KROMA" in (x.get("text"),x.get("content-desc")):
-        a,b,c,d=map(int,re.findall(r"\d+",x.get("bounds"))); print((a+c)//2,(b+d)//2); break' < <(adb shell uiautomator dump /sdcard/h.xml >/dev/null 2>&1; adb shell cat /sdcard/h.xml)
+        a,b,c,d=map(int,re.findall(r"\d+",x.get("bounds")))
+        if (b+d)//2 < int(sys.argv[1]): print((a+c)//2,(b+d)//2); break' "${1:-1900}" < <(adb shell uiautomator dump /sdcard/h.xml >/dev/null 2>&1; adb shell cat /sdcard/h.xml)
 }
 on_home() {
   local at; home; shot "home-$1"; at=$(bounds_of)
-  [ -n "$at" ]; verdict $? "$NAME: $1: the icon is on the Home Screen"
+  [ -n "$at" ]; verdict $? "$NAME: $1: the icon is on the Home Screen, at ${at:-no place}"
   [ -n "$at" ] || return
   # shellcheck disable=SC2086
   adb shell input tap $at; sleep "${2:-12}"; in_front; verdict $? "$NAME: $1: the icon opens the app"; shot "opened-$1"
@@ -49,7 +50,7 @@ start_server; create_owner; stop_animations
 NAME=phone; CATEGORY=LAUNCHER
 install "$OLD"/KROMA-mobile-*.apk 'the last version without the icons'; entries
 phone_signs_in; verdict $? "$NAME: signs in"
-home; adb shell input swipe 540 1900 540 500 300; sleep 3; at=$(bounds_of)
+home; adb shell input swipe 540 1900 540 500 300; sleep 3; at=$(bounds_of 9999)
 # shellcheck disable=SC2086
 [ -n "$at" ] && { adb shell input draganddrop $at 540 1000 2500; sleep 3; }
 on_home before
@@ -77,13 +78,14 @@ tv_signs_in; verdict $? "$NAME: signs in"
 by_name before
 install "$NEW"/KROMA-androidtv-*.apk 'the version with the icons, over it'; entries
 by_name after-the-update 30; signed_in after-the-update; by_launcher after-the-update
+timeout 30 adb shell pm clear "$APP"; by_launcher cleared 25
 screen tap "$(word nav.settings)" >/dev/null; sleep 3; shot settings
 screen tap "$(word appIcon.title)" >/dev/null; sleep 3; shot icons
 screen tap 'Full color' >/dev/null; verdict $? "$NAME: the app takes the icon Full color"; sleep 4; shot took; entries
 in_front; verdict $? "$NAME: the app stays open after it took Full color"
 by_launcher full-color
 install "$NEW"/KROMA-androidtv-*.apk 'the same version, over the chosen icon'; entries
-by_launcher full-color-after-an-update 30; signed_in full-color-after-an-update
+by_launcher full-color-after-an-update 30
 timeout 60 adb logcat -b crash -d >"$OUT/tv.crash.log"; ! grep -q "$APP" "$OUT/tv.crash.log"; verdict $? 'tv: nothing crashed'
 timeout 60 adb logcat -d | grep -E 'AppIcon|AndroidRuntime|ReactNativeJS' | tail -60 >"$OUT/tv.log"
 rm -f "$OUT/sdk.log" "$OUT/emulator.log"
