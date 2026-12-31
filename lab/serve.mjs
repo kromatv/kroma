@@ -16,8 +16,10 @@ server.on('request', (req, res) => {
   if (s && how.includes('refuse') && s.lanes) { console.log('    refused'); return req.stream.close(7); }
   if (s && how.includes('old')) { console.log('    http/1.1 required'); return req.stream.close(13); }
   if (s) s.lanes = (s.lanes ?? 0) + 1;
-  const head = { 'content-type': 'video/mp4', etag: '"one"', 'accept-ranges': 'bytes', 'content-length': SIZE - at };
-  if (at) head['content-range'] = `bytes ${at}-${SIZE - 1}/${SIZE}`;
+  const open = how.includes('open');
+  const head = { 'content-type': 'video/mp4', etag: '"one"', 'accept-ranges': 'bytes' };
+  if (!open) head['content-length'] = SIZE - at;
+  if (at) head['content-range'] = how.includes('star') ? `bytes ${at}-${2 ** 40}/*` : how.includes('huge') ? `bytes ${at}-${2 ** 40 - 1}/${2 ** 40}` : how.includes('odd') ? `bytes ${at}-/*` : `bytes ${at}-${SIZE - 1}/${SIZE}`;
   res.writeHead(at ? 206 : 200, head);
   let sent = at;
   const give = (n) => { let left = Math.min(n, SIZE - sent); while (left > 0) { const k = Math.min(left, block.length); res.write(block.subarray(0, k)); sent += k; left -= k; } if (sent >= SIZE) { res.end(); stop(); } };
