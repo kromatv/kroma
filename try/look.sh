@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# look.sh FOLDER, which holds kroma-server, KROMA.app.zip and before.jsbundle
+# look.sh FOLDER large|small|others, FOLDER holds kroma-server, KROMA.app.zip and before.jsbundle
 set -uo pipefail
 GIVEN="$(cd "$1" && pwd)"; HERE="$(cd "$(dirname "$0")" && pwd)"; OUT="$PWD/out"
 mkdir -p "$OUT" /tmp/shots /tmp/slides /tmp/app
@@ -33,13 +33,11 @@ look() { # name, device type, PAD, WHOLE
   grep -E 'NOTE |error:|\*\* ' "$OUT/$1.log" | sort -u | head -80
   xcrun simctl shutdown "$id"
 }
-look ipad13-after 'iPad Pro 13-inch' 1 1
-look ipadair-after 'iPad Air 11-inch' 1 1
-look ipadmini-after 'iPad mini' 1 1
-look iphone-after 'iPhone 1[78]$' 0 1
-if cp "$GIVEN/before.jsbundle" /tmp/app/KROMA.app/main.jsbundle; then
-  look ipad13-before 'iPad Pro 13-inch' 1 0
-  look ipadmini-before 'iPad mini' 1 0
-fi
+before() { cp "$GIVEN/before.jsbundle" /tmp/app/KROMA.app/main.jsbundle && look "$1-before" "$2" 1 0; }
+case "$2" in
+  large) look ipad13-after 'iPad Pro 13-inch' 1 1; before ipad13 'iPad Pro 13-inch' ;;
+  small) look ipadmini-after 'iPad mini' 1 1; before ipadmini 'iPad mini' ;;
+  *) look iphone-after 'iPhone 1[78]$' 0 1; look ipadair-after 'iPad Air 11-inch' 1 1 ;;
+esac
 for each in /tmp/shots/*.jpg; do sips --resampleHeightWidthMax 1600 "$each" --out "$OUT/" >/dev/null; done
 find "$OUT" -name '*.jpg' | wc -l

@@ -1,6 +1,7 @@
 const upstream = 'http://127.0.0.1:4140';
 const here = '/tmp/slides';
 let state = 'plain';
+const opened = new Map<string, string>();
 
 const kept = async () => (await Bun.file(`${here}/held.json`).json()) as { held: Record<string, string>; token: string; films: string[] };
 
@@ -54,6 +55,10 @@ Bun.serve({
     }
     const on = ['newLayouts', 'newTitlePages', ...(state === 'clip' ? ['previewClips'] : [])];
     const text = on.reduce((all, flag) => all.replaceAll(`"${flag}":false`, `"${flag}":true`), await answer.text());
-    return new Response(text, { status: answer.status, headers: { 'content-type': 'application/json' } });
+    if (url.pathname === '/api/home' && text.includes('"layout":"hero"')) {
+      opened.set(url.search, text);
+    }
+    const shown = url.pathname === '/api/home' && state === 'resume' ? (opened.get(url.search) ?? text) : text;
+    return new Response(shown, { status: answer.status, headers: { 'content-type': 'application/json' } });
   },
 });
