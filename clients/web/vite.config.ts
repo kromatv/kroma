@@ -1,4 +1,5 @@
 import { kroma } from '@kromatv/bundler';
+import { animatedLists } from '@kromatv/bundler/animated-lists';
 import { revealAtOnce } from '@kromatv/bundler/reveal-at-once';
 import { standaloneScript } from '@kromatv/bundler/standalone-script';
 import { thirdPartyNotices } from '@kromatv/bundler/third-party-notices';
@@ -25,6 +26,7 @@ export default defineConfig({
     }),
     kromaModule(),
     revealAtOnce(),
+    animatedLists(),
     standaloneScript(swScript),
     thirdPartyNotices({ title: 'KROMA web: third-party notices' }),
   ],

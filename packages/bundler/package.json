@@ -13,6 +13,7 @@
   },
   "exports": {
     ".": "./src/kroma.ts",
+    "./animated-lists": "./src/animated-lists.ts",
     "./boot-parts": "./src/boot-parts/boot-parts.ts",
     "./boot-script": "./src/boot-script/boot-script.ts",
     "./build-info": "./src/build-info.ts",
