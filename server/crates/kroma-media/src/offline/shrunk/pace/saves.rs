@@ -4,6 +4,9 @@ use kv1::Effort;
 
 use super::Seen;
 
+/// For how many seconds of work what it took is remembered.
+const REMEMBERED: f64 = 120.0;
+
 /// What so much of something took.
 #[derive(Default)]
 pub(super) struct Took {
@@ -38,6 +41,15 @@ impl Took {
     pub(super) fn add(&mut self, of: f64, took: f64) {
         self.of += of;
         self.took += took;
+    }
+
+    /// The same for work, which forgets what was before: something else may take a part of
+    /// the machine, or give it back.
+    pub(super) fn add_work(&mut self, of: f64, took: f64) {
+        let kept = (-took / REMEMBERED).exp();
+        self.of *= kept;
+        self.took *= kept;
+        self.add(of, took);
     }
 
     pub(super) fn each(&self) -> f64 {
