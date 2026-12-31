@@ -10,7 +10,7 @@ describe('an app with no way to change its icon', () => {
   });
 
   it('shows the icon of the install, whatever is asked', async () => {
-    await expect(showAppIcon('crown')).resolves.toBeUndefined();
+    await expect(showAppIcon('grumpy')).resolves.toBeUndefined();
 
     expect(await readAppIcon()).toBe('original');
   });

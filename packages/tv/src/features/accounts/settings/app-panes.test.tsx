@@ -19,7 +19,7 @@ const LAUNCHER: LauncherBackend = { setContinueWatching: vi.fn(), setHomeChannel
 
 const AppIcons: LauncherBackend['AppIcons'] = ({ entry }) => (
   <ListRow.Root focusHandle={entry} onPress={() => {}}>
-    <ListRow.Label>Crown</ListRow.Label>
+    <ListRow.Label>Grumpy</ListRow.Label>
   </ListRow.Root>
 );
 
@@ -48,7 +48,7 @@ describe('the panes of the app', () => {
 
     pressKey('ArrowRight');
 
-    expect(wearsRing(screen.getByRole('button', { name: 'Crown' }))).toBe(true);
+    expect(wearsRing(screen.getByRole('button', { name: 'Grumpy' }))).toBe(true);
   });
 
   it('leave the icon out where the shell cannot change it', () => {

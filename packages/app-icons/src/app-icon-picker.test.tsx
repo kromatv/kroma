@@ -57,20 +57,20 @@ describe('<AppIconPicker>', () => {
   });
 
   it('marks the icon a person gave the app before', async () => {
-    phone.read.mockResolvedValue('crown');
+    phone.read.mockResolvedValue('grumpy');
 
     await open(WIDE_PICTURES, 5 / 3);
 
-    expect(isWorn('Crown')).toBe(true);
+    expect(isWorn('Grumpy')).toBe(true);
   });
 
   it('takes the focus to the icon the app has', async () => {
-    phone.read.mockResolvedValue('crown');
+    phone.read.mockResolvedValue('grumpy');
     const entry = await open(WIDE_PICTURES, 5 / 3);
 
     act(() => entry.current?.focus());
 
-    expect(document.activeElement).toBe(icon('Crown'));
+    expect(document.activeElement).toBe(icon('Grumpy'));
   });
 
   it('marks the first icon in place of one a later version had', async () => {
@@ -84,10 +84,10 @@ describe('<AppIconPicker>', () => {
   it('gives the app the icon pressed', async () => {
     await open();
 
-    await choose('Beanie');
+    await choose('Asleep');
 
-    expect(phone.show).toHaveBeenCalledExactlyOnceWith('beanie');
-    expect(isWorn('Beanie')).toBe(true);
+    expect(phone.show).toHaveBeenCalledExactlyOnceWith('asleep');
+    expect(isWorn('Asleep')).toBe(true);
   });
 
   it('goes back to the icon of the install', async () => {
@@ -114,9 +114,9 @@ describe('<AppIconPicker>', () => {
     await open();
     await choose('Plush');
 
-    await choose('Cap');
+    await choose('Cheeky');
 
     expect(refusal()).toBeNull();
-    expect(isWorn('Cap')).toBe(true);
+    expect(isWorn('Cheeky')).toBe(true);
   });
 });

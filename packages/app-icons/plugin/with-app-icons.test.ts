@@ -57,14 +57,14 @@ describe('the icons of an Android phone', () => {
   it('come in layers, with one for a themed Home Screen', async () => {
     const root = await prebuilt('android', 'mobile');
 
-    const adaptive = join(root, 'android/app/src/main/res/mipmap-anydpi-v26/app_icon_crown.xml');
+    const adaptive = join(root, 'android/app/src/main/res/mipmap-anydpi-v26/app_icon_grumpy.xml');
 
-    expect(readFileSync(adaptive, 'utf8')).toContain('@mipmap/app_icon_crown_monochrome');
-    expect(resources(root, 'mipmap-xxxhdpi').filter((file) => file.includes('crown'))).toEqual([
-      'app_icon_crown.webp',
-      'app_icon_crown_background.webp',
-      'app_icon_crown_foreground.webp',
-      'app_icon_crown_monochrome.webp',
+    expect(readFileSync(adaptive, 'utf8')).toContain('@mipmap/app_icon_grumpy_monochrome');
+    expect(resources(root, 'mipmap-xxxhdpi').filter((file) => file.includes('grumpy'))).toEqual([
+      'app_icon_grumpy.webp',
+      'app_icon_grumpy_background.webp',
+      'app_icon_grumpy_foreground.webp',
+      'app_icon_grumpy_monochrome.webp',
     ]);
   });
 });
@@ -76,7 +76,7 @@ describe('the icons of an Android television', () => {
     const entries = (await applicationOf(root))['activity-alias'] ?? [];
 
     expect(entries.at(-1)?.$).toMatchObject({
-      'android:banner': '@drawable/app_icon_stars_banner',
+      'android:banner': '@drawable/app_icon_headphones_banner',
     });
     expect(resources(root, 'drawable-xxxhdpi')).toHaveLength(OTHER_ICONS.length);
     expect(existsSync(join(root, 'android/app/src/main/res/mipmap-anydpi-v26'))).toBe(false);
@@ -113,7 +113,7 @@ describe('the icons of an Apple TV', () => {
   it('are stacks of two layers, each at both sizes', async () => {
     const root = await prebuilt('ios', 'tv');
 
-    const stack = join(root, 'ios/KROMA/Images.xcassets/crown.imagestack');
+    const stack = join(root, 'ios/KROMA/Images.xcassets/grumpy.imagestack');
 
     expect(JSON.parse(readFileSync(join(stack, 'Contents.json'), 'utf8'))).toMatchObject({
       layers: [{ filename: 'front.imagestacklayer' }, { filename: 'back.imagestacklayer' }],
