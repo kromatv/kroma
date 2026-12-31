@@ -17,6 +17,8 @@ const RELEASED: ReadonlyMap<string, RegExp> = new Map([
   ['kroma-webos-native-ipk', /-webos-[\d.]+\.ipk$/],
   ['kroma-mobile-apk', /-mobile-[\d.]+\.apk$/],
   ['kroma-androidtv-apk', /-androidtv-[\d.]+\.apk$/],
+  ['kroma-desktop-windows', /_x64-setup\.exe$/],
+  ['kroma-desktop-macos', /_aarch64\.dmg$/],
   ['kroma-desktop-linux', /_amd64\.AppImage$/],
 ]);
 

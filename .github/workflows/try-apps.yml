@@ -11,7 +11,7 @@ env:
   BUILD_RUN: '53029420222'
   SERVER_RUN: '53029420102'
   SIMULATOR_RUN: '53034299840'
-  MAC_SERVER_RUN: '53038400023'
+  MAC_SERVER_RUN: '53040472408'
 jobs:
   library:
     name: The film library
@@ -20,6 +20,7 @@ jobs:
     outputs:
       apps: ${{ steps.pick.outputs.apps }}
       only: ${{ steps.pick.outputs.only }}
+      names: ${{ steps.pick.outputs.names }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: pick
@@ -29,6 +30,7 @@ jobs:
           wanted=$(sed -n 's/^Try: *//p' <<< "$MESSAGE" | jq -Rc 'split(", *"; null)')
           jq -c --argjson wanted "$wanted" '{include: map(select(.app as $app | $wanted | index($app)))}' \
             packages/trials/apps.json | sed 's/^/apps=/' >> "$GITHUB_OUTPUT"
+          echo "names=$wanted" >> "$GITHUB_OUTPUT"
           echo "only=$(sed -n 's/^Only: *//p' <<< "$MESSAGE")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: library
@@ -54,6 +56,7 @@ jobs:
   app:
     name: ${{ matrix.app }}
     needs: library
+    if: fromJSON(needs.library.outputs.apps).include[0] != null
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     strategy:
@@ -71,6 +74,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PACKAGE: ${{ matrix.package }}
           SIMULATED: ${{ matrix.simulated }}
+          SERVER: ${{ matrix.server }}
         run: |
           bring() { gh run download "$1" -n "$2" -D "packages-under-trial/$2"; }
           bring "$SERVER_RUN" kroma-synology-spk
@@ -78,14 +82,15 @@ jobs:
           if [[ -n "$SIMULATED" ]]; then
             bring "$SIMULATOR_RUN" "$SIMULATED"
             bring "$SIMULATOR_RUN" simulator-driver
-            bring "$MAC_SERVER_RUN" server-mac
           fi
+          [[ -z "$SERVER" ]] || bring "$MAC_SERVER_RUN" "$SERVER"
           mkdir -p released
           released() { gh release download --repo "$GITHUB_REPOSITORY" -D released -p "$1" --clobber; }
           case "$PACKAGE" in
             kroma-tizen-tpk) released 'KROMA-tizen-*.tpk' ;;
             kroma-webos-native-ipk) released 'KROMA-webos-*.ipk' ;;
             kroma-desktop-linux) released '*_amd64.AppImage' ;;
+            kroma-desktop-macos) released 'KROMA_*_aarch64.dmg' ;;
             kroma-mobile-apk) released 'KROMA-mobile-*.apk' ;;
             kroma-androidtv-apk) released 'KROMA-androidtv-*.apk' ;;
             '') [[ -n "$SIMULATED" ]] || released 'kroma-*-x86_64.spk' ;;
@@ -153,4 +158,46 @@ jobs:
             trials
             !trials/*/server
             !trials/*/server-updated
+          retention-days: 14
+  windows:
+    name: windows
+    needs: library
+    if: contains(fromJSON(needs.library.outputs.names), 'windows')
+    runs-on: windows-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Bring the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$SERVER_RUN" -n kroma-synology-spk -D packages-under-trial/kroma-synology-spk
+          gh run download "$BUILD_RUN" -n kroma-desktop-windows -D packages-under-trial/kroma-desktop-windows
+          gh release download --repo "$GITHUB_REPOSITORY" -D released -p 'KROMA_*_x64-setup.exe'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: trial-library
+          path: library
+      - name: Start a Linux beside Windows, for the server and what reads the screen
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          wsl --version
+          wsl --install -d Ubuntu-24.04 --no-launch
+          wsl -d Ubuntu-24.04 -u root -- bash packages/trials/scripts/prepare-wsl.sh
+      - name: Go through the list
+        timeout-minutes: 45
+        shell: pwsh
+        env:
+          ONLY: ${{ needs.library.outputs.only }}
+          WSLENV: ONLY
+        run: wsl -d Ubuntu-24.04 -u root -- bash packages/trials/scripts/try-windows.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: trial-windows
+          path: trials
           retention-days: 14

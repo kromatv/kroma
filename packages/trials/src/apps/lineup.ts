@@ -10,8 +10,10 @@ import { androidTv } from './android-tv';
 import { appleTv } from './apple-tv';
 import { applePhone, HANDHELDS } from './iphone';
 import { linuxApp } from './linux-app';
+import { macApp } from './mac-app';
 import { simulatedTv } from './simulated-tv';
 import { type Seat, webApp } from './web-app';
+import { windowsApp } from './windows-app';
 
 const COMPUTER = { viewport: { width: 1440, height: 900 } };
 
@@ -58,6 +60,15 @@ export const LINEUP: ReadonlyMap<string, (packages: Packages, house: House) => V
     'linux',
     (packages, house) =>
       tvViewer(linuxApp(versions(packages, 'kroma-desktop-linux', '.AppImage')), house),
+  ],
+  [
+    'windows',
+    (packages, house) =>
+      tvViewer(windowsApp(versions(packages, 'kroma-desktop-windows', '-setup.exe')), house),
+  ],
+  [
+    'mac',
+    (packages, house) => tvViewer(macApp(versions(packages, 'kroma-desktop-macos', '.dmg')), house),
   ],
   [
     'android-tv',

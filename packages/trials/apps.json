@@ -17,7 +17,12 @@
     "package": "kroma-desktop-linux",
     "extra": "xvfb xdotool dbus-x11 pulseaudio libgstreamer-gl1.0-0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good libwayland-server0 libwebkit2gtk-4.1-0"
   },
-  { "app": "android", "runner": "ubuntu-24.04", "package": "kroma-mobile-apk", "phone": "phone" },
+  {
+    "app": "android",
+    "runner": "ubuntu-24.04",
+    "package": "kroma-mobile-apk",
+    "phone": "phone"
+  },
   {
     "app": "android+swangle",
     "runner": "ubuntu-24.04",
@@ -38,11 +43,48 @@
     "package": "kroma-androidtv-apk",
     "phone": "tv"
   },
-  { "app": "chrome", "runner": "ubuntu-24.04", "browser": "chromium" },
-  { "app": "chrome-phone", "runner": "ubuntu-24.04", "browser": "chromium" },
-  { "app": "safari", "runner": "ubuntu-24.04", "browser": "webkit" },
-  { "app": "firefox", "runner": "ubuntu-24.04", "browser": "firefox" },
-  { "app": "iphone", "runner": "xcode-27", "simulated": "simulator-iphone" },
-  { "app": "ipad", "runner": "xcode-27", "simulated": "simulator-iphone" },
-  { "app": "apple-tv", "runner": "xcode-27", "simulated": "simulator-appletv" }
+  {
+    "app": "chrome",
+    "runner": "ubuntu-24.04",
+    "browser": "chromium"
+  },
+  {
+    "app": "chrome-phone",
+    "runner": "ubuntu-24.04",
+    "browser": "chromium"
+  },
+  {
+    "app": "safari",
+    "runner": "ubuntu-24.04",
+    "browser": "webkit"
+  },
+  {
+    "app": "firefox",
+    "runner": "ubuntu-24.04",
+    "browser": "firefox"
+  },
+  {
+    "app": "iphone",
+    "runner": "xcode-27",
+    "simulated": "simulator-iphone",
+    "server": "server-mac"
+  },
+  {
+    "app": "ipad",
+    "runner": "xcode-27",
+    "simulated": "simulator-iphone",
+    "server": "server-mac"
+  },
+  {
+    "app": "apple-tv",
+    "runner": "xcode-27",
+    "simulated": "simulator-appletv",
+    "server": "server-mac"
+  },
+  {
+    "app": "mac",
+    "runner": "macos-15",
+    "package": "kroma-desktop-macos",
+    "server": "server-mac"
+  }
 ]

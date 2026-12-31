@@ -1,0 +1,92 @@
+$ErrorActionPreference = 'Stop'
+$app = 'kroma-desktop'
+$program = Join-Path $env:LOCALAPPDATA "KROMA\$app.exe"
+$errors = Join-Path $PSScriptRoot 'app.log'
+$extended = 1
+$released = 2
+$maximized = 3
+
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class Desk {
+  [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+}
+'@
+[void][Desk]::SetProcessDPIAware()
+
+function Find-Window {
+  Get-Process $app -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
+}
+
+function Open-App {
+  Start-Process $program -RedirectStandardError $errors
+  for ($look = 0; $look -lt 120 -and -not (Find-Window); $look++) { Start-Sleep -Milliseconds 500 }
+  $window = (Find-Window).MainWindowHandle
+  [void][Desk]::ShowWindow($window, $maximized)
+  [void][Desk]::SetForegroundWindow($window)
+}
+
+function Close-App {
+  Get-Process $app -ErrorAction SilentlyContinue | Stop-Process -Force
+  Start-Sleep -Seconds 2
+}
+
+function Install-App([string] $setup) {
+  Close-App
+  Start-Process $setup -ArgumentList '/S' -Wait
+}
+
+function Clear-App {
+  Close-App
+  foreach ($root in $env:LOCALAPPDATA, $env:APPDATA) {
+    Remove-Item (Join-Path $root 'tv.kroma.desktop') -Recurse -Force -ErrorAction SilentlyContinue
+  }
+}
+
+function Press-Key([byte] $key) {
+  [Desk]::keybd_event($key, 0, $extended, [UIntPtr]::Zero)
+  Start-Sleep -Milliseconds 30
+  [Desk]::keybd_event($key, 0, $extended -bor $released, [UIntPtr]::Zero)
+  Start-Sleep -Milliseconds 60
+}
+
+function Save-Screen([string] $file) {
+  $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Size
+  $picture = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+  $canvas = [System.Drawing.Graphics]::FromImage($picture)
+  $canvas.CopyFromScreen(0, 0, 0, 0, $size)
+  $picture.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
+  $canvas.Dispose()
+  $picture.Dispose()
+}
+
+function Get-Crashes {
+  $since = (Get-Process -Id $PID).StartTime
+  $found = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2; StartTime = $since } -ErrorAction SilentlyContinue
+  @($found | Where-Object Message -match $app | ForEach-Object { $_.Message -replace '\s+', ' ' }) -join '; '
+}
+
+while ($null -ne ($line = [Console]::In.ReadLine())) {
+  $verb, $rest = $line -split "`t", 2
+  $answer = ''
+  try {
+    switch ($verb) {
+      'open' { Open-App }
+      'close' { Close-App }
+      'install' { Install-App $rest }
+      'forget' { Clear-App }
+      'press' { Press-Key ([byte] $rest) }
+      'type' { [System.Windows.Forms.SendKeys]::SendWait($rest) }
+      'picture' { Save-Screen $rest }
+      'crashes' { $answer = Get-Crashes }
+    }
+    [Console]::Out.WriteLine("ok`t$answer")
+  } catch {
+    [Console]::Out.WriteLine("failed`t$verb $($_.Exception.Message -replace '\s+', ' ')")
+  }
+}
