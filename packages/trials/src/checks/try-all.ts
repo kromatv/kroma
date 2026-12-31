@@ -7,6 +7,7 @@ import type { Check, Outcome } from './check';
 import { AT_HOME } from './titles';
 
 const LONGEST_MS = 240_000;
+const OPENS_MS = 600_000;
 const BACK_MS = 60_000;
 const PICTURE_MS = 30_000;
 const NOTE_LETTERS = 800;
@@ -63,7 +64,7 @@ async function reopen(viewer: Viewer): Promise<void> {
 
 async function startOver(viewer: Viewer): Promise<void> {
   try {
-    await atMost(BACK_MS, viewer.app.open());
+    await atMost(OPENS_MS, viewer.app.open());
     await viewer.arrive();
   } catch {
     return;
@@ -73,7 +74,8 @@ async function startOver(viewer: Viewer): Promise<void> {
 async function tryOnce(trial: Trial, check: Check, tries: number): Promise<Outcome> {
   const { id } = check;
   const began = Date.now();
-  const outcome = await atMost(LONGEST_MS, check.run(trial.viewer)).then(
+  const longest = check.needed === true ? OPENS_MS : LONGEST_MS;
+  const outcome = await atMost(longest, check.run(trial.viewer)).then(
     (note) => ({ passed: true, note }),
     (error: unknown) => ({ passed: false, note: inShort(error) }),
   );

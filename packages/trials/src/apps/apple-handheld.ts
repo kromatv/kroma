@@ -10,6 +10,7 @@ export const HANDHELDS = {
 } as const satisfies Record<string, { name: string; device: AppleDevice; turned: boolean }>;
 
 const QUICK_S = 0.05;
+const LETTERS_A_SECOND = 8;
 const NO_SCREEN: Place = { x: 0, y: 0, width: 400, height: 800 };
 
 type Point = Pick<Place, 'x' | 'y'>;
@@ -50,7 +51,7 @@ export class AppleHandheld extends AppleApp implements Phone {
   }
 
   type(text: string): Promise<void> {
-    return this.tell('/wda/keys', { value: Array.from(text) });
+    return this.tell('/wda/keys', { value: Array.from(text), frequency: LETTERS_A_SECOND });
   }
 
   erase(letters: number): Promise<void> {
