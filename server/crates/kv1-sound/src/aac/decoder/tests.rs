@@ -220,3 +220,13 @@ fn a_frame_with_more_channels_than_the_track_or_that_never_ends_is_damaged() {
         assert!(heard(&mut decoder(ONE), frame) == [[0.0; 2]; LINES]);
     }
 }
+
+#[test]
+fn a_frame_of_one_channel_in_a_track_of_two_is_heard_on_both_sides() {
+    let one = frame(&[hisses(40)]);
+
+    let heard = heard(&mut decoder(TWO), &one);
+
+    assert!(power(&heard) > 0.0);
+    assert!(heard.iter().all(|[left, right]| left == right));
+}

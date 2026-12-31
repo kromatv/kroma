@@ -219,7 +219,9 @@ async fn a_sound_that_is_not_read_here_goes_as_the_film_has_it() {
         return;
     }
     let dir = kroma_testing::temp_dir("offline-shrunk-sound");
-    let input = film(dir.path(), "film.mkv", ("bframes=0", "aac"));
+    let params = "log-level=none:keyint=12:bframes=0";
+    let coded = ["-c:v", "libx265", "-x265-params", params, "-pix_fmt", "yuv420p10le", "-ar", "32000"];
+    let input = coded_film(dir.path(), "film.mkv", (&coded, "aac"));
     let prepared = Prepared::open(dir.path().join("offline"));
     let wanted = Recipe {
         audio: Audio::Tracks(vec![(0, Sound::Stereo)]),

@@ -42,6 +42,7 @@ fn a_film_is_as_loud_as_ffmpeg_says() {
         ("film.mkv", ["-c:a", "eac3", "-ac", "6"]),
         ("film.mp4", ["-c:a", "ac3", "-ac", "2"]),
         ("mono.mkv", ["-c:a", "flac", "-ac", "1"]),
+        ("aac.mp4", ["-c:a", "aac", "-ac", "6"]),
     ] {
         let made = film(name, &[&LOUDER_THEN_QUIET[..], &sound].concat());
 

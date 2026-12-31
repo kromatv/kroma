@@ -1,18 +1,20 @@
 mod channel;
 mod overlap;
 mod pair;
+mod parts;
 mod shape;
 mod shaping;
 
 use super::LINES;
-use super::layout::{ALONE, Element, LOW, PAIR, listed};
+use super::layout::{ALONE, LOW, PAIR, listed};
 use super::stream::Stream;
 use crate::bits::Bits;
 use crate::reader::Reader;
-use crate::room::{Gain, mix};
+use crate::room::{Gain, Place, add};
 use channel::{Channel, NOISE};
 use overlap::{Before, Overlap};
 use pair::Common;
+use parts::Parts;
 
 const COUPLED: u32 = 2;
 const DATA: u32 = 4;
@@ -21,8 +23,7 @@ const FILL: u32 = 6;
 
 /// AAC sound read for so many speakers.
 pub(crate) struct Decoder<const SPEAKERS: usize> {
-    /// The kind of each element of a frame, and its first channel.
-    elements: Vec<(u32, usize)>,
+    parts: Parts,
     gains: Vec<Gain<SPEAKERS>>,
     before: Vec<Before>,
     overlap: Overlap,
@@ -33,11 +34,10 @@ pub(crate) struct Decoder<const SPEAKERS: usize> {
 
 impl<const SPEAKERS: usize> Decoder<SPEAKERS> {
     pub(crate) fn new(stream: &Stream) -> Self {
-        let elements = stream.elements();
-        let places = elements.iter().flat_map(|element| element.places);
-        let gains: Vec<_> = places.map(|place| place.gain::<SPEAKERS>()).collect();
+        let (parts, places) = Parts::of(stream);
+        let gains: Vec<_> = places.into_iter().map(Place::gain::<SPEAKERS>).collect();
         Self {
-            elements: first_channels(elements),
+            parts,
             before: gains.iter().map(|_| Before::default()).collect(),
             gains,
             overlap: Overlap::new(),
@@ -46,15 +46,20 @@ impl<const SPEAKERS: usize> Decoder<SPEAKERS> {
         }
     }
 
+    /// Whether a frame is read to its end.
+    pub(crate) fn is_whole(&mut self, frame: &[u8]) -> bool {
+        self.channels(frame).is_some()
+    }
+
     // What a frame has of each channel, or `None` where it is damaged.
     fn channels(&mut self, frame: &[u8]) -> Option<Vec<Option<Channel>>> {
         let mut channels: Vec<Option<Channel>> = self.gains.iter().map(|_| None).collect();
-        let mut elements = self.elements.clone().into_iter();
+        let mut parts = self.parts.clone();
         let mut bits = Bits::at(frame, 0);
         while bits.passed() < 8 * frame.len() {
             match bits.take(3) {
                 kind @ (ALONE | PAIR | LOW) => {
-                    let (_, first) = elements.find(|(of, _)| *of == kind)?;
+                    let first = parts.take((kind, bits.take(4)))?;
                     let read = self.element(&mut bits, kind)?;
                     channels[first..]
                         .iter_mut()
@@ -73,8 +78,6 @@ impl<const SPEAKERS: usize> Decoder<SPEAKERS> {
     }
 
     fn element(&mut self, bits: &mut Bits<'_>, kind: u32) -> Option<Vec<Channel>> {
-        const NUMBER: usize = 4;
-        bits.skip(NUMBER);
         let common = if kind == PAIR && bits.flag() {
             Some(Common::read(bits)?)
         } else {
@@ -103,9 +106,10 @@ impl<const SPEAKERS: usize> Decoder<SPEAKERS> {
 
 impl<const SPEAKERS: usize> Reader for Decoder<SPEAKERS> {
     fn read(&mut self, sample: &[u8], sound: &mut Vec<f32>) {
+        let from = sound.len();
+        sound.resize(from + SPEAKERS * LINES, 0.0);
         let Some(channels) = self.channels(sample) else {
-            self.before.fill_with(Before::default);
-            return sound.resize(sound.len() + SPEAKERS * LINES, 0.0);
+            return self.before.fill_with(Before::default);
         };
         let overlap = &mut self.overlap;
         let each = channels
@@ -116,17 +120,8 @@ impl<const SPEAKERS: usize> Reader for Decoder<SPEAKERS> {
                 None => std::mem::take(before).left(),
             });
         let heard: Vec<Vec<f32>> = each.collect();
-        mix(&heard, (&self.gains, 1.0), sound);
+        add(&heard, (&self.gains, 1.0), &mut sound[from..]);
     }
-}
-
-fn first_channels(elements: &[Element]) -> Vec<(u32, usize)> {
-    let mut first = 0;
-    let each = elements.iter().map(|element| {
-        first += element.places.len();
-        (element.kind, first - element.places.len())
-    });
-    each.collect()
 }
 
 // Goes past what is no sound. Says whether there was any, and not the end.

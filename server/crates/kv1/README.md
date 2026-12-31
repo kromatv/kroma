@@ -58,8 +58,8 @@ and ends near where it is asked to, rather in a pause than in the middle of a wo
 on one of the film's own cuts where there is one. Nothing is kept of it anywhere: a
 piece is read and made when a player asks for it.
 
-Sound that is made goes on for a moment under the next passage. `Wanted::Blended` has
-AAC made anew too, for that: kept as it is, it can only stop at each cut.
+Sound that is made goes on for a moment under the next passage. `Wanted::Blended` keeps
+AAC that is not read here, and can only have it stop at each cut.
 
 ```rust
 use kv1::{Film, Showing, Unread, Wanted};
@@ -270,6 +270,7 @@ leaves out what it takes to start.
 | Its TrueHD sound made AAC | 560 ms, 15 MB | 9319 ms, 63 MB | 17 times | 258.3 MB |
 | Its FLAC sound made AAC | 593 ms, 21 MB | 2868 ms, 66 MB | 4.8 times | 330.9 MB |
 | Its Opus sound made AAC | 921 ms, 12 MB | 3108 ms, 64 MB | 3.4 times | 233.3 MB |
+| Its AAC sound for six speakers made stereo | 466 ms, 12 MB | 3541 ms, 66 MB | 7.6 times | 231.6 MB |
 | How loud it is | 686 ms, 12 MB | 1817 ms, 66 MB | 2.6 times | 237.7 MB |
 | All its lines of subtitles | 1.9 ms, 4 MB | 37 ms, 54 MB | 20 times | 1.6 MB |
 | One track of subtitles | 1.8 ms, 4 MB | 35 ms, 54 MB | 19 times | 1.6 MB |
