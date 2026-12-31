@@ -80,8 +80,11 @@ async function standing(ask: () => Promise<PreparedDownload>): Promise<PreparedD
   }
 }
 
-/** The server's last word on a download it is not still making. */
-export type SettledDownload = Extract<PreparedDownload, { status: 'ready' | 'stream' }>;
+/** The server's last word on a download it is not still making, or that it sends
+ * as it makes it (`follow`). */
+export type SettledDownload = Extract<PreparedDownload, { status: 'ready' | 'stream' }> & {
+  follow?: true;
+};
 
 /** The server does not make the smaller version of a title a transfer was for. */
 export class SmallerUnavailable extends Error {}
@@ -105,7 +108,7 @@ async function poll(
   }
   if (answer.follow) {
     const { audio, picture, weighs } = answer;
-    return { status: 'stream', audio, picture, weighs };
+    return { status: 'stream', follow: true, audio, picture, weighs };
   }
   hooks.onPreparing?.(answer.progress);
   await parked.wait();

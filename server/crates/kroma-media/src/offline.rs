@@ -16,6 +16,7 @@ mod audio;
 mod follow;
 mod here;
 mod job;
+mod lane;
 mod light;
 mod made;
 mod recipe;
@@ -31,6 +32,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 pub use audio::{Audio, Sound};
 pub use follow::Follow;
+pub use lane::Lane;
 pub use made::Made;
 pub use recipe::{Recipe, Subtitle, Video};
 pub use shrunk::Shrunk;

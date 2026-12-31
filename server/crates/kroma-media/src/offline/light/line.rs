@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::Interest;
-use crate::offline::lock;
+use crate::offline::{Lane, lock};
 
 /// How many megabits the machines on the way to a phone hold. They are taken at once and
 /// say nothing of its connection.
@@ -31,7 +31,10 @@ pub(in crate::offline) struct Flow {
 pub(super) struct Line(Mutex<Option<Carried>>);
 
 struct Carried {
-    sent: f64,
+    /// How far each lane got.
+    sent: [f64; Lane::MOST],
+    /// When the phone last asked for more, on any of them.
+    asked: Instant,
     /// What went out while there was more of it than the phone could take, and all of it.
     full: Lately,
     all: Lately,
@@ -46,12 +49,14 @@ struct Lately {
     seconds: f64,
 }
 
-/// A phone that takes a download, until it is dropped.
+/// A phone that takes a download, or a lane of it, until it is dropped.
 pub(in crate::offline) struct Taker {
     interest: Arc<Interest>,
-    asked: Instant,
+    lane: usize,
+    /// The megabits it had already, until it asks for more.
+    had: Option<f64>,
     handed: Option<(Instant, f64)>,
-    _counted: Arc<()>,
+    counted: Option<Arc<()>>,
 }
 
 impl Lately {
@@ -70,7 +75,8 @@ impl Lately {
 impl Carried {
     fn new() -> Self {
         Self {
-            sent: 0.0,
+            sent: [0.0; Lane::MOST],
+            asked: Instant::now(),
             full: Lately::default(),
             all: Lately::default(),
             filling: Some(0.0),
@@ -79,8 +85,8 @@ impl Carried {
 
     // `waited` is how long the phone kept the megabits waiting, and `since` when those
     // before them were taken.
-    fn takes(&mut self, megabits: f64, [waited, since]: [Duration; 2]) {
-        self.sent += megabits;
+    fn takes(&mut self, (lane, megabits): (usize, f64), [waited, since]: [Duration; 2]) {
+        self.sent[lane] += megabits;
         self.all.add(megabits, since.as_secs_f64());
         match &mut self.filling {
             None => self.full.add(megabits, since.as_secs_f64()),
@@ -95,9 +101,10 @@ impl Carried {
     fn flow(&self) -> Flow {
         let while_full = self.full.each_second();
         let may_be = self.filling.map_or(0.0, |_| self.all.each_second() * MAY_BE_FASTER);
-        let is_known = while_full > 0.0 || self.sent > HELD_ON_THE_WAY;
+        let sent = self.sent.iter().sum();
+        let is_known = while_full > 0.0 || sent > HELD_ON_THE_WAY;
         Flow {
-            sent: self.sent,
+            sent,
             each_second: if is_known { while_full.max(may_be) } else { 0.0 },
         }
     }
@@ -108,8 +115,13 @@ impl Line {
         change(lock(&self.0).get_or_insert_with(Carried::new));
     }
 
-    fn forget(&self) {
-        *lock(&self.0) = None;
+    // The phone is gone with its last lane.
+    fn leave(&self, counted: &mut Option<Arc<()>>, followers: &Arc<()>) {
+        let mut carried = lock(&self.0);
+        *counted = None;
+        if Arc::strong_count(followers) == 1 {
+            *carried = None;
+        }
     }
 
     /// `None` where no phone takes the download.
@@ -122,20 +134,27 @@ impl Taker {
     pub(super) fn of(interest: Arc<Interest>, counted: Arc<()>) -> Self {
         Self {
             interest,
-            asked: Instant::now(),
+            lane: 0,
+            had: Some(0.0),
             handed: None,
-            _counted: counted,
+            counted: Some(counted),
         }
+    }
+
+    /// It takes that `lane` alone, and has so many bytes of it already.
+    pub(in crate::offline) fn is_on(&mut self, lane: Lane, had: u64) {
+        self.lane = lane.nth();
+        self.had = Some(had as f64 * 8e-6);
     }
 
     /// The phone took what it was handed, and asks for more.
     pub(in crate::offline) fn asks(&mut self) {
-        let since = self.asked.elapsed();
-        self.asked = Instant::now();
-        let taken = self.handed.take();
+        let (lane, had, taken) = (self.lane, self.had.take(), self.handed.take());
         self.interest.line.change(|line| {
+            line.sent[lane] = had.unwrap_or(line.sent[lane]);
+            let since = std::mem::replace(&mut line.asked, Instant::now()).elapsed();
             if let Some((at, megabits)) = taken {
-                line.takes(megabits, [at.elapsed(), since]);
+                line.takes((lane, megabits), [at.elapsed(), since]);
             }
         });
     }
@@ -152,7 +171,7 @@ impl Taker {
 
 impl Drop for Taker {
     fn drop(&mut self) {
-        self.interest.line.forget();
+        self.interest.line.leave(&mut self.counted, &self.interest.followers);
     }
 }
 

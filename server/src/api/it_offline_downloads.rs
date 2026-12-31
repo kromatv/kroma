@@ -10,6 +10,8 @@ use crate::api::test_support::{
 use crate::model::flags::{Audience, Flag};
 use crate::services::flags;
 
+mod lanes;
+
 const SRT: &[u8] = b"1\n00:00:00,200 --> 00:00:01,500\nBonjour\n";
 
 fn clip(audio_tracks: usize) -> Vec<u8> {

@@ -9,6 +9,8 @@ use kroma_tunnel::Visit;
 use tokio::sync::{mpsc, Mutex};
 use tracing::warn;
 
+use crate::boot::own_connection::served;
+
 /// The address the relay saw a visitor connect from.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct SeenFrom(SocketAddr);
@@ -61,7 +63,7 @@ pub(super) fn answer(
     let server = Server::<SeenFrom>::from_listener(Visitors(Mutex::new(visits)))
         .acceptor(shown.acceptor()?)
         .handle(handle.clone())
-        .serve(app.into_make_service_with_connect_info::<SocketAddr>());
+        .serve(served(app));
     tokio::spawn(async move {
         server.await.inspect_err(|why| warn!("the visitors of the relays are answered no more: {why}"))
     });

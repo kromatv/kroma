@@ -4,7 +4,12 @@ import { artworkApi } from './artwork';
 import type { ItemId, LibraryId, ShowId } from './ids';
 import { chosenArtApi } from './chosen-art';
 import { clock, homeCardsQuery, type HomeOptions, homeQuery } from './home-query';
-import { type DownloadChoice, downloadQuery, preparedDownloadApi } from './prepared-download';
+import {
+  type DownloadChoice,
+  type DownloadLane,
+  downloadQuery,
+  preparedDownloadApi,
+} from './prepared-download';
 import { rematchApi } from './rematch';
 import { titleEditsApi } from './title-edits';
 import {
@@ -254,6 +259,14 @@ export default function mediaApi(ctx: RequestContext) {
      * transcoded. Mixing them up would leave a device with tracks it cannot play offline. */
     downloadUrl: (id: ItemId, choice: DownloadChoice = {}) =>
       ctx.url('/items/:id/download', { params: { id }, query: downloadQuery(choice) }),
+
+    /** What one of several connections carries of the file at `downloadUrl`, for an account
+     * with `parallelDownloads` on. It resumes by itself, even while the file is made. */
+    downloadLaneUrl: (id: ItemId, choice: DownloadChoice, lane: DownloadLane) =>
+      ctx.url('/items/:id/download/lane', {
+        params: { id },
+        query: { ...downloadQuery(choice), ...lane },
+      }),
 
     /** `aac` transcodes the track to stereo AAC, for a player that cannot decode it. */
     hlsMasterUrl: sessionUrl(ctx, 'index.m3u8'),

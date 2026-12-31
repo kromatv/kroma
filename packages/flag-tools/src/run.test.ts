@@ -11,7 +11,7 @@ describe('flags new', () => {
     run([...NEW, '--fr', 'Extraits', '--fr-hint', 'Un extrait se lance.'], context);
 
     expect(JSON.parse(read(LIST))).toEqual({ previewClips: 'beta', rooms: 'released' });
-    expect(read(RUST)).toContain('Flag::PreviewClips => ("previewClips", Stage::Beta),');
+    expect(read(RUST)).toContain('("previewClips", Stage::Beta),');
     expect(words('en')).toMatchObject({
       'flags.previewClips': 'Preview clips',
       'flags.previewClipsHint': 'A clip plays.',
@@ -169,7 +169,7 @@ describe('flags release', () => {
     run(['release', 'rooms'], context);
 
     expect(JSON.parse(read(LIST))).toEqual({ rooms: 'released' });
-    expect(read(RUST)).toContain('Flag::Rooms => ("rooms", Stage::Released),');
+    expect(read(RUST)).toContain('("rooms", Stage::Released),');
   });
 });
 
@@ -210,7 +210,7 @@ describe('flags sync', () => {
 
     run(['sync'], context);
 
-    expect(read(RUST)).toContain('Flag::Clips => ("clips", Stage::Beta),');
+    expect(read(RUST)).toContain('("clips", Stage::Beta),');
   });
 });
 

@@ -9,6 +9,8 @@
   "flags.newTitlePagesHint": "페이지가 큰 이미지로 시작되고, 시즌은 하나의 목록으로 이어지며, 비슷한 작품은 슬라이드쇼로 표시됩니다.",
   "flags.newTv": "새로운 TV 화면",
   "flags.newTvHint": "작품에서 OK 버튼을 길게 누르면 전체 화면으로 열리고, 화면이 바뀔 때 움직임이 더해집니다.",
+  "flags.parallelDownloads": "집 밖에서 더 빠른 다운로드",
+  "flags.parallelDownloadsHint": "집 밖에서는 휴대폰이 네 개의 연결로 영화를 동시에 다운로드하므로 더 빨리 끝납니다.",
   "flags.previewClips": "미리보기 영상",
   "flags.previewClipsHint": "작품에 머무르면 짧은 영상이 재생됩니다. 영상은 아무도 KROMA를 사용하지 않을 때 서버가 만듭니다. KV1 비디오 엔진을 켜면 영상이 만들어지기 전까지 본편의 장면이 재생됩니다.",
   "flags.watchTogether": "함께 보기",

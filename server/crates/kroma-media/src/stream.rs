@@ -23,7 +23,7 @@ mod range;
 mod validators;
 
 pub(crate) use held::held_body;
-use range::{parse_range, RangeOutcome};
+use range::{first_byte, parse_range, RangeOutcome};
 use validators::{honoured, Validators};
 
 const CHUNK_BYTES: usize = 256 * 1024;
@@ -127,6 +127,11 @@ pub fn stamp_resumable(headers: &mut HeaderMap, tag: &str) {
 pub fn resumes(req_headers: &HeaderMap, tag: &str) -> bool {
     let held = req_headers.get(header::IF_RANGE);
     req_headers.contains_key(header::RANGE) && held.is_some() && held == validators::etag(tag).as_ref()
+}
+
+/// The byte `req_headers` ask to go on from, for a transfer that was sent under `tag`.
+pub(crate) fn goes_on_from(req_headers: &HeaderMap, tag: &str) -> Option<u64> {
+    resumes(req_headers, tag).then(|| first_byte(req_headers))?
 }
 
 async fn opened(path: &Path) -> std::io::Result<(File, std::fs::Metadata)> {

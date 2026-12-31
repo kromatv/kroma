@@ -104,7 +104,7 @@ describe('preparedDownload', () => {
     const settled = preparedDownload(ask, w.hooks);
     await vi.advanceTimersByTimeAsync(6000);
 
-    await expect(settled).resolves.toEqual({ status: 'stream', audio: [1] });
+    await expect(settled).resolves.toEqual({ status: 'stream', follow: true, audio: [1] });
     expect(ask).toHaveBeenCalledTimes(2);
   });
 

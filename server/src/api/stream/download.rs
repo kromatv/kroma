@@ -18,6 +18,7 @@ use crate::infra::metrics::ByteSink;
 use crate::state::SharedState;
 
 mod audio_args;
+mod lane;
 mod prepare;
 mod recipe;
 mod small;
@@ -25,6 +26,7 @@ mod streamed;
 mod told;
 
 use super::byte_sink;
+pub use lane::download_lane;
 pub use prepare::{discard_download, prepare_download};
 use recipe::{downloadable, recipe_of};
 pub use small::{give_up_small, small_offer};

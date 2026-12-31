@@ -9,6 +9,8 @@
   "flags.newTitlePagesHint": "ページの最初に大きな画像が表示されます。シーズンは1つのリストに続けて並び、似ている作品はスライドショーになります。",
   "flags.newTv": "新しいテレビ画面",
   "flags.newTvHint": "作品の上でOKボタンを長押しすると、画面いっぱいに開きます。画面の切り替えにも動きが付きます。",
+  "flags.parallelDownloads": "外出先でのダウンロードを高速化",
+  "flags.parallelDownloadsHint": "外出先では、スマートフォンが4つの接続を同時に使って映画をダウンロードするため、早く終わります。",
   "flags.previewClips": "プレビュー動画",
   "flags.previewClipsHint": "作品の上で止まると、短い動画が流れます。動画は、KROMAを誰も使っていない間にサーバーが作ります。KV1 動画エンジンがオンのときは、それまで本編のシーンが流れます。",
   "flags.watchTogether": "同時視聴",

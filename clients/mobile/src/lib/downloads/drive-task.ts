@@ -59,8 +59,9 @@ function stop({ task, watchdog, reject }: Trip, error: Error): void {
   reject(error);
 }
 
-function contentType(headers: Record<string, string | null>): string | null {
-  const found = Object.entries(headers).find(([name]) => name.toLowerCase() === 'content-type');
+/** What an answer said in the header `name`, however the platform spells it. */
+export function headerOf(headers: Record<string, string | null>, name: string): string | null {
+  const found = Object.entries(headers).find(([spelled]) => spelled.toLowerCase() === name);
   return found ? found[1] : null;
 }
 
@@ -72,7 +73,7 @@ function follow(trip: Trip): void {
   const { task, watchdog, hooks, estimatedTotal } = trip;
   task.begin(({ headers }) => {
     // A server without /download answers with the app's own HTML page.
-    const type = contentType(headers);
+    const type = headerOf(headers, 'content-type');
     if (type && !/video\/|octet-stream|matroska/i.test(type)) {
       stop(trip, new Error(`not a media response: ${type}`));
     }

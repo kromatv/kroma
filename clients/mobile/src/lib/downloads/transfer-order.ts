@@ -9,6 +9,7 @@ import {
   playsMixedVideo,
 } from '#mobile/player/caps';
 import { withKeptAudio } from './audio-choice';
+import { Cut, cutFor } from './lanes/cut';
 import { currentPath, mediaPath } from './paths';
 import { preparedDownload, type SettledDownload } from './prepared';
 import { sourceBytes, withSmallPicture } from './smaller/picture';
@@ -30,27 +31,35 @@ const TransferMeta = z.object({
   estimatedTotal: z.number().nullable(),
   exact: z.boolean().optional(),
   choice: DownloadChoice.optional(),
+  cut: Cut.optional(),
 });
 /** Stored as the native task's metadata, so a transfer that outlives the app
  * can be re-adopted from its own snapshot on the next launch. `choice` is what
- * the server made the file for, absent for a file it sends as it is. */
+ * the server made the file for, absent for a file it sends as it is. `cut` is how
+ * several connections carry it, absent for one. */
 export type TransferMeta = z.infer<typeof TransferMeta>;
 
 /** A title to download, the audio tracks to keep by `index` (null: every one),
- * whether it is the smaller download the server makes, and whether it waits for
- * Wi-Fi rather than use mobile data. */
+ * whether it is the smaller download the server makes, whether it waits for
+ * Wi-Fi rather than use mobile data, and whether several connections may carry
+ * it. */
 export interface TransferOrder {
   item: MediaItem;
   audio: number[] | null;
   size?: 'small';
   wifiOnly?: true;
+  lanes?: true;
 }
 
-/** Null when the task was not created by this code, or predates this format. */
-export function transferMetaOf(task: Pick<DownloadTask, 'metadata'>): TransferMeta | null {
-  const meta = TransferMeta.safeParse(task.metadata);
+/** Null when this code did not write `kept`, or wrote it before this format. */
+export function transferMetaFrom(kept: unknown): TransferMeta | null {
+  const meta = TransferMeta.safeParse(kept);
   return meta.success ? { ...meta.data, fileUri: currentPath(meta.data.fileUri) } : null;
 }
+
+/** {@link transferMetaFrom} what the platform kept with a task. */
+export const transferMetaOf = ({ metadata }: Pick<DownloadTask, 'metadata'>) =>
+  transferMetaFrom(metadata);
 
 const rawContainer = ({ item, audio, size }: TransferOrder) =>
   audio === null && size === undefined && canRawDownload(item) ? item.container : null;
@@ -122,5 +131,10 @@ export async function plannedTransfer(
     return { meta, url: client.media.streamUrl(id) };
   }
   const settled = await preparedDownload(() => askToPrepare(client, order), hooks);
-  return { meta: settledMeta(meta, settled), url: client.media.downloadUrl(id, choiceOf(order)) };
+  const settledAs = settledMeta(meta, settled);
+  const cut = order.lanes ? await cutFor(client, settled, settledAs.estimatedTotal) : null;
+  return {
+    meta: cut ? { ...settledAs, cut } : settledAs,
+    url: client.media.downloadUrl(id, choiceOf(order)),
+  };
 }

@@ -2796,6 +2796,7 @@ dependencies = [
  "dioxus-devtools",
  "flate2",
  "fontdue",
+ "h2",
  "hex",
  "http-body",
  "http-body-util",

@@ -13,6 +13,7 @@ pub mod folders;
 pub mod hot;
 pub mod https;
 pub mod memory_timeline;
+pub mod own_connection;
 pub mod profiling;
 pub mod public_certificate;
 pub mod relay;

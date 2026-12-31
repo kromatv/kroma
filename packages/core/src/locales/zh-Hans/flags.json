@@ -9,6 +9,8 @@
   "flags.newTitlePagesHint": "页面以大图开场，各季依次排在同一个列表中，类似作品以幻灯片呈现。",
   "flags.newTv": "新版电视界面",
   "flags.newTvHint": "在作品上长按 OK 键，即可全屏打开作品，页面切换时也有动画。",
+  "flags.parallelDownloads": "外出时下载更快",
+  "flags.parallelDownloadsHint": "外出时，手机会同时通过四个连接下载影片，下载完成得更早。",
   "flags.previewClips": "预览短片",
   "flags.previewClipsHint": "停留在作品上时，自动播放一段短片。服务器会在无人使用 KROMA 时制作这些短片。开启 KV1 视频引擎后，短片制作完成前会直接播放影片中的片段。",
   "flags.watchTogether": "一起看",

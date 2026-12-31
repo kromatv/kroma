@@ -42,7 +42,9 @@ mod subtitle_steps;
 mod subtitle_track;
 
 pub(crate) use external_subtitles::convert_ahead;
-use download::{discard_download, download_item, give_up_small, prepare_download, small_offer};
+use download::{
+    discard_download, download_item, download_lane, give_up_small, prepare_download, small_offer,
+};
 use hls::{hls_beginning, hls_file, hls_get_ready, hls_master, hls_media, hls_subtitles};
 pub(crate) use media_file::file_of;
 pub(crate) use subtitle_track::extract_webvtt;
@@ -108,6 +110,7 @@ fn preview_routes() -> Router<SharedState> {
 pub fn protected_routes() -> Router<SharedState> {
     Router::new()
         .route("/items/{id}/download", get(download_item))
+        .route("/items/{id}/download/lane", get(download_lane))
         .route(
             "/items/{id}/download/prepare",
             post(prepare_download).delete(discard_download),

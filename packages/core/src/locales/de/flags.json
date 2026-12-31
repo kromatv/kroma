@@ -9,6 +9,8 @@
   "flags.newTitlePagesHint": "Die Seite beginnt mit einem großen Bild, die Staffeln folgen in einer einzigen Liste aufeinander, und ähnliche Titel erscheinen als Diashow.",
   "flags.newTv": "Neue TV-Oberfläche",
   "flags.newTvHint": "OK auf einem Titel gedrückt halten öffnet ihn über den ganzen Bildschirm, und die Seiten gehen mit Bewegung ineinander über.",
+  "flags.parallelDownloads": "Schnellere Downloads unterwegs",
+  "flags.parallelDownloadsHint": "Unterwegs lädt ein Telefon einen Film über vier Verbindungen gleichzeitig. So ist er früher da.",
   "flags.previewClips": "Vorschauclips",
   "flags.previewClipsHint": "Bleibt man auf einem Titel stehen, startet ein kurzer Clip daraus. Der Server erstellt diese Clips, wenn niemand KROMA nutzt. Mit der Video-Engine KV1 laufen bis dahin Szenen direkt aus dem Film.",
   "flags.watchTogether": "Gemeinsam schauen",
