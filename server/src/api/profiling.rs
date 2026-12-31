@@ -16,7 +16,7 @@ use kroma_perf::Finished;
 use crate::api::extract::{bearer_from_headers, session_user};
 use crate::state::SharedState;
 
-mod body;
+pub(super) mod body;
 
 const SERVER_TIMING: HeaderName = HeaderName::from_static("server-timing");
 const TIMING_ALLOW_ORIGIN: HeaderName = HeaderName::from_static("timing-allow-origin");
