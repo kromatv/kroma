@@ -1,4 +1,6 @@
 use super::*;
+use crate::track::testing::track;
+use crate::track::{Codec, PICTURE, Sample};
 
 const STEP: u32 = 1024;
 
@@ -98,4 +100,23 @@ fn a_piece_without_sound_is_left_as_it_is() {
 
     assert_eq!((without.sounds[0].from, without.sounds[0].places.len()), (0, 0));
     assert_eq!(without.read, [1; 4]);
+}
+
+#[test]
+fn a_piece_whose_first_picture_was_not_read_is_left_as_it_is() {
+    let cut_short = Sample {
+        of: PICTURE,
+        time: 0,
+        is_key: true,
+        at: 2,
+        len: 9,
+    };
+    for pictures in [&[][..], &[cut_short]] {
+        let mut piece = Piece::new(vec![1; 4], pictures, (None, 0));
+
+        piece.begin_anew(&track(Codec::H264));
+
+        assert_eq!(piece.read, [1; 4]);
+        assert_eq!(piece.pictures.len(), pictures.len());
+    }
 }

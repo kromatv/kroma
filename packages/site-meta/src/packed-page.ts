@@ -9,7 +9,10 @@ const WORDS =
   '/join?invite= /together/ ?key= http:// .kroma.direct .duckdns.org .synology.me .net .org .ch .fr .de'.split(
     ' ',
   );
-const PIECE = new RegExp(`[\\da-f]{16}|${[...COMMON, ...WORDS].map(literal).join('|')}|[^]`, 'g');
+const PIECE = new RegExp(
+  String.raw`[\da-f]{16}|${[...COMMON, ...WORDS].map(literal).join('|')}|[^]`,
+  'g',
+);
 
 const MARK = 101n;
 const END = 128n;
@@ -67,7 +70,7 @@ function stateOf(letters: string): bigint {
  */
 export function packed(page: string): string | null {
   let state = MARK;
-  for (const piece of (page.match(PIECE) ?? []).reverse()) {
+  for (const [piece] of [...page.matchAll(PIECE)].reverse()) {
     const id = piece.length === 16 && !SHARE_OF.has(piece);
     const share = SHARE_OF.get(id ? ID : piece);
     if (!share) {

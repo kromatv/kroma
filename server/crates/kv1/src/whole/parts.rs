@@ -113,9 +113,8 @@ impl Ready {
 
     // Leaves out the pictures shown before the one it begins with.
     pub(super) fn begin_late(&mut self) {
-        if let Some((index, piece)) = &mut self.read {
-            piece.begin_late(self.whole.timing(*index));
-        }
+        let read = self.read.iter_mut();
+        read.for_each(|(index, piece)| piece.begin_late(self.whole.timing(*index)));
     }
 }
 

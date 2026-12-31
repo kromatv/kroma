@@ -13,15 +13,16 @@ const STEREO: Wanted = Wanted::Made(kv1::Making {
     speech: None,
 });
 const A_BLOCK: f64 = 1024.0 / 48_000.0;
+const A_DOLBY_BLOCK: f64 = 1536.0 / 48_000.0;
 
 fn passages(made: &Made, moments: &[f64]) -> Passages {
-    heard(made, STEREO, moments)
+    heard(made, (STEREO, 2.0), moments)
 }
 
-fn heard(made: &Made, wanted: Wanted, moments: &[f64]) -> Passages {
+fn heard(made: &Made, (wanted, seconds): (Wanted, f64), moments: &[f64]) -> Passages {
     let film = Film::open(&made.at, &[(0, wanted)]).expect("a film read here");
     let moments = moments.iter().copied();
-    film.passages(moments, 2.0).expect("passages of it")
+    film.passages(moments, seconds).expect("passages of it")
 }
 
 fn written(made: &Made, passages: &Passages) -> PathBuf {
@@ -95,7 +96,7 @@ fn their_sound_goes_on_block_after_block_from_one_passage_to_the_next() {
         ("film.mp4", "aac", Wanted::Kept),
     ] {
         let made = film(name, &["-c:a", coded]);
-        let passages = heard(&made, wanted, &[2.5, 7.3]);
+        let passages = heard(&made, (wanted, 2.0), &[2.5, 7.3]);
 
         let given = times(&packets(&written(&made, &passages), SOUND));
 
@@ -125,6 +126,43 @@ fn one_decoder_draws_them_all_as_they_are_in_the_film() {
             let lasting = passages.lasting().sum::<f64>();
             assert!((lasting - shown.len() as f64 * 0.04).abs() < 0.002, "{name} {told}");
         }
+    }
+}
+
+#[test]
+fn a_passage_goes_on_from_piece_to_piece_and_to_the_end_of_the_film() {
+    let leaning = "open-gop=1:bframes=4:b-adapt=0:scenecut=0:min-keyint=48";
+    for name in ["film.mkv", "film.mp4"] {
+        let made = film_in_h265(name, leaning);
+        for (wanted, a_block, holes) in [(STEREO, A_BLOCK, 0), (Wanted::Kept, A_DOLBY_BLOCK, 1)] {
+            let passages = heard(&made, (wanted, 5.0), &[2.5, 9.7]);
+
+            let at = written(&made, &passages);
+
+            let shown = times(&packets(&at, PICTURE));
+            assert_eq!((passages.count(), passages.len(), shown.len()), (2, 3, 250));
+            assert!(goes_on(&shown, 0.04), "{name} {wanted:?}: {shown:?}");
+            let blocks = times(&packets(&at, SOUND));
+            let steps = blocks.windows(2).map(|two| two[1] - two[0]);
+            let uneven: Vec<f64> = steps.filter(|step| (step - a_block).abs() > 0.001).collect();
+            assert_eq!(uneven.len(), holes, "{name} {wanted:?}: {uneven:?}");
+            assert!(uneven.iter().all(|hole| (a_block..0.1).contains(hole)), "{uneven:?}");
+        }
+    }
+}
+
+#[test]
+fn a_passage_after_the_end_of_the_sound_is_shown_without_any() {
+    let made = film("film.mkv", &["-c:a", "ac3", "-af", "atrim=end=4"]);
+    for (wanted, blocks) in [(STEREO, 113), (Wanted::Kept, 50)] {
+        let passages = heard(&made, (wanted, 2.0), &[2.5, 7.3]);
+
+        let at = written(&made, &passages);
+
+        let shown = times(&packets(&at, PICTURE));
+        assert!(goes_on(&shown, 0.04), "{wanted:?}: {shown:?}");
+        assert_eq!(shown.len(), 120);
+        assert_eq!(packets(&at, SOUND).len(), blocks, "{wanted:?}");
     }
 }
 

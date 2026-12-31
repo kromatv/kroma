@@ -135,3 +135,36 @@ fn going_through_a_film_stops_when_it_is_told_to() {
 
     assert_eq!(stopped.expect("read it"), None);
 }
+
+#[test]
+fn the_pictures_shown_before_the_one_they_come_after_tell_how_much_sooner() {
+    let mut film = film();
+    film.clusters[1] = cluster(
+        2000,
+        &[
+            picture(0, true, b"p2"),
+            picture(-80, false, b"p3"),
+            block((SOUND, -200), true, b"s2"),
+            picture(-40, false, b"p4"),
+            picture(40, false, b"p5"),
+            picture(-120, false, b"p6"),
+        ],
+    );
+    let film = without_index(&film);
+    let index = surveyed(&film);
+    let sooner = |key| film.leading(key, &film.tracks()[0]).expect("read it");
+    let nowhere = Key {
+        time: 9000,
+        ..index.keys()[2]
+    };
+
+    let told: Vec<i64> = index
+        .keys()
+        .iter()
+        .copied()
+        .chain([nowhere])
+        .map(sooner)
+        .collect();
+
+    assert_eq!(told, [0, 80, 0, 0]);
+}

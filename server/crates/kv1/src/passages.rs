@@ -121,9 +121,11 @@ impl Passage {
     }
 
     fn piece(&self, film: &Film, nth: usize) -> io::Result<Option<Piece>> {
-        let Some(mut piece) = self.showing.read(nth)? else {
-            return Ok(None);
-        };
+        let read = self.showing.read(nth)?;
+        Ok(read.map(|piece| self.put_in(film, (piece, nth))))
+    }
+
+    fn put_in(&self, film: &Film, (mut piece, nth): (Piece, usize)) -> Piece {
         if nth == 0 {
             piece.begin_anew(film.picture());
         }
@@ -132,7 +134,7 @@ impl Passage {
         for (of, sound) in film.sounds().iter().enumerate() {
             self.hear((sound, of), (&mut piece, nth));
         }
-        Ok(Some(piece))
+        piece
     }
 
     fn hear(&self, (sound, of): (&Sound, usize), (piece, nth): (&mut Piece, usize)) {

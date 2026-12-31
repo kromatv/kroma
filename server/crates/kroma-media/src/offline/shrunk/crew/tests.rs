@@ -1,9 +1,9 @@
-use kv1::{Effort, Film, Redrawn, Wanted};
+use kv1::Effort;
 
 use super::*;
 use crate::ffmpeg_gate::Footprint;
 use crate::offline::tests::light::light_of;
-use crate::offline::tests::shrunk::{film, has_run_alone, heavy_film, weight_of};
+use crate::offline::tests::shrunk::{film, has_run_alone, heavy_film, opened, opened_for, weight_of};
 
 /// The pace of a machine that took an hour for the first second of a film.
 fn slowest(seconds: f64) -> Pace {
@@ -20,8 +20,7 @@ fn slowest(seconds: f64) -> Pace {
 fn a_machine_without_the_time_leaves_a_film_as_it_is() {
     let dir = kroma_testing::temp_dir("offline-shrunk-crew");
     let input = film(dir.path(), "film.mkv", ("bframes=2", "ac3"));
-    let opened = Film::open(&input, &[(0, Wanted::Kept)]).expect("a film read here");
-    let whole = Whole::smaller(opened, Vec::new()).expect("a film made smaller here");
+    let whole = opened(&input);
     let crew = Crew {
         pace: Mutex::new(slowest(whole.seconds())),
         ..Crew::new(&whole, None, &|| false)
@@ -39,6 +38,21 @@ fn a_machine_without_the_time_leaves_a_film_as_it_is() {
 }
 
 #[test]
+fn a_film_whose_file_breaks_while_it_is_read_is_not_made() {
+    let dir = kroma_testing::temp_dir("offline-shrunk-crew");
+    let input = film(dir.path(), "film.mkv", ("bframes=2", "ac3"));
+    let whole = opened(&input);
+    let file = File::options().write(true).open(&input).unwrap();
+    file.set_len(file.metadata().unwrap().len() / 2).unwrap();
+    let out = File::create(dir.path().join("film.mp4")).unwrap();
+
+    let made = Crew::new(&whole, None, &|| false).make(out, dir.path());
+
+    let told = made.err().expect("no film").to_string();
+    assert_eq!(told, "unexpected end of file");
+}
+
+#[test]
 fn some_scenes_of_a_film_are_drawn_while_the_others_are_made_smaller() {
     if has_run_alone("shrunk::crew::tests::some_scenes_of_a_film_are_drawn_while_the_others_are_made_smaller") {
         return;
@@ -47,9 +61,7 @@ fn some_scenes_of_a_film_are_drawn_while_the_others_are_made_smaller() {
     let input = heavy_film(dir.path(), "film.mkv");
     let gone = || false;
     let chip = || Chip::new((&input, light_of((320, 180))), Footprint::LIGHT, &gone);
-    let first = Redrawn::read(chip().begin(0.0).unwrap()).expect("pictures drawn anew");
-    let opened = Film::open(&input, &[(0, Wanted::Kept)]).expect("a film read here");
-    let whole = Whole::smaller_or_redrawn(opened, Vec::new(), &first).unwrap();
+    let whole = opened_for(&chip(), &input);
     let at = dir.path().join("film.mp4");
 
     let crew = Crew::new(&whole, None, &gone).beside(Some(chip()));
