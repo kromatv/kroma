@@ -1,13 +1,15 @@
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { TrialApp } from '../apps/app';
 import { readLargeWords, readWords, type Word } from '../read/words';
 import { until } from './patience';
 
+const PICTURE = join(mkdtempSync(join(tmpdir(), 'kroma-trials-eyes-')), 'screen.png');
+
 async function lookAt(app: TrialApp, reading: (picture: string) => Word[]): Promise<string> {
-  const file = join(tmpdir(), `kroma-trial-${process.pid}.png`);
-  await app.picture(file);
-  return reading(file)
+  await app.picture(PICTURE);
+  return reading(PICTURE)
     .map(({ text }) => text)
     .join(' ');
 }
