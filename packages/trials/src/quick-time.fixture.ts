@@ -6,6 +6,9 @@ vi.mock('node:timers/promises', () => ({
   },
 }));
 
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-});
+/** Makes each wait of the tests of a file pass at once, on the clock too. */
+export function quickTime(): void {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+}

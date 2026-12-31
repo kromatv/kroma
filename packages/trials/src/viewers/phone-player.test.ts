@@ -1,8 +1,10 @@
-import '../quick-time.fixture';
 import { expect, it } from 'vitest';
+import { quickTime } from '../quick-time.fixture';
 import { FakePhone } from './phone.fixture';
 import { PhonePlayer } from './phone-player';
 import { PhoneSight } from './phone-sight';
+
+quickTime();
 
 function playerOf(phone: FakePhone): PhonePlayer {
   return new PhonePlayer(new PhoneSight(phone));

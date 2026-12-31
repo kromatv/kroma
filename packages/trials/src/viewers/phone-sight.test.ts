@@ -1,7 +1,9 @@
-import '../quick-time.fixture';
 import { expect, it } from 'vitest';
+import { quickTime } from '../quick-time.fixture';
 import { FakePhone } from './phone.fixture';
 import { PhoneSight } from './phone-sight';
+
+quickTime();
 
 it('presses what is in front when two things have the same name', async () => {
   const phone = new FakePhone(['Play', 'More', 'Play']);

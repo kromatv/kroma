@@ -1,8 +1,10 @@
-import '../quick-time.fixture';
 import { expect, it } from 'vitest';
+import { quickTime } from '../quick-time.fixture';
 import { fakeHouse } from './house.fixture';
 import { FakePhone } from './phone.fixture';
 import { PhoneViewer } from './phone-viewer';
+
+quickTime();
 
 const TO_THE_FORM = {
   'Add a server': ['Server address'],
