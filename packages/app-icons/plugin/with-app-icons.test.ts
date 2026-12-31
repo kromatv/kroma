@@ -44,7 +44,10 @@ describe('the icons of an Android phone', () => {
     const [activity] = (await applicationOf(root)).activity ?? [];
     const source = join(root, 'android/app/src/main/java/tv/kroma/app/MainActivity.kt');
 
-    expect(activity?.$['android:name']).toBe('.AppActivity');
+    expect(activity?.$).toMatchObject({
+      'android:name': '.AppActivity',
+      'android:relinquishTaskIdentity': 'true',
+    });
     expect(activity?.['intent-filter']).toEqual([
       expect.objectContaining({ data: [{ $: { 'android:scheme': 'kroma' } }] }),
     ]);

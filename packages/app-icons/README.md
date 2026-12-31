@@ -49,7 +49,9 @@ move the icon when it changes to another entry.
 
 Android closes an app that was opened from an entry when that entry is turned
 off. So the module first opens the app again from the new entry: the activity is
-`singleTask`, so it stays as it is, and only what Android remembers changes.
+`singleTask`, so it stays as it is, and `relinquishTaskIdentity` lets Android
+remember the new entry in place of the first. Android also removes the shortcuts
+of an entry that is turned off, so the module moves them to the new one.
 
 The module looks at the entries again after each update of the app. When the
 icon chosen is gone from the new version, it turns the first one back on: an app

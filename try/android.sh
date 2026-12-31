@@ -5,8 +5,9 @@ KIND="$1"; APK="$2"; APP=tv.kroma.app
 OUT="$PWD/out"; mkdir -p "$OUT"
 export ANDROID_AVD_HOME="${RUNNER_TEMP:-/tmp}/avd"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-if [ "$KIND" = tv ]; then
-  IMAGE='system-images;android-36;android-tv;x86_64'; DEVICE=tv_1080p; CATEGORY=LEANBACK_LAUNCHER
+if [ "$KIND" = google-tv ] || [ "$KIND" = tv ]; then
+  FLAVOUR=android-tv; [ "$KIND" = google-tv ] && FLAVOUR=google-tv
+  IMAGE="system-images;android-36;$FLAVOUR;x86_64"; DEVICE=tv_1080p; CATEGORY=LEANBACK_LAUNCHER
 else
   IMAGE='system-images;android-35;google_apis;x86_64'; DEVICE=pixel_7; CATEGORY=LAUNCHER
 fi
@@ -49,6 +50,13 @@ tap() {
   adb shell input tap $at; sleep 3
 }
 
+hold() {
+  local at; at=$(spot KROMA)
+  # shellcheck disable=SC2086
+  [ -n "$at" ] && { adb shell input swipe $at $at 1500; sleep 2; shot "held-$1"; key KEYCODE_HOME; }
+  timeout 30 adb shell dumpsys shortcut -p "$APP" 2>/dev/null | grep -E 'ShortcutInfo|activity=' | cut -c1-200 | head -8
+}
+
 timeout 300 adb install "$APK"
 adb logcat -b all -c
 entries installed
@@ -62,15 +70,14 @@ if [ "$KIND" = phone ]; then
   # shellcheck disable=SC2086
   [ -n "$at" ] && { adb shell input draganddrop $at 540 1000 2500; sleep 3; }
   key KEYCODE_HOME; sleep 2; shot home-with-icon
+  hold before-changes
   for icon in Beanie Crown; do
     open_app 6; tap "$icon"; shot "page-$icon"; entries "$icon"
     key KEYCODE_APP_SWITCH; sleep 3; shot "recents-$icon"
     key KEYCODE_HOME; sleep 5; shot "home-$icon"
     adb shell input swipe 540 1900 540 500 300; sleep 3; shot "all-apps-$icon"; key KEYCODE_HOME
   done
-  at=$(spot KROMA)
-  # shellcheck disable=SC2086
-  [ -n "$at" ] && { adb shell input swipe $at $at 1500; sleep 2; shot held-icon; key KEYCODE_HOME; }
+  hold after-changes
   echo "--- the same app installed again over itself"
   timeout 300 adb install -r "$APK"; sleep 8; entries "after an update"
   adb shell am force-stop "$APP"; open_app 12; shot opened-again
@@ -78,23 +85,41 @@ if [ "$KIND" = phone ]; then
   key KEYCODE_HOME; sleep 5; shot home-original
   timeout 30 adb shell am start -a android.intent.action.VIEW -d 'kroma://connect' "$APP"; sleep 5; shot link
 else
-  apps() { key KEYCODE_HOME; sleep 5; key KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT; sleep 5; shot "apps-$1"; key KEYCODE_DPAD_DOWN; sleep 2; shot "apps-$1-below"; }
-  key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER; sleep 1; shot pane-entered
-  apps before
-  for steps in 'beams KEYCODE_DPAD_RIGHT' 'eclipse KEYCODE_DPAD_DOWN' 'hello KEYCODE_DPAD_DOWN' 'cap KEYCODE_DPAD_DOWN'; do
-    # shellcheck disable=SC2086
-    set -- $steps; name=$1; shift
-    adb shell am force-stop "$APP"; open_app 14
-    key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER "$@"; shot "at-$name"
+  LAUNCHER=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1 | cut -d/ -f1)
+  echo "launcher: $LAUNCHER"
+  mkdir -p "$OUT/launcher"
+  for each in $(adb shell pm path "$LAUNCHER" | cut -d: -f2 | tr -d '\r'); do adb pull "$each" "$OUT/launcher/" >/dev/null 2>&1; done
+  apps() {
+    key KEYCODE_HOME; sleep 6
+    if [ "$KIND" = tv ]; then
+      key KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT; sleep 4; shot "apps-$1"
+      key KEYCODE_DPAD_DOWN; sleep 2; shot "apps-$1-below"
+    else
+      shot "home-$1"; key KEYCODE_DPAD_DOWN; sleep 2; shot "home-$1-below"; key KEYCODE_DPAD_DOWN; sleep 2; shot "home-$1-further"
+    fi
+  }
+  choose() {
+    local name=$1; shift
+    open_app 14
+    key KEYCODE_DPAD_LEFT KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER "$@"; shot "at-$name"
     key KEYCODE_DPAD_CENTER; sleep 3; shot "chosen-$name"; entries "$name"
-    apps "$name"
-  done
+  }
+  apps before
+  choose beams KEYCODE_DPAD_RIGHT; apps beams
+  adb shell am force-stop "$LAUNCHER"; sleep 3; apps beams-launcher-restarted
+  adb shell am force-stop "$APP"
+  choose cap KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN; apps cap
   echo "--- the same app installed again over itself"
-  timeout 300 adb install -r "$APK"; sleep 8; entries "after an update"
-  adb shell am force-stop "$APP"; open_app 14; shot opened-again
+  timeout 300 adb install -r "$APK"; sleep 8; entries "after an update"; apps updated
+  adb shell am force-stop "$APP"
+  choose crown KEYCODE_DPAD_LEFT; apps crown
+  adb reboot; sleep 20
+  # shellcheck disable=SC2016
+  timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done'
+  sleep 25; apps restarted
 fi
 timeout 60 adb logcat -b crash -d >"$OUT/$KIND.crash.log"
 timeout 60 adb logcat -d | grep -E 'AppIcon|AndroidRuntime|ReactNativeJS|LauncherIcons' | tail -60 >"$OUT/$KIND.log"
 head -40 "$OUT/$KIND.crash.log"; tail -20 "$OUT/$KIND.log"
-rm -f "$OUT/emulator.log" "$OUT/sdk.log"
+[ "$n" -gt 3 ] && rm -f "$OUT/emulator.log" "$OUT/sdk.log"
 adb emu kill || true

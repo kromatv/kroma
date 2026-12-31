@@ -10,6 +10,10 @@ interface EntryAttributes extends NonNullable<Entry['$']> {
   'android:banner'?: string;
 }
 
+interface ActivityAttributes extends NonNullable<Activity['$']> {
+  'android:relinquishTaskIdentity'?: string;
+}
+
 interface OtherIcon {
   icon: string;
   /** The mipmap a launcher draws. */
@@ -58,6 +62,12 @@ function otherAttributes({ icon, picture, banner }: OtherIcon): EntryAttributes 
   };
 }
 
+const appAttributes = (generated: Activity['$']): ActivityAttributes => ({
+  ...generated,
+  'android:name': RENAMED,
+  'android:relinquishTaskIdentity': 'true',
+});
+
 /** Moves what opens the app from a launcher out of its activity, into one entry
  * per icon: the first keeps the name and the icon the app always had, the
  * `others` wait to be turned on. */
@@ -67,7 +77,7 @@ export function addLauncherEntries(application: Application, others: readonly Ot
     throw new Error(`app icons: the manifest has no ${GENERATED} a launcher opens.`);
   }
   const filters = main['intent-filter'].filter(opensFromLauncher);
-  main.$['android:name'] = RENAMED;
+  main.$ = appAttributes(main.$);
   main['intent-filter'] = main['intent-filter'].filter((filter) => !opensFromLauncher(filter));
   application['activity-alias'] = [
     {
