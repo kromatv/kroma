@@ -23,7 +23,7 @@ jobs:
           PACKAGE: ${{ matrix.package }}
           OLD: ${{ matrix.old }}
         run: |
-          gh run download 53039625730 -n "$PACKAGE" -D apk
+          gh run download 53048517636 -n "$PACKAGE" -D apk
           gh release download v0.1.40 --repo "$GITHUB_REPOSITORY" -D old -p "$OLD"
       - name: Start
         env:
