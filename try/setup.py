@@ -33,7 +33,7 @@ def account():
     print('setup', call('POST', '/admin/setup/end', {}, token))
     server = 'http://localhost:4144'
     held = {
-        'kroma.mobile.accounts': json.dumps([{'serverUrl': server, 'accessToken': token, 'user': user}]),
+        'kroma.mobile.accounts': json.dumps([{'serverUrl': server, 'accessToken': session['accessToken'], 'user': user}]),
         'kroma.mobile.pref.servers': json.dumps([{'url': server, 'name': 'KROMA', 'lastUsedAt': 3}]),
         'kroma.mobile.pref.active': json.dumps({'serverUrl': server, 'userId': user['id']}),
         'kroma.mobile.pref.locale': 'fr',

@@ -9,7 +9,8 @@ final class LookTests: XCTestCase {
     given["PAD"] == "1" ? [("landscape", .landscapeLeft), ("portrait", .portrait)] : [("portrait", .portrait)]
   }
   let words = [
-    "Lecture", "Reprendre", "Ajouter", "Plus d'infos", "Activer le son", "Mettre le diaporama", "Afficher",
+    "Lecture", "Play", "Reprendre", "Resume", "Ajouter", "Add to", "Plus d'infos", "More info", "Activer le son",
+    "Couper le son", "Unmute", "Mute", "Mettre le diaporama", "Pause the", "Afficher", "Titres similaires", "Similar titles",
   ]
 
   func take(_ name: String) {
@@ -39,6 +40,7 @@ final class LookTests: XCTestCase {
   func open(_ state: String, wait seconds: UInt32) {
     app.terminate()
     ask(state)
+    app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
     app.launch()
     sleep(seconds)
     let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
@@ -54,7 +56,7 @@ final class LookTests: XCTestCase {
     app.open(url)
     sleep(8)
     take("\(side)-film")
-    let heading = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Titres similaires")).firstMatch
+    let heading = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", ["Titres similaires", "Similar titles"])).firstMatch
     for _ in 0..<14 {
       app.swipeUp()
       usleep(700_000)
