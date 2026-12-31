@@ -4,6 +4,10 @@ import type { PlaybackSessionId } from './ids';
 import { marksApi } from './marks';
 import { type PlaybackPing, ProgressReceipt } from './schemas';
 
+function wholeMs(ms: number | null | undefined): number | null {
+  return typeof ms === 'number' ? Math.round(ms) : null;
+}
+
 /** Playback progress, resume rails and live-session heartbeats. */
 export default function playbackApi(ctx: RequestContext) {
   return {
@@ -16,7 +20,7 @@ export default function playbackApi(ctx: RequestContext) {
     save: (itemId: ItemId, positionMs: number, durationMs?: number | null) =>
       ctx.put('/progress/:itemId', ProgressReceipt, {
         params: { itemId },
-        body: { positionMs: Math.round(positionMs), durationMs: durationMs ?? null },
+        body: { positionMs: Math.round(positionMs), durationMs: wholeMs(durationMs) },
       }),
 
     forget: (itemId: ItemId) => ctx.delete('/progress/:itemId', { params: { itemId } }),

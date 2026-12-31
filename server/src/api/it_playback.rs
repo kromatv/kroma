@@ -180,6 +180,26 @@ async fn progress_accepts_a_missing_duration() {
 }
 
 #[tokio::test]
+async fn progress_is_kept_for_a_film_that_does_not_last_a_whole_number_of_milliseconds() {
+    let t = test_app();
+    let item = demo_item_id("Sintel");
+
+    let (status, _) = t
+        .owner()
+        .put(
+            &format!("/api/progress/{item}"),
+            json!({ "positionMs": 300_000, "durationMs": 888_023.220_000_000_1 }),
+        )
+        .await;
+
+    assert_eq!(status, StatusCode::OK);
+    let (_, entry) = t.owner().get(&format!("/api/progress/{item}")).await;
+    assert_eq!(entry["positionMs"], json!(300_000));
+    assert_eq!(entry["durationMs"], json!(888_023));
+    assert_eq!(entry["resumable"], json!(true));
+}
+
+#[tokio::test]
 async fn progress_past_the_played_threshold_flags_the_title_watched_and_keeps_the_position() {
     let t = test_app();
     let item = demo_item_id("Sintel");
