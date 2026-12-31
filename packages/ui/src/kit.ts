@@ -186,6 +186,8 @@ export type { FillViewProps } from './lib/motion/fill-view.component';
 export { FillView } from './lib/motion/fill-view.component';
 export type { FlightViewProps } from './lib/motion/flight-view.component';
 export { FlightView } from './lib/motion/flight-view.component';
+export type { FadeThroughProps } from './lib/motion/fade-through.component';
+export { FadeThrough } from './lib/motion/fade-through.component';
 export type { GlideViewProps } from './lib/motion/glide-view.component';
 export { GlideView } from './lib/motion/glide-view.component';
 export type { GrowViewProps } from './lib/motion/grow-view.component';

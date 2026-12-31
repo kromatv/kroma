@@ -1,0 +1,37 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Picks } from './center-rail.fixtures';
+
+export const story = defineStory({
+  group: 'Media',
+  aka: ['Cover flow', 'Centered carousel'],
+  width: { min: 320, max: 640 },
+  component: Picks,
+  args: { width: 220, gap: 4 },
+  controls: {
+    width: { min: 140, max: 300, step: 10 },
+    gap: { min: 0, max: 24, step: 2 },
+  },
+});
+
+A row that shows one item at a time, whole and in the middle. The ones beside it are smaller and dimmer. **Root** holds which one it is and how wide an item is. **Items** draws them, and **Words** draws what is written under each. What else stands in the Root, a button for example, stays in place while they move.
+
+```tsx
+<CenterRail.Root count={films.length} page={page} onPageChange={setPage} width={220} gap={4}>
+  <CenterRail.Items>{(index) => <Poster film={films[index]} />}</CenterRail.Items>
+  <CenterRail.Words style={s.words}>{(index) => <Name film={films[index]} />}</CenterRail.Words>
+  <PlayButton film={films[page]} />
+</CenterRail.Root>
+```
+
+Size, light and words all follow the finger, half way and back too. A swipe goes to the item beside the one in the middle, however fast it is. A press on an item beside it, or the focus, brings that one to the middle. The control in the middle answers a press itself. Every item is a stop for a keyboard, a remote and a screen reader, which reads only the words of the one in the middle.
+
+Nothing is laid out again while the row moves. With Reduce Motion on, a press moves the row at once and the words fade where they stand.
+
+<Do>
+- Give the Words a `minH` that holds the longest of them, so nothing under them moves.
+- Say the item's name and why it is there in its control's `label`.
+</Do>
+
+<Dont>
+- Use it for a row people scan for one title. A `<Rail>` shows more at once.
+</Dont>
