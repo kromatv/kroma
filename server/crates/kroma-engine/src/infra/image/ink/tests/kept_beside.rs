@@ -63,3 +63,13 @@ fn a_logo_that_is_not_there_yet_is_drawn_once_it_is() {
     assert_eq!(before, None);
     assert!(ronin().is_some());
 }
+
+#[test]
+fn a_logo_is_drawn_where_the_drawing_cannot_be_kept() {
+    let (data, images) = with_a_black_logo();
+    std::fs::create_dir(images.join("heat.png.dark1")).expect("a folder of that name");
+
+    let drawn = logo_on(data.path(), "heat.png", Ground::Dark);
+
+    assert!(drawn.is_some());
+}

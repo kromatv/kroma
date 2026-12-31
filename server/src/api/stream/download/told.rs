@@ -45,10 +45,7 @@ impl Carried {
         let (status, seconds) = (self.status.as_u16(), self.since.elapsed().as_secs());
         let waited = self.waited.load(Ordering::Relaxed) / 1000;
         let waited = Duration::from_millis(waited).as_secs_f64();
-        info!(
-            app,
-            status, range, bytes, seconds, waited, "download answered"
-        );
+        info!(app, %status, range, bytes, seconds, waited, "download answered");
     }
 }
 

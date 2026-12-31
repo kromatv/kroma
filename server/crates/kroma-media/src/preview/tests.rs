@@ -326,3 +326,4 @@ fn a_few_minutes_or_dolby_vision_alone_cannot_be_previewed() {
 
 mod heard;
 mod live;
+mod window;
