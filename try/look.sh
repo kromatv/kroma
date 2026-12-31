@@ -36,7 +36,7 @@ look() { # name, device type, PAD, WHOLE
 before() { cp "$GIVEN/before.jsbundle" /tmp/app/KROMA.app/main.jsbundle && look "$1-before" "$2" 1 0; }
 case "$2" in
   large) look ipad13-after 'iPad Pro 13-inch' 1 1; before ipad13 'iPad Pro 13-inch' ;;
-  small) look ipadmini-after 'iPad mini' 1 1; before ipadmini 'iPad mini' ;;
+  small) look ipadmini-after 'iPad mini .A17 Pro' 1 1; before ipadmini 'iPad mini .A17 Pro' ;;
   *) look iphone-after 'iPhone 1[78]$' 0 1; look ipadair-after 'iPad Air 11-inch' 1 1 ;;
 esac
 for each in /tmp/shots/*.jpg; do sips --resampleHeightWidthMax 1600 "$each" --out "$OUT/" >/dev/null; done
