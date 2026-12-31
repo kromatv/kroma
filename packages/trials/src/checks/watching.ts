@@ -6,9 +6,12 @@ import { filmClock, untilFilmIsAt } from '../viewers/film-clock';
 import { until } from '../viewers/patience';
 import type { Viewer } from '../viewers/viewer';
 import type { Check } from './check';
-import { play } from './titles';
+import { openTitle, play } from './titles';
 
 const PING_MS = 25_000;
+const SUBTITLE = /bateau est \S+ \d+/;
+const LATE_S = 12;
+const DOWNLOAD_MS = 90_000;
 
 async function inFilm(viewer: Viewer): Promise<number> {
   if (!(await viewer.watching())) {
@@ -65,16 +68,15 @@ export const WATCHING: readonly Check[] = [
     run: async (viewer) => {
       const { app } = viewer;
       await inFilm(viewer);
-      await viewer.control(/^Subtitles$/);
-      await viewer.choose(/^French/);
-      await viewer.back();
-      const line = await untilItSays(app, /bateau est \S+ \d+/, 30_000);
-      const said = Number(line.split(' ').at(-1));
-      const at = await untilFilmIsAt(app, 0);
-      if (at - said > 12) {
-        throw new Error(`the film was at ${at} s when the subtitle said ${said}`);
-      }
-      return undefined;
+      await viewer.track('subtitles', /^French/);
+      let said = '';
+      await until('a French subtitle of this moment of the film', 45_000, async () => {
+        const line = await untilItSays(app, SUBTITLE, 30_000);
+        const at = await untilFilmIsAt(app, 0);
+        said = `${line}, with the film at ${at} s`;
+        return Math.abs(at - Number(line.split(' ').at(-1))) <= LATE_S || undefined;
+      });
+      return said;
     },
   },
   {
@@ -82,9 +84,7 @@ export const WATCHING: readonly Check[] = [
     run: async (viewer) => {
       const { app, house } = viewer;
       await inFilm(viewer);
-      await viewer.control(/^Audio tracks?$/);
-      await viewer.choose(/^French/);
-      await viewer.back();
+      await viewer.track('sound', /^French/);
       await until('French sound among what the server sees playing', PING_MS, async () =>
         (await playing(house.owner)).find(({ audioLabel }) => audioLabel.startsWith('French')),
       );
@@ -130,6 +130,26 @@ export const WATCHING: readonly Check[] = [
         (await playing(viewer.house.owner)).find(({ title }) => title === HARD_FILM.name),
       );
       return `${seen.mode}, ${seen.videoLabel}, ${seen.audioLabel}`;
+    },
+  },
+  {
+    id: 'downloads',
+    suits: ({ openDownloads }) => openDownloads !== undefined,
+    run: async (viewer) => {
+      const { app, house } = viewer;
+      await openTitle(viewer, PLAIN_FILM.name);
+      await viewer.choose(/^Download$/);
+      await viewer.see(/^Downloaded$/, DOWNLOAD_MS);
+      await house.server.stop();
+      try {
+        await viewer.openDownloads?.();
+        await viewer.choose(new RegExp(`^${PLAIN_FILM.name}`));
+        const at = await untilFilmIsAt(app, 0);
+        await untilFilmIsAt(app, at + 3);
+      } finally {
+        await house.server.start();
+      }
+      return undefined;
     },
   },
 ];

@@ -40,6 +40,14 @@ async function pictureOf(app: TrialApp, folder: string, id: string): Promise<str
   }
 }
 
+async function wordsOf(viewer: Viewer, file: string): Promise<void> {
+  try {
+    writeFileSync(file, (await viewer.texts()).join('\n'));
+  } catch (error) {
+    writeFileSync(file, `Nothing could be read: ${inShort(error)}`);
+  }
+}
+
 async function reopen({ app, see }: Viewer): Promise<void> {
   try {
     await app.reopen();
@@ -71,6 +79,9 @@ async function tryOnce(trial: Trial, check: Check, tries: number): Promise<Outco
     trial.folder,
     outcome.passed ? id : `${id}-failed`,
   );
+  if (!outcome.passed) {
+    await wordsOf(trial.viewer, join(trial.folder, `${id}-failed.txt`));
+  }
   return { id, ...outcome, seconds, tries, picture };
 }
 

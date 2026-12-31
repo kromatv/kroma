@@ -4,10 +4,12 @@ import type { WebApp } from '../apps/web-app';
 import { OWNER } from '../server/owner';
 import { findByName, listNames } from './page-names';
 import { until } from './patience';
+import { sameWays } from './same-ways';
 import type { House, MenuPage, Viewer } from './viewer';
 
 const LOOK_MS = 15_000;
 const SAVED_MS = 1000;
+const SEEN_MS = 400;
 const MORE = 'Settings';
 const PATHS: Record<MenuPage, string> = {
   Home: '/',
@@ -56,6 +58,7 @@ export function webViewer(app: WebApp, house: House): Viewer {
       LOOK_MS,
       async () => (await app.page().evaluateHandle(findByName, wanted)).asElement() ?? undefined,
     );
+    await setTimeout(SEEN_MS);
     await found.click({ timeout: LOOK_MS });
   };
 
@@ -72,7 +75,11 @@ export function webViewer(app: WebApp, house: House): Viewer {
     await app.page().mouse.move(width / 2 + 20, height / 2 + 20);
   };
 
-  const control = async (name: RegExp) => {
+  const back = async () => {
+    await app.page().keyboard.press('Escape');
+  };
+
+  const shown = async (name: RegExp) => {
     const button = app.page().getByRole('button', { name }).last();
     if (!(await button.isVisible())) {
       await app.page().getByRole('button', { name: MORE }).last().click({ timeout: LOOK_MS });
@@ -80,7 +87,15 @@ export function webViewer(app: WebApp, house: House): Viewer {
     return button;
   };
 
+  const control = async (name: RegExp, times = 1) => {
+    await wake();
+    for (let time = 0; time < times; time += 1) {
+      await (await shown(name)).click({ timeout: LOOK_MS });
+    }
+  };
+
   return {
+    ...sameWays({ see, choose, back, control }),
     app,
     house,
     see,
@@ -94,9 +109,7 @@ export function webViewer(app: WebApp, house: House): Viewer {
       await signIn('not-the-password');
       return (await app.page().getByRole('alert').first().innerText({ timeout: LOOK_MS })).trim();
     },
-    back: async () => {
-      await app.page().keyboard.press('Escape');
-    },
+    back,
     open: async (page) => {
       await app.page().goto(house.server.url + PATHS[page]);
     },
@@ -134,12 +147,7 @@ export function webViewer(app: WebApp, house: House): Viewer {
         await app.page().goto(house.server.url + page);
       },
     },
-    control: async (name, times = 1) => {
-      await wake();
-      for (let time = 0; time < times; time += 1) {
-        await (await control(name)).click({ timeout: LOOK_MS });
-      }
-    },
+    control,
     watching: async () => app.page().url().includes('/watch/'),
   };
 }

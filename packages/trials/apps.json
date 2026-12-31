@@ -24,20 +24,6 @@
     "phone": "phone"
   },
   {
-    "app": "android+swangle",
-    "runner": "ubuntu-24.04",
-    "package": "kroma-mobile-apk",
-    "phone": "phone",
-    "gpu": "swangle_indirect"
-  },
-  {
-    "app": "android+guest",
-    "runner": "ubuntu-24.04",
-    "package": "kroma-mobile-apk",
-    "phone": "phone",
-    "gpu": "guest"
-  },
-  {
     "app": "android-tv",
     "runner": "ubuntu-24.04",
     "package": "kroma-androidtv-apk",

@@ -5,6 +5,7 @@ import type { Viewer } from '../viewers/viewer';
 
 const PLAYER_MS = 20_000;
 const READING_MS = 1000;
+const PLAY = /^(Play|Resume)( S\d+E\d+| at [\d:]+)?$/;
 
 /** What the first page says once signed in, whether its menu shows or is behind a button. */
 export const AT_HOME = /^(Home|For you|Accueil|Pour vous|الرئيسية|لك)$/;
@@ -20,6 +21,6 @@ export async function openTitle(viewer: Viewer, name: string): Promise<void> {
 export async function play(viewer: Viewer, name: string): Promise<void> {
   await openTitle(viewer, name);
   await setTimeout(READING_MS);
-  await viewer.choose(/^(Play|Resume)/);
+  await viewer.choose(PLAY);
   await until('the player', PLAYER_MS, async () => (await viewer.watching()) || undefined);
 }

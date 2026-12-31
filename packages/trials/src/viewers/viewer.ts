@@ -35,6 +35,10 @@ export interface Viewer {
   /** Presses the button, the link or the row on screen whose name matches. */
   choose(name: RegExp): Promise<void>;
   back(): Promise<void>;
+  /** Shows the episodes of a season, on the page of a series. */
+  season(number: number): Promise<void>;
+  /** Puts the title whose page is open on My list. */
+  keep(): Promise<void>;
   /** Goes to a page of the menu, whatever is open. */
   open(page: MenuPage): Promise<void>;
   /** Types in the search page, open already. */
@@ -45,6 +49,8 @@ export interface Viewer {
   version(): Promise<string>;
   /** Presses a control of the player, which may be hidden. */
   control(name: RegExp, times?: number): Promise<void>;
+  /** Chooses the sound or the subtitles of the film whose name matches, in the player. */
+  track(kind: 'sound' | 'subtitles', name: RegExp): Promise<void>;
   /** Absent where the app has no administration. */
   readonly administration?: Administration;
   /** Opens the page of the films kept on the device. Absent where none can be. */

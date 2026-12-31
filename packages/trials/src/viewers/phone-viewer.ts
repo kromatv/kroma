@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import type { Phone, Thing } from '../apps/phone';
+import type { Phone, Place, Thing } from '../apps/phone';
 import { OWNER } from '../server/owner';
 import { until } from './patience';
 import type { House, MenuPage, Viewer } from './viewer';
@@ -8,6 +8,9 @@ const LOOK_MS = 20_000;
 const SETTLE_MS = 700;
 const MORE = /^Settings$/;
 const MOST_SCROLLS = 6;
+const FILM_UPRIGHT = 0.4;
+const FILM_ON_ITS_SIDE = 0.6;
+const ROWS = { sound: /^Audio tracks?$/, subtitles: /^Subtitles$/ };
 const EMPTY = '\b'.repeat(20);
 const FIRST_SCREEN = /^(Add a server|Add a profile)$/;
 const LINKS: Record<MenuPage, string> = {
@@ -28,13 +31,14 @@ function middle({ place }: Thing): string {
   return `${place.x + place.width / 2},${place.y + place.height / 2}`;
 }
 
+function filmIn(screen: Place = { x: 0, y: 0, width: 400, height: 800 }): Place {
+  const share = screen.height > screen.width ? FILM_UPRIGHT : FILM_ON_ITS_SIDE;
+  return { ...screen, height: screen.height * share };
+}
+
 /** A person with a phone or a tablet in their hand. */
 export function phoneViewer(phone: Phone, house: House): Viewer {
   const texts = async () => (await phone.things()).map(({ name }) => name);
-  const see = (words: RegExp, longestMs = LOOK_MS) =>
-    until(`"${words.source}"`, longestMs, async () =>
-      (await texts()).find((name) => words.test(name)),
-    );
 
   const find = async (name: RegExp) =>
     (await phone.things()).filter((thing) => name.test(thing.name)).at(-1);
@@ -63,6 +67,16 @@ export function phoneViewer(phone: Phone, house: House): Viewer {
     }
   };
 
+  const see = async (words: RegExp, longestMs = LOOK_MS) => {
+    const look = async () => (await texts()).find((name) => words.test(name));
+    try {
+      return await until(`"${words.source}"`, longestMs / 2, look);
+    } catch {
+      await scrollTo(words);
+      return until(`"${words.source}"`, longestMs / 2, look);
+    }
+  };
+
   const choose = async (name: RegExp) => {
     await until(`${String(name)} to press`, SETTLE_MS * 3, () => find(name)).catch(() =>
       scrollTo(name),
@@ -88,7 +102,7 @@ export function phoneViewer(phone: Phone, house: House): Viewer {
     const shown = await find(/^(Pause|Play)$/);
     if (shown === undefined) {
       const [screen] = await phone.things();
-      await phone.tap(screen?.place ?? { x: 0, y: 0, width: 400, height: 400 });
+      await phone.tap(filmIn(screen?.place));
       await setTimeout(SETTLE_MS / 2);
     }
   };
@@ -117,9 +131,24 @@ export function phoneViewer(phone: Phone, house: House): Viewer {
       await phone.back();
       await setTimeout(SETTLE_MS);
     },
+    season: async (number) => {
+      await choose(/^Season \d+$/);
+      await tap(new RegExp(`^Season ${number}\\b`));
+    },
+    keep: () => choose(/^My list$/),
+    track: async (kind, name) => {
+      await choose(ROWS[kind]);
+      await tap(name);
+      await ((await find(/^Close$/)) === undefined ? undefined : tap(/^Close$/));
+    },
     open: async (page) => {
+      const before = (await texts()).join();
       await phone.follow(LINKS[page]);
       await setTimeout(SETTLE_MS);
+      if ((await texts()).join() === before) {
+        await phone.follow(LINKS[page]);
+        await setTimeout(SETTLE_MS);
+      }
     },
     search: async (letters) => {
       await tap(/^Search/);

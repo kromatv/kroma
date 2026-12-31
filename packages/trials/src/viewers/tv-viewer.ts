@@ -4,6 +4,7 @@ import { addressKeys, connectKeys } from './address-keys';
 import { read, readLarge, untilItSays } from './eyes';
 import { until } from './patience';
 import { type Remote, remoteOf } from './remote';
+import { sameWays } from './same-ways';
 import type { Stop } from './screen';
 import type { House, MenuPage, Viewer } from './viewer';
 
@@ -68,8 +69,15 @@ export function tvViewer(tv: Television, house: House): Viewer {
     await toMenu(remote);
     await remote.choose(menu(page));
   };
+  const control = async (name: RegExp, times = 1) => {
+    await tv.press('Up');
+    await remote.goTo(name);
+    await tv.press(...Array.from({ length: times }, () => 'Enter' as const));
+  };
   return {
     ...remote,
+    ...sameWays({ ...remote, control }),
+    control,
     app: tv,
     house,
     arrive: async () => {
@@ -93,11 +101,6 @@ export function tvViewer(tv: Television, house: House): Viewer {
       await remote.choose(/^Max$/);
       await remote.choose(/^About$/);
       return remote.see(/^v\d+\.\d+\.\d+/);
-    },
-    control: async (name, times = 1) => {
-      await tv.press('Up');
-      await remote.goTo(name);
-      await tv.press(...Array.from({ length: times }, () => 'Enter' as const));
     },
     watching: async () => (await remote.stops()).some(({ label }) => label === 'Seek bar'),
   };

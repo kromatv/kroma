@@ -16,7 +16,7 @@ export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/c
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | avdmanager create avd --name "$KIND" --package "$IMAGE" --device pixel_7
 emulator -avd "$KIND" -no-window -no-snapshot -no-audio -no-boot-anim \
-  -gpu "${GPU:-swiftshader_indirect}" -memory 4096 >"$LOG/emulator.log" 2>&1 &
+  -gpu "${GPU:-swangle_indirect}" -memory 4096 >"$LOG/emulator.log" 2>&1 &
 # shellcheck disable=SC2016 # expanded by the phone's shell
 timeout 300 adb wait-for-device shell \
   'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done'

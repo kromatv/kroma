@@ -48,7 +48,7 @@ export const BROWSING: readonly Check[] = [
     run: async (viewer) => {
       await openTitle(viewer, SERIES.name);
       await viewer.see(/2 seasons/);
-      await viewer.choose(/^Season 2/);
+      await viewer.season(2);
       await viewer.see(/S0?2E0?1/);
       return undefined;
     },
@@ -58,8 +58,7 @@ export const BROWSING: readonly Check[] = [
     run: async (viewer) => {
       const { owner } = viewer.house;
       await openTitle(viewer, PLAIN_FILM.name);
-      await viewer.choose(/^Add to my list$/);
-      await viewer.see(/^(In|Remove from) my list$/);
+      await viewer.keep();
       const id = await titleId(owner, PLAIN_FILM.name);
       await until('the film in the list the server keeps', 5000, async () =>
         (await owner.ask('/my-list', MyList)).find((kept) => kept === id),
