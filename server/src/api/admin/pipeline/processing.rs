@@ -112,13 +112,13 @@ fn show_treatments(pool: &db::Pool, detail: &ShowDetail) -> anyhow::Result<Vec<T
         .iter()
         .map(|season| format!("{}#{}", show.id, season.number))
         .collect();
-    let episodes: Vec<String> = detail
+    let on_disk: Vec<&MediaItem> = detail
         .seasons
         .iter()
         .flat_map(|season| &season.episodes)
-        .map(|episode| episode.id.clone())
         .collect();
-    let (files, probed) = probed_files(pool, &episodes)?;
+    let episodes: Vec<String> = on_disk.iter().map(|episode| episode.id.clone()).collect();
+    let (files, probed) = probed_files(&on_disk);
     let stages = [
         stage("probe", &files, probed),
         stage("metadata", itself, show.metadata.is_some()),
@@ -130,14 +130,13 @@ fn show_treatments(pool: &db::Pool, detail: &ShowDetail) -> anyhow::Result<Vec<T
     with_clip(pool, treatments(pool, &stages)?, &episodes)
 }
 
-fn probed_files(pool: &db::Pool, episodes: &[String]) -> anyhow::Result<(Vec<String>, bool)> {
-    let mut files = Vec::new();
-    let mut all_probed = !episodes.is_empty();
-    for episode in episodes {
-        files.extend(db::file_ids_for_item(pool, episode)?);
-        all_probed &= db::item_probed(pool, episode)?;
-    }
-    Ok((files, all_probed))
+fn probed_files(episodes: &[&MediaItem]) -> (Vec<String>, bool) {
+    let is_probed = |episode: &&MediaItem| {
+        !episode.files.is_empty() && episode.files.iter().all(|file| file.probed)
+    };
+    let files = episodes.iter().flat_map(|episode| &episode.files);
+    let ids = files.map(|file| file.id.clone()).collect();
+    (ids, !episodes.is_empty() && episodes.iter().all(is_probed))
 }
 
 fn stage<'a>(key: &'static str, subjects: &'a [String], done_without_a_task: bool) -> Stage<'a> {

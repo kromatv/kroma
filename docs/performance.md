@@ -184,9 +184,7 @@ bundle. Put the span on the engine or server function that calls it.
 `server/src/api/it_statement_budget.rs` runs the routes a client opens most
 against the demo library, then against it with 40 more episodes and 40 more
 films. A route whose statement count grows by one for every two added titles
-runs a query per title, and fails the test. `GROWS_TODAY` lists the ones that
-still do. It only shrinks: a route fixed there fails the test until it leaves
-the list.
+runs a query per title, and fails the test.
 
 ## Switching it off
 
