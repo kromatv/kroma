@@ -2,9 +2,21 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { emptyFolder, fakePrograms } from '../programs.fixture';
+import { quickTime } from '../quick-time.fixture';
 import { AppleHandheld } from './apple-handheld';
 
-const SCREEN = { label: 'KROMA', rect: { x: 0, y: 0, width: 1000, height: 800 }, children: [] };
+quickTime();
+
+const button = (label: string, x: number) => ({
+  type: 'Button',
+  label,
+  rect: { x, y: 0, width: 100, height: 40 },
+});
+const screenWith = (...children: readonly ReturnType<typeof button>[]) => ({
+  label: 'KROMA',
+  rect: { x: 0, y: 0, width: 1000, height: 800 },
+  children,
+});
 const LISTED = {
   runtimes: [
     {
@@ -21,9 +33,11 @@ const LISTED = {
 
 let told: string[];
 let driver: string;
+let screen: ReturnType<typeof screenWith>;
 
 beforeEach(() => {
   told = [];
+  screen = screenWith();
   const folder = emptyFolder();
   mkdirSync(join(folder, 'Products'));
   writeFileSync(join(folder, 'Products', 'Driver.xctestrun'), '');
@@ -36,7 +50,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (url: string, how?: { body?: string }) => {
     const path = url.replace(/^.*\/session\/s1/, '');
     told.push(`${path} ${how?.body ?? ''}`.trim());
-    return Response.json({ value: path.startsWith('/source') ? SCREEN : { sessionId: 's1' } });
+    return Response.json({ value: path.startsWith('/source') ? screen : { sessionId: 's1' } });
   });
 });
 
@@ -65,6 +79,20 @@ it('taps, types and slides on the size of its screen', async () => {
     '/source?format=json',
     '/wda/dragfromtoforduration {"fromX":1,"fromY":400,"toX":300,"toY":400,"duration":0.05}',
   ]);
+});
+
+it('says yes when the system asks before it opens a link', async () => {
+  const pad = new AppleHandheld({ app: 'KROMA.app', driver }, 'ipad');
+  await pad.open();
+  screen = screenWith(button('Cancel', 0), button('Open', 200));
+  await pad.follow('kroma://settings');
+  expect(told.at(-1)).toBe('/source?format=json');
+
+  screen = screenWith(button('Open in “KROMA”?', 0), button('Open', 200));
+  await pad.follow('kroma://settings');
+  await pad.close();
+
+  expect(told.at(-1)).toBe('/wda/tap {"x":250,"y":20}');
 });
 
 it('refuses a driver without a test plan', async () => {

@@ -35,6 +35,9 @@ export type RemoteKey = 'Up' | 'Down' | 'Left' | 'Right' | 'Enter' | 'Back' | 'P
 /** An app moved around with a remote, or with the arrows of a keyboard. */
 export interface Television extends TrialApp {
   press(...keys: readonly RemoteKey[]): Promise<void>;
+  /** Says yes to what the television itself asks over the app, which waits meanwhile. Absent where it
+   * asks nothing. */
+  agree?(): Promise<void>;
   /** Types on a real keyboard. Absent on a television, which draws its own, and on a version whose
    * own keyboard is the only one that works. */
   type?(text: string): Promise<void>;

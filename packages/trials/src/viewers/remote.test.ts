@@ -44,6 +44,14 @@ it('sees a text or a button', async () => {
   await expect(new Remote(tv, tv.owner()).see(/^More/)).resolves.toBe('More info');
 });
 
+it('says yes to what the television asks before it reads the screen', async () => {
+  const tv = Object.assign(new FakeTelevision({ Home: [['Allow']], Allow: HOME }), {
+    agree: async () => tv.press('Enter'),
+  });
+
+  await expect(new Remote(tv, tv.owner()).see(/^Series$/)).resolves.toBe('Series');
+});
+
 it('gives the screen as it came when it holds no text', async () => {
   const tv = new FakeTelevision({ Home: [] });
 
