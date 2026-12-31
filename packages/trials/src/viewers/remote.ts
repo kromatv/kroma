@@ -65,7 +65,11 @@ export function remoteOf(tv: Television, owner: Owner): Remote {
     return readScreen(owner, mine?.id ?? '');
   };
   const stops = async () => stopsOf(await screen());
-  const texts = async () => textsOf(await screen());
+  const texts = async () => {
+    const now = await screen();
+    const all = textsOf(now);
+    return all.length === 0 ? [JSON.stringify(now).slice(0, 4000)] : all;
+  };
 
   const see = async (words: RegExp, longestMs = LOOK_MS) =>
     until(`"${words.source}"`, longestMs, async () => {

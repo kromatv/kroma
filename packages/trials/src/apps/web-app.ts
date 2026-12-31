@@ -34,13 +34,6 @@ export function webApp({ name, browser, window }: Seat, server: TrialServer): We
         found.push(message.text());
       }
     });
-    if (process.env.KEEP_ALIVE !== undefined) {
-      await page?.addInitScript(() => {
-        const plain = globalThis.fetch.bind(globalThis);
-        globalThis.fetch = (input, init) =>
-          plain(input, init?.method === 'PUT' ? { ...init, keepalive: true } : init);
-      });
-    }
     await page?.goto(server.url);
     tab = page;
   };
