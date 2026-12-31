@@ -21,6 +21,7 @@ jobs:
       apps: ${{ steps.pick.outputs.apps }}
       only: ${{ steps.pick.outputs.only }}
       web: ${{ steps.pick.outputs.web }}
+      phone: ${{ steps.pick.outputs.phone }}
       names: ${{ steps.pick.outputs.names }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,6 +33,7 @@ jobs:
           jq -c --argjson wanted "$wanted" '{include: map(select(.app as $app | $wanted | index($app)))}' \
             packages/trials/apps.json | sed 's/^/apps=/' >> "$GITHUB_OUTPUT"
           echo "names=$wanted" >> "$GITHUB_OUTPUT"
+          echo "phone=$(sed -n 's/^Phone: *//p' <<< "$MESSAGE")" >> "$GITHUB_OUTPUT"
           echo "web=$(sed -n 's/^Web: *//p' <<< "$MESSAGE")" >> "$GITHUB_OUTPUT"
           echo "only=$(sed -n 's/^Only: *//p' <<< "$MESSAGE")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -148,11 +150,37 @@ jobs:
           sed -i 's|bootScript: 1600|bootScript: 9000|' clients/web/vite.config.ts
           (cd clients/web && NODE_ENV=development bunx vite build --mode development)
           echo "KROMA_TRIALS_WEB=$PWD/clients/web/dist/client" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.library.outputs.phone && matrix.phone
+        with:
+          ref: ${{ needs.library.outputs.phone }}
+          path: phone-under-trial
+      - name: Put the pages of the branch in the phone app
+        if: needs.library.outputs.phone && matrix.phone
+        run: |
+          cd phone-under-trial
+          bun install --frozen-lockfile
+          (cd clients/mobile && node node_modules/.bin/expo export --platform android --output-dir "$RUNNER_TEMP/pages")
+          tools=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -1)
+          mkdir -p "$RUNNER_TEMP/patch/assets"
+          cp "$RUNNER_TEMP"/pages/_expo/static/js/android/*.hbc "$RUNNER_TEMP/patch/assets/index.android.bundle"
+          apk=$(ls ../packages-under-trial/kroma-mobile-apk/*.apk)
+          apk=$(realpath "$apk")
+          unzip -v "$apk" assets/index.android.bundle
+          (cd "$RUNNER_TEMP/patch" && zip -q -0 "$apk" assets/index.android.bundle)
+          "$tools/zipalign" -f -p 4 "$apk" "$RUNNER_TEMP/aligned.apk"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/trial.jks" -storepass trial-key -keypass trial-key -alias trial -dname CN=trial -keyalg RSA -validity 30
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/trial.jks" --ks-pass pass:trial-key "$RUNNER_TEMP/aligned.apk"
+          mv "$RUNNER_TEMP/aligned.apk" "$apk"
       - name: Look
         run: |
-          if [[ -n "$BROWSER" ]]; then bun probe/firefox.ts; else bun probe/links.ts; fi
+          if [[ -n "$PHONE" ]]; then
+            bun packages/trials/src/cli.ts android --packages packages-under-trial --released released --library library --out out --port 4040 ${ONLY:+--only "$ONLY"}
+          elif [[ "$BROWSER" == firefox ]]; then bun probe/firefox.ts; else bun probe/safari.ts; fi
         env:
           BROWSER: ${{ matrix.browser }}
+          PHONE: ${{ matrix.phone }}
+          ONLY: ${{ needs.library.outputs.only }}
       - name: What the device itself said
         if: ${{ !cancelled() && (matrix.phone || matrix.simulated) }}
         run: |
@@ -166,4 +194,5 @@ jobs:
           path: |
             out
             !out/server
+            !out/*/server
           retention-days: 3
