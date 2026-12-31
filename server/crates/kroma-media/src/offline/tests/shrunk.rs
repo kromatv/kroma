@@ -4,7 +4,9 @@ use super::*;
 use crate::Unmetered;
 use crate::ffmpeg_gate;
 use crate::offline::small::Source;
+use crate::offline::light::Chip;
 use kroma_module_wire::VideoStream;
+use kv1::{Film, Redrawn, Wanted, Whole};
 
 const LONG_ENOUGH: u64 = 130;
 
@@ -35,6 +37,19 @@ fn coded_film(dir: &Path, name: &str, (coded, sound): (&[&str], &str)) -> PathBu
         .expect("run ffmpeg");
     assert!(status.success(), "ffmpeg could not write the fixture film");
     path
+}
+
+/// `input` opened to be made smaller, with its first sound as it is.
+pub(in crate::offline) fn opened(input: &Path) -> Arc<Whole> {
+    let film = Film::open(input, &[(0, Wanted::Kept)]).expect("a film read here");
+    Whole::smaller(film, Vec::new()).expect("a film made smaller here")
+}
+
+/// The same with some scenes to be drawn by `chip`.
+pub(in crate::offline) fn opened_for(chip: &Chip, input: &Path) -> Arc<Whole> {
+    let first = Redrawn::read(chip.begin(0.0).unwrap()).expect("pictures drawn anew");
+    let film = Film::open(input, &[(0, Wanted::Kept)]).expect("a film read here");
+    Whole::smaller_or_redrawn(film, Vec::new(), &first).expect("a film made smaller here")
 }
 
 /// A film of 30 seconds, whose pictures are full of noise every other six seconds.

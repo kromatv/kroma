@@ -138,8 +138,12 @@ fn a_part_set_aside_is_the_one_it_was() {
 fn a_film_that_is_not_known_is_not_made_smaller() {
     let without_arithmetic = film("film.mp4", &["-coder", "vlc", "-c:a", "ac3"]);
     let with_scales = film_in_h265("film.mp4", "scaling-list=default");
+    let in_av1 = film(
+        "film.mp4",
+        &["-c:v", "libsvtav1", "-preset", "12", "-c:a", "ac3"],
+    );
 
-    for made in [without_arithmetic, with_scales] {
+    for made in [without_arithmetic, with_scales, in_av1] {
         assert!(Whole::smaller(opened(&made), Vec::new()).is_none());
     }
 }

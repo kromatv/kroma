@@ -67,6 +67,13 @@ describe('what a queued title is downloaded with', () => {
     expect(titles.keep).not.toHaveBeenCalled();
   });
 
+  it('is the original, with no question to the server, where the viewer chooses each time', async () => {
+    const { plan } = planner({ video: () => null });
+
+    await expect(plan.planned(film)).resolves.toBe(original);
+    expect(phone.isSmallerQuicker).not.toHaveBeenCalled();
+  });
+
   it('is not kept for a title cancelled while the server was asked', async () => {
     const { plan, titles } = planner({ holds: () => false });
 

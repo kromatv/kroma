@@ -38,10 +38,11 @@ export class OrderPlanner {
   /** What a queued title is downloaded with, once the server has said what it
    * makes of it. */
   async planned(item: MediaItem): Promise<TransferOrder> {
-    const { client, chosen, holds, titles, video } = this.given;
+    const { client, chosen, holds, titles } = this.given;
     const order = chosen(item);
     const small = chosen(item, 'small');
-    const isQuicker = await isSmallerQuicker(client, small, video() ?? []);
+    const video = this.given.video();
+    const isQuicker = video !== null && (await isSmallerQuicker(client, small, video));
     if (!isQuicker || !holds(item.id)) {
       return order;
     }

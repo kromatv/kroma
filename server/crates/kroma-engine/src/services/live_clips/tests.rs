@@ -186,14 +186,30 @@ async fn a_film_that_cannot_be_read_has_no_clip() {
     assert!(clip(&state, &nowhere, 0).await.is_none());
 }
 
+fn draw_scrub_bar(state: &AppState, film: &MediaItem) {
+    let drawn = (film, VideoEngine::Ffmpeg);
+    state.storyboard.generate_blocking_cancellable(drawn, &|| false).unwrap();
+}
+
+#[test]
+fn a_scrub_bar_that_cannot_be_read_tells_of_no_scene() {
+    let dir = temp_dir("live-clip-damaged");
+    let film = recorded(&dir.path().join("film.mp4"));
+    let state = test_state();
+    draw_scrub_bar(&state, &film);
+    let sheet = state.storyboard.drawn(&film).expect("a scrub bar");
+    std::fs::write(sheet, "no picture").unwrap();
+
+    assert_eq!(moments(&state, &film), None);
+}
+
 #[test]
 fn the_scenes_are_looked_for_on_the_scrub_bar_of_a_film_that_has_one() {
     let dir = temp_dir("live-clip-scenes");
     let film = recorded(&dir.path().join("film.mp4"));
     let state = test_state();
     let before = moments(&state, &film);
-    let drawn = (&film, VideoEngine::Ffmpeg);
-    state.storyboard.generate_blocking_cancellable(drawn, &|| false).unwrap();
+    draw_scrub_bar(&state, &film);
 
     let after = moments(&state, &film).expect("scenes");
 
