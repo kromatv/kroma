@@ -1,0 +1,62 @@
+#!/usr/bin/env bun
+import { existsSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { LINEUP } from './apps/lineup';
+import { CHECKS } from './checks/checks';
+import { tryAll } from './checks/try-all';
+import { packagesIn, unpackServer } from './packages/packages';
+import { makeLibrary, TITLES } from './server/library';
+import { signInOwner, untilLibraryIsRead } from './server/owner';
+import { trialServer } from './server/server';
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    packages: { type: 'string', default: 'packages' },
+    library: { type: 'string', default: 'library' },
+    out: { type: 'string', default: 'trials' },
+    port: { type: 'string', default: '4040' },
+    only: { type: 'string' },
+  },
+});
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => process.exit(1));
+}
+
+const [name = ''] = positionals;
+const app = LINEUP.get(name);
+if (app === undefined) {
+  console.error(`Which app? One of: ${[...LINEUP.keys()].join(', ')}`);
+  process.exit(2);
+}
+
+const library = resolve(values.library);
+if (!existsSync(library)) {
+  makeLibrary(library);
+}
+
+const packages = packagesIn(resolve(values.packages));
+const folder = resolve(values.out, name);
+const data = join(folder, 'server');
+rmSync(folder, { recursive: true, force: true });
+const server = trialServer({
+  program: unpackServer(packages),
+  media: library,
+  data,
+  port: Number(values.port),
+});
+await server.start();
+const owner = await signInOwner(server.url);
+await untilLibraryIsRead(owner, TITLES);
+
+const only = values.only?.split(',');
+const viewer = app(packages, { server, owner });
+const checks = CHECKS.filter(({ suits }) => suits?.(viewer) ?? true).filter(
+  ({ id, needed }) => only === undefined || needed || only.includes(id),
+);
+const outcomes = await tryAll({ viewer, folder }, checks);
+await viewer.app.close();
+await server.stop();
+process.exit(outcomes.every(({ passed }) => passed) ? 0 : 1);

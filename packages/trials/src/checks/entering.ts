@@ -1,0 +1,48 @@
+import type { Check } from './check';
+import { AT_HOME } from './titles';
+
+const OPENING_MS = 90_000;
+const REFUSED = /invalid|incorrect|wrong/i;
+
+/** Opening, signing in, and finding everything again. */
+export const ENTERING: readonly Check[] = [
+  {
+    id: 'opens',
+    needed: true,
+    run: async (viewer) => {
+      const asked = Date.now();
+      await viewer.app.open();
+      await viewer.arrive();
+      return `${Math.round((Date.now() - asked) / 1000)} s to the first screen`;
+    },
+  },
+  {
+    id: 'wrong-password',
+    suits: ({ signInWrong }) => signInWrong !== undefined,
+    run: async (viewer) => {
+      const said = await viewer.signInWrong?.();
+      if (said !== undefined && !REFUSED.test(said)) {
+        throw new Error(`it says: ${said}`);
+      }
+      return said;
+    },
+  },
+  {
+    id: 'signs-in',
+    needed: true,
+    run: async (viewer) => {
+      await viewer.signIn();
+      await viewer.see(AT_HOME, OPENING_MS);
+      return undefined;
+    },
+  },
+  {
+    id: 'reopens',
+    run: async ({ app, see }) => {
+      await app.reopen();
+      await see(AT_HOME, OPENING_MS);
+      return undefined;
+    },
+  },
+  { id: 'version', run: (viewer) => viewer.version() },
+];

@@ -1,0 +1,26 @@
+{
+  "name": "@kromatv/trials",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tries every KROMA app the way a person does, from the packages a release would ship, and says on one page what passed.",
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kromatv/kroma.git",
+    "directory": "packages/trials"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@kromatv/client": "workspace:*",
+    "playwright": "1.62.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}

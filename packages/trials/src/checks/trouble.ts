@@ -1,0 +1,57 @@
+import { setTimeout } from 'node:timers/promises';
+import { type FlagAudience, FlagList } from '@kromatv/client/flags';
+import { PLAIN_FILM } from '../server/library';
+import { untilFilmIsAt } from '../viewers/film-clock';
+import type { House } from '../viewers/viewer';
+import type { Check } from './check';
+import { AT_HOME, openTitle, play } from './titles';
+
+async function switchTo({ owner }: House, key: string, audience: FlagAudience): Promise<void> {
+  await owner.tell(`/admin/flags/${key}`, { method: 'PUT', body: audience });
+}
+
+/** The server gone and back, every new feature on, and what the log holds. */
+export const TROUBLE: readonly Check[] = [
+  {
+    id: 'server-away',
+    run: async (viewer) => {
+      await viewer.open('Home');
+      await viewer.house.server.stop();
+      await setTimeout(4000);
+      await viewer.house.server.start();
+      await viewer.see(AT_HOME, 60_000);
+      await openTitle(viewer, PLAIN_FILM.name);
+      return undefined;
+    },
+  },
+  {
+    id: 'every-switch',
+    run: async (viewer) => {
+      const { app, house } = viewer;
+      const { flags } = await house.owner.ask('/admin/flags', FlagList);
+      for (const { key } of flags) {
+        await switchTo(house, key, { to: 'everyone' });
+      }
+      await app.reopen();
+      await viewer.see(AT_HOME, 60_000);
+      await play(viewer, PLAIN_FILM.name);
+      const at = await untilFilmIsAt(app, 0);
+      await untilFilmIsAt(app, at + 3);
+      for (const { key, audience } of flags) {
+        await switchTo(house, key, audience);
+      }
+      return flags.map(({ name }) => name).join(', ');
+    },
+  },
+  {
+    id: 'log',
+    once: true,
+    run: async ({ app }) => {
+      const trouble = await app.trouble();
+      if (trouble.length > 0) {
+        throw new Error(trouble.slice(0, 5).join('\n'));
+      }
+      return undefined;
+    },
+  },
+];

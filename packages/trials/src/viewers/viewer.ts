@@ -1,0 +1,44 @@
+import type { TrialApp } from '../apps/app';
+import type { Owner } from '../server/owner';
+import type { TrialServer } from '../server/server';
+
+/** The pages every app has in its menu. */
+export type MenuPage = 'Home' | 'Movies' | 'Series' | 'Genres' | 'My list' | 'Search';
+
+/** The server of a trial and the account that owns it. */
+export interface House {
+  readonly server: TrialServer;
+  readonly owner: Owner;
+}
+
+/** A person in front of an app: what they read, and what they press to get somewhere. The checks
+ * say what to do, and a viewer knows how it is done with a remote, a finger or a mouse. */
+export interface Viewer {
+  readonly app: TrialApp;
+  readonly house: House;
+  /** Waits for the first screen of an app never opened before. */
+  arrive(): Promise<void>;
+  signIn(): Promise<void>;
+  /** Tries to sign in with a password that is wrong, and gives what the app answers.
+   * Absent where no password is typed. */
+  signInWrong?(): Promise<string>;
+  /** Every text on screen, in reading order. */
+  texts(): Promise<string[]>;
+  /** Waits until a text or a button on screen matches, and gives it whole. */
+  see(words: RegExp, longestMs?: number): Promise<string>;
+  /** Presses the button, the link or the row on screen whose name matches. */
+  choose(name: RegExp): Promise<void>;
+  back(): Promise<void>;
+  /** Goes to a page of the menu, whatever is open. */
+  open(page: MenuPage): Promise<void>;
+  /** Types in the search page, open already. */
+  search(letters: string): Promise<void>;
+  /** Changes the language of the app to the one whose name matches, whatever it speaks now. */
+  speak(language: RegExp): Promise<void>;
+  /** Opens the page that says which version the app is, and gives it. */
+  version(): Promise<string>;
+  /** Presses a control of the player, which may be hidden. */
+  control(name: RegExp, times?: number): Promise<void>;
+  /** Whether the player is open. */
+  watching(): Promise<boolean>;
+}

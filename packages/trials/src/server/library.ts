@@ -1,0 +1,152 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { run } from '../run';
+
+interface Title {
+  name: string;
+  year: number;
+  genre: string;
+  hue: string;
+}
+
+/** The film every app plays first: H.264 and AAC, two sounds, two subtitles. */
+export const PLAIN_FILM: Title = {
+  name: 'Paper Boats',
+  year: 2019,
+  genre: 'Adventure',
+  hue: '0x0b3954:0x087e8b',
+};
+
+/** A film few devices read as it is: 10-bit H.265 with DTS sound, in a Matroska file. */
+export const HARD_FILM: Title = {
+  name: 'Night Harbour',
+  year: 2021,
+  genre: 'Thriller',
+  hue: '0x1b1b3a:0x693668',
+};
+
+/** The series every app opens: two seasons, of three episodes and one. */
+export const SERIES: Title = {
+  name: 'Lighthouse Keepers',
+  year: 2022,
+  genre: 'Drama',
+  hue: '0x3d2c2e:0xc26e4b',
+};
+
+const OTHER_FILMS: readonly Title[] = [
+  { name: 'Aurora Station', year: 2023, genre: 'Science Fiction', hue: '0x0f2027:0x2c7744' },
+  { name: 'The Long Way Home', year: 2018, genre: 'Drama', hue: '0x42275a:0x734b6d' },
+  { name: 'Copper Moon', year: 2020, genre: 'Western', hue: '0x5a3f37:0x2c7744' },
+  { name: 'Salt and Honey', year: 2024, genre: 'Romance', hue: '0x833ab4:0xfcb045' },
+  { name: 'Seven Bridges', year: 2017, genre: 'Comedy', hue: '0x134e5e:0x71b280' },
+  { name: 'Winter Radio', year: 2016, genre: 'Mystery', hue: '0x141e30:0x243b55' },
+];
+
+/** How many films and series the library holds. */
+export const TITLES = OTHER_FILMS.length + 3;
+
+const EPISODES = ['S01E01', 'S01E02', 'S01E03', 'S02E01'];
+const FILM_SECONDS = 600;
+const EPISODE_SECONDS = 90;
+
+const CLOCK = "drawtext=text='%{pts\\:hms}':fontcolor=white:fontsize=56:x=(w-tw)/2:y=h*0.3";
+const BALL = "drawtext=text='o':fontcolor=orange:fontsize=40:x=mod(t*60\\,w):y=h*0.55";
+const PICTURE = ['-f', 'lavfi', '-i', `color=c=0x16202a:size=640x360:rate=12,${CLOCK},${BALL}`];
+const LOW_SOUND = ['-f', 'lavfi', '-i', 'sine=frequency=330'];
+const HIGH_SOUND = ['-f', 'lavfi', '-i', 'sine=frequency=550'];
+const H264 = ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '32', '-g', '24', '-pix_fmt', 'yuv420p'];
+const H265 = ['-c:v', 'libx265', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p10le'];
+const TWO_SOUNDS = ['-map', '0:v', '-map', '1:a', '-map', '2:a'];
+const LANGUAGES = ['-metadata:s:a:0', 'language=eng', '-metadata:s:a:1', 'language=fra'];
+
+function ffmpeg(...args: readonly string[]): void {
+  run('ffmpeg', ['-v', 'error', '-y', ...args]);
+}
+
+function nfo(root: string, { name, year, genre }: Title): string {
+  return [
+    `<${root}>`,
+    `<title>${name}</title><year>${year}</year><genre>${genre}</genre>`,
+    `<plot>${name} is a test title. Somebody leaves, somebody stays, and a boat comes back.</plot>`,
+    '<actor><name>Ada Marsh</name><role>Ines</role></actor>',
+    '<actor><name>Theo Lind</name><role>Marek</role></actor>',
+    `</${root}>`,
+  ].join('\n');
+}
+
+function artwork(folder: string, { name, hue }: Title): void {
+  const [from, to] = hue.split(':');
+  const paint = (size: string, words: string, file: string): void => {
+    const ground = `gradients=size=${size}:c0=${from}:c1=${to}:duration=1`;
+    ffmpeg('-f', 'lavfi', '-i', ground, '-vf', words, '-frames:v', '1', join(folder, file));
+  };
+  const title = `drawtext=text='${name}':fontcolor=white:fontsize=52:x=(w-tw)/2:y=h*0.72`;
+  paint('600x900', title, 'poster.jpg');
+  paint('1920x1080', 'null', 'fanart.jpg');
+}
+
+function clock(seconds: number): string {
+  return new Date(seconds * 1000).toISOString().slice(11, 23).replace('.', ',');
+}
+
+function subtitles(seconds: number, line: string): string {
+  const cues = Array.from({ length: Math.floor(seconds / 4) }, (_, at) => {
+    const start = at * 4;
+    return `${at + 1}\n${clock(start)} --> ${clock(start + 3.5)}\n${line} ${start}\n`;
+  });
+  return cues.join('\n');
+}
+
+function folderOf(root: string, { name, year }: Title): string {
+  const folder = join(root, `${name} (${year})`);
+  mkdirSync(folder, { recursive: true });
+  return folder;
+}
+
+function plainFile(file: string, seconds: number): void {
+  const length = ['-t', String(seconds)];
+  const sound = ['-c:a', 'aac', '-ac', '2'];
+  ffmpeg(...PICTURE, ...LOW_SOUND, ...HIGH_SOUND, ...length, ...TWO_SOUNDS, ...H264, ...sound, ...LANGUAGES, file);
+}
+
+function hardFile(file: string): void {
+  const sound = ['-c:a', 'dca', '-strict', '-2', '-ac', '6', '-ar', '48000'];
+  ffmpeg(...PICTURE, ...LOW_SOUND, '-t', '300', ...H265, ...sound, file);
+}
+
+function addFilm(films: string, title: Title, make: (file: string) => void, kind = 'mp4'): string {
+  const folder = folderOf(films, title);
+  const base = join(folder, `${title.name} (${title.year})`);
+  make(`${base}.${kind}`);
+  writeFileSync(join(folder, 'movie.nfo'), nfo('movie', title));
+  artwork(folder, title);
+  return base;
+}
+
+function addSeries(root: string): void {
+  const folder = folderOf(root, SERIES);
+  writeFileSync(join(folder, 'tvshow.nfo'), nfo('tvshow', SERIES));
+  artwork(folder, SERIES);
+  const first = join(folder, `${SERIES.name} - S01E01.mp4`);
+  plainFile(first, EPISODE_SECONDS);
+  for (const episode of EPISODES.slice(1)) {
+    const file = join(folder, `${SERIES.name} - ${episode}.mp4`);
+    ffmpeg('-i', first, '-map', '0', '-c', 'copy', '-metadata', `title=${episode}`, file);
+  }
+}
+
+/** Makes the library the trials run on: eight films and a series, with their
+ * posters, their files of facts and their subtitles. Nothing is downloaded. */
+export function makeLibrary(root: string): void {
+  const films = join(root, 'Films');
+  const base = addFilm(films, PLAIN_FILM, (file) => plainFile(file, FILM_SECONDS));
+  writeFileSync(`${base}.en.srt`, subtitles(FILM_SECONDS, 'The boat is at'));
+  writeFileSync(`${base}.fr.srt`, subtitles(FILM_SECONDS, 'Le bateau est à'));
+  addFilm(films, HARD_FILM, hardFile, 'mkv');
+  for (const title of OTHER_FILMS) {
+    addFilm(films, title, (file) => {
+      ffmpeg('-i', `${base}.mp4`, '-map', '0', '-c', 'copy', '-metadata', `title=${title.name}`, file);
+    });
+  }
+  addSeries(join(root, 'Series'));
+}

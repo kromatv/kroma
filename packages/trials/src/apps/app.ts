@@ -1,0 +1,23 @@
+/** An app under trial: a real package on a device that is simulated, emulated or this computer. */
+export interface TrialApp {
+  /** How a person calls it, such as `Samsung TV`. */
+  readonly name: string;
+  /** Starts it as it is the first time on a new device. */
+  open(): Promise<void>;
+  /** Closes it and starts it again, with everything it kept. */
+  reopen(): Promise<void>;
+  /** Saves what is on screen as a PNG. */
+  picture(file: string): Promise<void>;
+  /** The crashes and errors its log holds, empty when all went well. */
+  trouble(): Promise<string[]>;
+  close(): Promise<void>;
+}
+
+export type RemoteKey = 'Up' | 'Down' | 'Left' | 'Right' | 'Enter' | 'Back' | 'PlayPause';
+
+/** An app moved around with a remote, or with the arrows of a keyboard. */
+export interface Television extends TrialApp {
+  press(...keys: readonly RemoteKey[]): Promise<void>;
+  /** Types on a real keyboard. Absent on a television, which draws its own. */
+  type?(text: string): Promise<void>;
+}

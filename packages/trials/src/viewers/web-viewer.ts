@@ -1,0 +1,104 @@
+import { setTimeout } from 'node:timers/promises';
+import type { Page } from 'playwright';
+import type { WebApp } from '../apps/web-app';
+import { OWNER } from '../server/owner';
+import { findByName, listNames } from './page-names';
+import { until } from './patience';
+import type { House, MenuPage, Viewer } from './viewer';
+
+const LOOK_MS = 15_000;
+const SAVED_MS = 1000;
+const PATHS: Record<MenuPage, string> = {
+  Home: '/',
+  Movies: '/movies',
+  Series: '/shows',
+  Genres: '/genres',
+  'My list': '/my-list',
+  Search: '/search',
+};
+const LANGUAGE_ROW = /: (English|Français|العربية)$/;
+const PRESSABLE = 'a, button, [role=button], [role=menuitem], [role=menuitemradio], [role=option], [role=tab], [role=radio], [role=link], [role=combobox]';
+
+function namesOf(page: Page): Promise<string[]> {
+  return page.evaluate(listNames, PRESSABLE);
+}
+
+async function textsOf(page: Page): Promise<string[]> {
+  const text = await page.locator('body').innerText();
+  return text.split('\n').flatMap((line) => line.trim() || []);
+}
+
+/** A person at a computer or with a phone, in front of the web app of the house. */
+export function webViewer(app: WebApp, house: House): Viewer {
+  const look = async () => {
+    const page = app.page();
+    const names = await namesOf(page);
+    return [...(await textsOf(page)), ...names];
+  };
+  const see = (words: RegExp, longestMs = LOOK_MS) =>
+    until(`"${words.source}"`, longestMs, async () => (await look()).find((text) => words.test(text)));
+
+  const choose = async (name: RegExp) => {
+    const wanted = { selector: PRESSABLE, source: name.source };
+    const found = await until(`${String(name)} to press`, LOOK_MS, async () =>
+      (await app.page().evaluateHandle(findByName, wanted)).asElement() ?? undefined,
+    );
+    await found.click({ timeout: LOOK_MS });
+  };
+
+  const signIn = async (password: string) => {
+    const page = app.page();
+    await page.getByRole('textbox', { name: 'Email or username' }).fill(OWNER.username);
+    await page.getByRole('textbox', { name: 'Password' }).fill(password);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  };
+
+  const wake = async () => {
+    const { width, height } = app.page().viewportSize() ?? { width: 800, height: 600 };
+    await app.page().mouse.move(width / 2, height / 2);
+    await app.page().mouse.move(width / 2 + 20, height / 2 + 20);
+  };
+
+  return {
+    app,
+    house,
+    see,
+    choose,
+    texts: () => textsOf(app.page()),
+    arrive: async () => {
+      await see(/^Sign in$/);
+    },
+    signIn: () => signIn(OWNER.password),
+    signInWrong: async () => {
+      await signIn('not-the-password');
+      return (await app.page().getByRole('alert').first().innerText({ timeout: LOOK_MS })).trim();
+    },
+    back: async () => {
+      await app.page().keyboard.press('Escape');
+    },
+    open: async (page) => {
+      await app.page().goto(house.server.url + PATHS[page]);
+    },
+    search: async (letters) => {
+      await app.page().getByRole('searchbox').or(app.page().getByRole('textbox')).first().fill(letters);
+    },
+    speak: async (language) => {
+      await app.page().goto(`${house.server.url}/account?section=preferences`);
+      await choose(LANGUAGE_ROW);
+      await choose(language);
+      await setTimeout(SAVED_MS);
+      await app.page().goto(house.server.url);
+    },
+    version: async () => {
+      await app.page().goto(`${house.server.url}/about`);
+      return see(/^v?\d+\.\d+\.\d+/);
+    },
+    control: async (name, times = 1) => {
+      await wake();
+      for (let time = 0; time < times; time += 1) {
+        await app.page().getByRole('button', { name }).last().click({ timeout: LOOK_MS });
+      }
+    },
+    watching: async () => app.page().url().includes('/watch/'),
+  };
+}

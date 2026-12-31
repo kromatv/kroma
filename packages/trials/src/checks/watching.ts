@@ -1,0 +1,135 @@
+import { setTimeout } from 'node:timers/promises';
+import { HARD_FILM, PLAIN_FILM, SERIES } from '../server/library';
+import { playing } from '../server/owner';
+import { untilItSays } from '../viewers/eyes';
+import { filmClock, untilFilmIsAt } from '../viewers/film-clock';
+import { until } from '../viewers/patience';
+import type { Viewer } from '../viewers/viewer';
+import type { Check } from './check';
+import { play } from './titles';
+
+const PING_MS = 25_000;
+
+async function inFilm(viewer: Viewer): Promise<number> {
+  if (!(await viewer.watching())) {
+    await play(viewer, PLAIN_FILM.name);
+  }
+  return untilFilmIsAt(viewer.app, 0);
+}
+
+/** Playing, pausing, jumping, subtitles, sound, coming back and the next episode. */
+export const WATCHING: readonly Check[] = [
+  {
+    id: 'plays',
+    run: async (viewer) => {
+      const asked = Date.now();
+      await play(viewer, PLAIN_FILM.name);
+      const first = await untilFilmIsAt(viewer.app, 0);
+      const seconds = Math.round((Date.now() - asked) / 1000);
+      await untilFilmIsAt(viewer.app, first + 3);
+      const seen = await until('the film among what the server sees playing', PING_MS, async () =>
+        (await playing(viewer.house.owner)).find(({ title }) => title === PLAIN_FILM.name),
+      );
+      return `${seconds} s from Home to the picture, ${seen.mode}, ${seen.videoLabel}`;
+    },
+  },
+  {
+    id: 'pauses',
+    run: async (viewer) => {
+      const { app } = viewer;
+      await inFilm(viewer);
+      await viewer.control(/^Pause$/);
+      await setTimeout(1000);
+      const stopped = await untilFilmIsAt(app, 0);
+      await setTimeout(2500);
+      const later = await filmClock(app);
+      if (later !== stopped) {
+        throw new Error(`paused at ${stopped} s, and at ${later} s a moment later`);
+      }
+      await viewer.control(/^Play$/);
+      await untilFilmIsAt(app, stopped + 2);
+      return undefined;
+    },
+  },
+  {
+    id: 'jumps',
+    run: async (viewer) => {
+      const from = await inFilm(viewer);
+      await viewer.control(/^Forward 10 s$/, 10);
+      const at = await untilFilmIsAt(viewer.app, from + 90);
+      return `from ${from} s to ${at} s`;
+    },
+  },
+  {
+    id: 'subtitles',
+    run: async (viewer) => {
+      const { app } = viewer;
+      await inFilm(viewer);
+      await viewer.control(/^Subtitles$/);
+      await viewer.choose(/^French/);
+      await viewer.back();
+      const line = await untilItSays(app, /bateau est \S+ \d+/, 30_000);
+      const said = Number(line.split(' ').at(-1));
+      const at = await untilFilmIsAt(app, 0);
+      if (at - said > 12) {
+        throw new Error(`the film was at ${at} s when the subtitle said ${said}`);
+      }
+      return undefined;
+    },
+  },
+  {
+    id: 'sound',
+    run: async (viewer) => {
+      const { app, house } = viewer;
+      await inFilm(viewer);
+      await viewer.control(/^Audio track$/);
+      await viewer.choose(/^French/);
+      await viewer.back();
+      await until('French sound among what the server sees playing', PING_MS, async () =>
+        (await playing(house.owner)).find(({ audioLabel }) => audioLabel.startsWith('French')),
+      );
+      const at = await untilFilmIsAt(app, 0);
+      await untilFilmIsAt(app, at + 2);
+      return undefined;
+    },
+  },
+  {
+    id: 'resumes',
+    run: async (viewer) => {
+      const from = await inFilm(viewer);
+      await viewer.control(/^Forward 10 s$/, 5);
+      const left = await untilFilmIsAt(viewer.app, from + 40);
+      await play(viewer, PLAIN_FILM.name);
+      const at = await untilFilmIsAt(viewer.app, 1);
+      if (Math.abs(at - left) > 25) {
+        throw new Error(`left at ${left} s, it came back at ${at} s`);
+      }
+      return `left at ${left} s, back at ${at} s`;
+    },
+  },
+  {
+    id: 'next-episode',
+    run: async (viewer) => {
+      await play(viewer, SERIES.name);
+      await untilFilmIsAt(viewer.app, 0);
+      await viewer.control(/^Forward 10 s$/, 7);
+      const next = await until('the second episode playing', 90_000, async () =>
+        (await playing(viewer.house.owner)).find(({ episode }) => episode === 2),
+      );
+      await untilFilmIsAt(viewer.app, 1);
+      return `S${next.season}E${next.episode}`;
+    },
+  },
+  {
+    id: 'hard-film',
+    run: async (viewer) => {
+      await play(viewer, HARD_FILM.name);
+      const first = await untilFilmIsAt(viewer.app, 0);
+      await untilFilmIsAt(viewer.app, first + 3);
+      const seen = await until('the film among what the server sees playing', PING_MS, async () =>
+        (await playing(viewer.house.owner)).find(({ title }) => title === HARD_FILM.name),
+      );
+      return `${seen.mode}, ${seen.videoLabel}, ${seen.audioLabel}`;
+    },
+  },
+];

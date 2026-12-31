@@ -1,0 +1,64 @@
+import { run } from '../run';
+
+const APP = 'tv.kroma.app';
+const FAILED = /FATAL EXCEPTION|ReactNativeJS.*(TypeError|ReferenceError|RangeError|Invariant|Unhandled)/;
+
+/** The Android device plugged in, or the emulator that runs, and KROMA on it. */
+export interface AndroidDevice {
+  shell(...words: readonly string[]): string;
+  /** Puts the app on the device as if it had never been there. */
+  install(apk: string): void;
+  /** Starts the app from the icon of a phone or the banner of a television. */
+  launch(from: 'LAUNCHER' | 'LEANBACK_LAUNCHER'): void;
+  /** Closes the app, which keeps what it holds. */
+  close(): void;
+  picture(file: string): void;
+  trouble(): string[];
+  /** Makes `localhost:port` lead to this computer from the device. */
+  bringBack(port: number): void;
+}
+
+function adb(...args: readonly string[]): string {
+  return run('adb', args);
+}
+
+function stillAnimations(): void {
+  for (const kind of ['window_animation', 'transition_animation', 'animator_duration']) {
+    adb('shell', 'settings', 'put', 'global', `${kind}_scale`, '0');
+  }
+}
+
+function uninstall(): void {
+  if (adb('shell', 'pm', 'list', 'packages', APP).includes(APP)) {
+    adb('uninstall', APP);
+  }
+}
+
+/** The one Android device `adb` sees. */
+export function androidDevice(): AndroidDevice {
+  return {
+    shell: (...words) => adb('shell', ...words),
+    install: (apk) => {
+      stillAnimations();
+      uninstall();
+      adb('install', '-g', apk);
+      adb('logcat', '-b', 'all', '-c');
+    },
+    launch: (from) => {
+      adb('shell', 'monkey', '-p', APP, '-c', `android.intent.category.${from}`, '1');
+    },
+    close: () => {
+      adb('shell', 'am', 'force-stop', APP);
+    },
+    picture: (file) => {
+      adb('shell', 'screencap', '-p', '/sdcard/trial.png');
+      adb('pull', '/sdcard/trial.png', file);
+    },
+    trouble: () =>
+      [...adb('logcat', '-b', 'crash', '-d').split('\n').filter((line) => line.includes(APP)),
+        ...adb('logcat', '-d').split('\n').filter((line) => FAILED.test(line))],
+    bringBack: (port) => {
+      adb('reverse', `tcp:${port}`, `tcp:${port}`);
+    },
+  };
+}
