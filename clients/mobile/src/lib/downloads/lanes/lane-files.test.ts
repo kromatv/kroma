@@ -59,9 +59,19 @@ describe('plansLeft', () => {
   it('finds the downloads in lanes, and passes over what is not one', async () => {
     await keepPlan(meta);
     disk.files.set(`${DIR}i2.mp4.plan`, new TextEncoder().encode('{"cut'));
-    disk.files.set(`${DIR}i3.mp4.plan`, new TextEncoder().encode('{}'));
+    const inOne = JSON.stringify({ ...meta, cut: undefined });
+    disk.files.set(`${DIR}i3.mp4.plan`, new TextEncoder().encode(inOne));
     disk.files.set(`${DIR}i4.mp4`, filmOf(10));
 
     await expect(plansLeft()).resolves.toEqual([meta]);
+  });
+
+  it('passes over a download that ends while they are read', async () => {
+    await keepPlan(meta);
+
+    const left = plansLeft();
+    disk.files.clear();
+
+    await expect(left).resolves.toEqual([]);
   });
 });

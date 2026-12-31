@@ -66,7 +66,7 @@ async function copy(from: FileHandle, to: FileHandle, length: number): Promise<v
 }
 
 async function takeTurns(lanes: FileHandle[], whole: FileHandle, cut: Cut): Promise<void> {
-  const sizes = lanes.map(({ size }) => size ?? 0);
+  const sizes = lanes.map(({ size }) => Number(size));
   const total = sizes.reduce((sum, size) => sum + size, 0);
   if (sizes.some((size, lane) => size !== laneBytes(cut, lane, total))) {
     throw new Error(`the lanes are not of one file: ${sizes.join(', ')}`);

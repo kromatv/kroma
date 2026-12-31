@@ -86,6 +86,16 @@ describe('LaneTasks', () => {
     expect(heard.error).toHaveBeenCalledTimes(1);
   });
 
+  it('goes on when the server does not say which file a lane is of', () => {
+    const { lanes, heard } = driven();
+
+    lanes[0].answers(etag('"film-1-0.4.400000"'));
+    lanes[1].answers({ 'Content-Type': 'video/mp4' });
+
+    expect(heard.begin).toHaveBeenCalledTimes(2);
+    expect(heard.error).not.toHaveBeenCalled();
+  });
+
   it('starts every lane, and pauses and resumes those it concerns', async () => {
     const [moving, held, there] = [lane('DOWNLOADING'), lane('PAUSED'), lane('DONE')];
     const whole = new LaneTasks('i1', [moving.task, held.task, there.task]);

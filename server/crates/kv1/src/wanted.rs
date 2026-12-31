@@ -143,12 +143,11 @@ impl Sound {
         self.stream.as_ref().map(Listener::new)
     }
 
-    /// What a player is given where nothing is heard, for as long as a block of it
-    /// lasts, or `None` for a sound that is kept and is not AAC.
+    /// What a player is given of a sound that is kept where nothing is heard, for as
+    /// long as a block of it lasts, or `None` where it is not AAC.
     pub(crate) fn silence(&self) -> Option<Vec<u8>> {
-        match (&self.wanted, &self.stream) {
-            (Wanted::Made(making), Some(stream)) => Some(making.silence(stream.rate())),
-            _ if self.track.codec == Codec::Aac => silent_aac(&self.track.config),
+        match self.track.codec {
+            Codec::Aac => silent_aac(&self.track.config),
             _ => None,
         }
     }
