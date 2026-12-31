@@ -1,15 +1,23 @@
-import { type ChildProcess, spawn } from 'node:child_process';
-import { chmodSync, mkdtempSync, openSync, readFileSync } from 'node:fs';
+import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { run } from '../run';
 import { until } from '../viewers/patience';
 import type { RemoteKey, Television } from './app';
 
 const OPENS_MS = 60_000;
-const KEYS: Partial<Record<RemoteKey, string>> = { Enter: 'Return', Back: 'Escape', PlayPause: 'space' };
-const CRASHED = /panicked|segmentation fault|core dumped|unhandled|uncaught|TypeError|ReferenceError/i;
+const SETTLES_MS = 700;
+const KEYS: Partial<Record<RemoteKey, string>> = {
+  Enter: 'Return',
+  Back: 'Escape',
+  PlayPause: 'space',
+};
+const CRASHED =
+  /panicked|segmentation fault|core dumped|unhandled|uncaught|TypeError|ReferenceError/i;
 const SIZE = { width: 1920, height: 1080 };
+const SILENT_SOUND_CARD = 'pcm.!default { type null }\nctl.!default { type null }\n';
 
 interface Desk {
   readonly display: string;
@@ -25,14 +33,17 @@ function environment({ display, home }: Desk): NodeJS.ProcessEnv {
     XDG_DATA_HOME: join(home, 'data'),
     XDG_CONFIG_HOME: join(home, 'config'),
     XDG_CACHE_HOME: join(home, 'cache'),
+    XDG_RUNTIME_DIR: home,
     APPIMAGE_EXTRACT_AND_RUN: '1',
     WEBKIT_DISABLE_DMABUF_RENDERER: '1',
     LIBGL_ALWAYS_SOFTWARE: '1',
+    KROMA_MPV_VO: 'x11',
   };
 }
 
 function desk(): Desk {
   const home = mkdtempSync(join(tmpdir(), 'kroma-trials-linux-'));
+  writeFileSync(join(home, '.asoundrc'), SILENT_SOUND_CARD);
   return { display: `:${100 + (process.pid % 900)}`, home, log: join(home, 'app.log') };
 }
 
@@ -49,6 +60,11 @@ function end(child: ChildProcess | undefined): void {
   if (child?.pid !== undefined && child.exitCode === null) {
     process.kill(-child.pid, 'SIGTERM');
   }
+}
+
+// The player of the app has a process group of its own, and the folder of the trial in its words.
+function endPlayers({ home }: Desk): void {
+  spawnSync('pkill', ['-f', `input-ipc-server=${home}`]);
 }
 
 /** The app of the Linux package at `appImage`, on a screen of its own that nobody sees. */
@@ -68,10 +84,18 @@ export function linuxApp(appImage: string): Television {
   const openApp = async () => {
     started.push(launch(place, 'dbus-run-session', ['--', appImage]));
     const id = await until('the window of the app', OPENS_MS, window);
-    xdo('windowsize', id, String(SIZE.width), String(SIZE.height));
+    await until('the window as large as the screen', OPENS_MS, async () => {
+      const isLarge = xdo('getwindowgeometry', id).includes(`${SIZE.width}x${SIZE.height}`);
+      xdo('windowsize', id, String(SIZE.width), String(SIZE.height));
+      await setTimeout(SETTLES_MS);
+      return isLarge || undefined;
+    });
     xdo('windowfocus', id);
   };
-  const quit = () => end(started.pop());
+  const quit = () => {
+    end(started.pop());
+    endPlayers(place);
+  };
   process.once('exit', () => started.forEach(end));
 
   return {

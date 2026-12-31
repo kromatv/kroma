@@ -6,6 +6,7 @@ import type { House, MenuPage, Viewer } from './viewer';
 
 const LOOK_MS = 20_000;
 const SETTLE_MS = 700;
+const MORE = /^Settings$/;
 const MOST_SCROLLS = 6;
 const EMPTY = '\b'.repeat(20);
 const FIRST_SCREEN = /^(Add a server|Add a profile)$/;
@@ -26,7 +27,9 @@ function middle({ place }: Thing): string {
 export function phoneViewer(phone: Phone, house: House): Viewer {
   const texts = async () => (await phone.things()).map(({ name }) => name);
   const see = (words: RegExp, longestMs = LOOK_MS) =>
-    until(`"${words.source}"`, longestMs, async () => (await texts()).find((name) => words.test(name)));
+    until(`"${words.source}"`, longestMs, async () =>
+      (await texts()).find((name) => words.test(name)),
+    );
 
   const find = async (name: RegExp) =>
     (await phone.things()).filter((thing) => name.test(thing.name)).at(-1);
@@ -56,7 +59,9 @@ export function phoneViewer(phone: Phone, house: House): Viewer {
   };
 
   const choose = async (name: RegExp) => {
-    await until(`${String(name)} to press`, SETTLE_MS * 3, () => find(name)).catch(() => scrollTo(name));
+    await until(`${String(name)} to press`, SETTLE_MS * 3, () => find(name)).catch(() =>
+      scrollTo(name),
+    );
     await tap(name);
   };
 
@@ -128,6 +133,7 @@ export function phoneViewer(phone: Phone, house: House): Viewer {
     control: async (name, times = 1) => {
       for (let time = 0; time < times; time += 1) {
         await wake();
+        await ((await find(name)) === undefined ? tap(MORE) : undefined);
         await tap(name);
       }
     },

@@ -36,5 +36,9 @@ export function addressKeys(address: string): RemoteKey[] {
 /** The keys from the last character of `address` to the Connect button, under the right half of the keyboard. */
 export function connectKeys(address: string): RemoteKey[] {
   const { row, column } = placeOf(address.slice(-1));
-  return [...steps(Math.max(0, 9 - column), 'Right', 'Left'), ...steps(ROWS.length - row, 'Down', 'Up'), 'Enter'];
+  return [
+    ...steps(Math.max(0, 9 - column), 'Right', 'Left'),
+    ...steps(ROWS.length - row, 'Down', 'Up'),
+    'Enter',
+  ];
 }

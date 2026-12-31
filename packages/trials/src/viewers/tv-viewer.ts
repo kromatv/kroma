@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import type { Television } from '../apps/app';
 import { addressKeys, connectKeys } from './address-keys';
 import { read, readLarge, untilItSays } from './eyes';
@@ -10,7 +11,9 @@ const CODE = /\b\d{4}\b(?= (?:\S+ )?Waiting)/;
 const FIRST_SCREEN = /watching/;
 const LANGUAGE_ROW = /^(Language|Langue|اللغة)$/;
 const CODE_MS = 30_000;
+const TYPED_MS = 800;
 const PRESSES_HOME = 6;
+const HOME = /^(Home|Accueil|الرئيسية)$/;
 const MENU_ENDS_AT = 120;
 
 function menu(page: MenuPage): (stop: Stop) => boolean {
@@ -19,7 +22,7 @@ function menu(page: MenuPage): (stop: Stop) => boolean {
 
 async function toMenu(remote: Remote): Promise<void> {
   for (let presses = 0; presses < PRESSES_HOME; presses += 1) {
-    if ((await remote.stops()).some(menu('Search'))) {
+    if ((await remote.stops()).some(({ label, box }) => HOME.test(label) && box.y < MENU_ENDS_AT)) {
       return;
     }
     await remote.back();
@@ -30,6 +33,7 @@ async function toMenu(remote: Remote): Promise<void> {
 async function typeAddress(tv: Television, address: string): Promise<void> {
   if (tv.type !== undefined) {
     await tv.type(address);
+    await setTimeout(TYPED_MS);
     await tv.press('Enter');
     return;
   }
@@ -82,8 +86,7 @@ export function tvViewer(tv: Television, house: House): Viewer {
       await remote.choose(/^Max$/);
       await remote.choose(LANGUAGE_ROW);
       await remote.choose(language);
-      await remote.back();
-      await remote.back();
+      await toMenu(remote);
     },
     version: async () => {
       await open('Home');

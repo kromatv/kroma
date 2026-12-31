@@ -54,7 +54,18 @@ const BALL = "drawtext=text='o':fontcolor=orange:fontsize=40:x=mod(t*60\\,w):y=h
 const PICTURE = ['-f', 'lavfi', '-i', `color=c=0x16202a:size=640x360:rate=12,${CLOCK},${BALL}`];
 const LOW_SOUND = ['-f', 'lavfi', '-i', 'sine=frequency=330'];
 const HIGH_SOUND = ['-f', 'lavfi', '-i', 'sine=frequency=550'];
-const H264 = ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '32', '-g', '24', '-pix_fmt', 'yuv420p'];
+const H264 = [
+  '-c:v',
+  'libx264',
+  '-preset',
+  'ultrafast',
+  '-crf',
+  '32',
+  '-g',
+  '24',
+  '-pix_fmt',
+  'yuv420p',
+];
 const H265 = ['-c:v', 'libx265', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p10le'];
 const TWO_SOUNDS = ['-map', '0:v', '-map', '1:a', '-map', '2:a'];
 const LANGUAGES = ['-metadata:s:a:0', 'language=eng', '-metadata:s:a:1', 'language=fra'];
@@ -106,7 +117,17 @@ function folderOf(root: string, { name, year }: Title): string {
 function plainFile(file: string, seconds: number): void {
   const length = ['-t', String(seconds)];
   const sound = ['-c:a', 'aac', '-ac', '2'];
-  ffmpeg(...PICTURE, ...LOW_SOUND, ...HIGH_SOUND, ...length, ...TWO_SOUNDS, ...H264, ...sound, ...LANGUAGES, file);
+  ffmpeg(
+    ...PICTURE,
+    ...LOW_SOUND,
+    ...HIGH_SOUND,
+    ...length,
+    ...TWO_SOUNDS,
+    ...H264,
+    ...sound,
+    ...LANGUAGES,
+    file,
+  );
 }
 
 function hardFile(file: string): void {
@@ -145,7 +166,17 @@ export function makeLibrary(root: string): void {
   addFilm(films, HARD_FILM, hardFile, 'mkv');
   for (const title of OTHER_FILMS) {
     addFilm(films, title, (file) => {
-      ffmpeg('-i', `${base}.mp4`, '-map', '0', '-c', 'copy', '-metadata', `title=${title.name}`, file);
+      ffmpeg(
+        '-i',
+        `${base}.mp4`,
+        '-map',
+        '0',
+        '-c',
+        'copy',
+        '-metadata',
+        `title=${title.name}`,
+        file,
+      );
     });
   }
   addSeries(join(root, 'Series'));

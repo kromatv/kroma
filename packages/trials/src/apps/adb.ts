@@ -1,7 +1,8 @@
 import { run } from '../run';
 
 const APP = 'tv.kroma.app';
-const FAILED = /FATAL EXCEPTION|ReactNativeJS.*(TypeError|ReferenceError|RangeError|Invariant|Unhandled)/;
+const FAILED =
+  /FATAL EXCEPTION|ReactNativeJS.*(TypeError|ReferenceError|RangeError|Invariant|Unhandled)/;
 
 /** The Android device plugged in, or the emulator that runs, and KROMA on it. */
 export interface AndroidDevice {
@@ -18,8 +19,21 @@ export interface AndroidDevice {
   bringBack(port: number): void;
 }
 
-function adb(...args: readonly string[]): string {
-  return run('adb', args);
+const LOST = /device offline|no devices\/emulators found|device '[^']*' not found/;
+const LOST_MS = 60_000;
+
+/** Runs `adb`, and waits once for a device that went away and comes back. */
+export function adb(...args: readonly string[]): string {
+  try {
+    return run('adb', args);
+  } catch (problem) {
+    if (!LOST.test(String(problem))) {
+      throw problem;
+    }
+    run('adb', ['reconnect', 'offline']);
+    run('adb', ['wait-for-device'], { longestMs: LOST_MS });
+    return run('adb', args);
+  }
 }
 
 function stillAnimations(): void {
@@ -54,9 +68,14 @@ export function androidDevice(): AndroidDevice {
       adb('shell', 'screencap', '-p', '/sdcard/trial.png');
       adb('pull', '/sdcard/trial.png', file);
     },
-    trouble: () =>
-      [...adb('logcat', '-b', 'crash', '-d').split('\n').filter((line) => line.includes(APP)),
-        ...adb('logcat', '-d').split('\n').filter((line) => FAILED.test(line))],
+    trouble: () => [
+      ...adb('logcat', '-b', 'crash', '-d')
+        .split('\n')
+        .filter((line) => line.includes(APP)),
+      ...adb('logcat', '-d')
+        .split('\n')
+        .filter((line) => FAILED.test(line)),
+    ],
     bringBack: (port) => {
       adb('reverse', `tcp:${port}`, `tcp:${port}`);
     },

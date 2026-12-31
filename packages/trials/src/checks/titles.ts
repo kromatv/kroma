@@ -7,7 +7,7 @@ const PLAYER_MS = 20_000;
 const READING_MS = 1000;
 
 /** What the first page says once signed in, whether its menu shows or is behind a button. */
-export const AT_HOME = /^(Home|For you)$/;
+export const AT_HOME = /^(Home|For you|Accueil|Pour vous|الرئيسية|لك)$/;
 
 /** Opens the page of the film or series called `name` from the page of its kind. */
 export async function openTitle(viewer: Viewer, name: string): Promise<void> {

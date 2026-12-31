@@ -18,7 +18,10 @@ export interface Trial {
 
 function tooLong(): Promise<never> {
   return new Promise((_, fail) => {
-    setTimeout(() => fail(new Error(`not done after ${LONGEST_MS / 1000} seconds`)), LONGEST_MS).unref();
+    setTimeout(
+      () => fail(new Error(`not done after ${LONGEST_MS / 1000} seconds`)),
+      LONGEST_MS,
+    ).unref();
   });
 }
 
@@ -63,7 +66,11 @@ async function tryOnce(trial: Trial, check: Check, tries: number): Promise<Outco
     (error: unknown) => ({ passed: false, note: inShort(error) }),
   );
   const seconds = Math.round((Date.now() - began) / 100) / 10;
-  const picture = await pictureOf(trial.viewer.app, trial.folder, outcome.passed ? id : `${id}-failed`);
+  const picture = await pictureOf(
+    trial.viewer.app,
+    trial.folder,
+    outcome.passed ? id : `${id}-failed`,
+  );
   return { id, ...outcome, seconds, tries, picture };
 }
 
@@ -83,7 +90,9 @@ async function tryOne(trial: Trial, check: Check): Promise<Outcome> {
 
 function say({ viewer }: Trial, { id, passed, seconds, note }: Outcome): void {
   const detail = note === undefined ? '' : `\n    ${note}`;
-  console.log(`${passed ? '✓' : '✗'} ${viewer.app.name}: ${sentenceOf(id)} (${seconds} s)${detail}`);
+  console.log(
+    `${passed ? '✓' : '✗'} ${viewer.app.name}: ${sentenceOf(id)} (${seconds} s)${detail}`,
+  );
 }
 
 function notTried({ id }: Check): Outcome {
@@ -92,10 +101,7 @@ function notTried({ id }: Check): Outcome {
 
 /** Runs `checks` one after the other on one app, a failed one twice, and writes `marks.json`
  * and a picture of each. */
-export async function tryAll(
-  trial: Trial,
-  checks: readonly Check[],
-): Promise<Outcome[]> {
+export async function tryAll(trial: Trial, checks: readonly Check[]): Promise<Outcome[]> {
   const { viewer, folder } = trial;
   const outcomes: Outcome[] = [];
   mkdirSync(folder, { recursive: true });

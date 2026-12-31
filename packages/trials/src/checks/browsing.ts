@@ -5,7 +5,7 @@ import { titleId } from '../server/owner';
 import { until } from '../viewers/patience';
 import type { MenuPage } from '../viewers/viewer';
 import type { Check } from './check';
-import { AT_HOME, openTitle } from './titles';
+import { openTitle } from './titles';
 
 const PAGES: readonly MenuPage[] = ['Movies', 'Series', 'Genres', 'My list', 'Search'];
 const BROKEN = /went wrong|could not be loaded|internal error|crash/i;
@@ -87,12 +87,12 @@ export const BROWSING: readonly Check[] = [
     id: 'languages',
     run: async (viewer) => {
       await viewer.open('Home');
-      await viewer.speak(/French/);
+      await viewer.speak(/Français|French/);
       await viewer.see(/^(Accueil|Pour vous)$/);
-      await viewer.speak(/Arab/);
+      await viewer.speak(/العربية|Arab/);
       await viewer.see(/^(الرئيسية|لك)$/);
       await viewer.speak(/English/);
-      await viewer.see(AT_HOME);
+      await viewer.see(/^(Home|For you)$/);
       return undefined;
     },
   },

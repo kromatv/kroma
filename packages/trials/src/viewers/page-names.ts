@@ -20,7 +20,10 @@ export function findByName({ selector, source }: Named): Element | null {
   return (
     all.find((element) => {
       const shown = element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-      return shown && wanted.test((element.getAttribute('aria-label') ?? element.textContent ?? '').trim());
+      return (
+        shown &&
+        wanted.test((element.getAttribute('aria-label') ?? element.textContent ?? '').trim())
+      );
     }) ?? null
   );
 }

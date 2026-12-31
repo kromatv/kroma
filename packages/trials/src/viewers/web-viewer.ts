@@ -8,6 +8,7 @@ import type { House, MenuPage, Viewer } from './viewer';
 
 const LOOK_MS = 15_000;
 const SAVED_MS = 1000;
+const MORE = 'Settings';
 const PATHS: Record<MenuPage, string> = {
   Home: '/',
   Movies: '/movies',
@@ -17,7 +18,8 @@ const PATHS: Record<MenuPage, string> = {
   Search: '/search',
 };
 const LANGUAGE_ROW = /: (English|Français|العربية)$/;
-const PRESSABLE = 'a, button, [role=button], [role=menuitem], [role=menuitemradio], [role=option], [role=tab], [role=radio], [role=link], [role=combobox]';
+const PRESSABLE =
+  'a, button, [role=button], [role=menuitem], [role=menuitemradio], [role=option], [role=tab], [role=radio], [role=link], [role=combobox]';
 
 function namesOf(page: Page): Promise<string[]> {
   return page.evaluate(listNames, PRESSABLE);
@@ -36,12 +38,16 @@ export function webViewer(app: WebApp, house: House): Viewer {
     return [...(await textsOf(page)), ...names];
   };
   const see = (words: RegExp, longestMs = LOOK_MS) =>
-    until(`"${words.source}"`, longestMs, async () => (await look()).find((text) => words.test(text)));
+    until(`"${words.source}"`, longestMs, async () =>
+      (await look()).find((text) => words.test(text)),
+    );
 
   const choose = async (name: RegExp) => {
     const wanted = { selector: PRESSABLE, source: name.source };
-    const found = await until(`${String(name)} to press`, LOOK_MS, async () =>
-      (await app.page().evaluateHandle(findByName, wanted)).asElement() ?? undefined,
+    const found = await until(
+      `${String(name)} to press`,
+      LOOK_MS,
+      async () => (await app.page().evaluateHandle(findByName, wanted)).asElement() ?? undefined,
     );
     await found.click({ timeout: LOOK_MS });
   };
@@ -57,6 +63,14 @@ export function webViewer(app: WebApp, house: House): Viewer {
     const { width, height } = app.page().viewportSize() ?? { width: 800, height: 600 };
     await app.page().mouse.move(width / 2, height / 2);
     await app.page().mouse.move(width / 2 + 20, height / 2 + 20);
+  };
+
+  const control = async (name: RegExp) => {
+    const button = app.page().getByRole('button', { name }).last();
+    if (!(await button.isVisible())) {
+      await app.page().getByRole('button', { name: MORE }).last().click({ timeout: LOOK_MS });
+    }
+    return button;
   };
 
   return {
@@ -80,12 +94,20 @@ export function webViewer(app: WebApp, house: House): Viewer {
       await app.page().goto(house.server.url + PATHS[page]);
     },
     search: async (letters) => {
-      await app.page().getByRole('searchbox').or(app.page().getByRole('textbox')).first().fill(letters);
+      await app
+        .page()
+        .getByRole('searchbox')
+        .or(app.page().getByRole('textbox'))
+        .first()
+        .fill(letters);
     },
     speak: async (language) => {
       await app.page().goto(`${house.server.url}/account?section=preferences`);
       await choose(LANGUAGE_ROW);
       await choose(language);
+      await until('the language on its row', LOOK_MS, async () =>
+        (await look()).find((text) => LANGUAGE_ROW.test(text) && language.test(text)),
+      );
       await setTimeout(SAVED_MS);
       await app.page().goto(house.server.url);
     },
@@ -96,7 +118,7 @@ export function webViewer(app: WebApp, house: House): Viewer {
     control: async (name, times = 1) => {
       await wake();
       for (let time = 0; time < times; time += 1) {
-        await app.page().getByRole('button', { name }).last().click({ timeout: LOOK_MS });
+        await (await control(name)).click({ timeout: LOOK_MS });
       }
     },
     watching: async () => app.page().url().includes('/watch/'),

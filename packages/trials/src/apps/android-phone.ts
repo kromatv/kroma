@@ -1,8 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { z } from 'zod';
-import { run } from '../run';
 import { until } from '../viewers/patience';
-import { androidDevice } from './adb';
+import { adb, androidDevice } from './adb';
 import type { Phone, Place, Thing } from './phone';
 import { type Driver, driverAnswers, openSession } from './webdriver';
 
@@ -10,7 +9,11 @@ const DRIVER = 'http://127.0.0.1:6790';
 const DRIVER_MS = 60_000;
 const INSTRUMENT = 'io.appium.uiautomator2.server.test/androidx.test.runner.AndroidJUnitRunner';
 const NODE = /<[\w.$]+ ([^>]*?)\/?>/g;
-const SETTINGS = { waitForIdleTimeout: 0, waitForSelectorTimeout: 0, allowInvisibleElements: false };
+const SETTINGS = {
+  waitForIdleTimeout: 0,
+  waitForSelectorTimeout: 0,
+  allowInvisibleElements: false,
+};
 const ENTITIES: ReadonlyMap<string, string> = new Map([
   ['&amp;', '&'],
   ['&lt;', '<'],
@@ -33,7 +36,9 @@ function attribute(node: string, name: string): string {
 }
 
 function placeOf(node: string): Place {
-  const [left = 0, top = 0, right = 0, bottom = 0] = (attribute(node, 'bounds').match(/-?\d+/g) ?? []).map(Number);
+  const [left = 0, top = 0, right = 0, bottom = 0] = (
+    attribute(node, 'bounds').match(/-?\d+/g) ?? []
+  ).map(Number);
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
@@ -41,16 +46,22 @@ function placeOf(node: string): Place {
 export function thingsIn(source: string): Thing[] {
   return [...source.matchAll(NODE)].flatMap(([, node = '']) => {
     const names = ['text', 'content-desc', 'hint'].map((name) => attribute(node, name));
-    return [...new Set(names)].flatMap((name) => (name === '' ? [] : [{ name, place: placeOf(node) }]));
+    return [...new Set(names)].flatMap((name) =>
+      name === '' ? [] : [{ name, place: placeOf(node) }],
+    );
   });
 }
 
 async function startDriver({ server, runner }: AndroidDriver): Promise<ChildProcess> {
-  run('adb', ['install', '-r', '-g', server]);
-  run('adb', ['install', '-r', '-g', runner]);
-  run('adb', ['forward', 'tcp:6790', 'tcp:6790']);
+  adb('install', '-r', '-g', server);
+  adb('install', '-r', '-g', runner);
+  adb('forward', 'tcp:6790', 'tcp:6790');
   const child = spawn('adb', ['shell', 'am', 'instrument', '-w', INSTRUMENT], { stdio: 'ignore' });
-  await until('the driver of the phone', DRIVER_MS, async () => (await driverAnswers(DRIVER)) || undefined);
+  await until(
+    'the driver of the phone',
+    DRIVER_MS,
+    async () => (await driverAnswers(DRIVER)) || undefined,
+  );
   return child;
 }
 
@@ -60,8 +71,13 @@ export function androidPhone(apk: string, port: number, driver: AndroidDriver): 
   let running: ChildProcess | undefined;
   let session: Driver | undefined;
   const eyes = async () => {
-    running ??= await startDriver(driver);
-    session ??= await openSession(DRIVER, { platformName: 'Android' });
+    if (session === undefined || !(await driverAnswers(DRIVER))) {
+      running?.kill();
+      running = await startDriver(driver);
+      session = await openSession(DRIVER, { platformName: 'Android' });
+      await session.tell('/appium/settings', { settings: SETTINGS });
+      device.bringBack(port);
+    }
     return session;
   };
   return {
@@ -69,8 +85,7 @@ export function androidPhone(apk: string, port: number, driver: AndroidDriver): 
     computer: 'localhost',
     open: async () => {
       device.install(apk);
-      device.bringBack(port);
-      await (await eyes()).tell('/appium/settings', { settings: SETTINGS });
+      await eyes();
       device.launch('LAUNCHER');
     },
     reopen: async () => {
@@ -79,7 +94,12 @@ export function androidPhone(apk: string, port: number, driver: AndroidDriver): 
     },
     things: async () => thingsIn(z.string().parse(await (await eyes()).ask('/source'))),
     tap: async ({ x, y, width, height }) => {
-      device.shell('input', 'tap', String(Math.round(x + width / 2)), String(Math.round(y + height / 2)));
+      device.shell(
+        'input',
+        'tap',
+        String(Math.round(x + width / 2)),
+        String(Math.round(y + height / 2)),
+      );
     },
     scroll: async () => {
       device.shell('input', 'swipe', '540', '1700', '540', '700', '400');
@@ -87,7 +107,12 @@ export function androidPhone(apk: string, port: number, driver: AndroidDriver): 
     type: async (text) => {
       const [, erased = '', words = '', enter = ''] = /^(\x08*)([^\n]*)(\n?)$/.exec(text) ?? [];
       if (erased !== '') {
-        device.shell('input', 'keyevent', 'KEYCODE_MOVE_END', ...Array.from(erased, () => 'KEYCODE_DEL'));
+        device.shell(
+          'input',
+          'keyevent',
+          'KEYCODE_MOVE_END',
+          ...Array.from(erased, () => 'KEYCODE_DEL'),
+        );
       }
       if (words !== '') {
         device.shell('input', 'text', words);
@@ -97,7 +122,16 @@ export function androidPhone(apk: string, port: number, driver: AndroidDriver): 
       }
     },
     follow: async (link) => {
-      device.shell('am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', link, 'tv.kroma.app');
+      device.shell(
+        'am',
+        'start',
+        '-W',
+        '-a',
+        'android.intent.action.VIEW',
+        '-d',
+        link,
+        'tv.kroma.app',
+      );
     },
     back: async () => {
       device.shell('input', 'keyevent', 'KEYCODE_BACK');

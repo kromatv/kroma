@@ -23,7 +23,7 @@ export function simulatedTv(system: SimulatedSystem, resources: string, room: st
   const instance = ['--instance', room];
   const home = join(homedir(), `rn-${system}-simulator`, 'instances', room);
   const simulator = async (...args: readonly string[]) =>
-    run(process.execPath, ['x', 'rn-tv', system, 'simulator', ...args, ...instance], APP);
+    run(process.execPath, ['x', 'rn-tv', system, 'simulator', ...args, ...instance], { cwd: APP });
   const packaged = ['app.config', 'assets', bundle];
 
   return {

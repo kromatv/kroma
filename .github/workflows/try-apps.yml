@@ -1,23 +1,32 @@
 name: Try every app
+# The apps to try are the names after "Try:" in the message of the commit.
 on:
   push:
     branches: [test/try-every-app]
 permissions:
   contents: read
   actions: read
-concurrency:
-  group: try-apps-${{ github.ref }}
-  cancel-in-progress: true
 env:
   BUILD_RUN: '53029420222'
   SERVER_RUN: '53029420102'
+  SIMULATOR_RUN: '53034299840'
+  MAC_SERVER_RUN: '53038400023'
 jobs:
   library:
     name: The film library
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      apps: ${{ steps.pick.outputs.apps }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: pick
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          wanted=$(sed -n 's/^Try: *//p' <<< "$MESSAGE" | jq -Rc 'split(", *"; null)')
+          jq -c --argjson wanted "$wanted" '{include: map(select(.app as $app | $wanted | index($app)))}' \
+            packages/trials/apps.json | sed 's/^/apps=/' >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: library
         with:
@@ -42,20 +51,11 @@ jobs:
   app:
     name: ${{ matrix.app }}
     needs: library
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - app: android
-            package: kroma-mobile-apk
-          - app: android-tv
-            package: kroma-androidtv-apk
-          - app: safari
-            browser: webkit
-          - app: firefox
-            browser: firefox
+      matrix: ${{ fromJSON(needs.library.outputs.apps) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -67,25 +67,47 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGE: ${{ matrix.package }}
+          SIMULATED: ${{ matrix.simulated }}
         run: |
-          gh run download "$SERVER_RUN" -n kroma-synology-spk -D packages-under-trial/kroma-synology-spk
-          if [[ -n "$PACKAGE" ]]; then
-            gh run download "$BUILD_RUN" -n "$PACKAGE" -D "packages-under-trial/$PACKAGE"
+          bring() { gh run download "$1" -n "$2" -D "packages-under-trial/$2"; }
+          bring "$SERVER_RUN" kroma-synology-spk
+          [[ -z "$PACKAGE" ]] || bring "$BUILD_RUN" "$PACKAGE"
+          if [[ -n "$SIMULATED" ]]; then
+            bring "$SIMULATOR_RUN" "$SIMULATED"
+            bring "$SIMULATOR_RUN" simulator-driver
+            bring "$MAC_SERVER_RUN" server-mac
           fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: trial-library
           path: library
-      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr imagemagick
+      - name: Install what reads the screen
+        env:
+          EXTRA: ${{ matrix.extra }}
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            brew install --quiet tesseract imagemagick ffmpeg
+          else
+            # shellcheck disable=SC2086 # a list of packages
+            sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr imagemagick $EXTRA
+          fi
       - name: Install the browser
         if: matrix.browser
         env:
           BROWSER: ${{ matrix.browser }}
         run: cd packages/trials && bunx playwright install --with-deps "$BROWSER"
+      - name: Select Xcode
+        if: matrix.simulated
+        run: |
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+          xcrun simctl list runtimes
       - name: Start the phone
-        if: startsWith(matrix.app, 'android')
+        if: matrix.phone
         env:
-          KIND: ${{ matrix.app == 'android' && 'phone' || 'tv' }}
+          KIND: ${{ matrix.phone }}
+          GPU: ${{ matrix.gpu }}
         run: |
           mkdir -p driver packages-under-trial/android-driver
           curl -fsSL https://registry.npmjs.org/appium-uiautomator2-server/-/appium-uiautomator2-server-11.10.12.tgz | tar -xz -C driver --strip-components 1
@@ -94,9 +116,19 @@ jobs:
           packages/trials/scripts/start-android.sh "$KIND"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Go through the list
+        timeout-minutes: 45
         env:
           APP: ${{ matrix.app }}
-        run: bun packages/trials/src/cli.ts "$APP" --packages packages-under-trial --library library --out trials --port 4040
+        run: bun packages/trials/src/cli.ts "${APP%%+*}" --packages packages-under-trial --library library --out trials --port 4040
+      - name: What the device itself said
+        if: ${{ !cancelled() && (matrix.phone || matrix.simulated) }}
+        run: |
+          tail -n 60 "$RUNNER_TEMP/android/emulator.log" "${TMPDIR:-/tmp}"/kroma-trials-driver-*.log 2>/dev/null || true
+          pgrep -af 'qemu|Simulator' || echo 'no device any more'
+          free -m 2>/dev/null || vm_stat
+      - name: Keep the log of the server
+        if: ${{ !cancelled() }}
+        run: cp trials/*/server/server.log "$(echo trials/*/)" || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

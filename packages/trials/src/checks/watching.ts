@@ -82,7 +82,7 @@ export const WATCHING: readonly Check[] = [
     run: async (viewer) => {
       const { app, house } = viewer;
       await inFilm(viewer);
-      await viewer.control(/^Audio track$/);
+      await viewer.control(/^Audio tracks?$/);
       await viewer.choose(/^French/);
       await viewer.back();
       await until('French sound among what the server sees playing', PING_MS, async () =>

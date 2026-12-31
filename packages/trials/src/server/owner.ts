@@ -95,5 +95,7 @@ export async function screens(owner: Owner): Promise<z.infer<typeof ScreenRoster
 
 /** What the app behind `id` shows now. */
 export function readScreen(owner: Owner, id: string): Promise<Screen> {
-  return owner.ask(`/admin/diagnostics/screens/${encodeURIComponent(id)}`, Screen, { method: 'POST' });
+  return owner.ask(`/admin/diagnostics/screens/${encodeURIComponent(id)}`, Screen, {
+    method: 'POST',
+  });
 }

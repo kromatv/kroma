@@ -34,7 +34,8 @@ export const SECTIONS = [
       sound: 'The French sound can be chosen',
       resumes: 'Left and opened again, the film goes on where it was',
       'next-episode': 'At the end of an episode, the next one starts',
-      'hard-film': 'A 10-bit H.265 film with DTS sound plays, converted by the server if it must be',
+      'hard-film':
+        'A 10-bit H.265 film with DTS sound plays, converted by the server if it must be',
       downloads: 'A film downloaded plays with the server away',
     },
   },
