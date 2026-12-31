@@ -57,6 +57,15 @@ it('presses the keys of a keyboard', async () => {
   expect(asked()).toEqual(['osascript -e tell application "System Events" to key code 36']);
 });
 
+it('makes its window smaller and moves it', async () => {
+  await newApp().shape('smaller');
+
+  expect(asked().map((line) => line.slice(line.indexOf(' to ', 55)))).toEqual([
+    ' to {100, 80}',
+    ' to {1000, 640}',
+  ]);
+});
+
 it('knows a Mac that cannot draw a film from an app that fails', async () => {
   const app = newApp();
   expect(app.filmUnseen()).toBeUndefined();

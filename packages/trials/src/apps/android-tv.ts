@@ -23,20 +23,20 @@ export class AndroidTv extends AndroidApp implements Television {
   }
 
   async press(...keys: readonly RemoteKey[]): Promise<void> {
-    this.agreeToWhatAndroidAsks();
+    await this.agree();
     for (const key of keys) {
       this.device.shell('input', 'keyevent', KEYS[key]);
     }
   }
 
-  protected async prepare(): Promise<void> {
-    this.device.bringBack(this.port);
-  }
-
-  private agreeToWhatAndroidAsks(): void {
+  async agree(): Promise<void> {
     const front = this.device.shell('dumpsys window | grep mCurrentFocus || true');
     if (front.includes('/') && !front.includes(APP)) {
       this.device.shell('input', 'keyevent', KEYS.Enter);
     }
+  }
+
+  protected async prepare(): Promise<void> {
+    this.device.bringBack(this.port);
   }
 }
