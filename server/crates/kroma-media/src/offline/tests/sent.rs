@@ -161,7 +161,7 @@ async fn a_film_that_says_what_it_holds_is_ready_once_its_lines_are_read_out() {
 #[tokio::test]
 async fn a_film_this_process_cannot_read_is_made_into_a_file_as_before() {
     let dir = kroma_testing::temp_dir("offline-sent-left");
-    let source = clip(dir.path());
+    let source = film(dir.path(), "film.mkv", &["-c:v", "libx264", "-c:a", "aac", "-ar", "32000"]);
     let root = dir.path().join("offline");
     let prepared = Prepared::open(root.clone());
     let wanted = keeping(&source, Sound::Stereo);

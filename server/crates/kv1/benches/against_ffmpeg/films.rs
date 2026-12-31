@@ -22,7 +22,7 @@ const VIDEO: [&str; 14] = [
     "nal-hrd=cbr",
 ];
 const SOUNDS: [(&str, &[&str]); 7] = [
-    ("aac", &["-c:a", "aac", "-b:a", "192k", "-ac", "2"]),
+    ("aac", &["-c:a", "aac", "-b:a", "384k"]),
     ("eac3", &["-c:a", "eac3", "-b:a", "640k"]),
     ("ac3", &["-c:a", "ac3", "-b:a", "640k"]),
     ("dts", &["-c:a", "dca", "-strict", "-2", "-b:a", "1509k"]),

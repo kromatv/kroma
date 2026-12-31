@@ -9,6 +9,8 @@ use kv1::{Film, Form, Wanted};
 const RATE: usize = 48_000;
 const SPEAKERS: usize = 2;
 const A_BIT: u32 = 3;
+// Where AAC only says how loud its noise is, each reader makes some of its own.
+const AAC_WITHOUT_NOISE: &[&str] = &["-c:a", "aac", "-aac_pns", "0", "-ac", "2"];
 
 fn heard(at: &Path, from: f64) -> Vec<i16> {
     let film = Film::open(at, &[(0, Form::Stereo.into())]).expect("a film read here");
@@ -37,11 +39,12 @@ fn heard_by_ffmpeg(at: &Path) -> Vec<i16> {
 #[test]
 fn a_film_sounds_as_ffmpeg_plays_it() {
     for (name, sound) in [
-        ("film.mkv", ["-c:a", "ac3", "-ac", "2"]),
-        ("plus.mkv", ["-c:a", "eac3", "-ac", "2"]),
-        ("flac.mkv", ["-c:a", "flac", "-ac", "2"]),
+        ("film.mkv", &["-c:a", "ac3", "-ac", "2"][..]),
+        ("plus.mkv", &["-c:a", "eac3", "-ac", "2"]),
+        ("flac.mkv", &["-c:a", "flac", "-ac", "2"]),
+        ("aac.mp4", AAC_WITHOUT_NOISE),
     ] {
-        let made = film(name, &sound);
+        let made = film(name, sound);
 
         let ours = heard(&made.at, 0.0);
 
