@@ -19,6 +19,11 @@ const LINKS: Record<MenuPage, string> = {
   Search: 'kroma://search',
 };
 
+const ADMIN_PAGES =
+  'ai backup dashboard features general history home import jobs libraries logs modules monitoring network notifications performance pipeline reports requests storage transcoder updates users'.split(
+    ' ',
+  );
+
 function middle({ place }: Thing): string {
   return `${place.x + place.width / 2},${place.y + place.height / 2}`;
 }
@@ -130,6 +135,11 @@ export function phoneViewer(phone: Phone, house: House): Viewer {
       await scrollTo(/^v?\d+\.\d+\.\d+/);
       return see(/^v?\d+\.\d+\.\d+/);
     },
+    administration: {
+      pages: async () => ADMIN_PAGES,
+      open: async (page) => phone.follow(`kroma://admin/${page}`),
+    },
+    openDownloads: async () => phone.follow('kroma://downloads'),
     control: async (name, times = 1) => {
       for (let time = 0; time < times; time += 1) {
         await wake();

@@ -25,6 +25,13 @@ function namesOf(page: Page): Promise<string[]> {
   return page.evaluate(listNames, PRESSABLE);
 }
 
+async function adminLinks(page: Page): Promise<string[]> {
+  const links = await page
+    .locator('a[href^="/admin"]')
+    .evaluateAll((all) => all.map((link) => link.getAttribute('href') ?? ''));
+  return [...new Set(links)].filter((link) => link !== '/admin');
+}
+
 async function textsOf(page: Page): Promise<string[]> {
   const text = await page.locator('body').innerText();
   return text.split('\n').flatMap((line) => line.trim() || []);
@@ -114,6 +121,18 @@ export function webViewer(app: WebApp, house: House): Viewer {
     version: async () => {
       await app.page().goto(`${house.server.url}/about`);
       return see(/^v?\d+\.\d+\.\d+/);
+    },
+    administration: {
+      pages: async () => {
+        await app.page().goto(`${house.server.url}/admin`);
+        await until('the menu of the administration', LOOK_MS, async () =>
+          (await adminLinks(app.page())).at(1),
+        );
+        return adminLinks(app.page());
+      },
+      open: async (page) => {
+        await app.page().goto(house.server.url + page);
+      },
     },
     control: async (name, times = 1) => {
       await wake();

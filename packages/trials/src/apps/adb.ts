@@ -9,6 +9,8 @@ export interface AndroidDevice {
   shell(...words: readonly string[]): string;
   /** Puts the app on the device as if it had never been there. */
   install(apk: string): void;
+  /** Puts another version of the app over the one there, which keeps what it holds. */
+  replace(apk: string): void;
   /** Starts the app from the icon of a phone or the banner of a television. */
   launch(from: 'LAUNCHER' | 'LEANBACK_LAUNCHER'): void;
   /** Closes the app, which keeps what it holds. */
@@ -57,6 +59,9 @@ export function androidDevice(): AndroidDevice {
       uninstall();
       adb('install', '-g', apk);
       adb('logcat', '-b', 'all', '-c');
+    },
+    replace: (apk) => {
+      adb('install', '-r', '-g', apk);
     },
     launch: (from) => {
       adb('shell', 'monkey', '-p', APP, '-c', `android.intent.category.${from}`, '1');

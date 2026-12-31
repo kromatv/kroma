@@ -1,4 +1,6 @@
 import type { Browser, BrowserContext, BrowserContextOptions, BrowserType, Page } from 'playwright';
+import { signInOwner } from '../server/owner';
+import type { TrialServer } from '../server/server';
 import type { TrialApp } from './app';
 
 /** The browser a web app is opened in, and the window a person gives it. */
@@ -14,10 +16,10 @@ export interface WebApp extends TrialApp {
   page(): Page;
 }
 
-const FAILED = /Failed to load resource|WebSocket connection to/;
+const FAILED = /Failed to load resource|WebSocket connection to|connection to the server at ws/;
 
-/** The web app served at `url`, opened from `seat`. */
-export function webApp({ name, browser, window }: Seat, url: string): WebApp {
+/** The web app of `server`, opened from `seat`. */
+export function webApp({ name, browser, window }: Seat, server: TrialServer): WebApp {
   const found: string[] = [];
   let running: Browser | undefined;
   let context: BrowserContext | undefined;
@@ -31,7 +33,10 @@ export function webApp({ name, browser, window }: Seat, url: string): WebApp {
         found.push(message.text());
       }
     });
-    await page?.goto(url);
+    page?.on('requestfailed', (request) => {
+      console.log(`    not loaded: ${request.url()} ${request.failure()?.errorText ?? ''}`);
+    });
+    await page?.goto(server.url);
     tab = page;
   };
   const page = () => {
@@ -40,19 +45,30 @@ export function webApp({ name, browser, window }: Seat, url: string): WebApp {
     }
     return tab;
   };
+  const open = async () => {
+    await running?.close();
+    running = await browser.launch({ executablePath: process.env.KROMA_TRIALS_BROWSER });
+    context = await running.newContext(window);
+    await newTab();
+  };
+  const reopen = async () => {
+    await tab?.close();
+    await newTab();
+  };
+  const update = async (use: () => Promise<void>) => {
+    await server.update?.(async () => {
+      await signInOwner(server.url);
+      await open();
+      await use();
+    });
+    await reopen();
+  };
   return {
     name,
     page,
-    open: async () => {
-      await running?.close();
-      running = await browser.launch({ executablePath: process.env.KROMA_TRIALS_BROWSER });
-      context = await running.newContext(window);
-      await newTab();
-    },
-    reopen: async () => {
-      await tab?.close();
-      await newTab();
-    },
+    open,
+    reopen,
+    update: server.update === undefined ? undefined : update,
     picture: async (file) => {
       await page().screenshot({ path: file });
     },

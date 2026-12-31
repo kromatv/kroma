@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import { mkdirSync, openSync } from 'node:fs';
+import { mkdirSync, openSync, rmSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 
@@ -10,6 +10,8 @@ const ASK_EVERY_MS = 250;
 export interface ServerPlace {
   /** The unpacked server package: `bin/kroma-server`, `web` and, when it brings one, `ffmpeg/bin`. */
   readonly program: string;
+  /** The same, of the released version. */
+  readonly released?: string;
   readonly media: string;
   readonly data: string;
   readonly port: number;
@@ -21,6 +23,9 @@ export interface TrialServer {
   readonly port: number;
   start(): Promise<void>;
   stop(): Promise<void>;
+  /** Starts the released version on data of its own, has `use` go around in it, then starts the
+   * version under trial on those data. Absent without a released version. */
+  update?(use: () => Promise<void>): Promise<void>;
 }
 
 function environment({ program, media, data, port }: ServerPlace): NodeJS.ProcessEnv {
@@ -71,25 +76,41 @@ function ended(child: ChildProcess): Promise<void> {
 /** A server of the package at `place.program`, not started yet. Its log is `server.log` in its data. */
 export function trialServer(place: ServerPlace): TrialServer {
   const url = `http://127.0.0.1:${place.port}`;
+  let here = place;
   let running: ChildProcess | null = null;
   process.once('exit', () => running?.kill());
+  const start = async () => {
+    mkdirSync(here.data, { recursive: true });
+    const log = openSync(join(here.data, 'server.log'), 'a');
+    const program = join(here.program, 'bin', 'kroma-server');
+    running = spawn(program, [], { env: environment(here), stdio: ['ignore', log, log] });
+    await untilItAnswers(url);
+  };
+  const stop = async () => {
+    const child = running;
+    running = null;
+    if (child !== null) {
+      child.kill('SIGTERM');
+      await ended(child);
+    }
+  };
+  const update = async (released: string, use: () => Promise<void>) => {
+    const data = `${place.data}-updated`;
+    rmSync(data, { recursive: true, force: true });
+    await stop();
+    here = { ...place, program: released, data };
+    await start();
+    await use();
+    await stop();
+    here = { ...place, data };
+    await start();
+  };
+  const { released } = place;
   return {
     url,
     port: place.port,
-    start: async () => {
-      mkdirSync(place.data, { recursive: true });
-      const log = openSync(join(place.data, 'server.log'), 'a');
-      const program = join(place.program, 'bin', 'kroma-server');
-      running = spawn(program, [], { env: environment(place), stdio: ['ignore', log, log] });
-      await untilItAnswers(url);
-    },
-    stop: async () => {
-      const child = running;
-      running = null;
-      if (child !== null) {
-        child.kill('SIGTERM');
-        await ended(child);
-      }
-    },
+    start,
+    stop,
+    update: released === undefined ? undefined : (use) => update(released, use),
   };
 }

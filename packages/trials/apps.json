@@ -1,11 +1,21 @@
 [
-  { "app": "samsung", "runner": "ubuntu-24.04", "package": "kroma-tizen-tpk" },
-  { "app": "lg", "runner": "ubuntu-24.04", "package": "kroma-webos-native-ipk" },
+  {
+    "app": "samsung",
+    "runner": "ubuntu-24.04",
+    "package": "kroma-tizen-tpk",
+    "extra": "libmpv2 fonts-noto-core"
+  },
+  {
+    "app": "lg",
+    "runner": "ubuntu-24.04",
+    "package": "kroma-webos-native-ipk",
+    "extra": "libegl1 libgles2 libmpv2 fonts-noto-core"
+  },
   {
     "app": "linux",
     "runner": "ubuntu-24.04",
     "package": "kroma-desktop-linux",
-    "extra": "xvfb xdotool dbus-x11 libgstreamer-gl1.0-0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good libwayland-server0 libwebkit2gtk-4.1-0"
+    "extra": "xvfb xdotool dbus-x11 pulseaudio libgstreamer-gl1.0-0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good libwayland-server0 libwebkit2gtk-4.1-0"
   },
   { "app": "android", "runner": "ubuntu-24.04", "package": "kroma-mobile-apk", "phone": "phone" },
   {

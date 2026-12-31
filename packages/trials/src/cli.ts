@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { LINEUP } from './apps/lineup';
 import { CHECKS } from './checks/checks';
 import { tryAll } from './checks/try-all';
-import { packagesIn, unpackServer } from './packages/packages';
+import { packagesIn, unpackServer, unpackSpk } from './packages/packages';
 import { makeLibrary, TITLES } from './server/library';
 import { signInOwner, untilLibraryIsRead } from './server/owner';
 import { trialServer } from './server/server';
@@ -14,6 +14,7 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     packages: { type: 'string', default: 'packages' },
+    released: { type: 'string', default: 'released' },
     library: { type: 'string', default: 'library' },
     out: { type: 'string', default: 'trials' },
     port: { type: 'string', default: '4040' },
@@ -37,12 +38,14 @@ if (!existsSync(library)) {
   makeLibrary(library);
 }
 
-const packages = packagesIn(resolve(values.packages));
+const packages = packagesIn(resolve(values.packages), resolve(values.released));
 const folder = resolve(values.out, name);
 const data = join(folder, 'server');
 rmSync(folder, { recursive: true, force: true });
+const olderSpk = packages.released('kroma-synology-spk');
 const server = trialServer({
   program: unpackServer(packages),
+  released: olderSpk === undefined ? undefined : unpackSpk(olderSpk),
   media: library,
   data,
   port: Number(values.port),

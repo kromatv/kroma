@@ -1,11 +1,11 @@
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, openSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { run } from '../run';
 import { until } from '../viewers/patience';
-import type { RemoteKey, Television } from './app';
+import type { RemoteKey, Television, Versions } from './app';
 
 const OPENS_MS = 60_000;
 const SETTLES_MS = 700;
@@ -17,7 +17,12 @@ const KEYS: Partial<Record<RemoteKey, string>> = {
 const CRASHED =
   /panicked|segmentation fault|core dumped|unhandled|uncaught|TypeError|ReferenceError/i;
 const SIZE = { width: 1920, height: 1080 };
-const SILENT_SOUND_CARD = 'pcm.!default { type null }\nctl.!default { type null }\n';
+const SILENT_SOUND_CARD = [
+  '-n',
+  '--exit-idle-time=-1',
+  '--load=module-null-sink',
+  '--load=module-native-protocol-unix',
+];
 
 interface Desk {
   readonly display: string;
@@ -41,10 +46,12 @@ function environment({ display, home }: Desk): NodeJS.ProcessEnv {
   };
 }
 
+let desks = 0;
+
 function desk(): Desk {
   const home = mkdtempSync(join(tmpdir(), 'kroma-trials-linux-'));
-  writeFileSync(join(home, '.asoundrc'), SILENT_SOUND_CARD);
-  return { display: `:${100 + (process.pid % 900)}`, home, log: join(home, 'app.log') };
+  desks += 1;
+  return { display: `:${desks * 100 + (process.pid % 100)}`, home, log: join(home, 'app.log') };
 }
 
 function launch(place: Desk, program: string, args: readonly string[]): ChildProcess {
@@ -67,9 +74,10 @@ function endPlayers({ home }: Desk): void {
   spawnSync('pkill', ['-f', `input-ipc-server=${home}`]);
 }
 
-/** The app of the Linux package at `appImage`, on a screen of its own that nobody sees. */
-export function linuxApp(appImage: string): Television {
-  const place = desk();
+/** The app of the Linux package, on a screen of its own that nobody sees. */
+export function linuxApp({ now, released }: Versions): Television {
+  let place = desk();
+  let appImage = now;
   const started: ChildProcess[] = [];
   const xdo = (...args: readonly string[]) =>
     run('env', [`DISPLAY=${place.display}`, 'xdotool', ...args]);
@@ -92,32 +100,52 @@ export function linuxApp(appImage: string): Television {
     });
     xdo('windowfocus', id);
   };
+  const type = async (text: string) => {
+    xdo('type', '--delay', '40', text);
+  };
   const quit = () => {
     end(started.pop());
     endPlayers(place);
+  };
+  const leave = () => {
+    quit();
+    started.splice(0).forEach(end);
+  };
+  const openNew = async (version: string) => {
+    leave();
+    place = desk();
+    appImage = version;
+    chmodSync(appImage, 0o755);
+    const screen = `${SIZE.width}x${SIZE.height}x24`;
+    started.push(launch(place, 'pulseaudio', SILENT_SOUND_CARD));
+    started.push(launch(place, 'Xvfb', [place.display, '-screen', '0', screen]));
+    await openApp();
+  };
+  const reopen = async () => {
+    quit();
+    await until('the app closed', OPENS_MS, async () => ((await window()) ? undefined : true));
+    await openApp();
+  };
+  const update = async (older: string, use: () => Promise<void>) => {
+    await openNew(older);
+    await use();
+    appImage = now;
+    await reopen();
   };
   process.once('exit', () => started.forEach(end));
 
   return {
     name: 'Linux app',
-    open: async () => {
-      chmodSync(appImage, 0o755);
-      const screen = `${SIZE.width}x${SIZE.height}x24`;
-      started.push(launch(place, 'Xvfb', [place.display, '-screen', '0', screen]));
-      await openApp();
-    },
-    reopen: async () => {
-      quit();
-      await until('the app closed', OPENS_MS, async () => ((await window()) ? undefined : true));
-      await openApp();
-    },
+    open: () => openNew(now),
+    reopen,
+    update: released === undefined ? undefined : (use) => update(released, use),
     press: async (...keys) => {
       for (const key of keys) {
         xdo('key', KEYS[key] ?? key);
       }
     },
-    type: async (text) => {
-      xdo('type', '--delay', '40', text);
+    get type() {
+      return appImage === now ? type : undefined;
     },
     picture: async (file) => {
       run('import', ['-display', place.display, '-window', 'root', file]);
@@ -126,9 +154,6 @@ export function linuxApp(appImage: string): Television {
       readFileSync(place.log, 'utf8')
         .split('\n')
         .filter((line) => CRASHED.test(line)),
-    close: async () => {
-      quit();
-      quit();
-    },
+    close: async () => leave(),
   };
 }

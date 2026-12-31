@@ -3,14 +3,24 @@ import { z } from 'zod';
 import { PLAIN_FILM, SERIES } from '../server/library';
 import { titleId } from '../server/owner';
 import { until } from '../viewers/patience';
-import type { MenuPage } from '../viewers/viewer';
+import type { MenuPage, Viewer } from '../viewers/viewer';
 import type { Check } from './check';
 import { openTitle } from './titles';
 
 const PAGES: readonly MenuPage[] = ['Movies', 'Series', 'Genres', 'My list', 'Search'];
 const BROKEN = /went wrong|could not be loaded|internal error|crash/i;
 const PAGE_MS = 1200;
+const FEWEST_ADMIN_PAGES = 15;
 const MyList = z.array(z.string());
+
+async function mustBeWhole(viewer: Viewer, page: string): Promise<void> {
+  await setTimeout(PAGE_MS);
+  const texts = await viewer.texts();
+  const broken = texts.find((text) => BROKEN.test(text));
+  if (broken !== undefined || texts.length < 2) {
+    throw new Error(`${page} says: ${broken ?? texts.join(' ')}`);
+  }
+}
 
 /** Home, the pages, a film, a series, the list, the search, the languages. */
 export const BROWSING: readonly Check[] = [
@@ -64,12 +74,7 @@ export const BROWSING: readonly Check[] = [
     run: async (viewer) => {
       for (const page of PAGES) {
         await viewer.open(page);
-        await setTimeout(PAGE_MS);
-        const texts = await viewer.texts();
-        const broken = texts.find((text) => BROKEN.test(text));
-        if (broken !== undefined || texts.length < 2) {
-          throw new Error(`${page} says: ${broken ?? texts.join(' ')}`);
-        }
+        await mustBeWhole(viewer, page);
       }
       return PAGES.join(', ');
     },
@@ -87,13 +92,31 @@ export const BROWSING: readonly Check[] = [
     id: 'languages',
     run: async (viewer) => {
       await viewer.open('Home');
-      await viewer.speak(/Français|French/);
-      await viewer.see(/^(Accueil|Pour vous)$/);
-      await viewer.speak(/العربية|Arab/);
-      await viewer.see(/^(الرئيسية|لك)$/);
-      await viewer.speak(/English/);
+      try {
+        await viewer.speak(/Français|French/);
+        await viewer.see(/^(Accueil|Pour vous)$/);
+        await viewer.speak(/العربية|Arab/);
+        await viewer.see(/^(الرئيسية|لك)$/);
+      } finally {
+        await viewer.speak(/English/);
+      }
       await viewer.see(/^(Home|For you)$/);
       return undefined;
+    },
+  },
+  {
+    id: 'administration',
+    suits: ({ administration }) => administration !== undefined,
+    run: async (viewer) => {
+      const pages = (await viewer.administration?.pages()) ?? [];
+      for (const page of pages) {
+        await viewer.administration?.open(page);
+        await mustBeWhole(viewer, page);
+      }
+      if (pages.length < FEWEST_ADMIN_PAGES) {
+        throw new Error(`only ${pages.length} pages: ${pages.join(', ')}`);
+      }
+      return `${pages.length} pages`;
     },
   },
 ];

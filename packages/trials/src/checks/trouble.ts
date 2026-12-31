@@ -6,11 +6,13 @@ import type { House } from '../viewers/viewer';
 import type { Check } from './check';
 import { AT_HOME, openTitle, play } from './titles';
 
+const UPDATED_MS = 90_000;
+
 async function switchTo({ owner }: House, key: string, audience: FlagAudience): Promise<void> {
   await owner.tell(`/admin/flags/${key}`, { method: 'PUT', body: audience });
 }
 
-/** The server gone and back, every new feature on, and what the log holds. */
+/** The server gone and back, every new feature on, the update, and what the log holds. */
 export const TROUBLE: readonly Check[] = [
   {
     id: 'server-away',
@@ -41,6 +43,19 @@ export const TROUBLE: readonly Check[] = [
         await switchTo(house, key, audience);
       }
       return flags.map(({ name }) => name).join(', ');
+    },
+  },
+  {
+    id: 'updates',
+    suits: ({ app }) => app.update !== undefined,
+    run: async ({ app, arrive, signIn, see }) => {
+      await app.update?.(async () => {
+        await arrive();
+        await signIn();
+        await see(AT_HOME, UPDATED_MS);
+      });
+      await see(AT_HOME, UPDATED_MS);
+      return undefined;
     },
   },
   {

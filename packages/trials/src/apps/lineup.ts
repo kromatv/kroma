@@ -4,6 +4,7 @@ import { phoneViewer } from '../viewers/phone-viewer';
 import { tvViewer } from '../viewers/tv-viewer';
 import type { House, Viewer } from '../viewers/viewer';
 import { webViewer } from '../viewers/web-viewer';
+import type { Versions } from './app';
 import { androidPhone } from './android-phone';
 import { androidTv } from './android-tv';
 import { appleTv } from './apple-tv';
@@ -15,7 +16,23 @@ import { type Seat, webApp } from './web-app';
 const COMPUTER = { viewport: { width: 1440, height: 900 } };
 
 function web(seat: Seat): (packages: Packages, house: House) => Viewer {
-  return (_, house) => webViewer(webApp(seat, house.server.url), house);
+  return (_, house) => webViewer(webApp(seat, house.server), house);
+}
+
+function versions(packages: Packages, build: string, ending: string): Versions {
+  return { now: packages.file(build, ending), released: packages.released(build) };
+}
+
+function unpacked({ now, released }: Versions, unpack: (file: string) => string): Versions {
+  return { now: unpack(now), released: released === undefined ? undefined : unpack(released) };
+}
+
+function tizen(packages: Packages): Versions {
+  return unpacked(versions(packages, 'kroma-tizen-tpk', '.tpk'), unpackTizen);
+}
+
+function webos(packages: Packages): Versions {
+  return unpacked(versions(packages, 'kroma-webos-native-ipk', '.ipk'), unpackWebos);
 }
 
 const IOS_DRIVER = 'driver-ios.tgz';
@@ -34,22 +51,21 @@ function apple(kind: keyof typeof HANDHELDS): (packages: Packages, house: House)
 export const LINEUP: ReadonlyMap<string, (packages: Packages, house: House) => Viewer> = new Map([
   [
     'samsung',
-    (packages, house) =>
-      tvViewer(simulatedTv('tizen', unpackTizen(packages), 'trial-samsung'), house),
+    (packages, house) => tvViewer(simulatedTv('tizen', tizen(packages), 'trial-samsung'), house),
   ],
-  [
-    'lg',
-    (packages, house) => tvViewer(simulatedTv('webos', unpackWebos(packages), 'trial-lg'), house),
-  ],
+  ['lg', (packages, house) => tvViewer(simulatedTv('webos', webos(packages), 'trial-lg'), house)],
   [
     'linux',
     (packages, house) =>
-      tvViewer(linuxApp(packages.file('kroma-desktop-linux', '.AppImage')), house),
+      tvViewer(linuxApp(versions(packages, 'kroma-desktop-linux', '.AppImage')), house),
   ],
   [
     'android-tv',
     (packages, house) =>
-      tvViewer(androidTv(packages.file('kroma-androidtv-apk', '.apk'), house.server.port), house),
+      tvViewer(
+        androidTv(versions(packages, 'kroma-androidtv-apk', '.apk'), house.server.port),
+        house,
+      ),
   ],
   [
     'android',
@@ -58,8 +74,8 @@ export const LINEUP: ReadonlyMap<string, (packages: Packages, house: House) => V
         server: packages.file('android-driver', 'server.apk'),
         runner: packages.file('android-driver', 'runner.apk'),
       };
-      const apk = packages.file('kroma-mobile-apk', '.apk');
-      return phoneViewer(androidPhone(apk, house.server.port, driver), house);
+      const both = versions(packages, 'kroma-mobile-apk', '.apk');
+      return phoneViewer(androidPhone(both, house.server.port, driver), house);
     },
   ],
   ['iphone', apple('iphone')],

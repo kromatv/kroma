@@ -6,6 +6,9 @@ export interface TrialApp {
   open(): Promise<void>;
   /** Closes it and starts it again, with everything it kept. */
   reopen(): Promise<void>;
+  /** Starts the released version on a new device, has `use` go around in it, then puts the version
+   * under trial over it and starts that one. Absent when the released one cannot be opened. */
+  update?(use: () => Promise<void>): Promise<void>;
   /** Saves what is on screen as a PNG. */
   picture(file: string): Promise<void>;
   /** The crashes and errors its log holds, empty when all went well. */
@@ -13,11 +16,18 @@ export interface TrialApp {
   close(): Promise<void>;
 }
 
+/** The package of an app under trial, and the one people have today. */
+export interface Versions {
+  readonly now: string;
+  readonly released?: string;
+}
+
 export type RemoteKey = 'Up' | 'Down' | 'Left' | 'Right' | 'Enter' | 'Back' | 'PlayPause';
 
 /** An app moved around with a remote, or with the arrows of a keyboard. */
 export interface Television extends TrialApp {
   press(...keys: readonly RemoteKey[]): Promise<void>;
-  /** Types on a real keyboard. Absent on a television, which draws its own. */
+  /** Types on a real keyboard. Absent on a television, which draws its own, and on a version whose
+   * own keyboard is the only one that works. */
   type?(text: string): Promise<void>;
 }

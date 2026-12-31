@@ -11,6 +11,12 @@ export interface House {
   readonly owner: Owner;
 }
 
+/** The pages of the administration, by their address, and the way to one. */
+export interface Administration {
+  pages(): Promise<readonly string[]>;
+  open(page: string): Promise<void>;
+}
+
 /** A person in front of an app: what they read, and what they press to get somewhere. The checks
  * say what to do, and a viewer knows how it is done with a remote, a finger or a mouse. */
 export interface Viewer {
@@ -39,6 +45,10 @@ export interface Viewer {
   version(): Promise<string>;
   /** Presses a control of the player, which may be hidden. */
   control(name: RegExp, times?: number): Promise<void>;
+  /** Absent where the app has no administration. */
+  readonly administration?: Administration;
+  /** Opens the page of the films kept on the device. Absent where none can be. */
+  openDownloads?(): Promise<void>;
   /** Whether the player is open. */
   watching(): Promise<boolean>;
 }

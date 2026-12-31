@@ -1,5 +1,6 @@
 name: Try every app
-# The apps to try are the names after "Try:" in the message of the commit.
+# The apps to try are the names after "Try:" in the message of the commit, and the checks the ones
+# after "Only:", all of them without that line.
 on:
   push:
     branches: [test/try-every-app]
@@ -18,6 +19,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       apps: ${{ steps.pick.outputs.apps }}
+      only: ${{ steps.pick.outputs.only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: pick
@@ -27,6 +29,7 @@ jobs:
           wanted=$(sed -n 's/^Try: *//p' <<< "$MESSAGE" | jq -Rc 'split(", *"; null)')
           jq -c --argjson wanted "$wanted" '{include: map(select(.app as $app | $wanted | index($app)))}' \
             packages/trials/apps.json | sed 's/^/apps=/' >> "$GITHUB_OUTPUT"
+          echo "only=$(sed -n 's/^Only: *//p' <<< "$MESSAGE")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: library
         with:
@@ -77,6 +80,16 @@ jobs:
             bring "$SIMULATOR_RUN" simulator-driver
             bring "$MAC_SERVER_RUN" server-mac
           fi
+          mkdir -p released
+          released() { gh release download --repo "$GITHUB_REPOSITORY" -D released -p "$1" --clobber; }
+          case "$PACKAGE" in
+            kroma-tizen-tpk) released 'KROMA-tizen-*.tpk' ;;
+            kroma-webos-native-ipk) released 'KROMA-webos-*.ipk' ;;
+            kroma-desktop-linux) released '*_amd64.AppImage' ;;
+            kroma-mobile-apk) released 'KROMA-mobile-*.apk' ;;
+            kroma-androidtv-apk) released 'KROMA-androidtv-*.apk' ;;
+            '') [[ -n "$SIMULATED" ]] || released 'kroma-*-x86_64.spk' ;;
+          esac
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: trial-library
@@ -119,7 +132,10 @@ jobs:
         timeout-minutes: 45
         env:
           APP: ${{ matrix.app }}
-        run: bun packages/trials/src/cli.ts "${APP%%+*}" --packages packages-under-trial --library library --out trials --port 4040
+          ONLY: ${{ needs.library.outputs.only }}
+        run: >-
+          bun packages/trials/src/cli.ts "${APP%%+*}" --packages packages-under-trial
+          --released released --library library --out trials --port 4040 ${ONLY:+--only "$ONLY"}
       - name: What the device itself said
         if: ${{ !cancelled() && (matrix.phone || matrix.simulated) }}
         run: |
@@ -136,4 +152,5 @@ jobs:
           path: |
             trials
             !trials/*/server
+            !trials/*/server-updated
           retention-days: 14

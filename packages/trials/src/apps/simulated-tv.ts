@@ -2,7 +2,7 @@ import { cpSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { run } from '../run';
-import type { RemoteKey, Television } from './app';
+import type { RemoteKey, Television, Versions } from './app';
 
 const APP = join(import.meta.dirname, '..', '..', '..', '..', 'clients', 'tv-native');
 const KEYS: Partial<Record<RemoteKey, string>> = { PlayPause: 'Play' };
@@ -16,9 +16,13 @@ const TVS = {
   webos: { name: 'LG TV', bundle: 'index.webos.hbc', kept: 'appdata' },
 };
 
-/** The app of a Samsung or LG package, whose `res` folder is `resources`, on that maker's
+/** The app of a Samsung or LG package, each version the `res` folder of one, on that maker's
  * simulator. `room` tells one simulated TV from another. */
-export function simulatedTv(system: SimulatedSystem, resources: string, room: string): Television {
+export function simulatedTv(
+  system: SimulatedSystem,
+  { now, released }: Versions,
+  room: string,
+): Television {
   const { name, bundle, kept } = TVS[system];
   const instance = ['--instance', room];
   const home = join(homedir(), `rn-${system}-simulator`, 'instances', room);
@@ -26,17 +30,29 @@ export function simulatedTv(system: SimulatedSystem, resources: string, room: st
     run(process.execPath, ['x', 'rn-tv', system, 'simulator', ...args, ...instance], { cwd: APP });
   const packaged = ['app.config', 'assets', bundle];
 
+  const install = async (resources: string) => {
+    await simulator('run', '--no-logs', '--bundle', join(resources, bundle));
+    await simulator('stop');
+    for (const part of packaged) {
+      cpSync(join(resources, part), join(home, 'app', part), { recursive: true });
+    }
+  };
+  const openNew = async (resources: string) => {
+    await install(resources);
+    rmSync(join(home, kept), { recursive: true, force: true });
+    await simulator('restart', '--no-logs');
+  };
+  const update = async (older: string, use: () => Promise<void>) => {
+    await openNew(older);
+    await use();
+    await install(now);
+    await simulator('restart', '--no-logs');
+  };
+
   return {
     name,
-    open: async () => {
-      await simulator('run', '--no-logs', '--bundle', join(resources, bundle));
-      await simulator('stop');
-      for (const part of packaged) {
-        cpSync(join(resources, part), join(home, 'app', part), { recursive: true });
-      }
-      rmSync(join(home, kept), { recursive: true, force: true });
-      await simulator('restart', '--no-logs');
-    },
+    open: () => openNew(now),
+    update: released === undefined ? undefined : (use) => update(released, use),
     reopen: async () => {
       await simulator('restart', '--no-logs');
     },

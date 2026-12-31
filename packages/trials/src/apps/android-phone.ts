@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import { z } from 'zod';
 import { until } from '../viewers/patience';
 import { adb, androidDevice } from './adb';
+import type { Versions } from './app';
 import type { Phone, Place, Thing } from './phone';
 import { type Driver, driverAnswers, openSession } from './webdriver';
 
@@ -65,8 +66,12 @@ async function startDriver({ server, runner }: AndroidDriver): Promise<ChildProc
   return child;
 }
 
-/** The Android app at `apk`, on the device plugged in, for a server on `port` of this computer. */
-export function androidPhone(apk: string, port: number, driver: AndroidDriver): Phone {
+/** The Android app, on the device plugged in, for a server on `port` of this computer. */
+export function androidPhone(
+  { now, released }: Versions,
+  port: number,
+  driver: AndroidDriver,
+): Phone {
   const device = androidDevice();
   let running: ChildProcess | undefined;
   let session: Driver | undefined;
@@ -80,14 +85,22 @@ export function androidPhone(apk: string, port: number, driver: AndroidDriver): 
     }
     return session;
   };
+  const openNew = async (apk: string) => {
+    device.install(apk);
+    await eyes();
+    device.launch('LAUNCHER');
+  };
+  const update = async (older: string, use: () => Promise<void>) => {
+    await openNew(older);
+    await use();
+    device.replace(now);
+    device.launch('LAUNCHER');
+  };
   return {
     name: 'Android phone',
     computer: 'localhost',
-    open: async () => {
-      device.install(apk);
-      await eyes();
-      device.launch('LAUNCHER');
-    },
+    open: () => openNew(now),
+    update: released === undefined ? undefined : (use) => update(released, use),
     reopen: async () => {
       device.close();
       device.launch('LAUNCHER');

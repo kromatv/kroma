@@ -1,4 +1,4 @@
-import type { RemoteKey, Television } from './app';
+import type { RemoteKey, Television, Versions } from './app';
 import { androidDevice } from './adb';
 
 const KEYS: Record<RemoteKey, string> = {
@@ -11,16 +11,24 @@ const KEYS: Record<RemoteKey, string> = {
   PlayPause: 'KEYCODE_MEDIA_PLAY_PAUSE',
 };
 
-/** The Android TV app at `apk`, on the device plugged in, for a server on `port` of this computer. */
-export function androidTv(apk: string, port: number): Television {
+/** The Android TV app, on the device plugged in, for a server on `port` of this computer. */
+export function androidTv({ now, released }: Versions, port: number): Television {
   const device = androidDevice();
+  const openNew = (apk: string) => {
+    device.install(apk);
+    device.bringBack(port);
+    device.launch('LEANBACK_LAUNCHER');
+  };
+  const update = async (older: string, use: () => Promise<void>) => {
+    openNew(older);
+    await use();
+    device.replace(now);
+    device.launch('LEANBACK_LAUNCHER');
+  };
   return {
     name: 'Android TV',
-    open: async () => {
-      device.install(apk);
-      device.bringBack(port);
-      device.launch('LEANBACK_LAUNCHER');
-    },
+    open: async () => openNew(now),
+    update: released === undefined ? undefined : (use) => update(released, use),
     reopen: async () => {
       device.close();
       device.launch('LEANBACK_LAUNCHER');
