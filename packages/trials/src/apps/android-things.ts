@@ -10,7 +10,7 @@ const ENTITIES: ReadonlyMap<string, string> = new Map([
 ]);
 
 function attribute(node: string, name: string): string {
-  const [, value = ''] = new RegExp(`\\b${name}="([^"]*)"`).exec(node) ?? [];
+  const [, value = ''] = new RegExp(`(?:^|\\s)${name}="([^"]*)"`).exec(node) ?? [];
   return value
     .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
     .replace(/&\w+;/g, (entity) => ENTITIES.get(entity) ?? entity);
@@ -23,9 +23,12 @@ function placeOf(node: string): Place {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/** What a screen of Android says, from the XML its driver writes. */
-export function thingsIn(source: string): Thing[] {
+/** What the app called `app` shows, from the XML the driver of Android writes for a whole screen. */
+export function thingsIn(source: string, app: string): Thing[] {
   return [...source.matchAll(NODE)].flatMap(([, node = '']) => {
+    if (attribute(node, 'package') !== app) {
+      return [];
+    }
     const names = ['text', 'content-desc', 'hint'].map((name) => attribute(node, name));
     return [...new Set(names)].flatMap((name) =>
       name === '' ? [] : [{ name, place: placeOf(node) }],

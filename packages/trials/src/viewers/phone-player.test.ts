@@ -18,6 +18,19 @@ it('wakes the controls that hid, then presses the one asked for', async () => {
   expect(phone.done).toEqual(['tap The film', 'tap Pause']);
 });
 
+it('wakes the controls again when they hid before the press', async () => {
+  const phone = new FakePhone(['The film'], {
+    'The film': ['The film', 'Pause', 'Forward 10 s'],
+    Pause: ['The film'],
+  });
+  const player = playerOf(phone);
+
+  await player.press(/^Pause$/);
+  await player.press(/^Forward/);
+
+  expect(phone.done).toEqual(['tap The film', 'tap Pause', 'tap The film', 'tap Forward 10 s']);
+});
+
 it('opens the panel for a control that is not on the picture', async () => {
   const phone = new FakePhone(['Pause', 'Settings'], { Settings: ['Forward 10 s', 'Pause'] });
 
@@ -44,5 +57,6 @@ it('leaves a panel alone that closed by itself', async () => {
 
 it('knows an open player by its controls', async () => {
   await expect(playerOf(new FakePhone(['Seek bar'])).isOpen()).resolves.toBe(true);
+  await expect(playerOf(new FakePhone(['Now playing'])).isOpen()).resolves.toBe(true);
   await expect(playerOf(new FakePhone(['Home'])).isOpen()).resolves.toBe(false);
 });

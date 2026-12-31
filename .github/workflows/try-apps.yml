@@ -87,13 +87,14 @@ jobs:
           fi
           [[ -z "$SERVER" ]] || bring "$MAC_SERVER_RUN" "$SERVER"
           mkdir -p released
-          released() { gh release download --repo "$GITHUB_REPOSITORY" -D released -p "$1" --clobber; }
+          released() { gh release download ${2:+"$2"} --repo "$GITHUB_REPOSITORY" -D released -p "$1" --clobber; }
           case "$PACKAGE" in
             kroma-tizen-tpk) released 'KROMA-tizen-*.tpk' ;;
             kroma-webos-native-ipk) released 'KROMA-webos-*.ipk' ;;
             kroma-desktop-linux) released '*_amd64.AppImage' ;;
             kroma-desktop-macos) released 'KROMA_*_aarch64.dmg' ;;
-            kroma-mobile-apk) released 'KROMA-mobile-*.apk' ;;
+            # The phone app of 0.1.40 closes as it opens.
+            kroma-mobile-apk) released 'KROMA-mobile-*.apk' v0.1.39 ;;
             kroma-androidtv-apk) released 'KROMA-androidtv-*.apk' ;;
             '') [[ -n "$SERVER" ]] || released 'kroma-*-x86_64.spk' ;;
           esac

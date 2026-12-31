@@ -1,5 +1,6 @@
 import { setTimeout } from 'node:timers/promises';
 import type { Television } from '../apps/app';
+import type { Owner } from '../server/owner';
 import { addressKeys, connectKeys } from './address-keys';
 import { read, readLarge, untilItSays } from './eyes';
 import { until } from './patience';
@@ -24,6 +25,31 @@ async function typeAddress(tv: Television, address: string): Promise<void> {
   await tv.press(...connectKeys(address));
 }
 
+async function codesOf(tv: Television): Promise<string[]> {
+  const said = [await readLarge(tv), await read(tv)];
+  return said.flatMap((words) => CODE.exec(words)?.[0] ?? []);
+}
+
+async function approve(tv: Television, owner: Owner): Promise<void> {
+  const refused = new Map<string, string>();
+  const approved = async () => {
+    const code = (await codesOf(tv)).find((each) => !refused.has(each));
+    if (code === undefined) {
+      return undefined;
+    }
+    try {
+      await owner.tell('/auth/quickconnect/authorize', { body: { code } });
+      return true;
+    } catch (error) {
+      refused.set(code, String(error));
+      return undefined;
+    }
+  };
+  await until('a code the server knows', CODE_MS, approved).catch((error: unknown) => {
+    throw new Error([String(error), ...refused.values()].join('. '));
+  });
+}
+
 /** Gives a television the address of the house, then has the owner approve the code it shows. */
 export async function signInOnTv(tv: Television, { server, owner }: House): Promise<void> {
   await untilItSays(tv, FIRST_SCREEN);
@@ -33,11 +59,5 @@ export async function signInOnTv(tv: Television, { server, owner }: House): Prom
   await untilItSays(tv, /Enter your KROMA server/);
   await typeAddress(tv, `localhost:${server.port}`);
   await untilItSays(tv, CODE);
-  await until('a code the server knows', CODE_MS, async () => {
-    const code = CODE.exec(await readLarge(tv))?.[0] ?? CODE.exec(await read(tv))?.[0];
-    return owner.tell('/auth/quickconnect/authorize', { body: { code } }).then(
-      () => true,
-      () => undefined,
-    );
-  });
+  await approve(tv, owner);
 }

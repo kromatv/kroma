@@ -1,8 +1,10 @@
 import { setTimeout } from 'node:timers/promises';
 import type { Place } from '../apps/phone';
+import { tryUpTo } from './patience';
 import type { PhoneSight } from './phone-sight';
 
 const SHOWN_MS = 350;
+const PRESSES = 3;
 const MORE = /^Settings$/;
 const CLOSE = /^Close$/;
 const ROWS = { sound: /^Audio tracks?$/, subtitles: /^Subtitles$/ };
@@ -19,11 +21,13 @@ function filmIn(screen: Place): Place {
 export class PhonePlayer {
   constructor(private readonly sight: PhoneSight) {}
 
+  /** Presses a control on the picture, or in the panel for one that is not there. */
   async press(name: RegExp): Promise<void> {
-    await this.wake();
-    if ((await this.sight.find(name)) === undefined) {
-      await this.sight.tap(MORE);
+    if (await tryUpTo(PRESSES, () => this.pressed(name))) {
+      return;
     }
+    await this.wake();
+    await this.sight.tap(MORE);
     await this.sight.tap(name);
   }
 
@@ -36,7 +40,18 @@ export class PhonePlayer {
   }
 
   async isOpen(): Promise<boolean> {
-    return (await this.sight.find(/^(Seek bar|Back 10 s|Pause)$/)) !== undefined;
+    return (await this.sight.find(/^(Now playing|Seek bar|Back 10 s|Pause)$/)) !== undefined;
+  }
+
+  private async pressed(name: RegExp): Promise<boolean> {
+    await this.wake();
+    const control = await this.sight.find(name);
+    if (control === undefined) {
+      return false;
+    }
+    await this.sight.phone.tap(control.place);
+    await setTimeout(SHOWN_MS);
+    return true;
   }
 
   private async wake(): Promise<void> {
