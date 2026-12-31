@@ -8,7 +8,7 @@ permissions:
   contents: read
   actions: read
 env:
-  BUILD_RUN: '53029420222'
+  BUILD_RUN: '53039625730'
   SERVER_RUN: '53037892004'
   SIMULATOR_RUN: '53034299840'
   MAC_SERVER_RUN: '53040472408'
@@ -20,6 +20,7 @@ jobs:
     outputs:
       apps: ${{ steps.pick.outputs.apps }}
       only: ${{ steps.pick.outputs.only }}
+      web: ${{ steps.pick.outputs.web }}
       names: ${{ steps.pick.outputs.names }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,6 +32,7 @@ jobs:
           jq -c --argjson wanted "$wanted" '{include: map(select(.app as $app | $wanted | index($app)))}' \
             packages/trials/apps.json | sed 's/^/apps=/' >> "$GITHUB_OUTPUT"
           echo "names=$wanted" >> "$GITHUB_OUTPUT"
+          echo "web=$(sed -n 's/^Web: *//p' <<< "$MESSAGE")" >> "$GITHUB_OUTPUT"
           echo "only=$(sed -n 's/^Only: *//p' <<< "$MESSAGE")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: library
@@ -133,6 +135,18 @@ jobs:
           cp driver/apks/appium-uiautomator2-server-debug-androidTest.apk packages-under-trial/android-driver/runner.apk
           packages/trials/scripts/start-android.sh "$KIND"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.library.outputs.web
+        with:
+          ref: ${{ needs.library.outputs.web }}
+          path: web-under-trial
+      - name: Build the pages under trial
+        if: needs.library.outputs.web
+        working-directory: web-under-trial
+        run: |
+          bun install --frozen-lockfile
+          bun run build:web
+          echo "KROMA_TRIALS_WEB=$PWD/clients/web/dist/client" >> "$GITHUB_ENV"
       - name: Go through the list
         timeout-minutes: 45
         env:
