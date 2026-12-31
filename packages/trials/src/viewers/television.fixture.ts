@@ -57,16 +57,32 @@ export class FakeTelevision implements Television {
   async close(): Promise<void> {}
 
   private pressOne(key: RemoteKey): void {
-    const [row, column] = this.at ?? [0, 0];
-    const [down, across] = MOVES[key] ?? [0, 0];
-    const named = this.pages[this.page]?.[row]?.[column] ?? '';
-    const target = key === 'Back' ? 'Home' : named;
-    if (key === 'Back' || (key === 'Enter' && this.pages[target] !== undefined)) {
-      this.page = target;
-      this.at = [0, 0];
+    if (key === 'Back') {
+      this.turnTo('Home');
+    } else if (key === 'Enter') {
+      this.turnTo(this.held());
     } else {
-      const to = this.pages[this.page]?.[row + down];
-      this.at = to === undefined ? this.at : [row + down, Math.min(column + across, to.length - 1)];
+      this.move(...(MOVES[key] ?? [0, 0]));
+    }
+  }
+
+  private held(): string {
+    const [row, column] = this.at ?? [0, 0];
+    return this.pages[this.page]?.[row]?.[column] ?? '';
+  }
+
+  private turnTo(page: string): void {
+    if (this.pages[page] !== undefined) {
+      this.page = page;
+      this.at = [0, 0];
+    }
+  }
+
+  private move(down: number, across: number): void {
+    const [row, column] = this.at ?? [0, 0];
+    const to = this.pages[this.page]?.[row + down];
+    if (to !== undefined) {
+      this.at = [row + down, Math.min(column + across, to.length - 1)];
     }
   }
 

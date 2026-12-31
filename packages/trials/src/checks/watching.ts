@@ -18,7 +18,7 @@ async function inFilm(viewer: Viewer): Promise<number> {
   if (!(await viewer.watching())) {
     await play(viewer, PLAIN_FILM.name);
   }
-  return untilFilmIsAt(viewer.app, 0);
+  return untilFilmIsAt(viewer, 0);
 }
 
 /** Playing, pausing, jumping, subtitles, sound, coming back and the next episode. */
@@ -28,30 +28,31 @@ export const WATCHING: readonly Check[] = [
     run: async (viewer) => {
       const asked = Date.now();
       await play(viewer, PLAIN_FILM.name);
-      const first = await untilFilmIsAt(viewer.app, 0);
+      const first = await untilFilmIsAt(viewer, 0);
       const seconds = Math.round((Date.now() - asked) / 1000);
-      await untilFilmIsAt(viewer.app, first + 3);
+      await untilFilmIsAt(viewer, first + 3);
       const seen = await until('the film among what the server sees playing', PING_MS, async () =>
         (await playing(viewer.house.owner)).find(({ title }) => title === PLAIN_FILM.name),
       );
-      return `${seconds} s from Home to the picture, ${seen.mode}, ${seen.videoLabel}`;
+      const unseen = viewer.app.filmUnseen?.();
+      const told = `${seconds} s from Home to the picture, ${seen.mode}, ${seen.videoLabel}`;
+      return [told, unseen].filter(Boolean).join('. ');
     },
   },
   {
     id: 'pauses',
     run: async (viewer) => {
-      const { app } = viewer;
       await inFilm(viewer);
       await viewer.control(/^Pause$/);
       await setTimeout(1000);
-      const stopped = await untilFilmIsAt(app, 0);
+      const stopped = await untilFilmIsAt(viewer, 0);
       await setTimeout(2500);
-      const later = await filmClock(app);
+      const later = await filmClock(viewer);
       if (later !== stopped) {
         throw new Error(`paused at ${stopped} s, and at ${later} s a moment later`);
       }
       await viewer.control(/^Play$/);
-      await untilFilmIsAt(app, stopped + 2);
+      await untilFilmIsAt(viewer, stopped + 2);
       return undefined;
     },
   },
@@ -60,7 +61,7 @@ export const WATCHING: readonly Check[] = [
     run: async (viewer) => {
       const from = await inFilm(viewer);
       await viewer.control(/^Forward 10 s$/, 10);
-      const at = await untilFilmIsAt(viewer.app, from + 90);
+      const at = await untilFilmIsAt(viewer, from + 90);
       return `from ${from} s to ${at} s`;
     },
   },
@@ -73,7 +74,7 @@ export const WATCHING: readonly Check[] = [
       let said = '';
       await until('a French subtitle of this moment of the film', 45_000, async () => {
         const line = await untilItSays(app, SUBTITLE, 30_000);
-        const at = await untilFilmIsAt(app, 0);
+        const at = await untilFilmIsAt(viewer, 0);
         said = `${line}, with the film at ${at} s`;
         return Math.abs(at - Number(line.split(' ').at(-1))) <= LATE_S || undefined;
       });
@@ -83,14 +84,14 @@ export const WATCHING: readonly Check[] = [
   {
     id: 'sound',
     run: async (viewer) => {
-      const { app, house } = viewer;
+      const { house } = viewer;
       await inFilm(viewer);
       await viewer.track('sound', /^French/);
       await until('French sound among what the server sees playing', PING_MS, async () =>
         (await playing(house.owner)).find(({ audioLabel }) => FRENCH.test(audioLabel)),
       );
-      const at = await untilFilmIsAt(app, 0);
-      await untilFilmIsAt(app, at + 2);
+      const at = await untilFilmIsAt(viewer, 0);
+      await untilFilmIsAt(viewer, at + 2);
       return undefined;
     },
   },
@@ -99,9 +100,9 @@ export const WATCHING: readonly Check[] = [
     run: async (viewer) => {
       const from = await inFilm(viewer);
       await viewer.control(/^Forward 10 s$/, 5);
-      const left = await untilFilmIsAt(viewer.app, from + 40);
+      const left = await untilFilmIsAt(viewer, from + 40);
       await play(viewer, PLAIN_FILM.name);
-      const at = await untilFilmIsAt(viewer.app, 1);
+      const at = await untilFilmIsAt(viewer, 1);
       if (Math.abs(at - left) > 25) {
         throw new Error(`left at ${left} s, it came back at ${at} s`);
       }
@@ -112,12 +113,12 @@ export const WATCHING: readonly Check[] = [
     id: 'next-episode',
     run: async (viewer) => {
       await play(viewer, SERIES.name);
-      await untilFilmIsAt(viewer.app, 0);
+      await untilFilmIsAt(viewer, 0);
       await viewer.control(/^Forward 10 s$/, 7);
       const next = await until('the second episode playing', 90_000, async () =>
         (await playing(viewer.house.owner)).find(({ episode }) => episode === 2),
       );
-      await untilFilmIsAt(viewer.app, 1);
+      await untilFilmIsAt(viewer, 1);
       return `S${next.season}E${next.episode}`;
     },
   },
@@ -125,8 +126,8 @@ export const WATCHING: readonly Check[] = [
     id: 'hard-film',
     run: async (viewer) => {
       await play(viewer, HARD_FILM.name);
-      const first = await untilFilmIsAt(viewer.app, 0);
-      await untilFilmIsAt(viewer.app, first + 3);
+      const first = await untilFilmIsAt(viewer, 0);
+      await untilFilmIsAt(viewer, first + 3);
       const seen = await until('the film among what the server sees playing', PING_MS, async () =>
         (await playing(viewer.house.owner)).find(({ title }) => title === HARD_FILM.name),
       );
@@ -137,7 +138,7 @@ export const WATCHING: readonly Check[] = [
     id: 'downloads',
     suits: (viewer) => viewer.openDownloads !== undefined,
     run: async (viewer) => {
-      const { app, house } = viewer;
+      const { house } = viewer;
       await openTitle(viewer, PLAIN_FILM.name);
       await viewer.choose(/^Download$/);
       await viewer.see(/^Downloaded$/, DOWNLOAD_MS);
@@ -145,8 +146,8 @@ export const WATCHING: readonly Check[] = [
       try {
         await viewer.openDownloads?.();
         await viewer.choose(new RegExp(`^${PLAIN_FILM.name}`));
-        const at = await untilFilmIsAt(app, 0);
-        await untilFilmIsAt(app, at + 3);
+        const at = await untilFilmIsAt(viewer, 0);
+        await untilFilmIsAt(viewer, at + 3);
       } finally {
         await house.server.start();
       }

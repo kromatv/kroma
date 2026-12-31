@@ -83,10 +83,10 @@ async function tryOnce(trial: Trial, check: Check, tries: number): Promise<Outco
   const picture = await pictureOf(
     trial.viewer.app,
     trial.folder,
-    outcome.passed ? id : `${id}-failed`,
+    outcome.passed ? id : `${id}-failed-${tries}`,
   );
   if (!outcome.passed) {
-    await wordsOf(trial.viewer, join(trial.folder, `${id}-failed.txt`));
+    await wordsOf(trial.viewer, join(trial.folder, `${id}-failed-${tries}.txt`));
   }
   return { id, ...outcome, seconds, tries, picture };
 }

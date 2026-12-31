@@ -1,19 +1,20 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { run } from '../run';
 import { until } from '../viewers/patience';
 import type { RemoteKey, Television } from './app';
+import { crashReports } from './crash-reports';
 import { InstalledApp } from './installed-app';
 
 const APP = '/Applications/KROMA.app';
 const PROGRAM = 'kroma-desktop';
 const KEPT = 'tv.kroma.desktop';
-const REPORTS = join(homedir(), 'Library', 'Logs', 'DiagnosticReports');
 const SAID = join(tmpdir(), 'kroma-desktop-said.txt');
 const WRONG = /panicked|failed|unavailable/;
+const NO_GRAPHICS = /render setup failed \(rc=-2\)/;
 const OPENS_MS = 60_000;
 const CLOSES_MS = 1500;
 const KEYS: Record<RemoteKey, number> = {
@@ -26,14 +27,8 @@ const KEYS: Record<RemoteKey, number> = {
   PlayPause: 49,
 };
 
-function crashes(): string[] {
-  const reports = existsSync(REPORTS) ? readdirSync(REPORTS) : [];
-  return reports.filter((name) => name.startsWith(PROGRAM));
-}
-
-function complaints(): string[] {
-  const said = existsSync(SAID) ? readFileSync(SAID, 'utf8') : '';
-  return said.split('\n').filter((line) => WRONG.test(line));
+function said(): string[] {
+  return existsSync(SAID) ? readFileSync(SAID, 'utf8').split('\n') : [];
 }
 
 function script(words: string): string {
@@ -109,7 +104,16 @@ export class MacApp extends InstalledApp implements Television {
   }
 
   async trouble(): Promise<string[]> {
-    return [...crashes(), ...complaints()];
+    return [
+      ...crashReports(PROGRAM),
+      ...said().filter((line) => WRONG.test(line) && !NO_GRAPHICS.test(line)),
+    ];
+  }
+
+  filmUnseen(): string | undefined {
+    return said().some((line) => NO_GRAPHICS.test(line))
+      ? 'This Mac has no graphics card, so the picture itself needs another one'
+      : undefined;
   }
 
   async close(): Promise<void> {

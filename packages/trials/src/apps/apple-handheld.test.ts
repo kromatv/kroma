@@ -1,0 +1,82 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { emptyFolder, fakePrograms } from '../programs.fixture';
+import { AppleHandheld } from './apple-handheld';
+
+const SCREEN = { label: 'KROMA', rect: { x: 0, y: 0, width: 1000, height: 800 }, children: [] };
+const LISTED = {
+  runtimes: [
+    {
+      identifier: 'ios',
+      name: 'iOS 27.0',
+      isAvailable: true,
+      supportedDeviceTypes: [
+        { identifier: 'phone', name: 'iPhone 17 Pro' },
+        { identifier: 'pad', name: 'iPad Pro 13-inch' },
+      ],
+    },
+  ],
+};
+
+let told: string[];
+let driver: string;
+
+beforeEach(() => {
+  told = [];
+  const folder = emptyFolder();
+  mkdirSync(join(folder, 'Products'));
+  writeFileSync(join(folder, 'Products', 'Driver.xctestrun'), '');
+  driver = join(emptyFolder(), 'driver.tgz');
+  fakePrograms({
+    xcrun: `case "$2" in list) echo '${JSON.stringify(LISTED)}' ;; create) echo device-1 ;; esac`,
+    xcodebuild: 'exec sleep 60',
+    tar: `cp -r "${folder}/Products" "$4"`,
+  });
+  vi.stubGlobal('fetch', async (url: string, how?: { body?: string }) => {
+    const path = url.replace(/^.*\/session\/s1/, '');
+    told.push(`${path} ${how?.body ?? ''}`.trim());
+    return Response.json({ value: path.startsWith('/source') ? SCREEN : { sessionId: 's1' } });
+  });
+});
+
+it('lies on its side when it is an iPad', async () => {
+  const pad = new AppleHandheld({ app: 'KROMA.app', driver }, 'ipad');
+
+  await pad.open();
+  await pad.close();
+
+  expect(told.at(-1)).toBe('/orientation {"orientation":"LANDSCAPE"}');
+});
+
+it('taps, types and slides on the size of its screen', async () => {
+  const phone = new AppleHandheld({ app: 'KROMA.app', driver }, 'iphone');
+  await phone.open();
+  told = [];
+
+  await phone.tap({ x: 10, y: 20, width: 20, height: 20 });
+  await phone.type('ok');
+  await phone.back();
+  await phone.close();
+
+  expect(told).toEqual([
+    '/wda/tap {"x":20,"y":30}',
+    '/wda/keys {"value":["o","k"],"frequency":8}',
+    '/source?format=json',
+    '/wda/dragfromtoforduration {"fromX":1,"fromY":400,"toX":300,"toY":400,"duration":0.05}',
+  ]);
+});
+
+it('refuses a driver without a test plan', async () => {
+  fakePrograms({ tar: 'mkdir "$4/Products"' });
+
+  await expect(new AppleHandheld({ app: 'KROMA.app', driver }, 'iphone').open()).rejects.toThrow(
+    `no test plan in ${driver}`,
+  );
+});
+
+it('says that it is not open yet', async () => {
+  const phone = new AppleHandheld({ app: 'KROMA.app', driver }, 'iphone');
+
+  await expect(phone.things()).rejects.toThrow('iPhone is not open yet');
+});

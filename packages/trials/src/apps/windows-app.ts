@@ -1,13 +1,10 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inTurn } from '../in-turn';
-import type { RemoteKey, Television } from './app';
+import type { RemoteKey, Television, Versions } from './app';
 import { InstalledApp } from './installed-app';
 import { forWindows, SHARED, type WindowsHands, windowsHands } from './windows-hands';
 
-const PICTURE = join(SHARED, 'screen.png');
-const SETUP = join(SHARED, 'setup.exe');
-const LOG = join(SHARED, 'app.log');
 const KEYS: Record<RemoteKey, number> = {
   Up: 0x26,
   Down: 0x28,
@@ -24,6 +21,13 @@ export class WindowsApp extends InstalledApp implements Television {
   readonly name = 'Windows app';
   private hands: WindowsHands | undefined;
 
+  constructor(
+    versions: Versions,
+    private readonly shared = SHARED,
+  ) {
+    super(versions);
+  }
+
   async reopen(): Promise<void> {
     await this.ask('close');
     await this.ask('open');
@@ -34,14 +38,14 @@ export class WindowsApp extends InstalledApp implements Television {
   }
 
   async picture(file: string): Promise<void> {
-    await this.ask('picture', forWindows(PICTURE));
-    copyFileSync(PICTURE, file);
+    const picture = join(this.shared, 'screen.png');
+    await this.ask('picture', forWindows(picture));
+    copyFileSync(picture, file);
   }
 
   async trouble(): Promise<string[]> {
     const crashes = await this.ask('crashes');
-    const lines = existsSync(LOG) ? readFileSync(LOG, 'utf8').split('\n') : [];
-    return [...lines.filter((line) => CRASHED.test(line)), ...(crashes === '' ? [] : [crashes])];
+    return [...this.said().filter((line) => CRASHED.test(line)), crashes].filter(Boolean);
   }
 
   async close(): Promise<void> {
@@ -55,14 +59,20 @@ export class WindowsApp extends InstalledApp implements Television {
   }
 
   protected async openOver(setup: string): Promise<void> {
-    mkdirSync(SHARED, { recursive: true });
-    copyFileSync(setup, SETUP);
-    await this.ask('install', forWindows(SETUP));
+    const here = join(this.shared, 'setup.exe');
+    mkdirSync(this.shared, { recursive: true });
+    copyFileSync(setup, here);
+    await this.ask('install', forWindows(here));
     await this.ask('open');
   }
 
+  private said(): string[] {
+    const log = join(this.shared, 'app.log');
+    return existsSync(log) ? readFileSync(log, 'utf8').split('\n') : [];
+  }
+
   private ask(verb: string, rest?: string): Promise<string> {
-    this.hands ??= windowsHands();
+    this.hands ??= windowsHands(this.shared);
     return this.hands.ask(verb, rest);
   }
 }

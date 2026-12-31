@@ -11,6 +11,8 @@ export interface TrialApp {
   update?(goAround: () => Promise<void>): Promise<void>;
   /** Saves what is on screen as a PNG. */
   picture(file: string): Promise<void>;
+  /** Why the picture of a film stays black on this computer though the app is well, when it does. */
+  filmUnseen?(): string | undefined;
   /** The crashes and errors its log holds, empty when all went well. */
   trouble(): Promise<string[]>;
   close(): Promise<void>;
@@ -30,4 +32,6 @@ export interface Television extends TrialApp {
   /** Types on a real keyboard. Absent on a television, which draws its own, and on a version whose
    * own keyboard is the only one that works. */
   type?(text: string): Promise<void>;
+  /** Types on the search page, just opened. Absent where KROMA draws the letters itself. */
+  search?(letters: string): Promise<void>;
 }

@@ -60,6 +60,9 @@ export class TvViewer extends SameWays implements Viewer {
   }
 
   search(letters: string): Promise<void> {
+    if (this.app.search !== undefined) {
+      return this.app.search(letters);
+    }
     return inTurn(Array.from(letters.toUpperCase()), (letter) =>
       this.remote.choose(new RegExp(`^${letter}$`)),
     );
@@ -80,13 +83,23 @@ export class TvViewer extends SameWays implements Viewer {
   }
 
   async control(name: RegExp, times = 1): Promise<void> {
+    await this.putResumeCardAway();
     await this.app.press('Up');
-    await this.remote.goTo(name);
-    await this.app.press(...Array.from({ length: times }, () => 'Enter' as const));
+    await inTurn(Array.from({ length: times }), async () => {
+      await this.remote.goTo(name);
+      await this.app.press('Enter');
+    });
   }
 
   async watching(): Promise<boolean> {
     return (await this.remote.stops()).some(({ label }) => label === 'Seek bar');
+  }
+
+  private async putResumeCardAway(): Promise<void> {
+    const stops = await this.remote.stops();
+    if (stops.some(({ label }) => label === 'Restart')) {
+      await this.remote.choose(/^Resume$/);
+    }
   }
 
   private async toMenu(): Promise<void> {

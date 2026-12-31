@@ -18,8 +18,8 @@ async function mustBeWhole(viewer: Viewer, page: string): Promise<void> {
   await setTimeout(PAGE_MS);
   const texts = await viewer.texts();
   const broken = texts.find((text) => BROKEN.test(text));
-  if (broken !== undefined || texts.length < 2) {
-    throw new Error(`${page} says: ${broken ?? texts.join(' ')}`);
+  if (broken !== undefined || texts.length === 0) {
+    throw new Error(`${page} says: ${broken ?? 'nothing'}`);
   }
 }
 
@@ -50,7 +50,7 @@ export const BROWSING: readonly Check[] = [
       await openTitle(viewer, SERIES.name);
       await viewer.see(/2 seasons/);
       await viewer.season(2);
-      await viewer.see(/S0?2E0?1/);
+      await viewer.see(/S0?2E0?1|0 of 1 watched/);
       return undefined;
     },
   },

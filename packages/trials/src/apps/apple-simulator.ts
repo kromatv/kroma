@@ -1,13 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync, statSync } from 'node:fs';
 import { z } from 'zod';
 import { run } from '../run';
+import { crashReports } from './crash-reports';
 
 const APP = 'tv.kroma.app';
 const BOOTS_MS = 420_000;
-const REPORTS = join(homedir(), 'Library', 'Logs', 'DiagnosticReports');
 const FAILED = /Unhandled JS Exception|TypeError|ReferenceError|RangeError|Invariant Violation/;
 const SAID =
   'process == "KROMA" AND (eventMessage CONTAINS "Exception" OR eventMessage CONTAINS "Error")';
@@ -52,10 +50,8 @@ function created({ system, model }: AppleDevice): string {
 }
 
 function crashesSince(start: number): string[] {
-  return readdirSync(REPORTS)
-    .filter((name) => name.startsWith('KROMA') && name.endsWith('.ips'))
-    .map((name) => join(REPORTS, name))
-    .filter((file) => statSync(file).mtimeMs > start)
+  return crashReports('KROMA')
+    .filter((file) => file.endsWith('.ips') && statSync(file).mtimeMs > start)
     .map((file) => readFileSync(file, 'utf8').slice(0, 1000));
 }
 

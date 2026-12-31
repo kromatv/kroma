@@ -56,8 +56,8 @@ export const TROUBLE: readonly Check[] = [
       await app.reopen();
       await viewer.see(AT_HOME, 60_000);
       await play(viewer, PLAIN_FILM.name);
-      const at = await untilFilmIsAt(app, 0);
-      await untilFilmIsAt(app, at + 3);
+      const at = await untilFilmIsAt(viewer, 0);
+      await untilFilmIsAt(viewer, at + 3);
       await inTurn(flags, ({ key, audience }) => switchTo(house, key, audience));
       return flags.map(({ name }) => name).join(', ');
     },

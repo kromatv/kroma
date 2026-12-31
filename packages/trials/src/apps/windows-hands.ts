@@ -30,17 +30,17 @@ async function answerOf(answers: AsyncIterator<string>): Promise<string> {
   return said;
 }
 
-function startScript(): ChildProcess {
-  mkdirSync(SHARED, { recursive: true });
-  copyFileSync(join(import.meta.dirname, SCRIPT), join(SHARED, SCRIPT));
-  return spawn('powershell.exe', [...POWERSHELL, forWindows(join(SHARED, SCRIPT))], {
+function startScript(shared: string): ChildProcess {
+  mkdirSync(shared, { recursive: true });
+  copyFileSync(join(import.meta.dirname, SCRIPT), join(shared, SCRIPT));
+  return spawn('powershell.exe', [...POWERSHELL, forWindows(join(shared, SCRIPT))], {
     stdio: ['pipe', 'pipe', 'inherit'],
   });
 }
 
-/** Starts the script on the Windows computer this Linux runs in. */
-export function windowsHands(): WindowsHands {
-  const child = startScript();
+/** Starts the script on the Windows computer this Linux runs in, from the folder both reach. */
+export function windowsHands(shared: string): WindowsHands {
+  const child = startScript(shared);
   const { stdin, stdout } = child;
   if (stdin === null || stdout === null) {
     throw new Error('Windows gave its hands no way to talk');

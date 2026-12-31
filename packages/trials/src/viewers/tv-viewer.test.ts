@@ -43,6 +43,16 @@ it('types letter by letter on the keyboard of the search', async () => {
   expect(tv.done).toEqual(['Right', 'Enter', 'Left', 'Enter', 'Right', 'Enter']);
 });
 
+it('leaves the letters to a television that draws its own', async () => {
+  const written: string[] = [];
+  const search = async (letters: string) => void written.push(letters);
+  const tv = Object.assign(new FakeTelevision(PAGES, 'Search'), { search });
+
+  await viewerOf(tv).search('pap');
+
+  expect([written, tv.done]).toEqual([['pap'], []]);
+});
+
 it('reads the version on the page that says it', async () => {
   const tv = new FakeTelevision(PAGES);
 
@@ -68,4 +78,13 @@ it('shows the controls of the player, and presses one as often as asked', async 
 
   expect(tv.done.slice(-2)).toEqual(['Enter', 'Enter']);
   await expect(viewer.watching()).resolves.toBe(true);
+});
+
+it('goes on with the film before it presses a control under the card that asks', async () => {
+  const controls = [['Seek bar'], ['Pause', 'Forward 10 s']];
+  const tv = new FakeTelevision({ Home: [['Restart', 'Resume'], ...controls], Resume: controls });
+
+  await viewerOf(tv).control(/^Forward/);
+
+  expect(tv.done).toEqual(['Right', 'Enter', 'Up', 'Down', 'Right', 'Enter']);
 });
