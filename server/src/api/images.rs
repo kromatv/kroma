@@ -72,19 +72,13 @@ pub async fn image(
         return resp;
     }
 
-    // Every rendition is cut from the master it is named after, so a cleared
-    // master is what gets put back before any of them is tried.
-    let master = master_name(&name);
-    put_master_back(&state, master).await;
-
-    // Sized rendition: cut once behind the request (cwebp/ffmpeg, two at a
-    // time) while the master stands in, then served from disk forever.
-    if let Some(resp) = sized_rendition_response(&state, &name, &q).await {
+    if let Some(resp) = put_back_response(&state, &name, &q).await {
         return resp;
     }
 
     // JPEG rendition for Samsung TV preview tiles (the carousel rejects WebP).
     // `<hash>.webp.jpg` → transcode the cached `<hash>.webp` on demand.
+    let master = master_name(&name);
     if master != name {
         make_jpeg_rendition(&state, master).await;
     }
@@ -129,10 +123,17 @@ async fn ready_response(state: &SharedState, name: &str, q: &ImageQuery) -> Opti
 
 async fn redrawn_response(state: &SharedState, name: &str, q: &ImageQuery) -> Option<Response> {
     let ground = q.on?;
-    put_master_back(state, name).await;
     let (data_dir, logo) = (state.config.data_dir.clone(), name.to_string());
     let drawn = blocking(move || Ok(logo_on(&data_dir, &logo, ground))).await;
     Some(image_response(drawn.ok()??, "image/png"))
+}
+
+async fn put_back_response(state: &SharedState, name: &str, q: &ImageQuery) -> Option<Response> {
+    put_master_back(state, master_name(name)).await;
+    match redrawn_response(state, name, q).await {
+        Some(resp) => Some(resp),
+        None => sized_rendition_response(state, name, q).await,
+    }
 }
 
 async fn on_hand_response(state: &SharedState, name: &str, q: &ImageQuery) -> Option<Response> {

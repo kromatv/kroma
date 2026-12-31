@@ -6,6 +6,7 @@ use crate::infra::image::images_dir;
 
 mod as_one;
 mod edged;
+mod kept_beside;
 
 type Painted = (Rect, [u8; 3]);
 

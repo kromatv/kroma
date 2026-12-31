@@ -1,11 +1,17 @@
 //! Integration tests for a title's logo redrawn for the page it stands on
 //! (`images.rs`, `?on=`), and in the preview card a television shows.
 
+use std::collections::HashSet;
+use std::path::Path;
+
 use axum::http::{header, HeaderMap, StatusCode};
 use tiny_skia::{Color, ColorU8, Paint, Pixmap, Rect, Transform};
 
 use super::{art_metadata, kept_image};
 use crate::api::test_support::{demo_item_id, fetch, test_app, TestApp};
+use crate::db::art_beside::{self, Picture, LOGO};
+use crate::db::metadata_core::ITEM;
+use crate::infra::image::{PUBLIC_PREFIX, beside_name};
 
 fn logo(shade: u8) -> Vec<u8> {
     let mut drawn = Pixmap::new(300, 60).expect("a picture");
@@ -23,6 +29,21 @@ fn middle_of(png: &[u8]) -> ColorU8 {
 
 async fn asked(t: &TestApp, uri: &str) -> (StatusCode, HeaderMap, axum::body::Bytes) {
     fetch(&t.app, uri, None, &[]).await
+}
+
+fn kept_beside(t: &TestApp, picture: &Path) -> String {
+    let name = beside_name(picture).expect("a name");
+    let row = Picture {
+        subject_kind: ITEM,
+        subject_id: demo_item_id("Blade Runner 2049"),
+        library: "lib".into(),
+        role: LOGO,
+        path: picture.to_string_lossy().into_owned(),
+        url: format!("{PUBLIC_PREFIX}{name}"),
+    };
+    let url = row.url.clone();
+    art_beside::replace(&t.state.db, &[row], &HashSet::default()).expect("index the picture");
+    url
 }
 
 #[tokio::test]
@@ -60,6 +81,31 @@ async fn a_logo_that_is_not_there_stays_missing() {
     let (status, _, _) = asked(&t, "/api/images/gone.png?on=dark").await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn a_logo_is_sent_to_the_next_device_without_being_drawn_again() {
+    let t = test_app();
+    let master = kept_image(&t, "black.png", logo(0));
+    let (_, _, first) = asked(&t, "/api/images/black.png?on=dark").await;
+    std::fs::remove_file(master).expect("the logo goes");
+
+    let (status, _, again) = asked(&t, "/api/images/black.png?on=dark").await;
+
+    assert_eq!((status, again), (StatusCode::OK, first));
+}
+
+#[tokio::test]
+async fn a_logo_put_back_by_the_ask_itself_is_drawn_for_the_page_too() {
+    let t = test_app();
+    let picture = t.state.config.data_dir.join("Heat-logo.png");
+    std::fs::write(&picture, logo(0)).expect("a logo beside the film");
+    let url = kept_beside(&t, &picture);
+
+    let (status, _, sent) = asked(&t, &format!("{url}?on=dark")).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(middle_of(&sent), ColorU8::from_rgba(255, 255, 255, 255));
 }
 
 #[tokio::test]
