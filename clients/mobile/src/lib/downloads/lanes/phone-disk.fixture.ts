@@ -36,7 +36,8 @@ class Handle {
   }
 
   writeBytes(bytes: Uint8Array) {
-    return Promise.resolve(appendTo(this.uri, bytes));
+    appendTo(this.uri, bytes);
+    return Promise.resolve();
   }
 
   close() {
