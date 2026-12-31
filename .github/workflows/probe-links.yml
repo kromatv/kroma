@@ -145,6 +145,7 @@ jobs:
         working-directory: web-under-trial
         run: |
           bun install --frozen-lockfile
+          sed -i 's|bootScript: 1600|bootScript: 9000|' clients/web/vite.config.ts
           (cd clients/web && NODE_ENV=development bunx vite build --mode development)
           echo "KROMA_TRIALS_WEB=$PWD/clients/web/dist/client" >> "$GITHUB_ENV"
       - name: Look
