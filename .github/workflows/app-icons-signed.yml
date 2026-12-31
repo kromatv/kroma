@@ -1,0 +1,38 @@
+name: App icons, the signed apps
+on:
+  push:
+    branches: [ci/app-icons-signed]
+permissions:
+  contents: read
+  actions: read
+env:
+  OLD_RUN: '52924471430'
+  NEW_RUN: '52924471430'
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '{kroma-mobile-apk,kroma-androidtv-apk}'
+          merge-multiple: true
+          path: old
+          run-id: ${{ env.OLD_RUN }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '{kroma-mobile-apk,kroma-androidtv-apk}'
+          merge-multiple: true
+          path: new
+          run-id: ${{ env.NEW_RUN }}
+          github-token: ${{ github.token }}
+      - run: ls -la old new
+      - run: bash try/signed.sh old new
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: signed
+          path: out
+          retention-days: 5
