@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AndroidConfig } from 'expo/config-plugins';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { OTHER_ICONS } from '../src/icons.ts';
 import { prebuilt } from './native-app.fixture.ts';
 
@@ -16,6 +17,14 @@ async function applicationOf(root: string) {
 
 const xcodeProject = (root: string) =>
   readFileSync(join(root, 'ios/KROMA.xcodeproj/project.pbxproj'), 'utf8');
+
+const IconSet = z.object({ images: z.array(z.looseObject({ filename: z.string() })) });
+
+const iconSetOf = (root: string, icon: string) =>
+  join(root, 'ios/KROMA/Images.xcassets', `${icon}.appiconset`);
+
+const iconSet = (root: string, icon: string) =>
+  IconSet.parse(JSON.parse(readFileSync(join(iconSetOf(root, icon), 'Contents.json'), 'utf8')));
 
 describe('the icons of an Android phone', () => {
   it('are launcher entries of which only the first is on', async () => {
@@ -84,22 +93,44 @@ describe('the icons of an Android television', () => {
 });
 
 describe('the icons of an iPhone', () => {
-  it('are in the project, which names them all', async () => {
+  it('are icon sets of small pictures, which the project names', async () => {
     const root = await prebuilt('ios', 'mobile');
 
-    const project = xcodeProject(root);
+    const { images } = iconSet(root, 'grumpy');
 
-    expect(project).toContain(
+    expect(images.map(({ filename }) => filename)).toEqual([
+      'ios@2x.png',
+      'ios@2x.png',
+      'ios-tinted@2x.png',
+      'ios@3x.png',
+      'ios@3x.png',
+      'ios-tinted@3x.png',
+    ]);
+    expect(images[2]).toEqual({
+      appearances: [{ appearance: 'luminosity', value: 'tinted' }],
+      filename: 'ios-tinted@2x.png',
+      idiom: 'universal',
+      platform: 'ios',
+      scale: '2x',
+      size: '83.5x83.5',
+    });
+    expect(xcodeProject(root)).toContain(
       `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "${OTHER_ICONS.join(' ')}"`,
     );
-    for (const icon of OTHER_ICONS) {
-      expect(project).toContain(`/* ${icon}.icon in Resources */ = {isa = PBXBuildFile;`);
-      expect(project).toContain(`/* ${icon}.icon in Resources */,`);
-      expect(existsSync(join(root, 'ios/KROMA', `${icon}.icon`, 'icon.json'))).toBe(true);
-    }
   });
 
-  it('are added once to a project generated twice', async () => {
+  it('are dark on a dark Home Screen when they have a picture for it', async () => {
+    const root = await prebuilt('ios', 'mobile');
+
+    const files = iconSet(root, 'daylight').images.map(({ filename }) => filename);
+
+    expect(files).toContain('ios-dark@3x.png');
+    expect(files.filter((file) => !existsSync(join(iconSetOf(root, 'daylight'), file)))).toEqual(
+      [],
+    );
+  });
+
+  it('leave a project generated twice as it was', async () => {
     const root = await prebuilt('ios', 'mobile');
     const once = xcodeProject(root);
 

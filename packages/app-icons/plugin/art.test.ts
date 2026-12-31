@@ -9,6 +9,13 @@ const IconFile = z.object({
   groups: z.array(z.object({ layers: z.array(z.object({ 'image-name': z.string() })) })),
 });
 
+const IPHONE = {
+  'ios@2x.png': [167, 167],
+  'ios@3x.png': [228, 228],
+  'ios-tinted@2x.png': [167, 167],
+  'ios-tinted@3x.png': [228, 228],
+};
+
 const TELEVISION = {
   'tv-front.png': [400, 240],
   'tv-front@2x.png': [800, 480],
@@ -23,6 +30,10 @@ function pngSize(path: string): [width: number, height: number] {
   return [header.readUInt32BE(16), header.readUInt32BE(20)];
 }
 
+function sizesOf(icon: string, files: object) {
+  return Object.fromEntries(Object.keys(files).map((file) => [file, pngSize(artOf(icon, file))]));
+}
+
 function layersOf(icon: string): string[] {
   const file = JSON.parse(readFileSync(artOf(icon, `${icon}.icon/icon.json`), 'utf8'));
   return IconFile.parse(file).groups.flatMap(({ layers }) =>
@@ -31,16 +42,18 @@ function layersOf(icon: string): string[] {
 }
 
 describe('the art of the icons', () => {
-  it.each(ALL)('gives an iPhone every layer %s names, and no other', (icon) => {
-    const drawn = readdirSync(artOf(icon, `${icon}.icon/Assets`));
+  it('gives an iPhone every layer the first icon names, and no other', () => {
+    const drawn = readdirSync(artOf(FIRST_ICON, `${FIRST_ICON}.icon/Assets`));
 
-    expect(layersOf(icon).sort()).toEqual(drawn.sort());
+    expect(layersOf(FIRST_ICON).sort()).toEqual(drawn.sort());
+  });
+
+  it.each(OTHER_ICONS)('draws %s at the size of an iPhone and of an iPad', (icon) => {
+    expect(sizesOf(icon, IPHONE)).toEqual(IPHONE);
   });
 
   it.each(ALL)('draws %s at the two sizes of an Apple TV', (icon) => {
-    const sizes = Object.keys(TELEVISION).map((file) => [file, pngSize(artOf(icon, file))]);
-
-    expect(Object.fromEntries(sizes)).toEqual(TELEVISION);
+    expect(sizesOf(icon, TELEVISION)).toEqual(TELEVISION);
   });
 
   it('has a folder for each icon and no other', () => {

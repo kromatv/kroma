@@ -1,40 +1,48 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ConfigPlugin } from 'expo/config-plugins';
-import { IOSConfig, withDangerousMod } from 'expo/config-plugins';
 import { OTHER_ICONS } from '../src/icons.ts';
-import { type AppTarget, withAppTarget } from './app-target.ts';
 import { artOf, place } from './art.ts';
+import { withIconsInCatalog, writeContents } from './asset-catalog.ts';
+import { withBuildSetting } from './build-setting.ts';
 
-const fileOf = (icon: string) => `${icon}.icon`;
+const SIZES = [
+  { scale: '2x', size: '83.5x83.5' },
+  { scale: '3x', size: '76x76' },
+] as const;
+const LOOKS = [undefined, 'dark', 'tinted'] as const;
 
-const withIconFiles: ConfigPlugin = (config) =>
-  withDangerousMod(config, [
-    'ios',
-    (cfg) => {
-      const app = IOSConfig.Paths.getSourceRoot(cfg.modRequest.projectRoot);
-      for (const icon of OTHER_ICONS) {
-        place(artOf(icon, fileOf(icon)), join(app, fileOf(icon)));
-      }
-      return cfg;
-    },
-  ]);
+function pictureOf(icon: string, look: string | undefined, scale: string): string {
+  const own = `ios-${look}@${scale}.png`;
+  return look && existsSync(artOf(icon, own)) ? own : `ios@${scale}.png`;
+}
 
-function linkIcons({ project, name, set }: AppTarget): void {
-  for (const icon of OTHER_ICONS) {
-    const filepath = `${name}/${fileOf(icon)}`;
-    if (!project.hasFile(filepath)) {
-      IOSConfig.XcodeUtils.addResourceFileToGroup({
-        filepath,
-        groupName: name,
-        project,
-        isBuildFile: true,
-      });
-    }
+function imagesOf(icon: string) {
+  return SIZES.flatMap(({ scale, size }) =>
+    LOOKS.map((look) => ({
+      appearances: look && [{ appearance: 'luminosity', value: look }],
+      filename: pictureOf(icon, look, scale),
+      idiom: 'universal',
+      platform: 'ios',
+      scale,
+      size,
+    })),
+  );
+}
+
+function writeIconSet(icon: string, catalog: string): void {
+  const set = join(catalog, `${icon}.appiconset`);
+  const images = imagesOf(icon);
+  writeContents(set, { images });
+  for (const { filename } of images) {
+    place(artOf(icon, filename), join(set, filename));
   }
-  set('ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES', `"${OTHER_ICONS.join(' ')}"`);
 }
 
 /** Gives the iPhone and iPad app the icons a person can change to. Xcode writes
  * them in its Info.plist. */
 export const withIphoneIcons: ConfigPlugin = (config) =>
-  withAppTarget(withIconFiles(config), linkIcons);
+  withBuildSetting(withIconsInCatalog(config, writeIconSet), {
+    name: 'ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES',
+    value: `"${OTHER_ICONS.join(' ')}"`,
+  });

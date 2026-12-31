@@ -38,9 +38,15 @@ apart so that an app carries only the pictures it shows.
 
 | System | What the plugin adds | What the module does |
 | --- | --- | --- |
-| iPhone, iPad | one Icon Composer `.icon` per icon, and their names in the build setting `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` | `setAlternateIconName`. iOS tells the person that the icon changed |
+| iPhone, iPad | one icon set per icon, and their names in the build setting `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` | `setAlternateIconName`. iOS tells the person that the icon changed |
 | Apple TV | one image stack per icon, and their names in `CFBundleIcons.CFBundleAlternateIcons`, a list there and not a dictionary | the same call |
 | Android | one launcher entry (`activity-alias`) per icon, all off but the first | turns the entry chosen on, then the others off |
+
+Only `original` is an Icon Composer file, `original.icon`. Xcode keeps such a
+file six times at 1024 x 1024 for the versions of iOS before 26: 5 to 7 MB an
+icon, against 0.3 MB for a set of two sizes. An iPhone draws an icon at 204
+pixels at most. Save the pictures with a palette of 256 colours, which takes
+a third of the room.
 
 On Android, the entry of the first icon keeps the name `.MainActivity` and the
 activity itself becomes `.AppActivity`. Launchers know an app by the name of its
@@ -69,7 +75,9 @@ with no entry on could not be opened.
 
    | File | Size | For |
    | --- | --- | --- |
-   | `<icon>.icon/` | layers of 1024 x 1024 | iPhone, iPad |
+   | `ios@3x.png`, `ios@2x.png` | 228 x 228, 167 x 167 | iPhone, iPad |
+   | `ios-tinted@3x.png`, `ios-tinted@2x.png` | the same, in greys | the clear and the tinted icons of iOS |
+   | `ios-dark@3x.png`, `ios-dark@2x.png` | the same | dark icons, for an icon that changes there |
    | `android-foreground.webp`, `android-background.webp`, `android-monochrome.webp` | 432 x 432 | Android's adaptive icon, and the one-colour version of themed icons |
    | `android-flat.webp` | 192 x 192 | launchers with no adaptive icons |
    | `tv-front.png`, `tv-back.png`, and the same `@2x` | 400 x 240, 800 x 480 | the two layers of an Apple TV icon |
