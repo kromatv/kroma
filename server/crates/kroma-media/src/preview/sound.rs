@@ -14,8 +14,9 @@ const RATE: &str = "48000";
 const RAW: &str = "f32le";
 const BITRATE: &str = "96k";
 const FRAMES_A_SECOND: usize = 48_000;
-const FADE: usize = FRAMES_A_SECOND / 4;
-const LAST_FADE: usize = FRAMES_A_SECOND;
+const COMING_IN: usize = FRAMES_A_SECOND / 4;
+const GOING_OUT: usize = FRAMES_A_SECOND * 7 / 10;
+const LAST_GOING_OUT: usize = FRAMES_A_SECOND;
 const LEVEL: f32 = 0.05;
 const LOUDEST_PEAK: f32 = 0.7;
 const MOST_GAIN: f32 = 3.0;
@@ -46,19 +47,31 @@ pub fn sounds(
     }
 }
 
+/// A track of sound being written, and what is still heard of its last scene once the
+/// next one is on screen.
+struct Lane {
+    track: u32,
+    lingers: Vec<Frame>,
+}
+
 fn laid(
     scenes: &[Scene],
     tracks: &[u32],
     desk: &Desk,
 ) -> Result<Vec<(u32, PathBuf)>, Broken> {
+    let mut lanes = Vec::new();
     for track in tracks {
         File::create(whole(*track, desk))?;
+        lanes.push(Lane {
+            track: *track,
+            lingers: Vec::new(),
+        });
     }
-    let fades = std::iter::repeat_n(FADE, scenes.len().saturating_sub(1)).chain([LAST_FADE]);
-    for (scene, out) in scenes.iter().zip(fades) {
-        listen(*scene, tracks, desk)?;
-        for track in tracks {
-            lay(*track, (*scene, out), desk)?;
+    let linger = std::iter::repeat_n(GOING_OUT, scenes.len().saturating_sub(1)).chain([0]);
+    for (scene, lingers) in scenes.iter().zip(linger) {
+        listen((*scene, lingers), tracks, desk)?;
+        for lane in &mut lanes {
+            lane.lay((*scene, lingers), desk)?;
         }
     }
     let laid = tracks.iter();
@@ -66,20 +79,32 @@ fn laid(
         .collect()
 }
 
-fn lay(track: u32, (scene, out): (Scene, usize), desk: &Desk) -> Result<(), Broken> {
-    let mut heard = frames(&std::fs::read(raw(track, desk))?, scene);
-    level(&mut heard);
-    fade(&mut heard, out);
-    let mut whole = OpenOptions::new().append(true).open(whole(track, desk))?;
-    Ok(whole.write_all(&bytes(&heard))?)
+impl Lane {
+    fn lay(&mut self, (scene, lingers): (Scene, usize), desk: &Desk) -> Result<(), Broken> {
+        let lasts = (scene.lasts * FRAMES_A_SECOND as f64).round() as usize;
+        let mut heard = frames(&std::fs::read(raw(self.track, desk))?, lasts + lingers);
+        let gain = gain(&heard[..lasts]);
+        heard.as_flattened_mut().iter_mut().for_each(|sample| *sample *= gain);
+        let going_out = if lingers == 0 { LAST_GOING_OUT } else { lingers };
+        fade(&mut heard, going_out);
+        let next = heard.split_off(lasts);
+        add(&mut heard, &std::mem::replace(&mut self.lingers, next));
+        let mut whole = OpenOptions::new().append(true).open(whole(self.track, desk))?;
+        Ok(whole.write_all(&bytes(&heard))?)
+    }
 }
 
-fn listen(scene: Scene, tracks: &[u32], desk: &Desk) -> Result<(), Broken> {
+fn listen(
+    (scene, lingers): (Scene, usize),
+    tracks: &[u32],
+    desk: &Desk,
+) -> Result<(), Broken> {
+    let lasts = scene.lasts + lingers as f64 / FRAMES_A_SECOND as f64;
     let film = &desk.film.input;
     let mut cmd = Command::new("ffmpeg");
     cmd.args(["-y", "-v", "error", "-nostdin"])
         .args(["-ss", &format!("{:.3}", scene.start)])
-        .args(["-t", &format!("{:.3}", scene.lasts)])
+        .args(["-t", &format!("{lasts:.3}")])
         .args(input::file(film));
     for track in tracks {
         cmd.args(["-map", &format!("0:a:{track}")])
@@ -122,15 +147,14 @@ fn run(mut cmd: Command, desk: &Desk) -> Result<(), Broken> {
     run_aside(cmd, &terms).map(drop)
 }
 
-fn frames(bytes: &[u8], scene: Scene) -> Vec<Frame> {
+fn frames(bytes: &[u8], count: usize) -> Vec<Frame> {
     let (samples, _) = bytes.as_chunks::<4>();
     let samples: Vec<f32> = samples
         .iter()
         .map(|four| f32::from_le_bytes(*four))
         .collect();
     let mut frames = samples.as_chunks().0.to_vec();
-    let lasts = (scene.lasts * FRAMES_A_SECOND as f64).round() as usize;
-    frames.resize(lasts, Frame::default());
+    frames.resize(count, Frame::default());
     frames
 }
 
@@ -139,14 +163,11 @@ fn bytes(frames: &[Frame]) -> Vec<u8> {
     samples.flat_map(|sample| sample.to_le_bytes()).collect()
 }
 
-fn level(scene: &mut [Frame]) {
-    let loudness = loudness(scene);
-    let peak = scene
-        .iter()
-        .flatten()
-        .fold(0.0, |peak: f32, sample| peak.max(sample.abs()));
-    let gain = (LEVEL / loudness).min(MOST_GAIN).min(LOUDEST_PEAK / peak);
-    scene.iter_mut().flatten().for_each(|sample| *sample *= gain);
+// What brings a scene to the level of the others.
+fn gain(scene: &[Frame]) -> f32 {
+    let samples = scene.as_flattened().iter();
+    let peak = samples.fold(0.0, |peak: f32, sample| peak.max(sample.abs()));
+    (LEVEL / loudness(scene)).min(MOST_GAIN).min(LOUDEST_PEAK / peak)
 }
 
 fn loudness(scene: &[Frame]) -> f32 {
@@ -155,20 +176,20 @@ fn loudness(scene: &[Frame]) -> f32 {
     (power / samples.len() as f32).sqrt()
 }
 
-fn fade(scene: &mut [Frame], out: usize) {
+fn fade(scene: &mut [Frame], going_out: usize) {
     let soften = |(at, frame): (usize, &mut Frame), over: usize| {
         let gain = (at as f32 / over as f32 * std::f32::consts::FRAC_PI_2).sin();
         frame.iter_mut().for_each(|sample| *sample *= gain);
     };
-    scene.iter_mut()
-        .take(FADE)
-        .enumerate()
-        .for_each(|frame| soften(frame, FADE));
-    scene.iter_mut()
-        .rev()
-        .take(out)
-        .enumerate()
-        .for_each(|frame| soften(frame, out));
+    let coming = scene.iter_mut().take(COMING_IN).enumerate();
+    coming.for_each(|frame| soften(frame, COMING_IN));
+    let going = scene.iter_mut().rev().take(going_out).enumerate();
+    going.for_each(|frame| soften(frame, going_out));
+}
+
+fn add(scene: &mut [Frame], other: &[Frame]) {
+    let samples = scene.as_flattened_mut().iter_mut();
+    samples.zip(other.as_flattened()).for_each(|(sample, other)| *sample += other);
 }
 
 #[cfg(test)]
@@ -183,11 +204,7 @@ mod tests {
 
     #[test]
     fn a_quiet_scene_and_a_loud_one_are_brought_to_the_same_level() {
-        let levels = [0.04, 0.5].map(|at| {
-            let mut scene = loud(at);
-            level(&mut scene);
-            loudness(&scene)
-        });
+        let levels = [0.04, 0.5].map(|at| loudness(&loud(at)) * gain(&loud(at)));
 
         assert!(
             levels.iter().all(|level| (level - LEVEL).abs() < 0.001),
@@ -196,15 +213,10 @@ mod tests {
     }
 
     #[test]
-    fn a_scene_that_is_nearly_silent_stays_so_and_a_silent_one_is_left_alone() {
-        let mut faint = loud(0.001);
-        let mut silent = loud(0.0);
+    fn a_scene_that_is_nearly_silent_stays_so() {
+        let gains = [0.001, 0.0].map(|at| gain(&loud(at)));
 
-        level(&mut faint);
-        level(&mut silent);
-
-        assert!(loudness(&faint) < 0.0031);
-        assert_eq!(silent, loud(0.0));
+        assert_eq!(gains, [MOST_GAIN; 2]);
     }
 
     #[test]
@@ -212,21 +224,27 @@ mod tests {
         let mut scene = loud(0.02);
         scene[1000] = [0.35, 0.0];
 
-        level(&mut scene);
-
-        assert!((scene[1000][0] - LOUDEST_PEAK).abs() < 0.001);
+        assert!((0.35 * gain(&scene) - LOUDEST_PEAK).abs() < 0.001);
     }
 
     #[test]
     fn a_scene_comes_in_and_goes_out_softly_and_is_whole_in_between() {
         let mut scene = loud(0.5);
 
-        fade(&mut scene, LAST_FADE);
+        fade(&mut scene, LAST_GOING_OUT);
 
-        let heard =
-            [0, FADE, FRAMES - LAST_FADE - 1, FRAMES - 1].map(|at| scene[at][0]);
+        let heard = [0, COMING_IN, FRAMES - LAST_GOING_OUT - 1, FRAMES - 1].map(|at| scene[at][0]);
         assert_eq!(heard, [0.0, 0.5, 0.5, 0.0]);
-        assert!(scene[FADE / 2][0] > 0.3 && scene[FADE / 2][0] < 0.4);
+        assert!(scene[COMING_IN / 2][0] > 0.3 && scene[COMING_IN / 2][0] < 0.4);
+    }
+
+    #[test]
+    fn what_lingers_of_a_scene_is_heard_under_the_beginning_of_the_next() {
+        let mut scene = vec![[0.5, 0.25]; 3];
+
+        add(&mut scene, &[[0.25, 0.25], [0.125, 0.0]]);
+
+        assert_eq!(scene, [[0.75, 0.5], [0.625, 0.25], [0.5, 0.25]]);
     }
 
     #[test]
@@ -236,11 +254,7 @@ mod tests {
             .flat_map(|sample| sample.to_le_bytes())
             .collect();
 
-        let scene = Scene {
-            start: 0.0,
-            lasts: 3.0,
-        };
-        let frames = frames(&bytes, scene);
+        let frames = frames(&bytes, FRAMES);
 
         assert_eq!(
             (frames.len(), frames[0], frames[1]),

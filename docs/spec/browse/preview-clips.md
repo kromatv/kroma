@@ -10,8 +10,9 @@ filled with copies.
 ## The clip
 
 **BROWSE-120** (AGREED) - A clip is about 45 seconds of the film itself: four scenes of around
-eleven seconds, long enough to hear what is said in them. A scene opens and ends on the film's own
-cuts where there is one near, so none of them starts or stops on a glimpse of another shot.
+eleven seconds, long enough to hear what is said in them. A scene opens and ends where nobody is
+speaking, and on one of the film's own cuts, when there is such a place near. None of them starts or
+stops on a glimpse of another shot.
 
 **BROWSE-121** (AGREED) - The scenes come from the first part of the film, after its opening and
 well before its end, so a clip gives no ending away. A series shows the clip of the first
@@ -65,9 +66,10 @@ Each profile can turn the clips off for itself.
 
 **BROWSE-132** (AGREED) - A clip is seen only by a viewer who may open the title it comes from.
 
-**BROWSE-133** (AGREED) - The sound of a clip keeps one level from scene to scene and passes
-softly from one to the next. A television plays it. A phone and a browser start without it and
-show a button that turns it on. The device remembers what its viewer chose.
+**BROWSE-133** (AGREED) - The sound of a clip keeps one level from scene to scene. A scene is heard
+for a moment under the beginning of the next one, so no cut falls silent. A television plays the
+sound. A phone and a browser start without it and show a button that turns it on. The device
+remembers what its viewer chose.
 
 **BROWSE-134** (AGREED) - A viewer hears the clip in the audio language of their profile, in the
 dub of their region when the film has one, as when they press Play. A film that does not speak

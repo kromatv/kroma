@@ -45,6 +45,7 @@ impl Studio {
             input,
             duration: Duration::from_secs(seconds),
             video: None,
+            sound: None,
         }
     }
 
@@ -59,7 +60,11 @@ impl Studio {
         args.extend(["-c:v", "copy", "-c:a", "aac"].map(String::from));
         args.push(input.to_string_lossy().into_owned());
         ffmpeg(&args);
-        Film { input, ..picture }
+        Film {
+            input,
+            sound: Some(0),
+            ..picture
+        }
     }
 
     fn film_with_its_clock_and_chapters(&self) -> Film {
@@ -128,6 +133,7 @@ fn a_film(video: Option<VideoStream>, seconds: u64) -> Film {
         input: PathBuf::from("/films/a.mkv"),
         duration: Duration::from_secs(seconds),
         video,
+        sound: None,
     }
 }
 

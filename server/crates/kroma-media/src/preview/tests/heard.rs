@@ -25,7 +25,7 @@ fn made(studio: &Studio, film: &Film, tracks: &[u32]) -> (Vec<u8>, Vec<(u32, Vec
     )
 }
 
-fn pitch(studio: &Studio, file: &Path) -> usize {
+fn samples(studio: &Studio, file: &Path) -> Vec<i16> {
     let raw = studio.at("raw");
     let mut args = input::file(file)
         .map(|arg| arg.into_string().unwrap())
@@ -34,11 +34,12 @@ fn pitch(studio: &Studio, file: &Path) -> usize {
     args.push(raw.to_string_lossy().into_owned());
     ffmpeg(&args);
     let bytes = std::fs::read(raw).unwrap();
-    let second: Vec<i16> = bytes.as_chunks().0[48_000..96_000]
-        .iter()
-        .map(|two| i16::from_le_bytes(*two))
-        .collect();
-    second
+    let samples = bytes.as_chunks().0.iter();
+    samples.map(|two| i16::from_le_bytes(*two)).collect()
+}
+
+fn pitch(studio: &Studio, file: &Path) -> usize {
+    samples(studio, file)[48_000..96_000]
         .windows(2)
         .filter(|two| two[0] < 0 && two[1] >= 0)
         .count()
@@ -178,4 +179,22 @@ fn what_is_not_a_preview_is_joined_to_nothing() {
     ] {
         assert_eq!(joined(picture, sound), None);
     }
+}
+
+#[test]
+fn the_sound_of_a_scene_lingers_under_the_next_with_no_silence_between() {
+    let studio = Studio::new();
+    let film = studio.film_heard(30);
+    let (_, sounds) = made(&studio, &film, &[0]);
+    let file = studio.at("sound.m4a");
+    std::fs::write(&file, &sounds[0].1).unwrap();
+
+    let heard = samples(&studio, &file);
+
+    let second = |at: f64| (at * 48_000.0) as usize;
+    let loudest = |from: f64, until: f64| heard[second(from)..second(until)].iter().max().copied();
+    let usual = loudest(1.0, 1.5).unwrap();
+    let around = (0..60).map(|step| 2.3 + f64::from(step) * 0.02);
+    let levels: Vec<i16> = around.filter_map(|at| loudest(at, at + 0.02)).collect();
+    assert!(levels.iter().all(|level| *level > usual / 2), "{usual} {levels:?}");
 }

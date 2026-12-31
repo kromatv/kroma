@@ -216,6 +216,7 @@ fn film(item: &MediaItem) -> Option<Film> {
         input: item.abs_path.as_deref()?.into(),
         duration: Duration::from_millis(item.duration_ms?),
         video: item.video.clone(),
+        sound: heard_in(item, None),
     })
 }
 
