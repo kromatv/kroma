@@ -52,31 +52,33 @@ describe('what was picked for the viewer', () => {
     expect(screen.getByRole('button', { name: 'Add to my list' })).toBeTruthy();
   });
 
-  it('tells of the poster the focus lands on, beside the row of a wide page', () => {
+  it('tells of the poster the focus lands on, beside the row of a wide page', async () => {
     draw();
 
     fireEvent.focusIn(screen.getByRole('link', { name: 'Ronin' }));
 
-    expect(screen.getByText('Ronin')).toBeTruthy();
+    expect(await screen.findByText('Ronin')).toBeTruthy();
     expect(screen.queryByText('Because you like heists')).toBeNull();
   });
 
-  it('tells of the poster a pointer stops on', () => {
+  it('tells of the poster a pointer stops on', async () => {
     draw();
 
     fireEvent.mouseMove(document);
     fireEvent.pointerOver(screen.getByRole('link', { name: 'Ronin' }), { pointerType: 'mouse' });
 
-    expect(screen.getByText('1998')).toBeTruthy();
+    expect(await screen.findByText('1998')).toBeTruthy();
   });
 
-  it('draws the logo of one title, never two over each other', () => {
+  it('draws the logo of one title, never two over each other', async () => {
     draw(rowsOf(named('itm_1', 'Heat'), named('itm_2', 'Ronin')));
     fireEvent.load(screen.getByRole('img', { name: 'Heat' }));
 
     fireEvent.focusIn(screen.getByRole('link', { name: 'Ronin' }));
 
-    expect(drawnLogos()).toEqual([expect.stringContaining('/api/images/Ronin.png')]);
+    await vi.waitFor(() =>
+      expect(drawnLogos()).toEqual([expect.stringContaining('/api/images/Ronin.png')]),
+    );
   });
 
   it('fetches the logos of the titles that come next before they are asked for', () => {
@@ -96,6 +98,16 @@ describe('what was picked for the viewer', () => {
 
     expect(screen.getByText('Heat')).toBeTruthy();
     expect(screen.getByText('1995')).toBeTruthy();
-    expect(screen.queryByText('Ronin')).toBeNull();
+    expect(screen.getByText('Ronin').closest('[aria-hidden="true"]')).toBeTruthy();
+  });
+
+  it('plays the poster brought to the middle of a phone', () => {
+    windowWidth(390);
+    draw();
+
+    fireEvent.focusIn(screen.getByRole('link', { name: 'Ronin' }));
+
+    expect(screen.getByRole('link', { name: 'Play' }).getAttribute('href')).toBe('/watch/itm_2');
+    expect(screen.getByText('Ronin').closest('[aria-hidden="true"]')).toBeNull();
   });
 });

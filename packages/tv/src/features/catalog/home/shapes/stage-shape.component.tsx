@@ -1,5 +1,5 @@
 import { entryId, entryMetadata, synopsisLead } from '@kromatv/core';
-import { Box, gutter, styles, Text, useSettledValue } from '@kromatv/ui/kit';
+import { Box, FadeThrough, gutter, styles, Text, useSettledValue } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { Band } from './band.component';
 import { BandArt } from './band-art.component';
@@ -46,7 +46,8 @@ function StageWords({ entry, note }: Readonly<StageWordsProps>) {
 /** What was picked for the viewer: the title under the focus takes the whole page, with why it is there. */
 export function StageShape({ section, onHold }: Readonly<ShapeProps>) {
   const [at, setAt] = useState(0);
-  const entry = section.items[useSettledValue(at, SETTLE_MS)] ?? section.items[0];
+  const settled = Math.min(useSettledValue(at, SETTLE_MS), section.items.length - 1);
+  const entry = section.items[settled];
 
   return (
     <Band style={s.band}>
@@ -55,7 +56,12 @@ export function StageShape({ section, onHold }: Readonly<ShapeProps>) {
         {section.title}
       </Text>
       <Box style={s.foot}>
-        {entry ? <StageWords entry={entry} note={section.notes[entryId(entry)]} /> : null}
+        <FadeThrough value={settled}>
+          {(index) => {
+            const said = section.items[index];
+            return said ? <StageWords entry={said} note={section.notes[entryId(said)]} /> : null;
+          }}
+        </FadeThrough>
         <BandPosters section={section} onHold={onHold} count={POSTERS} onReach={setAt} />
       </Box>
     </Band>
