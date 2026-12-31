@@ -13,7 +13,8 @@ seen = collections.Counter((each.get('AssetType'), each.get('Name')) for each in
 for (kind, name), count in sorted(seen.items(), key=str): print(kind, name, count)
 P
 if [ "$KIND" = phone ]; then
-  TOOL=$(find "$(xcode-select -p)/.." -name 'ictool' -o -name 'icontool' 2>/dev/null | head -1)
+  TOOL="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
+  ls "$(xcode-select -p)/../Applications/" "$(dirname "$TOOL")"
   echo "--- ictool: $TOOL"; "$TOOL" --help 2>&1 | head -40
   for folder in packages/app-icons/art/*/*.icon; do
     name=$(basename "$folder" .icon)
@@ -28,9 +29,10 @@ if [ "$KIND" = phone ]; then WANT='iPhone'; SCHEME=Phone; SYSTEM=iOS; else WANT=
 xcrun simctl list devices available | tail -60
 ID=$(xcrun simctl list devices available -j | python3 -c "
 import json, sys
-found = [(runtime, device['name'], device['udid']) for runtime, devices in json.load(sys.stdin)['devices'].items() if '.$SYSTEM-' in runtime for device in devices if device['name'].startswith('$WANT')]
-found.sort(key=lambda each: (tuple(map(int, each[0].split('$SYSTEM-')[1].split('-'))), 'Pro' in each[1], each[1]))
-print(found[-1][2])
+import re
+found = [(tuple(map(int, version[1].split('-'))), 'Pro' in device['name'], device['name'], device['udid']) for runtime, devices in json.load(sys.stdin)['devices'].items() for version in [re.search(r'[.]$SYSTEM-(\d+(?:-\d+)*)$', runtime)] if version for device in devices if device['name'].startswith('$WANT')]
+found.sort()
+print(found[-1][3])
 print(found[-1], file=sys.stderr)
 ")
 xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b | tail -2
