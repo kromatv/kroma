@@ -27,7 +27,7 @@ impl Flag {
         Flag::WatchTogether,
     ];
 
-    const DECLARED: [(&'static str, Stage); Self::ALL.len()] = [
+    const DECLARED: [(&str, Stage); Self::ALL.len()] = [
         ("kv1", Stage::Beta),
         ("lightDownloads", Stage::Beta),
         ("newLayouts", Stage::Beta),

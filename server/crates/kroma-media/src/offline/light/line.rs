@@ -31,13 +31,20 @@ pub(in crate::offline) struct Flow {
 pub(super) struct Line(Mutex<Option<Carried>>);
 
 struct Carried {
-    /// How far each lane got.
-    sent: [f64; Lane::MOST],
+    lanes: [Carries; Lane::MOST],
     /// When the phone last asked for more, on any of them.
     asked: Instant,
     /// What went out while there was more of it than the phone could take, and all of it.
     full: Lately,
     all: Lately,
+}
+
+/// What one lane carries.
+#[derive(Default)]
+struct Carries {
+    /// How far it got.
+    sent: f64,
+    takers: usize,
     /// The megabits taken since the phone last waited, until the way to it was full.
     filling: Option<f64>,
 }
@@ -75,33 +82,43 @@ impl Lately {
 impl Carried {
     fn new() -> Self {
         Self {
-            sent: [0.0; Lane::MOST],
+            lanes: Default::default(),
             asked: Instant::now(),
             full: Lately::default(),
             all: Lately::default(),
-            filling: Some(0.0),
         }
+    }
+
+    fn joins(&mut self, lane: usize, had: f64) {
+        let takers = self.lanes[lane].takers + 1;
+        self.lanes[lane] = Carries { sent: had, takers, filling: Some(0.0) };
+    }
+
+    fn leaves(&mut self, lane: usize) {
+        self.lanes[lane].takers -= 1;
+    }
+
+    fn is_full(&self) -> bool {
+        self.lanes.iter().all(|lane| lane.takers == 0 || lane.filling.is_none())
     }
 
     // `waited` is how long the phone kept the megabits waiting, and `since` when those
     // before them were taken.
     fn takes(&mut self, (lane, megabits): (usize, f64), [waited, since]: [Duration; 2]) {
-        self.sent[lane] += megabits;
         self.all.add(megabits, since.as_secs_f64());
-        match &mut self.filling {
-            None => self.full.add(megabits, since.as_secs_f64()),
-            Some(filled) => {
-                *filled += megabits;
-                let is_full = waited > WAITS || *filled > HELD_ON_THE_WAY;
-                self.filling = self.filling.filter(|_| !is_full);
-            }
+        if self.is_full() {
+            self.full.add(megabits, since.as_secs_f64());
         }
+        let lane = &mut self.lanes[lane];
+        lane.sent += megabits;
+        let filled = lane.filling.map(|filled| filled + megabits);
+        lane.filling = filled.filter(|filled| waited <= WAITS && *filled <= HELD_ON_THE_WAY);
     }
 
     fn flow(&self) -> Flow {
         let while_full = self.full.each_second();
-        let may_be = self.filling.map_or(0.0, |_| self.all.each_second() * MAY_BE_FASTER);
-        let sent = self.sent.iter().sum();
+        let may_be = if self.is_full() { 0.0 } else { self.all.each_second() * MAY_BE_FASTER };
+        let sent = self.lanes.iter().map(|lane| lane.sent).sum();
         let is_known = while_full > 0.0 || sent > HELD_ON_THE_WAY;
         Flow {
             sent,
@@ -151,7 +168,7 @@ impl Taker {
     pub(in crate::offline) fn asks(&mut self) {
         let (lane, had, taken) = (self.lane, self.had.take(), self.handed.take());
         self.interest.line.change(|line| {
-            line.sent[lane] = had.unwrap_or(line.sent[lane]);
+            had.into_iter().for_each(|had| line.joins(lane, had));
             let since = std::mem::replace(&mut line.asked, Instant::now()).elapsed();
             if let Some((at, megabits)) = taken {
                 line.takes((lane, megabits), [at.elapsed(), since]);
@@ -165,12 +182,15 @@ impl Taker {
 
     /// There is nothing to hand it yet.
     pub(in crate::offline) fn waits(&self) {
-        self.interest.line.change(|line| line.filling = Some(0.0));
+        self.interest.line.change(|line| line.lanes[self.lane].filling = Some(0.0));
     }
 }
 
 impl Drop for Taker {
     fn drop(&mut self) {
+        if self.had.is_none() {
+            self.interest.line.change(|line| line.leaves(self.lane));
+        }
         self.interest.line.leave(&mut self.counted, &self.interest.followers);
     }
 }

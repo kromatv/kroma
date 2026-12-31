@@ -75,3 +75,12 @@ async fn any_other_request_is_answered_over_http_2_and_knows_who_asks() {
     assert_eq!(shared, StatusCode::OK);
     assert!(alone.ends_with("127.0.0.1"), "{alone}");
 }
+
+#[test]
+fn a_reset_says_what_it_is_for() {
+    let AskedAgain(why) = or_reset(Ok(only_on_its_own(Version::HTTP_2).unwrap_err())).unwrap_err();
+
+    let said = AskedAgain(why).to_string();
+
+    assert_eq!(said, "this answer goes out on a connection of its own");
+}

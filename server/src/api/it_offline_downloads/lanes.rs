@@ -126,3 +126,16 @@ async fn a_lane_does_not_share_a_connection() {
 
     assert_eq!(answer.status(), StatusCode::MISDIRECTED_REQUEST);
 }
+
+#[tokio::test]
+async fn a_lane_that_ends_before_the_asked_byte_has_no_name() {
+    let t = cut_for_everyone();
+    let item = playable(&t).await;
+    prepared(&t, &item).await;
+    let past_its_end = [("range", "bytes=999999999-")];
+
+    let answer = opened(&t.app, &lane_of(&item, 0), Some(&t.token), &past_its_end).await;
+
+    assert_eq!(answer.status(), StatusCode::RANGE_NOT_SATISFIABLE);
+    assert!(!answer.headers().contains_key("content-disposition"));
+}

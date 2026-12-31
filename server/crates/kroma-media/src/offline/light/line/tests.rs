@@ -10,13 +10,19 @@ fn carried(line: &Line, times: usize, (megabits, waited, since): (f64, f64, f64)
     line.flow().expect("a phone that takes it")
 }
 
+fn joined() -> Line {
+    let line = Line::default();
+    line.change(|line| line.joins(0, 0.0));
+    line
+}
+
 fn waits(line: &Line) {
-    line.change(|line| line.filling = Some(0.0));
+    line.change(|line| line.lanes[0].filling = Some(0.0));
 }
 
 #[test]
 fn a_line_says_how_fast_it_is_once_the_way_to_the_phone_is_full() {
-    let line = Line::default();
+    let line = joined();
 
     let filling = carried(&line, 10, (10.0, 0.0, 0.01));
     let full = carried(&line, 10, (10.0, 0.5, 0.5));
@@ -28,7 +34,7 @@ fn a_line_says_how_fast_it_is_once_the_way_to_the_phone_is_full() {
 
 #[test]
 fn a_line_nothing_fills_is_as_fast_as_what_goes_out() {
-    let line = Line::default();
+    let line = joined();
 
     let flow = carried(&line, 40, (10.0, 0.001, 0.02));
 
@@ -37,7 +43,7 @@ fn a_line_nothing_fills_is_as_fast_as_what_goes_out() {
 
 #[test]
 fn a_line_that_slowed_down_is_known_as_a_slow_one_within_a_minute() {
-    let line = Line::default();
+    let line = joined();
 
     let fast = carried(&line, 60, (80.0, 1.0, 1.0));
     let slow = carried(&line, 60, (8.0, 1.0, 1.0));
@@ -48,7 +54,7 @@ fn a_line_that_slowed_down_is_known_as_a_slow_one_within_a_minute() {
 
 #[test]
 fn a_phone_that_waits_is_not_taken_for_a_slow_one() {
-    let line = Line::default();
+    let line = joined();
     let known = carried(&line, 30, (8.0, 1.0, 1.0));
 
     let now = (0..60).fold(known, |_, _| {
@@ -112,8 +118,10 @@ fn a_phone_that_begins_again_before_it_was_missed_is_not_ahead_of_itself() {
     let mut after = interest.follow();
     after.asks();
     drop(before);
+    after.handed(5_000_000);
+    after.asks();
 
-    assert_eq!(interest.flow().map(|flow| flow.sent), Some(0.0));
+    assert_eq!(interest.flow(), Some(Flow { sent: 40.0, each_second: 0.0 }));
 }
 
 #[test]
@@ -127,4 +135,22 @@ fn lanes_side_by_side_make_one_line() {
 
     let flow = line.flow().unwrap();
     assert!((flow.each_second - 40.0).abs() < 1.0, "{flow:?}");
+}
+
+#[test]
+fn a_line_is_not_known_by_some_of_its_lanes_while_another_waits() {
+    let line = Line::default();
+    let carries = |line: &mut Carried, lane| {
+        line.takes((lane, 10.0), [1.0, 0.25].map(Duration::from_secs_f64));
+    };
+
+    line.change(|line| (0..4).for_each(|lane| line.joins(lane, 0.0)));
+    (0..60).for_each(|nth| line.change(|line| carries(line, nth % 3)));
+    let while_it_waits = line.flow().unwrap();
+    line.change(|line| line.leaves(3));
+    (0..60).for_each(|nth| line.change(|line| carries(line, nth % 3)));
+    let once_it_is_gone = line.flow().unwrap();
+
+    assert!((while_it_waits.each_second - 50.0).abs() < 1.0, "{while_it_waits:?}");
+    assert!((once_it_is_gone.each_second - 40.0).abs() < 1.0, "{once_it_is_gone:?}");
 }

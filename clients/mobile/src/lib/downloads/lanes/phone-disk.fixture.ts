@@ -29,14 +29,14 @@ class Handle {
     return heldAt(this.uri).length;
   }
 
-  async readBytes(length: number) {
+  readBytes(length: number) {
     const bytes = heldAt(this.uri).slice(this.offset, this.offset + length);
     this.offset += bytes.length;
-    return bytes;
+    return Promise.resolve(bytes);
   }
 
-  async writeBytes(bytes: Uint8Array) {
-    appendTo(this.uri, bytes);
+  writeBytes(bytes: Uint8Array) {
+    return Promise.resolve(appendTo(this.uri, bytes));
   }
 
   close() {
@@ -65,29 +65,35 @@ class File {
 
 vi.doMock('expo-file-system', () => ({ File, FileMode: { ReadOnly: 'r', WriteOnly: 'w' } }));
 
+const later =
+  <Asked extends unknown[], Answer>(answer: (...asked: Asked) => Answer) =>
+  (...asked: Asked) =>
+    Promise.resolve(answer(...asked));
+
 vi.doMock('expo-file-system/legacy', () => ({
   documentDirectory: 'file:///docs/',
-  getFreeDiskStorageAsync: async () => disk.free,
-  makeDirectoryAsync: async () => undefined,
-  getInfoAsync: async (uri: string) => ({
+  getFreeDiskStorageAsync: later(() => disk.free),
+  makeDirectoryAsync: later(() => undefined),
+  getInfoAsync: later((uri: string) => ({
     exists: disk.files.has(uri),
     size: heldAt(uri).length,
-  }),
-  readAsStringAsync: async (uri: string) => text.decode(heldAt(uri)),
-  writeAsStringAsync: async (uri: string, written: string) => {
+  })),
+  readAsStringAsync: later((uri: string) => text.decode(heldAt(uri))),
+  writeAsStringAsync: later((uri: string, written: string) => {
     disk.files.set(uri, new TextEncoder().encode(written));
-  },
-  moveAsync: async ({ from, to }: { from: string; to: string }) => {
+  }),
+  moveAsync: later(({ from, to }: { from: string; to: string }) => {
     disk.files.set(to, heldAt(from));
     disk.files.delete(from);
-  },
-  deleteAsync: async (uri: string) => {
+  }),
+  deleteAsync: later((uri: string) => {
     disk.files.delete(uri);
-  },
-  readDirectoryAsync: async (folder: string) =>
+  }),
+  readDirectoryAsync: later((folder: string) =>
     [...disk.files.keys()]
       .filter((uri) => uri.startsWith(folder))
       .map((uri) => uri.slice(folder.length)),
+  ),
 }));
 
 /** Bytes that tell their place, so a block out of its turn shows. */
