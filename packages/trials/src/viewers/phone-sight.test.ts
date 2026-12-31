@@ -6,7 +6,7 @@ import { PhoneSight } from './phone-sight';
 
 quickTime();
 
-const at = (name: string, y: number, height: number) => ({
+const standing = (name: string, y: number, height: number) => ({
   name,
   place: { x: 0, y, width: 60, height },
 });
@@ -64,10 +64,10 @@ it('scrolls a title out from under the bar of pages before it presses it', async
 it('presses the name of a title that is above the bar of pages, not the one under it', async () => {
   const phone = new FakePhone([]);
   phone.things = async () => [
-    at('Night Harbour, 2020', 400, 260),
-    at('Night Harbour', 720, 40),
-    at('Home', 700, 80),
-    at('Account', 700, 80),
+    standing('Night Harbour, 2020', 400, 260),
+    standing('Night Harbour', 720, 40),
+    standing('Home', 700, 80),
+    standing('Account', 700, 80),
   ];
   const pressed: Place[] = [];
   phone.tap = async (place) => void pressed.push(place);
