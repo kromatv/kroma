@@ -50,14 +50,19 @@ function simctl(...args: readonly string[]): string {
 
 function created({ system, model }: AppleDevice): string {
   const { runtimes } = Listed.parse(JSON.parse(simctl('list', 'runtimes', '-j')));
-  const runtime = runtimes
-    .filter(({ name, isAvailable }) => isAvailable && name.startsWith(system))
-    .at(-1);
-  const type = runtime?.supportedDeviceTypes.filter(({ name }) => model.test(name)).at(-1);
+  const [runtime, type] =
+    runtimes
+      .filter(({ name, isAvailable }) => isAvailable && name.startsWith(system))
+      .flatMap(({ identifier, supportedDeviceTypes }) =>
+        supportedDeviceTypes
+          .filter(({ name }) => model.test(name))
+          .map(({ identifier: device }) => [identifier, device] as const),
+      )
+      .at(-1) ?? [];
   if (runtime === undefined || type === undefined) {
     throw new Error(`no ${system} simulator for ${String(model)} on this Mac`);
   }
-  return simctl('create', `KROMA trial ${type.name}`, type.identifier, runtime.identifier).trim();
+  return simctl('create', 'KROMA trial', type, runtime).trim();
 }
 
 function crashesSince(start: number): string[] {
