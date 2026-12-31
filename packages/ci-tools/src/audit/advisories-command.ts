@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { $ } from 'bun';
+import { $, semver } from 'bun';
 import { summary } from '../github/actions';
 import { auditSarif, auditSummary, BunAudit } from './advisories';
 import { root } from '../root';
@@ -22,6 +22,6 @@ export async function main(): Promise<void> {
   const audit = parseAudit(exitCode, stdout.toString());
   const lock = readFileSync(join(root, 'bun.lock'), 'utf8');
   mkdirSync(dirname(REPORT), { recursive: true });
-  writeFileSync(REPORT, JSON.stringify(auditSarif(audit, lock)));
+  writeFileSync(REPORT, JSON.stringify(auditSarif(audit, lock, semver.satisfies)));
   summary(auditSummary(audit));
 }

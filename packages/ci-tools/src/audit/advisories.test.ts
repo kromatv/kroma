@@ -16,18 +16,31 @@ const lock = [
   '    "fast-glob": ["fast-glob@3.3.3", "", {}, "sha512-x"],',
   '    "node-forge": ["node-forge@1.4.0", "", {}, "sha512-y"],',
   '    "expo/glob": ["glob@11.1.0", "", {}, "sha512-z"],',
+  '    "metro/glob": ["glob@7.2.3", "", {}, "sha512-w"],',
 ].join('\n');
+
+const any = () => true;
+const sameMajor = (version: string, range: string) =>
+  version.split('.')[0] === range.replace('^', '');
 
 const at = (startLine: number) => [{ physicalLocation: { region: { startLine } } }];
 
 describe('lockLine', () => {
   it('finds the line that resolves the package, nested under another or not', () => {
-    expect(lockLine(lock, 'node-forge')).toBe(4);
-    expect(lockLine(lock, 'glob')).toBe(5);
+    expect(lockLine(lock, 'node-forge', any)).toBe(4);
+    expect(lockLine(lock, 'glob', any)).toBe(5);
+  });
+
+  it('passes over the copies that are not at fault', () => {
+    expect(lockLine(lock, 'glob', (version) => version === '7.2.3')).toBe(6);
+  });
+
+  it('falls back to the first copy when it can tell none at fault', () => {
+    expect(lockLine(lock, 'glob', () => false)).toBe(5);
   });
 
   it('falls back to the first line for a package the lockfile does not name', () => {
-    expect(lockLine(lock, 'hono')).toBe(1);
+    expect(lockLine(lock, 'hono', any)).toBe(1);
   });
 });
 
@@ -38,7 +51,7 @@ describe('auditSarif', () => {
       glob: [advisory('GHSA-aaaa', 'critical')],
     });
 
-    const { runs } = auditSarif(audit, lock);
+    const { runs } = auditSarif(audit, lock, any);
 
     expect(runs).toMatchObject([
       {
@@ -62,6 +75,21 @@ describe('auditSarif', () => {
         ],
       },
     ]);
+  });
+});
+
+describe('auditSarif, on a package installed twice', () => {
+  it('places each advisory on the copy its versions name', () => {
+    const audit = BunAudit.parse({
+      glob: [
+        { ...advisory('GHSA-aaaa', 'high'), vulnerable_versions: '^7' },
+        { ...advisory('GHSA-aaaa', 'high'), vulnerable_versions: '^11' },
+      ],
+    });
+
+    const { runs } = auditSarif(audit, lock, sameMajor);
+
+    expect(runs).toMatchObject([{ results: [{ locations: at(6) }, { locations: at(5) }] }]);
   });
 });
 
