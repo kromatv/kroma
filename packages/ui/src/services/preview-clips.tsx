@@ -6,6 +6,8 @@ import { createContext, type ReactNode, useContext, useMemo, useState } from 're
 import { z } from 'zod';
 import type { PreviewClipProps } from '#ui/components/atoms/preview-clip';
 import { type DeviceStore, useDeviceStore } from '#ui/lib/device/device-store';
+import { WEB } from '#ui/lib/platform';
+import { useExchangeSettled } from './exchange-settled.hook';
 
 /** The title a clip is of. An episode has none of its own: ask for its show. */
 export type PreviewedTitle = { item: ItemId } | { show: ShowId };
@@ -115,7 +117,7 @@ export function PreviewClipsProvider({
         choose(next);
       },
       sound: mode === 'sound' && !silenced,
-      wanted: { av1, audio },
+      wanted: { av1, audio, quiet: WEB },
       onSilenced: () => setSilenced(true),
     }),
     [offered, mode, choose, silenced, av1, audio],
@@ -129,14 +131,16 @@ export function usePreviewClips(): PreviewClips {
 }
 
 /** What `<PreviewClip>` plays for a title, and nothing where no clip may play: its own
- * clip, or scenes KV1 reads from the film until that one is made. */
+ * clip, or scenes KV1 reads from the film until that one is made. Nothing either while the
+ * session opens: an address read then has no ticket, and the server refuses it. */
 export function usePreviewClip(
   client: KromaClient,
   title: PreviewedTitle | null,
 ): Pick<PreviewClipProps, 'src' | 'live' | 'sound' | 'onSilenced'> {
   const { offered, mode, sound, wanted, onSilenced } = useContext(Context);
   const hasKv1 = useFlag('kv1');
-  const played = offered && mode !== 'off' ? title : null;
+  const isSettled = useExchangeSettled(client);
+  const played = offered && mode !== 'off' && isSettled ? title : null;
   return {
     src: played && addressOf(client, played, wanted),
     live: hasKv1 && played ? liveAddressOf(client, played, wanted) : null,

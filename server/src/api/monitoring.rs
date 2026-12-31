@@ -29,6 +29,7 @@ pub fn routes() -> Router<SharedState> {
             "/monitoring/{kind}/{tmdb_id}",
             get(one).put(monitor).delete(unmonitor),
         )
+        .route("/monitoring/{kind}/{tmdb_id}/followed", get(followed))
         .route("/monitoring/{kind}/{tmdb_id}/ledger", get(ledger))
         .route(
             "/monitoring/{kind}/{tmdb_id}/ledger/{season}",
@@ -76,16 +77,34 @@ pub async fn one(
     _: LibraryManager,
     Path((kind, tmdb_id)): Path<(String, u64)>,
 ) -> Result<Response, Response> {
-    let kind = kind_of(&kind)?;
-    let title = query(&state.db, move |pool| {
-        let conn = pool.get()?;
-        Ok(db::get_monitored(&conn, kind, tmdb_id)?)
-    })
-    .await?;
-    match title {
+    match monitored(&state, &kind, tmdb_id).await? {
         Some(title) => Ok(Json(title).into_response()),
         None => Err(json_error(StatusCode::NOT_FOUND, "not monitored")),
     }
+}
+
+/// `GET /api/monitoring/:kind/:tmdbId/followed`: `true` when the title is monitored, and
+/// `false` when it is not, where [`one`] answers 404.
+pub async fn followed(
+    State(state): State<SharedState>,
+    _: LibraryManager,
+    Path((kind, tmdb_id)): Path<(String, u64)>,
+) -> Result<Json<bool>, Response> {
+    let title = monitored(&state, &kind, tmdb_id).await?;
+    Ok(Json(title.is_some()))
+}
+
+async fn monitored(
+    state: &SharedState,
+    kind: &str,
+    tmdb_id: u64,
+) -> Result<Option<MonitoredTitle>, Response> {
+    let kind = kind_of(kind)?;
+    let title = query(&state.db, move |pool| {
+        let conn = pool.get()?;
+        Ok(db::get_monitored(&conn, kind, tmdb_id)?)
+    });
+    title.await
 }
 
 #[derive(serde::Serialize)]

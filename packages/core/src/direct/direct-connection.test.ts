@@ -45,6 +45,27 @@ describe('startDirectConnection', () => {
     expect(connection.state().askable).toBe(false);
   });
 
+  it('sends a browser into the house only when the server places it there', async () => {
+    const away = watch({ ...OFFER, sameNetwork: false }, { permission: allowing('granted') });
+    const home = watch(OFFER, { permission: allowing('granted') });
+
+    away.connection.setSignedIn(true);
+    home.connection.setSignedIn(true);
+    await settle();
+
+    expect(away.lan.fetch).not.toHaveBeenCalled();
+    expect(home.client.route.direct()).toBe(LAN);
+  });
+
+  it('sends an app into the house wherever the server places it', async () => {
+    const { client, connection } = watch({ ...OFFER, sameNetwork: false });
+
+    connection.setSignedIn(true);
+    await settle();
+
+    expect(client.route.direct()).toBe(LAN);
+  });
+
   it('takes the route when the person asks for it', async () => {
     const { client, connection } = watch(OFFER, { permission: allowing('prompt') });
     connection.setSignedIn(true);

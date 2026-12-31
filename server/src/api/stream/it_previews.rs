@@ -139,6 +139,27 @@ async fn a_title_with_no_clip_and_one_nobody_holds_answer_alike() {
 }
 
 #[tokio::test]
+async fn a_browser_that_asks_for_quiet_hears_of_a_missing_clip_without_an_error() {
+    let t = test_app();
+    turn(&t, true);
+    let film = demo_item_id("The Matrix");
+    let show = demo_show_id("The Office");
+
+    for uri in [
+        format!("/api/items/{film}/preview?quiet=true"),
+        format!("/api/shows/{show}/preview?quiet=true"),
+        format!("/api/items/{film}/preview/live.m3u8?quiet=true"),
+        format!("/api/shows/{show}/preview/live.m3u8?quiet=true"),
+    ] {
+        let (status, headers, body) = fetch(&t.app, &uri, Some(&t.token), &[]).await;
+        assert_eq!((status, body.len()), (StatusCode::NO_CONTENT, 0), "{uri}");
+        assert_eq!(headers[CACHE_CONTROL], "no-store", "{uri}");
+    }
+    let (ghost, _) = weight(&t, &t.token, "/api/items/ghost/preview?quiet=true").await;
+    assert_eq!(ghost, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
 async fn turned_off_a_clip_that_was_made_is_not_served() {
     let t = test_app();
     let film = demo_item_id("The Matrix");

@@ -13,4 +13,12 @@ describe('<PressArea>', () => {
     expect(screen.queryByRole('button')).toBeNull();
     expect(container.firstElementChild?.getAttribute('tabindex')).toBe('-1');
   });
+
+  it('leaves the focus where it was when it is pressed', () => {
+    const { container } = render(<PressArea onPress={vi.fn()} />);
+
+    const isLeftToTheBrowser = fireEvent.mouseDown(container.firstElementChild ?? document.body);
+
+    expect(isLeftToTheBrowser).toBe(false);
+  });
 });

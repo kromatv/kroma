@@ -12,6 +12,8 @@ declare module 'react-native' {
     /** Physical-keyboard key handling; react-native-web forwards it to the
      *  element, and DOM events bubble to it from any focused child. */
     onKeyDown?: ((event: KeyboardBubble) => void) | undefined;
+    /** Where a browser moves the focus to what is pressed, unless prevented. */
+    onMouseDown?: ((event: { preventDefault: () => void }) => void) | undefined;
     onClick?: ((event: { stopPropagation: () => void }) => void) | undefined;
     /** The secondary button, or a touch held, where the browser offers its own menu. */
     onContextMenu?: ((event: SecondaryPress) => void) | undefined;

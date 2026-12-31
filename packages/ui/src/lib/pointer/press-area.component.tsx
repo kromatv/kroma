@@ -1,7 +1,9 @@
 import { Platform, Pressable, type PressableProps } from 'react-native';
 import { POINTERLESS } from '#ui/lib/press/control-platform';
+import { KEEPS_FOCUS } from './keeps-focus';
 
 const UNSEEN = {
+  ...KEEPS_FOCUS,
   tabIndex: -1,
   focusable: false,
   accessible: false,

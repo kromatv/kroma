@@ -8,8 +8,8 @@ const AWAY_MS = 60_000;
 const PROMPT_TIMEOUT_MS = 60_000;
 
 /** Whether this app may reach its own network unprompted. A browser page on the
- * open web answers from its `local-network` permission; anything else may. */
-export type LanPermission = 'granted' | 'prompt' | 'denied' | 'unsupported';
+ * open web answers from its `local-network` permission; anything else is `free`. */
+export type LanPermission = 'free' | 'granted' | 'prompt' | 'denied' | 'unsupported';
 
 export interface DirectConnectionOptions {
   fetch: typeof globalThis.fetch;
@@ -30,6 +30,9 @@ export interface DirectState {
   route?: string;
   askable: boolean;
 }
+
+const mayProbeHouse = (permission: LanPermission, { sameNetwork }: DirectOffer): boolean =>
+  permission === 'free' || (permission === 'granted' && sameNetwork);
 
 /** What one client's direct route is kept by: who is signed in, how long the
  * app was away, and the last offer the server made. */
@@ -151,13 +154,13 @@ export class DirectWatch {
       return;
     }
     this.offer = offer;
-    const permission = (await this.options.permission?.()) ?? 'granted';
+    const permission = (await this.options.permission?.()) ?? 'free';
     this.isAskable =
       permission === 'prompt' && offer.sameNetwork && lanRoutes(offer, this.client).length > 0;
     await connectDirect(this.client, {
       fetch: this.options.fetch,
       timeoutMs: this.options.timeoutMs,
-      through: permission === 'granted' ? undefined : 'internet',
+      through: mayProbeHouse(permission, offer) ? undefined : 'internet',
       offer,
     });
   }

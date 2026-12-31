@@ -2,7 +2,7 @@ import { createKromaClient } from '@kromatv/client';
 import { UserId } from '@kromatv/client/accounts';
 import { ItemId, ShowId } from '@kromatv/client/media';
 import { FlagsProvider } from '@kromatv/core/react';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -56,6 +56,14 @@ const under = ({ offered = true, kv1 = false, ...props }: Under = {}) => {
   return { ...hook, become };
 };
 
+const Offered = ({ children }: Readonly<{ children: ReactNode }>) => (
+  <FlagsProvider value={{ previewClips: true }}>
+    <PreviewClipsProvider user={null} av1={false} first="silent">
+      {children}
+    </PreviewClipsProvider>
+  </FlagsProvider>
+);
+
 describe('previewedTitle', () => {
   const id = ItemId.parse('e1');
 
@@ -76,15 +84,15 @@ describe('usePreviewClip', () => {
     const { film: ofFilm, show: ofShow, none } = under().result.current;
 
     expect([ofFilm, ofShow, none]).toEqual([
-      'http://kroma.test/api/items/f1/preview',
-      'http://kroma.test/api/shows/s1/preview',
+      'http://kroma.test/api/items/f1/preview?quiet=true',
+      'http://kroma.test/api/shows/s1/preview?quiet=true',
       null,
     ]);
   });
 
   it('asks for the lighter file on a device that decodes it', () => {
     expect(under({ av1: true }).result.current.film).toBe(
-      'http://kroma.test/api/items/f1/preview?av1=true',
+      'http://kroma.test/api/items/f1/preview?av1=true&quiet=true',
     );
   });
 
@@ -95,14 +103,14 @@ describe('usePreviewClip', () => {
     become(viewer('ada', 'ja'));
 
     expect([inFrench, result.current.show]).toEqual([
-      'http://kroma.test/api/items/f1/preview?audio=fr-FR',
-      'http://kroma.test/api/shows/s1/preview?audio=ja',
+      'http://kroma.test/api/items/f1/preview?audio=fr-FR&quiet=true',
+      'http://kroma.test/api/shows/s1/preview?audio=ja&quiet=true',
     ]);
   });
 
   it('asks for no language while nobody is signed in', () => {
     expect(under({ user: null }).result.current.film).toBe(
-      'http://kroma.test/api/items/f1/preview',
+      'http://kroma.test/api/items/f1/preview?quiet=true',
     );
   });
 
@@ -110,8 +118,8 @@ describe('usePreviewClip', () => {
     const { result } = under({ kv1: true, av1: true, user: viewer('ada', 'fr-FR') });
 
     expect(result.current.live).toEqual([
-      'http://kroma.test/api/items/f1/preview/live.m3u8?av1=true&audio=fr-FR',
-      'http://kroma.test/api/shows/s1/preview/live.m3u8?av1=true&audio=fr-FR',
+      'http://kroma.test/api/items/f1/preview/live.m3u8?av1=true&audio=fr-FR&quiet=true',
+      'http://kroma.test/api/shows/s1/preview/live.m3u8?av1=true&audio=fr-FR&quiet=true',
       null,
     ]);
   });
@@ -122,6 +130,26 @@ describe('usePreviewClip', () => {
 
     expect(withoutKv1.current.live).toEqual([null, null, null]);
     expect(withoutClips.current.live).toEqual([null, null, null]);
+  });
+
+  it('waits for the session to open, whose ticket its address carries', async () => {
+    const opening = createKromaClient({ baseUrl: 'http://kroma.test' });
+    let answer: (session: { token: string; user: null }) => void = vi.fn();
+    void opening.session.sharedTokenExchange(
+      'account',
+      () =>
+        new Promise<{ token: string; user: null }>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const { result } = renderHook(() => usePreviewClip(opening, film), { wrapper: Offered });
+    const meanwhile = result.current.src;
+
+    opening.session.setSessionMediaTicket('ticket');
+    answer({ token: 'bearer', user: null });
+
+    await waitFor(() => expect(result.current.src).toContain('t=ticket'));
+    expect(meanwhile).toBeNull();
   });
 
   it('has none while the server offers none, or with nobody to say so', () => {

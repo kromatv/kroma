@@ -68,7 +68,7 @@ describe('the clip over the backdrop of a title page', () => {
     await openCatalog({ screens, client }, (nav) => nav.go('movie', { item: DUNE }));
     await called();
 
-    expect(clip()?.getAttribute('src')).toBe('film:m1?{"av1":true,"audio":"fr"}');
+    expect(clip()?.getAttribute('src')).toBe('film:m1?{"av1":true,"audio":"fr","quiet":true}');
     expect(clip()?.muted).toBe(false);
   });
 

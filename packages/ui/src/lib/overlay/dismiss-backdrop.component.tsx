@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Pressable, StyleSheet, type View } from 'react-native';
 import { ARROW } from '#ui/lib/pointer/cursor';
+import { KEEPS_FOCUS } from '#ui/lib/pointer/keeps-focus';
 import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
 import { WEB } from '#ui/lib/platform';
 import { TV_HAS_POINTER } from '#ui/lib/press/control-platform';
@@ -23,6 +24,7 @@ function DismissBackdrop({ onPress }: Readonly<{ onPress?: () => void }>) {
   }
   return (
     <Pressable
+      {...KEEPS_FOCUS}
       ref={backdrop}
       aria-hidden
       onPress={onPress}

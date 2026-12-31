@@ -11,7 +11,7 @@ import { RematchBody } from '#web/features/catalog/rematch/rematch-body.componen
 import { RematchHeading } from '#web/features/catalog/rematch/rematch-heading.component';
 import { useCandidates } from '#web/features/catalog/rematch/use-candidates.hook';
 import { type Match, useMatch } from '#web/features/catalog/rematch/use-match.hook';
-import { MODAL_SCRIM } from '#web/shared/ui';
+import { ModalScrim } from '#web/shared/ui';
 import type { DialogProps } from '#web/shared/ui/dialog/dialog-on-demand';
 
 const WIDTH = 1024;
@@ -29,13 +29,7 @@ export function RematchPanel({ call, kind, id, title }: DialogProps<RematchProps
 
   return (
     <>
-      <button
-        type="button"
-        aria-hidden
-        tabIndex={-1}
-        onClick={dismiss}
-        className={classes(MODAL_SCRIM)}
-      />
+      <ModalScrim onPress={dismiss} />
       <div className={classes(MODAL_LAYER)}>
         <section className={classes(...modalPanel(WIDTH, scope))}>
           <RematchHeading title={title} search={search} onClose={dismiss} />

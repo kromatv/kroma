@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use axum::extract::{ConnectInfo, FromRequestParts, Path, Query, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use kroma_media::preview::{joined, Format};
 use kroma_media::stream::{stream_file, stream_made_from};
 use serde::Deserialize;
@@ -21,6 +21,7 @@ use crate::model::MediaItem;
 use crate::services::flags;
 use crate::state::SharedState;
 
+pub(super) const NOT_KEPT: HeaderValue = HeaderValue::from_static("no-store");
 const KEPT_A_DAY: HeaderValue = HeaderValue::from_static("private, max-age=86400");
 
 #[derive(Debug, Deserialize)]
@@ -28,6 +29,8 @@ pub struct PreviewQuery {
     #[serde(default)]
     pub(super) av1: bool,
     pub(super) audio: Option<String>,
+    #[serde(default)]
+    quiet: bool,
 }
 
 impl PreviewQuery {
@@ -65,13 +68,23 @@ impl Asked {
             Some(episode) => db::get_item(&pool, &episode),
             None => Ok(None),
         });
-        opening.await?.ok_or_else(not_made)
+        opening.await?.ok_or_else(|| self.no_clip())
+    }
+
+    /// What answers a title that has no clip: 404, or an empty 204 with `?quiet=true`,
+    /// for a browser, which writes each 404 in its console.
+    pub(super) fn no_clip(&self) -> Response {
+        match self.wanted.quiet {
+            true => (StatusCode::NO_CONTENT, [(header::CACHE_CONTROL, NOT_KEPT)]).into_response(),
+            false => not_made(),
+        }
     }
 }
 
 /// `GET /api/items/:id/preview` → the title's clip, in AV1 with `?av1=true` where
 /// there is one, in H.264 otherwise, and heard in the language `?audio=` names
-/// when the film speaks it, else in its default one. 404 until it is made.
+/// when the film speaks it, else in its default one. 404 until it is made, or 204 with
+/// `?quiet=true`.
 pub async fn item_preview(
     State(state): State<SharedState>,
     asked: Asked,
@@ -91,7 +104,7 @@ pub async fn show_preview(
 
 async fn clip(state: &SharedState, item: &MediaItem, asked: &Asked) -> Response {
     if !flags::is_on(state, Flag::PreviewClips, &asked.viewer.0.user) {
-        return not_made();
+        return asked.no_clip();
     }
     let previews = state.previews();
     let picture = previews.file(&item.id, asked.wanted.format());
@@ -102,7 +115,7 @@ async fn clip(state: &SharedState, item: &MediaItem, asked: &Asked) -> Response 
         None => stream_file(&picture, &asked.headers, sink).await,
     };
     if response.status() == StatusCode::NOT_FOUND {
-        return not_made();
+        return asked.no_clip();
     }
     response
         .headers_mut()

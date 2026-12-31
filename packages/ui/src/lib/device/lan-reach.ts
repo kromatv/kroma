@@ -8,11 +8,11 @@ const onHttpsPage = () => globalThis.location?.protocol === 'https:';
 
 /** Whether this app may reach its own network over plain http without asking.
  * Anywhere but an https page (a native app, a packaged television, an http
- * page) it may; an https page answers from the browser's `local-network`
+ * page) it is `free` to; an https page answers from the browser's `local-network`
  * permission, and a browser that has none is `unsupported`. */
 export async function lanPermission(): Promise<LanPermission> {
   if (!onHttpsPage()) {
-    return 'granted';
+    return 'free';
   }
   const permissions = globalThis.navigator?.permissions;
   if (!permissions) {

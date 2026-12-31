@@ -1,7 +1,7 @@
 import { useT } from '@kromatv/ui';
 import { Box, classes, Divider, IconButton, Row, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
-import { MODAL_SCRIM } from '#web/shared/ui';
+import { ModalScrim } from '#web/shared/ui';
 
 const s = styles({
   layer: {
@@ -52,13 +52,7 @@ function Panel({ onClose, children }: Readonly<SheetProps>) {
 export function SettingsSheet({ onClose, children }: Readonly<SheetProps>) {
   return (
     <>
-      <button
-        type="button"
-        aria-hidden
-        tabIndex={-1}
-        onClick={onClose}
-        className={classes(MODAL_SCRIM)}
-      />
+      <ModalScrim onPress={onClose} />
       <div className={classes(s.layer)}>
         <Panel onClose={onClose}>{children}</Panel>
       </div>

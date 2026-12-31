@@ -18,13 +18,7 @@ function useFollowed(kind: RequestKind, tmdbId: number | null): boolean | undefi
   const { data } = useQuery({
     queryKey: ['monitoring', kind, tmdbId, 'followed'],
     queryFn:
-      canMonitor && tmdbId !== null
-        ? () =>
-            client.monitoring
-              .get(kind, tmdbId)
-              .then(() => true)
-              .catch(() => false)
-        : skipToken,
+      canMonitor && tmdbId !== null ? () => client.monitoring.followed(kind, tmdbId) : skipToken,
     staleTime: 30_000,
   });
   return canMonitor ? data : undefined;

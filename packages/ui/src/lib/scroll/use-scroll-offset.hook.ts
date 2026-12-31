@@ -5,6 +5,7 @@ import {
   type NativeSyntheticEvent,
   ScrollView,
 } from 'react-native';
+import { WEB } from '#ui/lib/platform';
 
 type ScrollEvent = NativeSyntheticEvent<NativeScrollEvent>;
 
@@ -29,7 +30,7 @@ export function useScrollOffset(
       return listener;
     }
     return Animated.event([{ nativeEvent: { contentOffset: { [axis]: driven } } }], {
-      useNativeDriver: true,
+      useNativeDriver: !WEB,
       listener,
     });
   }, [axis, driven, onOffset]);

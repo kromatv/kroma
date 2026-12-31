@@ -103,6 +103,20 @@ async fn a_monitored_title_is_read_back() {
 }
 
 #[tokio::test]
+async fn whether_a_title_is_followed_is_answered_either_way() {
+    let t = test_app();
+    let token = admin(&t);
+    seed_monitored(&t, 95396);
+    let of = |tmdb_id: u64| format!("/api/monitoring/show/{tmdb_id}/followed");
+
+    let (followed, yes) = t.signed_in(&token).get(&of(95396)).await;
+    let (stranger, no) = t.signed_in(&token).get(&of(1)).await;
+
+    assert_eq!((followed, yes), (StatusCode::OK, json!(true)));
+    assert_eq!((stranger, no), (StatusCode::OK, json!(false)));
+}
+
+#[tokio::test]
 async fn an_unknown_kind_is_refused() {
     let t = test_app();
     let token = admin(&t);
