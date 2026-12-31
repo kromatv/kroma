@@ -91,7 +91,7 @@ describe('<AppIconPicker>', () => {
   });
 
   it('goes back to the icon of the install', async () => {
-    phone.read.mockResolvedValue('stars');
+    phone.read.mockResolvedValue('starstruck');
     await open();
 
     await choose('Original');

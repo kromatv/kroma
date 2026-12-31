@@ -83,6 +83,9 @@ with no entry on could not be opened.
    | `tv-banner.webp` | 640 x 360 | Android TV |
    | `square.webp`, `wide.webp` | 264 x 264, 480 x 288 | the settings |
 
+   Do not call it what an icon of the kit is called, such as `stars`: a build
+   keeps the drawing of each one the source names, and the web client is near the
+   limit of its first script.
 3. Add it to `src/icons.ts`, `src/square-pictures.ts` and
    `src/wide-pictures.ts`, and its name to `appIcon.json` in
    `packages/core/src/locales/fr` and `en`.

@@ -8,7 +8,7 @@ import plush from '../art/plush/square.webp';
 import kromie from '../art/kromie/square.webp';
 import hello from '../art/hello/square.webp';
 import love from '../art/love/square.webp';
-import stars from '../art/stars/square.webp';
+import starstruck from '../art/starstruck/square.webp';
 import laugh from '../art/laugh/square.webp';
 import amazed from '../art/amazed/square.webp';
 import cheeky from '../art/cheeky/square.webp';
@@ -33,7 +33,7 @@ export const SQUARE_PICTURES: AppIconPictures = {
   kromie,
   hello,
   love,
-  stars,
+  starstruck,
   laugh,
   amazed,
   cheeky,

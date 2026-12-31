@@ -8,7 +8,7 @@ import plush from '../art/plush/wide.webp';
 import kromie from '../art/kromie/wide.webp';
 import hello from '../art/hello/wide.webp';
 import love from '../art/love/wide.webp';
-import stars from '../art/stars/wide.webp';
+import starstruck from '../art/starstruck/wide.webp';
 import laugh from '../art/laugh/wide.webp';
 import amazed from '../art/amazed/wide.webp';
 import cheeky from '../art/cheeky/wide.webp';
@@ -33,7 +33,7 @@ export const WIDE_PICTURES: AppIconPictures = {
   kromie,
   hello,
   love,
-  stars,
+  starstruck,
   laugh,
   amazed,
   cheeky,

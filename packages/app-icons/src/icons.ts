@@ -23,7 +23,7 @@ export const APP_ICON_GROUPS = [
       { id: 'kromie', label: 'appIcon.kromie' },
       { id: 'hello', label: 'appIcon.hello' },
       { id: 'love', label: 'appIcon.love' },
-      { id: 'stars', label: 'appIcon.stars' },
+      { id: 'starstruck', label: 'appIcon.starstruck' },
       { id: 'laugh', label: 'appIcon.laugh' },
       { id: 'amazed', label: 'appIcon.amazed' },
       { id: 'cheeky', label: 'appIcon.cheeky' },
