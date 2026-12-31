@@ -111,10 +111,12 @@ impl Blend {
     }
 
     // Has what is read next heard at the sample `at`, once all that was read is mixed. A
-    // track that goes on is told so within a few samples, by the clock of its file.
+    // track that goes on is told so within a few samples, by the clock of its file. One
+    // whose clock jumps may say hours, of which only the passage is waited for.
     fn go_to(&mut self, at: i64) {
         let channels = self.channels();
-        let late = at - self.at as i64;
+        let lingers = self.passage.heard.end + self.samples(GOES_ON) as u64;
+        let late = at.min(lingers as i64) - self.at as i64;
         let missing = late + (self.early / channels) as i64;
         if self.is_begun && missing < self.samples(UNEVEN) as i64 {
             return;
