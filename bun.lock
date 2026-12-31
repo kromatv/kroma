@@ -354,6 +354,7 @@
         "@kromatv/admin": "workspace:*",
         "@kromatv/android-build": "workspace:*",
         "@kromatv/app": "workspace:*",
+        "@kromatv/app-icons": "workspace:*",
         "@kromatv/build-info": "workspace:*",
         "@kromatv/client": "workspace:*",
         "@kromatv/core": "workspace:*",
@@ -449,6 +450,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@kromatv/android-build": "workspace:*",
+        "@kromatv/app-icons": "workspace:*",
         "@kromatv/build-info": "workspace:*",
         "@kromatv/client": "workspace:*",
         "@kromatv/core": "workspace:*",
@@ -618,6 +620,27 @@
         "typescript": "^7.1.2",
       },
       "peerDependencies": {
+        "react": "^19.3.0",
+        "react-native": "*",
+      },
+    },
+    "packages/app-icons": {
+      "name": "@kromatv/app-icons",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/core": "workspace:*",
+        "@kromatv/i18n": "workspace:*",
+        "@kromatv/ui": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/node": "^22.20.8",
+        "@types/react": "^19.3.0",
+        "expo": "~58.1.5",
+        "react-native": "npm:react-native-tvos@0.88.2-0",
+        "typescript": "^7.1.2",
+      },
+      "peerDependencies": {
+        "expo": "*",
         "react": "^19.3.0",
         "react-native": "*",
       },
@@ -2044,6 +2067,8 @@
     "@kromatv/android-build": ["@kromatv/android-build@workspace:clients/android-build"],
 
     "@kromatv/app": ["@kromatv/app@workspace:packages/app"],
+
+    "@kromatv/app-icons": ["@kromatv/app-icons@workspace:packages/app-icons"],
 
     "@kromatv/build-info": ["@kromatv/build-info@workspace:clients/build-info"],
 

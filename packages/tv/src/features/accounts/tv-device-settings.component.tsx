@@ -2,7 +2,7 @@ import { useT } from '@kromatv/ui';
 import { Box, Text } from '@kromatv/ui/kit';
 import { DEVICE_GROUPS } from '#tv/shared/settings/groups';
 import { GATE_MARK, KromaMark } from '#tv/shared/ui';
-import { appPanes } from './settings/app-panes';
+import { useAppPanes } from './settings/app-panes.hook';
 import type { SettingsPane } from './settings/panes';
 import { SettingsPanes } from './settings/settings-panes.component';
 
@@ -15,6 +15,7 @@ const GROUP_PANES: readonly SettingsPane[] = DEVICE_GROUPS.map((group) => ({
  * profile picker: the prefs that must not require an account. */
 export function TvDeviceSettings() {
   const t = useT();
+  const appPanes = useAppPanes();
 
   return (
     <SettingsPanes

@@ -25,6 +25,13 @@ private val PROGRESS_HEIGHT = 4.dp
 internal fun openUri(context: Context, href: String): Action =
   actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse(href)).setPackage(context.packageName))
 
+/** Opens the app by its activity: the launcher entry is another one once the app's icon has changed. */
+internal fun openApp(context: Context): Action? {
+  val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+  val entry = launch.resolveActivityInfo(context.packageManager, 0) ?: return null
+  return actionStartActivity(launch.setClassName(context, entry.targetActivity ?: entry.name))
+}
+
 @Composable
 internal fun NodeView(node: ResolvedNode, modifier: GlanceModifier) {
   when (node) {

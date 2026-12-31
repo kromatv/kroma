@@ -46,6 +46,26 @@ describe('<AvatarPicker>', () => {
     expect(tile('Say hello, 1').getAttribute('aria-checked')).toBe('false');
   });
 
+  it('draws what an avatar holds in place of a picture with an address', () => {
+    render(
+      onScreen(
+        <AvatarPicker.Root label="Your icon" aspect={2}>
+          <AvatarPicker.Group>
+            <AvatarPicker.GroupLabel>Say hello</AvatarPicker.GroupLabel>
+            <AvatarPicker.Item value="crown" label="Crown">
+              <i>drawn</i>
+            </AvatarPicker.Item>
+          </AvatarPicker.Group>
+        </AvatarPicker.Root>,
+      ),
+    );
+    const grid = screen.getByText('Say hello').nextElementSibling;
+    layout(grid ?? expect.unreachable('no grid under the title'), { width: 520 });
+
+    expect(tile('Crown').textContent).toBe('drawn');
+    expect(pictures('Crown')).toEqual([]);
+  });
+
   it('follows the value it is given', () => {
     const { rerender } = open({ value: null });
 

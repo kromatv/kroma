@@ -12,11 +12,12 @@ const PER_GROUP = [0, 1, 2, 3, 4, 5];
 interface PicturesProps {
   defaultValue?: string | null;
   size?: ControlSize;
+  aspect?: number;
 }
 
-export function Pictures({ defaultValue = null, size }: Readonly<PicturesProps>) {
+export function Pictures({ defaultValue = null, size, aspect }: Readonly<PicturesProps>) {
   return (
-    <AvatarPicker.Root label="Your picture" defaultValue={defaultValue} size={size}>
+    <AvatarPicker.Root label="Your picture" defaultValue={defaultValue} size={size} aspect={aspect}>
       {GROUPS.map(({ title, from }) => (
         <AvatarPicker.Group key={title}>
           <AvatarPicker.GroupLabel>{title}</AvatarPicker.GroupLabel>

@@ -9,7 +9,6 @@ import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
@@ -54,8 +53,7 @@ private fun FamilyRoot(family: ResolvedFamily) {
 private fun EmptyWidget(theme: WidgetTheme?) {
   val context = LocalContext.current
   val frame = widgetFrame().background(theme?.background ?: Color.Black)
-  val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-  Box(launch?.let { frame.clickable(actionStartActivity(it)) } ?: frame, contentAlignment = Alignment.Center) {
+  Box(openApp(context)?.let { frame.clickable(it) } ?: frame, contentAlignment = Alignment.Center) {
     WidgetMark(EMPTY_MARK_DP, GlanceModifier)
   }
 }

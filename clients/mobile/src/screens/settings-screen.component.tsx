@@ -1,4 +1,5 @@
 import { ClipModeSelect, SettingsSection } from '@kromatv/app';
+import { canChangeAppIcon } from '@kromatv/app-icons';
 import { commitLabel, localeLabel, LOCALES, repoLabel } from '@kromatv/core';
 import { SettingLine } from '@kromatv/module-sdk';
 import { useFormat, usePreviewClips } from '@kromatv/ui';
@@ -93,6 +94,11 @@ function Preferences() {
   return (
     <ListRow.Group>
       <AppearanceLine />
+      {canChangeAppIcon ? (
+        <ListRow.Root onPress={() => router.push('/settings/app-icon')}>
+          <ListRow.Label>{t('appIcon.title')}</ListRow.Label>
+        </ListRow.Root>
+      ) : null}
       <PreviewClipsLine />
       <ValueRow
         label={t('account.uiLanguage')}

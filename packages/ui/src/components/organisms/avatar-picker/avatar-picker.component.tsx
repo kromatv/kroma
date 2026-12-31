@@ -24,6 +24,7 @@ const avatarPickerControl = defineControl('avatar-picker', {
 
 type AvatarPickerState = Pick<ControlOf<typeof avatarPickerControl>, 'value' | 'choose'> & {
   size: ControlSize;
+  aspect: number;
 };
 
 const [Context, useAvatarPicker] = partContext<AvatarPickerState>('AvatarPicker.Root');
@@ -59,14 +60,17 @@ interface AvatarPickerRootProps {
   onValueChange?: (next: string | null, details: ChangeDetails) => void;
   /** The tiles' size, defaulting to the app's (`KitProvider`). */
   size?: ControlSize;
+  /** The pictures' width over their height. Defaults to 1, a square. */
+  aspect?: number;
   children: ReactNode;
 }
 
-function Root({ label, size: asked, children, ...props }: Readonly<AvatarPickerRootProps>) {
+function Root(props: Readonly<AvatarPickerRootProps>) {
+  const { label, size: asked, aspect = 1, children, ...choice } = props;
   const defaults = useEntryDefaults();
   const size = asked ?? defaults.size;
-  const [{ value, choose }] = useControl(avatarPickerControl, props);
-  const state = useMemo(() => ({ value, choose, size }), [value, choose, size]);
+  const [{ value, choose }] = useControl(avatarPickerControl, choice);
+  const state = useMemo(() => ({ value, choose, size, aspect }), [value, choose, size, aspect]);
   return (
     <Context value={state}>
       <Box role="radiogroup" accessibilityLabel={label} gap={size === 'tv' ? 36 : 24}>
@@ -83,13 +87,13 @@ interface AvatarPickerGroupProps {
 
 /** Avatars that go together, in lines of as many as the room allows. */
 function Group({ children }: Readonly<AvatarPickerGroupProps>) {
-  const { size } = useAvatarPicker('Group');
+  const { size, aspect } = useAvatarPicker('Group');
   const { tile, gap } = MEASURES[size];
   const [label, items] = sortParts(children, GroupLabel);
   return (
     <Box gap={gap}>
       {label}
-      <Grid min={tile} gap={gap}>
+      <Grid min={tile * aspect} gap={gap}>
         {items}
       </Grid>
     </Box>
@@ -109,14 +113,17 @@ interface AvatarPickerItemProps extends Pick<
   /** What the avatar is called, which only assistive tech reads. */
   label: string;
   /** The still picture. */
-  src: string | null;
+  src?: string | null;
   /** The same picture moving: played under the pointer and the focus, and for as
    *  long as the avatar is the one chosen. */
   motion?: string | null;
+  /** Drawn in place of `src`: a picture the app carries, which has no address. */
+  children?: ReactNode;
 }
 
-/** One avatar: a square picture, and the whole of it is the control. */
-function Item({ value, label, src, motion, ...focus }: Readonly<AvatarPickerItemProps>) {
+/** One avatar: a picture, and the whole of it is the control. */
+function Item(props: Readonly<AvatarPickerItemProps>) {
+  const { value, label, src = null, motion, children, ...focus } = props;
   const picker = useAvatarPicker('Item');
   const chosen = picker.value === value;
   return (
@@ -129,8 +136,8 @@ function Item({ value, label, src, motion, ...focus }: Readonly<AvatarPickerItem
       style={s.tile}
       onPress={() => picker.choose(value)}
     >
-      <Box aspect={1} style={s.art}>
-        <Img src={src} radius="xl" fill opaque />
+      <Box aspect={picker.aspect} style={s.art}>
+        {children ?? <Img src={src} radius="xl" fill opaque />}
         {motion ? <MovingArt src={motion} radius="xl" playing={chosen || undefined} /> : null}
         {chosen ? <Indicator /> : null}
       </Box>

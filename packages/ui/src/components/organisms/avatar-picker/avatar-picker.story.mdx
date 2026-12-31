@@ -42,6 +42,14 @@ An item is a picture and nothing else, so its `label` is all a screen reader has
   </Box>
 </Scene>
 
+<Scene name="Wider than tall">
+  `aspect` gives every tile the shape of its picture.
+
+  <Box w={520}>
+    <Pictures aspect={5 / 3} defaultValue="Party 1" />
+  </Box>
+</Scene>
+
 <Do>
 - Ask for the pictures at the size the tiles draw them.
 - Put it in a surface that scrolls: a set is taller than a screen.

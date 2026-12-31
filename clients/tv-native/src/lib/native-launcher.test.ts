@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 const module = vi.hoisted(() => ({
   present: true,
+  canChangeAppIcon: false,
   setContinueWatching: vi.fn(),
   setHomeChannel: vi.fn(),
 }));
@@ -14,6 +15,13 @@ vi.mock('../../modules/tv-launcher', () => ({
           setHomeChannel: module.setHomeChannel,
         }
       : null;
+  },
+}));
+
+vi.mock('@kromatv/app-icons', () => ({
+  AppIconPicker: () => null,
+  get canChangeAppIcon() {
+    return module.canChangeAppIcon;
   },
 }));
 
@@ -50,6 +58,16 @@ describe('on a platform with the module', () => {
       'setContinueWatching',
       'setHomeChannel',
     ]);
+  });
+});
+
+describe('the icons of the app', () => {
+  it('are offered where the system lets the app change its own', async () => {
+    module.canChangeAppIcon = true;
+
+    const { nativeLauncher } = await load(true);
+
+    expect(nativeLauncher?.AppIcons).toBeTypeOf('function');
   });
 });
 

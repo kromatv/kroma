@@ -30,6 +30,7 @@
     "@kromatv/admin": "workspace:*",
     "@kromatv/android-build": "workspace:*",
     "@kromatv/app": "workspace:*",
+    "@kromatv/app-icons": "workspace:*",
     "@kromatv/build-info": "workspace:*",
     "@kromatv/client": "workspace:*",
     "@kromatv/core": "workspace:*",

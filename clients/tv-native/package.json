@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@kromatv/android-build": "workspace:*",
+    "@kromatv/app-icons": "workspace:*",
     "@kromatv/build-info": "workspace:*",
     "@kromatv/client": "workspace:*",
     "@kromatv/core": "workspace:*",
