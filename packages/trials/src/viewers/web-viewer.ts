@@ -11,6 +11,7 @@ const LOOK_MS = 15_000;
 const SAVED_MS = 1000;
 const SEEN_MS = 400;
 const MORE = 'Settings';
+const FEWEST_LINKS = 5;
 const PATHS: Record<MenuPage, string> = {
   Home: '/',
   Movies: '/movies',
@@ -31,7 +32,7 @@ async function adminLinks(page: Page): Promise<string[]> {
   const links = await page
     .locator('a[href^="/admin"]')
     .evaluateAll((all) => all.map((link) => link.getAttribute('href') ?? ''));
-  return [...new Set(links)].filter((link) => link !== '/admin');
+  return [...new Set(links)].filter((link) => link !== '/admin' && !link.includes('?'));
 }
 
 async function textsOf(page: Page): Promise<string[]> {
@@ -143,6 +144,10 @@ export function webViewer(app: WebApp, house: House): Viewer {
     administration: {
       pages: async () => {
         await app.page().goto(`${house.server.url}/admin`);
+        await see(/^Dashboard$/);
+        if ((await adminLinks(app.page())).length < FEWEST_LINKS) {
+          await choose(/^Toggle Sidebar$|^Menu$/);
+        }
         await until('the menu of the administration', LOOK_MS, async () =>
           (await adminLinks(app.page())).at(1),
         );

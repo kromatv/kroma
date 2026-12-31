@@ -40,6 +40,15 @@ const OTHER_FILMS: readonly Title[] = [
   { name: 'Salt and Honey', year: 2024, genre: 'Romance', hue: '0x833ab4:0xfcb045' },
   { name: 'Seven Bridges', year: 2017, genre: 'Comedy', hue: '0x134e5e:0x71b280' },
   { name: 'Winter Radio', year: 2016, genre: 'Mystery', hue: '0x141e30:0x243b55' },
+  { name: 'Glass Orchard', year: 2015, genre: 'Fantasy', hue: '0x1f4037:0x99f2c8' },
+  { name: 'The Quiet Engine', year: 2022, genre: 'Science Fiction', hue: '0x232526:0x6b7b8c' },
+  { name: 'Every Second Sunday', year: 2014, genre: 'Comedy', hue: '0xb24592:0xf15f79' },
+  { name: 'Marigold Street', year: 2023, genre: 'Romance', hue: '0xc04848:0x480048' },
+  { name: 'Low Tide', year: 2019, genre: 'Thriller', hue: '0x005c97:0x363795' },
+  { name: 'A Map of Rain', year: 2021, genre: 'Adventure', hue: '0x334d50:0xcbcaa5' },
+  { name: 'Kite Season', year: 2020, genre: 'Family', hue: '0xe65c00:0xf9d423' },
+  { name: 'The Last Gallery', year: 2018, genre: 'Mystery', hue: '0x3a1c71:0xd76d77' },
+  { name: 'Yellow Ferry', year: 2017, genre: 'Drama', hue: '0x614385:0x516395' },
 ];
 
 /** How many films and series the library holds. */
@@ -48,6 +57,7 @@ export const TITLES = OTHER_FILMS.length + 3;
 const EPISODES = ['S01E01', 'S01E02', 'S01E03', 'S02E01'];
 const FILM_SECONDS = 600;
 const EPISODE_SECONDS = 90;
+const OTHER_SECONDS = '120';
 
 const CLOCK = "drawtext=text='%{pts\\:hms}':fontcolor=white:fontsize=56:x=(w-tw)/2:y=h*0.3";
 const BALL = "drawtext=text='o':fontcolor=orange:fontsize=40:x=mod(t*60\\,w):y=h*0.55";
@@ -156,7 +166,7 @@ function addSeries(root: string): void {
   }
 }
 
-/** Makes the library the trials run on: eight films and a series, with their
+/** Makes the library the trials run on: seventeen films and a series, with their
  * posters, their files of facts and their subtitles. Nothing is downloaded. */
 export function makeLibrary(root: string): void {
   const films = join(root, 'Films');
@@ -167,6 +177,8 @@ export function makeLibrary(root: string): void {
   for (const title of OTHER_FILMS) {
     addFilm(films, title, (file) => {
       ffmpeg(
+        '-t',
+        OTHER_SECONDS,
         '-i',
         `${base}.mp4`,
         '-map',
