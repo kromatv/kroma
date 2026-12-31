@@ -156,7 +156,7 @@ impl Pace {
             }
         }
         let effort = saves.best(&part, price);
-        let effort = effort.filter(|effort| self.is_soon_enough((&part, *effort), price, now));
+        let effort = effort.filter(|effort| self.is_soon_enough((&part, *effort), now));
         let effort = effort.map(|effort| self.tried(effort));
         self.coming += part.megabits * (1.0 - saves.of(effort));
         effort.map_or(Way::Left, Way::Smaller)
