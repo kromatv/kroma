@@ -5,13 +5,16 @@
 //! The scenes are looked for around the best pictures of the scrub-bar sheet,
 //! which is on disk already, so the film itself is read there and nowhere else.
 
+mod cuts;
 mod encode;
 mod joined;
+mod levels;
 mod live;
 mod moments;
 mod scene;
 mod score;
 mod sound;
+mod window;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -29,7 +32,7 @@ pub use live::{Heard, Live};
 pub use sound::sounds;
 
 /// Changes with what a preview is, so that the ones made before are made again.
-pub const EDITION: u32 = 2;
+pub const EDITION: u32 = 3;
 
 const SCENES: usize = 4;
 const FEWEST_SCENES: usize = 2;
@@ -42,6 +45,9 @@ pub struct Film {
     pub input: PathBuf,
     pub duration: Duration,
     pub video: Option<VideoStream>,
+    /// Its default track of sound, by its number among those alone. A scene opens and
+    /// ends where nobody speaks in it.
+    pub sound: Option<u32>,
 }
 
 impl Film {

@@ -164,6 +164,7 @@ mod tests {
             input: PathBuf::from("/films/a.mkv"),
             duration: Duration::from_secs(7200),
             video,
+            sound: None,
         }
     }
 
