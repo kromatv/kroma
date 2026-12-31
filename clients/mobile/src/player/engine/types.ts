@@ -66,8 +66,7 @@ export interface EngineCore {
   elSec: number;
   bufSec: number;
   fellBack: boolean;
-  // The picture formats of this title that the phone turned down.
-  refusedPictures: readonly string[];
+  refusedVideoCodecs: readonly string[];
   // A copied sound was refused, so the next one is made AAC.
   forceAac: boolean;
   resumeOnLoad: boolean;

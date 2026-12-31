@@ -22,7 +22,7 @@ export function sourceUrl({ client, item, localUri, core }: EngineRig, anchorSec
   const aac = carriesAac(core, item);
   return client.media.hlsMasterUrl(item.id, aac, anchorSec, core.audioIndex, {
     ...servedAudioFilter(core.filter),
-    videoCodecs: streamingVideoCodecs().filter((codec) => !core.refusedPictures.includes(codec)),
+    videoCodecs: streamingVideoCodecs().filter((codec) => !core.refusedVideoCodecs.includes(codec)),
     copyCodecs: downloadCopyCodecs(),
     maxFrame: qualityFrame(item, core.quality),
     subtitle: core.subtitle ?? undefined,
