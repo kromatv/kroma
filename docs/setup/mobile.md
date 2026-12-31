@@ -153,7 +153,8 @@ On an iPhone or an iPad, a message says that the icon changed. On some Android
 phones, the icon moves to another place: drag it back where you want it.
 
 An Apple TV and an Android TV have the same choice, in **Settings** >
-**App icon**.
+**App icon**. Some Android TVs show the new icon on their Home Screen only after
+a restart.
 
 ## Have something to watch before a flight
 

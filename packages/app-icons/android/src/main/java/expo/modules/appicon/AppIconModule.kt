@@ -13,6 +13,8 @@ class AppIconModule : Module() {
 
     Constant("canChange") { launcher.icons.size > 1 }
 
+    Constant("canShowLate") { launcher.canShowLate }
+
     AsyncFunction("read") { launcher.shown()?.name }
 
     AsyncFunction("show") { icon: String? -> launcher.show(icon, appContext.currentActivity) }

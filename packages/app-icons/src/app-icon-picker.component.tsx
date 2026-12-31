@@ -1,7 +1,16 @@
 import { useT } from '@kromatv/ui';
-import { AvatarPicker, Box, type FocusHandle, styles, Text } from '@kromatv/ui/kit';
+import {
+  AvatarPicker,
+  Box,
+  type FocusHandle,
+  styles,
+  Text,
+  type TextProps,
+  useEntryDefaults,
+} from '@kromatv/ui/kit';
 import type { RefObject } from 'react';
 import { Image, type ImageSourcePropType } from 'react-native';
+import { canShowIconLate } from './app-icon.ts';
 import { APP_ICON_GROUPS, type AppIconId, isAppIcon } from './icons.ts';
 import { useAppIcon } from './use-app-icon.hook';
 
@@ -24,7 +33,8 @@ export function AppIconPicker({ pictures, aspect, entry }: Readonly<AppIconPicke
   }
   return (
     <Box gap={24}>
-      {isRefused ? <Text color="danger">{t('appIcon.refused')}</Text> : null}
+      {isRefused ? <Notice color="danger">{t('appIcon.refused')}</Notice> : null}
+      {canShowIconLate ? <Notice color="textDim">{t('appIcon.late')}</Notice> : null}
       <AvatarPicker.Root
         label={t('appIcon.title')}
         aspect={aspect}
@@ -40,6 +50,15 @@ export function AppIconPicker({ pictures, aspect, entry }: Readonly<AppIconPicke
         ))}
       </AvatarPicker.Root>
     </Box>
+  );
+}
+
+function Notice({ color, children }: Readonly<Pick<TextProps, 'color' | 'children'>>) {
+  const { size } = useEntryDefaults();
+  return (
+    <Text variant={size === 'tv' ? 'labelTv' : 'body'} color={color}>
+      {children}
+    </Text>
   );
 }
 

@@ -41,6 +41,7 @@ async function open(pictures = SQUARE_PICTURES, aspect = 1) {
 
 const icon = (name: string) => screen.getByRole('radio', { name });
 const isWorn = (name: string) => icon(name).getAttribute('aria-checked') === 'true';
+const lateness = () => screen.queryByText(/restart the TV/);
 const refusal = () => screen.queryByText('The icon could not be changed. Try again.');
 const choose = (name: string) => act(async () => fireEvent.click(icon(name)));
 
@@ -52,6 +53,7 @@ describe('<AppIconPicker>', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(Object.keys(SQUARE_PICTURES).length);
     expect(isWorn('Original')).toBe(true);
     expect(refusal()).toBeNull();
+    expect(lateness()).toBeNull();
   });
 
   it('marks the icon a person gave the app before', async () => {
