@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use tempfile::TempDir;
 
 use super::{logo, logo_on, whole, Ground};
-use crate::infra::image::images_dir;
+use crate::infra::image::{images_dir, read_picture};
 
 fn with_a_black_logo() -> (TempDir, PathBuf) {
     let data = tempfile::tempdir().expect("a folder");
@@ -21,13 +21,24 @@ fn a_logo_is_drawn_once_for_each_page_and_then_read() {
     let first = [Ground::Dark, Ground::Light].map(on);
     std::fs::remove_file(images.join("heat.png")).expect("the logo goes");
     let again = [Ground::Dark, Ground::Light].map(on);
+    let left =
+        ["heat.png.dark1", "heat.png.light1"].map(|kept| std::fs::read(images.join(kept)).ok());
 
     assert!(first[0].is_some() && first[1].is_none());
     assert_eq!(again, first);
-    assert!(images.join("heat.png.dark1").exists());
+    assert_eq!(left, [first[0].clone(), Some(b"as it is".to_vec())]);
+}
+
+#[test]
+fn a_drawing_lies_with_the_small_pictures_too() {
+    let (data, images) = with_a_black_logo();
+    let drawn = logo_on(data.path(), "heat.png", Ground::Dark);
+
+    std::fs::remove_file(images.join("heat.png.dark1")).expect("its own file goes");
+
     assert_eq!(
-        std::fs::read(images.join("heat.png.light1")).expect("kept"),
-        b"as it is"
+        read_picture(data.path(), &images.join("heat.png.dark1")).ok(),
+        drawn
     );
 }
 
