@@ -354,6 +354,10 @@ library, and the answers come in two parts: the titles the library holds, then t
 could request. A title the library holds is never offered for request. On the web the viewer
 can narrow the answers to either part, and each choice says how many titles it holds.
 
+**BROWSE-164** (SHIPPED) - Before a word is typed, a television's search screen offers what is
+picked for the viewer, or the first row of their home where nothing is picked yet, and the
+library's most common genres. Both stay until the first answer comes.
+
 ## Filtering the Films and Series pages
 
 Status: **SHIPPED** on web, television and mobile

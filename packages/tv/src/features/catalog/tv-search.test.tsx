@@ -14,6 +14,11 @@ import {
   type,
 } from '#tv/features/catalog/tv-search.fixtures';
 
+vi.mock('#tv/shared/providers/recommend', () => ({ useRecommend: () => ({ sections: [] }) }));
+vi.mock('#tv/shared/providers/watched.component', () => ({
+  useWatched: () => ({ has: () => false }),
+}));
+
 // jsdom has no `localStorage` here, which the recent searches need.
 const cells = new Map<string, string>();
 const deviceStore = {

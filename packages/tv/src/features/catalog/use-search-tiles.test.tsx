@@ -43,3 +43,15 @@ it.each([
   const [title] = handlers.hold.mock.calls.flat();
   expect({ kind: title.kind, id: title.item.id }).toEqual(held);
 });
+
+it.each([
+  ['over the poster of its series', { type: 'episode', item: PILOT }, 'over'],
+  ['nowhere on a poster that says it', { type: 'movie', item: DUNE }, 'fallback'],
+])('writes the name of a result %s', (_where, hit, caption) => {
+  const answers = { query: 'si', library: [SearchHit.parse(hit)], people: [], discover: [] };
+  const handlers = { remember: vi.fn(), hold: vi.fn() };
+
+  const { result } = renderHook(() => useSearchTiles(answers, handlers), { wrapper });
+
+  expect(result.current.sections[0]?.hits[0]?.caption).toBe(caption);
+});

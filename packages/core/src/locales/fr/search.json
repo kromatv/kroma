@@ -1,5 +1,4 @@
 {
-  "search.backHint": "‹ Retour pour quitter",
   "search.browseGenres": "Parcourir par genre",
   "search.close": "Fermer la recherche",
   "search.empty": "Utilisez la télécommande pour rechercher un titre, un genre ou un acteur…",
@@ -7,7 +6,6 @@
   "search.people": "Personnes",
   "search.placeholder": "Films, séries, genres…",
   "search.recent": "RECHERCHES RÉCENTES",
-  "search.results": "RÉSULTATS",
   "search.voice": "Recherche vocale",
   "search.voiceHint": "Les résultats s'affichent pendant que vous parlez",
   "search.voiceListening": "Parlez maintenant…"

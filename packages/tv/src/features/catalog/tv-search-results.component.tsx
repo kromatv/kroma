@@ -2,20 +2,25 @@ import { useT } from '@kromatv/ui';
 import {
   Box,
   FocusScroll,
-  Grid,
   PersonCard,
   PosterCard,
+  type PosterCaption,
   Rail,
   styles,
   Text,
   TopFade,
 } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
+import { usePaneTop } from '#tv/features/catalog/search/pane-top.hook';
+import { PosterSection } from '#tv/features/catalog/search/poster-section.component';
+import { SearchSuggestions } from '#tv/features/catalog/search/search-suggestions.component';
+import type { HeldTitle } from '#tv/features/catalog/title-menu.hook';
 
 export interface SearchResult {
   id: string;
   title: string;
-  badge: string | null;
+  /** Where the name stands: an episode wears the poster of its series, which does not say it. */
+  caption: PosterCaption;
   poster: string | null;
   colors: [string, string];
   onOpen: () => void;
@@ -36,88 +41,103 @@ export interface SearchPerson {
   onOpen: () => void;
 }
 
-interface TvSearchResultsProps {
+interface AnswersProps {
   people: readonly SearchPerson[];
   sections: readonly SearchSection[];
-  query: string;
   width?: number;
+}
+
+interface TvSearchResultsProps extends AnswersProps {
+  /** The search they answer, empty while none is: titles are offered then. */
+  found: string;
+  /** OK held on a title offered before a search. */
+  onHold: (title: HeldTitle) => void;
   header?: ReactNode;
 }
 
-export function TvSearchResults({
-  people,
-  sections,
-  query,
-  width,
-  header,
-}: Readonly<TvSearchResultsProps>) {
+const s = styles({
+  scroll: { flex: true, minH: 0 },
+  content: { px: 20, pb: 34, gap: 34 },
+});
+
+function People({ people }: Readonly<Pick<AnswersProps, 'people'>>) {
   const t = useT();
-  // Out here: in the branch below, `query` would join the grid's cache and every keystroke would
-  // rebuild every poster.
-  const emptyMessage = query.trim() ? t('search.noResults') : t('search.empty');
-  const found = sections.filter((section) => section.hits.length > 0);
+  if (people.length === 0) {
+    return null;
+  }
+  return (
+    <Box gap={18}>
+      <Text variant="subheadingTv" accessibilityRole="header">
+        {t('search.people')}
+      </Text>
+      <Rail.Root inset={6} grow={false}>
+        {people.map((person) => (
+          <PersonCard
+            key={person.id}
+            name={person.name}
+            role={t('person.titleCount', { count: person.titles })}
+            photo={person.photo}
+            label={t('person.viewWorks', { name: person.name })}
+            onPress={person.onOpen}
+          />
+        ))}
+      </Rail.Root>
+    </Box>
+  );
+}
+
+function Answers({ people, sections, width }: Readonly<AnswersProps>) {
+  const t = useT();
+  const found = sections.filter(({ hits }) => hits.length > 0);
+  if (found.length === 0 && people.length === 0) {
+    return (
+      <Text variant="leadTv" color="textDim">
+        {t('search.noResults')}
+      </Text>
+    );
+  }
+  return (
+    <>
+      <People people={people} />
+      {found.map(({ key, title, hits }) => (
+        <PosterSection key={key} title={title} width={width}>
+          {hits.map((hit) => (
+            <PosterCard
+              key={hit.id}
+              title={hit.title}
+              caption={hit.caption}
+              art={hit.poster}
+              tint={hit.colors}
+              onPress={hit.onOpen}
+              onLongPress={hit.onLongPress}
+            />
+          ))}
+        </PosterSection>
+      ))}
+    </>
+  );
+}
+
+/** What a search found, in a pane that scrolls beside the keys, or what is offered before it. */
+export function TvSearchResults(props: Readonly<TvSearchResultsProps>) {
+  const { found, onHold, header, ...answers } = props;
+  const { drawnFor, onScrolledChange } = usePaneTop(found);
   return (
     <TopFade style={s.scroll}>
-      <FocusScroll style={s.scroll} contentStyle={s.content} offsetFromStart={80}>
+      <FocusScroll
+        key={drawnFor}
+        style={s.scroll}
+        contentStyle={s.content}
+        offsetFromStart={80}
+        onScrolledChange={onScrolledChange}
+      >
         {header}
-        <Box row wrap align="center" gap={14} mb={18}>
-          <Text variant="strongTv" color="textMuted">
-            {t('search.results')}
-          </Text>
-        </Box>
-        {people.length > 0 ? (
-          <Box gap={14} mb={34}>
-            <Text variant="overlineTv" color="textDim">
-              {t('search.people')}
-            </Text>
-            <Rail.Root inset={6} grow={false}>
-              {people.map((person) => (
-                <PersonCard
-                  key={person.id}
-                  name={person.name}
-                  role={t('person.titleCount', { count: person.titles })}
-                  photo={person.photo}
-                  label={t('person.viewWorks', { name: person.name })}
-                  onPress={person.onOpen}
-                />
-              ))}
-            </Rail.Root>
-          </Box>
-        ) : null}
-        {found.length === 0 && people.length === 0 ? (
-          <Text variant="leadTv" pt={20} color="text/40">
-            {emptyMessage}
-          </Text>
+        {found ? (
+          <Answers {...answers} />
         ) : (
-          found.map((section) => (
-            <Box key={section.key} gap={14} mb={34}>
-              <Text variant="overlineTv" color="textDim">
-                {section.title}
-              </Text>
-              <Grid width={width} min={MIN_POSTER_W} gap={GAP}>
-                {section.hits.map((h) => (
-                  <PosterCard
-                    key={h.id}
-                    title={h.title}
-                    art={h.poster}
-                    tint={h.colors}
-                    onPress={h.onOpen}
-                    onLongPress={h.onLongPress}
-                  />
-                ))}
-              </Grid>
-            </Box>
-          ))
+          <SearchSuggestions width={answers.width} onHold={onHold} />
         )}
       </FocusScroll>
     </TopFade>
   );
 }
-
-const GAP = 24;
-const MIN_POSTER_W = 250;
-
-const s = styles({
-  scroll: { flex: true, minH: 0 },
-  content: { px: 20 },
-});

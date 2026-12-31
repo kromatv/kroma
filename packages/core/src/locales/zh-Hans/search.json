@@ -1,5 +1,4 @@
 {
-  "search.backHint": "‹ 按返回键退出",
   "search.browseGenres": "按类型浏览",
   "search.close": "关闭搜索",
   "search.empty": "用遥控器输入，搜索作品、类型或演员…",
@@ -7,7 +6,6 @@
   "search.people": "人物",
   "search.placeholder": "电影、剧集、类型…",
   "search.recent": "最近搜索",
-  "search.results": "搜索结果",
   "search.voice": "语音搜索",
   "search.voiceHint": "边说边显示结果",
   "search.voiceListening": "请说话…"
