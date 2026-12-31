@@ -9,6 +9,7 @@ export const APP_ICON_GROUPS = [
     label: 'appIcon.wheel',
     icons: [
       { id: FIRST_ICON, label: 'appIcon.original' },
+      { id: 'full', label: 'appIcon.full' },
       { id: 'beams', label: 'appIcon.beams' },
       { id: 'stage', label: 'appIcon.stage' },
       { id: 'daylight', label: 'appIcon.daylight' },

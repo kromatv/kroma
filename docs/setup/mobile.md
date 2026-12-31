@@ -145,7 +145,7 @@ in **Settings**.
 
 ## Choose the app's icon
 
-KROMA comes with 14 icons. To choose the one on your Home Screen, open
+KROMA comes with 15 icons. To choose the one on your Home Screen, open
 **Account** > **Settings** > **App icon** and tap the one you like. The icon
 changes at once, on this device only.
 
