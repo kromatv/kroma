@@ -1,13 +1,17 @@
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { $ } from 'bun';
-import { summary } from '../github/actions';
+import { summary, warning } from '../github/actions';
 import { feed, signedBundles } from './desktop-feed';
 
 const USAGE =
   'usage: bun run ci desktop-feed publish --tag T --version V --sha SHA [--platform P ...] [--title T] [--notes N] [--attach FILE ...] [--dry-run] <dir>';
+
+const ATTEMPTS = 5;
+const BACKOFF_MS = 5000;
 
 interface Rolling {
   tag: string;
@@ -30,13 +34,34 @@ function repository(): string {
   return repo;
 }
 
+async function replaced(tag: string, staging: string): Promise<boolean> {
+  const staged = await $`gh release view ${staging}`.quiet().nothrow();
+  if (staged.exitCode === 0) {
+    await $`gh release delete ${tag} --cleanup-tag --yes`.quiet().nothrow();
+  }
+  const live =
+    await $`gh release edit ${staging} --tag ${tag} --draft=false --prerelease --latest=false`.nothrow();
+  return live.exitCode === 0;
+}
+
+async function goLive(tag: string, staging: string, attempt = 1): Promise<void> {
+  if (await replaced(tag, staging)) {
+    return;
+  }
+  if (attempt === ATTEMPTS) {
+    throw new Error(`${tag} serves no update: its files wait on the draft ${staging}`);
+  }
+  warning(`attempt ${attempt} to put ${staging} live as ${tag} failed`);
+  await delay(BACKOFF_MS * attempt);
+  await goLive(tag, staging, attempt + 1);
+}
+
 async function swap({ tag, sha, title, notes }: Rolling, uploads: string[]): Promise<void> {
   const staging = `${tag}-staging`;
   await $`gh release delete ${staging} --cleanup-tag --yes`.quiet().nothrow();
   await $`gh release create ${staging} --draft --prerelease --target ${sha} --title ${title} --notes ${notes}`;
   await $`gh release upload ${staging} ${uploads}`;
-  await $`gh release delete ${tag} --cleanup-tag --yes`.quiet().nothrow();
-  await $`gh release edit ${staging} --tag ${tag} --draft=false --prerelease --latest=false`;
+  await goLive(tag, staging);
 }
 
 export async function main(argv: string[]): Promise<void> {
