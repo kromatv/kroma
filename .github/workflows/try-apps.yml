@@ -169,6 +169,8 @@ jobs:
       run:
         shell: bash
     steps:
+      - name: Keep the ends of the lines as they are
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Bring the packages
         env:

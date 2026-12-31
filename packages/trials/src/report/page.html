@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KROMA on every app</title>
+<meta name="claude:search" content="The results of one test list gone through on every KROMA app: televisions, phones, computers and browsers. A wall of real screens, a grid with a mark for each check on each app, and the picture and note behind every mark. Also called a release checklist or test matrix.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600&family=Schibsted+Grotesk:wght@700&display=swap">
+<style>
+:root{--bg:#0a0a0d;--field:#15151b;--line:#2a2a33;--ink:#f4f1ea;--soft:#a9a6b2;--amber:#f5b544;--bad:#ff5d68}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Schibsted Grotesk",system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(24px,3vw,32px)}
+p{margin:0;max-width:66ch}a{color:var(--amber)}
+section,header{padding:clamp(28px,4vw,56px) max(16px,calc((100vw - 1240px)/2))}
+header{display:grid;gap:14px;background:radial-gradient(90% 120% at 50% 0,#22202c,var(--bg) 72%)}
+header p{color:var(--soft)}header b{color:var(--ink)}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:18px;margin-top:18px}
+.app{all:unset;cursor:pointer;display:grid;gap:8px;align-content:end}
+.app img{width:100%;height:132px;object-fit:contain;object-position:bottom;display:block}
+.app img{filter:drop-shadow(0 8px 18px #000a)}
+.app strong{font-weight:600}.app span{color:var(--soft);font-size:14px}.app .bad{color:var(--bad)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:8px}
+.scroll{overflow-x:auto;margin-top:20px}
+table{border-collapse:collapse;width:100%}
+th{font-weight:600;text-align:start}
+thead th{vertical-align:bottom;padding:0 2px 10px;font-size:13px;line-height:1.2;color:var(--soft);text-align:center;width:62px}
+tbody th{font-weight:400;padding:4px 16px 4px 0;min-width:250px}
+tbody .part{padding:26px 0 8px;font-family:"Schibsted Grotesk",sans-serif;font-weight:700;color:var(--amber)}
+td{padding:3px;text-align:center}
+.mark{all:unset;cursor:pointer;display:grid;place-items:center;width:44px;height:44px;margin:auto;border-radius:10px;background:var(--field)}
+.mark:hover{background:var(--line)}.mark.bad{background:var(--bad);color:#1b0406}.mark svg{width:20px;height:20px}
+.none{color:#5c5a66}
+ul{list-style:none;margin:20px 0 0;padding:0;border-top:1px solid var(--line)}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;padding:14px 0;border-bottom:1px solid var(--line)}
+li small{color:var(--soft);font-size:14px;grid-column:1}li em{font-style:normal;color:var(--amber);grid-row:1;grid-column:2}
+dialog{border:0;padding:0;background:var(--field);color:var(--ink);border-radius:18px;width:min(1080px,94vw);max-height:94dvh}
+dialog::backdrop{background:#000c}
+dialog img{display:block;max-width:100%;max-height:64dvh;margin:auto;background:#000}
+.say{display:grid;gap:6px;padding:18px 22px}.say span{color:var(--soft)}.say pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,monospace;color:var(--soft)}
+.turn{display:flex;gap:10px;padding:0 22px 20px}
+.turn button{font:600 16px "Hanken Grotesk",sans-serif;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--line);color:var(--ink);cursor:pointer}
+.turn button:last-child{margin-inline-start:auto;background:var(--amber);color:#1d1300}
+@media(max-width:600px){.wall{grid-template-columns:repeat(2,minmax(0,1fr))}.app img{height:104px}tbody th{min-width:150px;font-size:14px}li{grid-template-columns:1fr}li em{grid-row:auto;grid-column:1}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <p id="lead"></p>
+  <div class="wall" id="wall"></div>
+</header>
+<section>
+  <h2>Every check, on every app</h2>
+  <div class="scroll"><table id="grid"></table></div>
+</section>
+<section id="found"><h2>Found by the list</h2><ul></ul></section>
+<section id="hands"><h2>Still needs a hand and a real device</h2><ul></ul></section>
+<dialog id="look">
+  <img alt="">
+  <div class="say"><strong></strong><span></span><pre></pre></div>
+  <div class="turn"><button id="before">Previous</button><button id="after">Next</button><button id="shut">Close</button></div>
+</dialog>
+<script type="application/json" id="data">null</script>
+<script>
+{
+  const { title, build, day, sections, apps, found, hands } = JSON.parse(document.getElementById('data').textContent);
+  const make = (tag, props = {}, ...inside) => {
+    const made = Object.assign(document.createElement(tag), props);
+    made.append(...inside);
+    return made;
+  };
+  const icon = (path) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.innerHTML = `<path d="${path}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+    return svg;
+  };
+  const checks = sections.flatMap(({ checks }) => checks);
+  const all = apps.flatMap((app) => checks.flatMap(({ id, sentence }) => {
+    const mark = app.marks[id];
+    return mark ? [{ app, sentence, id, ...mark }] : [];
+  }));
+  const good = all.filter(({ passed }) => passed).length;
+  const $ = (id) => document.getElementById(id);
+
+  document.title = title;
+  $('title').textContent = good === all.length ? `${title}: everything passes` : `${title}: ${good} of ${all.length} checks pass`;
+  $('lead').append(make('b', {}, `${apps.length} apps, ${checks.length} checks. `), `Build ${build}, ${day}. Each app is the package of the release, opened, signed in and used like a person would, with a real server and real films. Choose a mark to see its picture.`);
+
+  const look = $('look');
+  let at = 0;
+  const show = (one) => {
+    at = all.indexOf(one);
+    const [picture, words] = [look.querySelector('img'), look.querySelector('.say')];
+    picture.hidden = !one.picture;
+    if (one.picture) picture.src = one.picture;
+    picture.alt = `${one.app.name}: ${one.sentence}`;
+    words.children[0].textContent = one.sentence;
+    words.children[1].textContent = `${one.app.name}, ${one.passed ? 'passes' : 'fails'}${one.tries === 2 ? ' on the second try' : ''}, ${one.seconds} s`;
+    words.children[2].textContent = one.note ?? '';
+    if (!look.open) look.showModal();
+  };
+  const turn = (by) => show(all[(at + by + all.length) % all.length]);
+  $('before').onclick = () => turn(-1);
+  $('after').onclick = () => turn(1);
+  $('shut').onclick = () => look.close();
+  look.onclick = (event) => event.target === look && look.close();
+  look.onkeydown = ({ key }) => key === 'ArrowLeft' ? turn(-1) : key === 'ArrowRight' && turn(1);
+
+  for (const app of apps) {
+    const mine = all.filter((one) => one.app === app);
+    const bad = mine.filter(({ passed }) => !passed);
+    const face = mine.find(({ id, picture }) => id === 'home' && picture) ?? mine.find(({ picture }) => picture);
+    const says = bad.length === 0 ? `All ${mine.length} pass` : `${bad.length} of ${mine.length} fail`;
+    const button = make('button', { className: 'app' });
+    if (face) button.append(make('img', { src: face.picture, alt: '', loading: 'lazy' }));
+    button.append(make('strong', {}, app.name), make('span', { className: bad.length ? 'bad' : '' }, says));
+    button.onclick = () => show(bad[0] ?? face ?? mine[0]);
+    $('wall').append(button);
+  }
+
+  const head = make('tr', {}, make('th'), ...apps.map(({ name }) => make('th', { scope: 'col' }, name)));
+  const rows = sections.flatMap(({ title: part, checks }) => [
+    make('tr', {}, make('th', { className: 'part', colSpan: apps.length + 1 }, part)),
+    ...checks.map(({ id, sentence }) => make('tr', {}, make('th', { scope: 'row' }, sentence), ...apps.map((app) => {
+      const one = all.find((each) => each.app === app && each.id === id);
+      if (!one) return make('td', { className: 'none', title: 'Does not apply' }, '–');
+      const button = make('button', { className: `mark${one.passed ? '' : ' bad'}`, ariaLabel: `${app.name}: ${one.passed ? 'passes' : 'fails'}` });
+      button.append(icon(one.passed ? 'M5 13l5 5L20 7' : 'M6 6l12 12M18 6L6 18'));
+      button.onclick = () => show(one);
+      return make('td', {}, button);
+    }))),
+  ]);
+  $('grid').append(make('thead', {}, head), make('tbody', {}, ...rows));
+
+  const list = (id, items) => {
+    $(id).hidden = items.length === 0;
+    $(id).querySelector('ul').append(...items.map(({ what, detail, state, link }) => make('li', {},
+      make('span', {}, what), make('small', {}, detail),
+      ...(state ? [make('em', {}, link ? make('a', { href: link }, state) : state)] : []))));
+  };
+  list('found', found);
+  list('hands', hands);
+}
+</script>
+</body>
+</html>
