@@ -14,6 +14,7 @@ const KEPT = 'tv.kroma.desktop';
 const REPORTS = join(homedir(), 'Library', 'Logs', 'DiagnosticReports');
 const SAID = join(tmpdir(), 'kroma-desktop-said.txt');
 const WRONG = /panicked|failed|unavailable/;
+const NO_GRAPHICS = /render setup failed \(rc=-2\)/;
 const OPENS_MS = 60_000;
 const CLOSES_MS = 1500;
 const KEYS: Record<RemoteKey, number> = {
@@ -31,9 +32,8 @@ function crashes(): string[] {
   return reports.filter((name) => name.startsWith(PROGRAM));
 }
 
-function complaints(): string[] {
-  const said = existsSync(SAID) ? readFileSync(SAID, 'utf8') : '';
-  return said.split('\n').filter((line) => WRONG.test(line));
+function said(): string[] {
+  return existsSync(SAID) ? readFileSync(SAID, 'utf8').split('\n') : [];
 }
 
 function script(words: string): string {
@@ -109,7 +109,13 @@ export class MacApp extends InstalledApp implements Television {
   }
 
   async trouble(): Promise<string[]> {
-    return [...crashes(), ...complaints()];
+    return [...crashes(), ...said().filter((line) => WRONG.test(line) && !NO_GRAPHICS.test(line))];
+  }
+
+  filmUnseen(): string | undefined {
+    return said().some((line) => NO_GRAPHICS.test(line))
+      ? 'This Mac has no graphics card, so the picture itself needs another one'
+      : undefined;
   }
 
   async close(): Promise<void> {

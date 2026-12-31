@@ -11,6 +11,8 @@ export interface TrialApp {
   update?(goAround: () => Promise<void>): Promise<void>;
   /** Saves what is on screen as a PNG. */
   picture(file: string): Promise<void>;
+  /** Why the picture of a film stays black on this computer though the app is well, when it does. */
+  filmUnseen?(): string | undefined;
   /** The crashes and errors its log holds, empty when all went well. */
   trouble(): Promise<string[]>;
   close(): Promise<void>;
