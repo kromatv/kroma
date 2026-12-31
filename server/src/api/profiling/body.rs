@@ -1,9 +1,9 @@
-//! What a request waits for the rest of its own body: the caller's network,
-//! and no work of this server.
+//! What is waited for the next piece of a body. That of a request is the caller's
+//! network, and no work of this server.
 
 use std::pin::Pin;
 use std::task::{Context, Poll};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use axum::body::{Body, Bytes, HttpBody};
 use axum::extract::Request;
@@ -12,8 +12,18 @@ use kroma_perf::Scope;
 
 struct Awaited {
     body: Body,
-    scope: Scope,
+    waited: Box<dyn FnMut(Duration) + Send>,
     since: Option<Instant>,
+}
+
+/// The same body, which tells `waited` how long each piece was not there yet when it was
+/// asked for.
+pub(in crate::api) fn timed(body: Body, waited: impl FnMut(Duration) + Send + 'static) -> Body {
+    Body::new(Awaited {
+        body,
+        waited: Box::new(waited),
+        since: None,
+    })
 }
 
 pub(super) fn awaited(request: Request, scope: &Scope) -> Request {
@@ -21,13 +31,7 @@ pub(super) fn awaited(request: Request, scope: &Scope) -> Request {
         return request;
     }
     let scope = scope.clone();
-    request.map(|body| {
-        Body::new(Awaited {
-            body,
-            scope,
-            since: None,
-        })
-    })
+    request.map(|body| timed(body, move |waited| scope.leave_out(waited)))
 }
 
 impl HttpBody for Awaited {
@@ -42,7 +46,7 @@ impl HttpBody for Awaited {
         if next.is_pending() {
             self.since.get_or_insert_with(Instant::now);
         } else if let Some(since) = self.since.take() {
-            self.scope.leave_out(since.elapsed());
+            (self.waited)(since.elapsed());
         }
         next
     }
