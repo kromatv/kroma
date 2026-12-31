@@ -19,14 +19,32 @@
     {
       "layers": [
         {
-          "name": "Wheel",
-          "image-name": "Front.svg",
+          "name": "Kromie",
+          "image-name": "Front.png",
           "glass": false
         }
       ],
       "shadow": {
-        "kind": "neutral",
-        "opacity": 0.5
+        "kind": "none",
+        "opacity": 1
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "layers": [
+        {
+          "name": "Wheel",
+          "image-name": "Back.svg",
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 1
       },
       "specular": false,
       "translucency": {

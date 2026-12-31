@@ -19,8 +19,8 @@
     {
       "layers": [
         {
-          "name": "Wheel",
-          "image-name": "Front.svg",
+          "name": "Moon",
+          "image-name": "Front.png",
           "glass": false
         }
       ],
