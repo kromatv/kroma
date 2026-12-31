@@ -2,7 +2,7 @@ import { Box, type FocusHandle, FocusScroll, styles, TopFade } from '@kromatv/ui
 import type { RefObject } from 'react';
 import { useLauncherBackend } from '#tv/shared/launcher/launcher';
 
-const REST = 140;
+const REST = 220;
 const RING = 12;
 
 /** The app's icon in the settings' right pane: OK gives the app the one in focus. */

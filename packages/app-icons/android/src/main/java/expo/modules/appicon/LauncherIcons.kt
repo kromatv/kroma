@@ -30,7 +30,7 @@ internal class LauncherIcons(private val context: Context) {
     .orEmpty()
     .mapNotNull(::iconOf)
 
-  /** Android TV's launcher keeps the banner it has drawn until the app is updated or the TV restarts. */
+  /** Android TV's launcher keeps the banner it has drawn until the TV restarts. */
   val canShowLate: Boolean = packages.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 
   fun shown(): LauncherIcon? = icons.firstOrNull(::isOn)
