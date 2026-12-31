@@ -48,7 +48,7 @@ const fn converted(said: &'static str, film: &'static str) -> Work {
     work(said, (film, ours::converted), AAC)
 }
 
-pub const WORKS: [Work; 15] = [
+pub const WORKS: [Work; 16] = [
     work(
         "The first piece of a film",
         ("eac3.mkv", ours::first),
@@ -67,6 +67,7 @@ pub const WORKS: [Work; 15] = [
     converted("Its TrueHD sound made AAC", "truehd.mkv"),
     converted("Its FLAC sound made AAC", "flac.mkv"),
     converted("Its Opus sound made AAC", "opus.mkv"),
+    converted("Its AAC sound for six speakers made stereo", "aac.mkv"),
     work("How loud it is", ("eac3.mkv", ours::loudness), LOUDNESS),
     work(
         "All its lines of subtitles",

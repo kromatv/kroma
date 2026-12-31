@@ -16,8 +16,8 @@ pub enum Wanted {
     /// Another form made out of it. Stereo where the form is not made at the rate of
     /// the track.
     Made(Making),
-    /// The same out of AAC too, for passages of a film whose sounds go on one under the
-    /// other. AAC that is not read here is kept.
+    /// The same for passages of a film whose sounds go on one under the other. AAC that
+    /// is not read here is kept.
     Blended(Making),
 }
 
@@ -208,12 +208,22 @@ fn given(wanted: Wanted, (codec, stream): (Codec, Option<&Stream>)) -> Option<Wa
     }
 }
 
-// What the track is read by, if it is. AAC is where it is blended alone.
+// What the track is read by, if it is. AAC is where it is not kept alone.
 fn read_by(wanted: Wanted, track: &Track, first: &[(i64, &[u8])]) -> Option<Stream> {
     match (wanted, track.codec) {
-        (Wanted::Blended(_), Codec::Aac) => aac::Stream::of(&track.config).map(Stream::Aac),
+        (Wanted::Kept, Codec::Aac) => None,
+        (_, Codec::Aac) => read_aac(track, first),
         _ => first.iter().find_map(|(_, held)| stream(track, held)),
     }
+}
+
+// AAC may hold more in its samples than the track says.
+fn read_aac(track: &Track, first: &[(i64, &[u8])]) -> Option<Stream> {
+    const SURE: usize = 8;
+    let stream = aac::Stream::of(&track.config)?;
+    let few = first.iter().take(SURE);
+    let few = few.map(|(_, held)| [&track.prefix, *held].concat());
+    stream.reads(few).then_some(Stream::Aac(stream))
 }
 
 // What a sample of the track says of all of it, if it does.

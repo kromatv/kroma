@@ -169,7 +169,7 @@ On one core of an Intel Xeon at 2.3 GHz, the kind a cloud rents, with
 
 | Sound | A minute made stereo AAC | A minute made AC-3 5.1 |
 | --- | ---: | ---: |
-| AAC | 282 ms, 213 times quicker than heard | 395 ms, 152 times quicker than heard |
+| AAC | 207 ms, 290 times quicker than heard | 378 ms, 159 times quicker than heard |
 | AC-3 | 136 ms, 442 times quicker than heard | 293 ms, 204 times quicker than heard |
 | E-AC-3 | 134 ms, 449 times quicker than heard | 278 ms, 215 times quicker than heard |
 | DTS | 171 ms, 350 times quicker than heard | 349 ms, 172 times quicker than heard |
@@ -181,5 +181,7 @@ On one core of an Intel Xeon at 2.3 GHz, the kind a cloud rents, with
 
 - Each reader is held against a decoder made by others, sample by sample: Opus by
   the twelve test files of RFC 8251, the rest by what ffmpeg plays.
+- AAC was read from the test sounds of its standard too. A track that uses what is
+  not read here says so by its first samples, and [`aac::Stream::reads`] is false.
 - The tables of Opus come from the code that is part of RFC 6716.
   `third-party.json` names it and `LICENSE-opus.txt` is its license.

@@ -59,7 +59,7 @@ mod tests {
 
     #[test]
     fn a_film_kv1_does_not_read_or_that_is_called_off_is_not_measured() {
-        let (read, unread) = (film("ac3"), film("aac"));
+        let (read, unread) = (film("ac3"), film("pcm_s16le"));
         let measured = |dir: &TempDir, stop: Cancel<'_>| {
             measure(&dir.path().join("film.mkv"), 0, stop).expect_err("nothing to tell")
         };

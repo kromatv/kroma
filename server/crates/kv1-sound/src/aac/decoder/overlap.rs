@@ -20,18 +20,11 @@ struct Slopes {
 }
 
 /// What the frame before left of a channel, for the next one to be heard over it.
+#[derive(Default)]
 pub(super) struct Before {
+    /// None at all where nothing is heard any more.
     waiting: Vec<f32>,
     is_kaiser: bool,
-}
-
-impl Default for Before {
-    fn default() -> Self {
-        Self {
-            waiting: vec![0.0; LINES],
-            is_kaiser: false,
-        }
-    }
 }
 
 impl Before {
@@ -114,19 +107,25 @@ impl Overlap {
 
 // The samples of `lines`, twice as many, each half still folded over itself.
 fn unfold(cosine: &mut Cosine, lines: &[f32], samples: &mut [f32]) {
-    let count = lines.len();
-    let mut folded = vec![0.0; count];
-    cosine.turn(lines, &mut folded);
-    let whole = 1.0 / (2 * count) as f32;
+    let half = lines.len() / 2;
+    let whole = 1.0 / (4 * half) as f32;
+    let mut held = [0.0; LINES];
+    let folded = &mut held[..2 * half];
+    cosine.turn(lines, folded);
     folded.iter_mut().for_each(|sample| *sample *= whole);
-    let (second, first) = folded.split_at(count / 2);
-    let turned = |half: &[f32]| -> Vec<f32> { half.iter().rev().map(|sample| -sample).collect() };
-    let quarters = [first.to_vec(), turned(first), turned(second)].concat();
-    let last = second.iter().map(|sample| -sample);
-    samples
-        .iter_mut()
-        .zip(quarters.into_iter().chain(last))
-        .for_each(|(at, sample)| *at = sample);
+    let (second, first) = folded.split_at(half);
+    let (rising, falling) = samples.split_at_mut(2 * half);
+    rising[..half].copy_from_slice(first);
+    turn_round(first, &mut rising[half..]);
+    turn_round(second, &mut falling[..half]);
+    let last = falling[half..].iter_mut().zip(second);
+    last.for_each(|(at, sample)| *at = -sample);
+}
+
+// The last first, each the other side of zero.
+fn turn_round(samples: &[f32], to: &mut [f32]) {
+    let each = to.iter_mut().zip(samples.iter().rev());
+    each.for_each(|(at, sample)| *at = -sample);
 }
 
 // The rising half of a window derived from that of Kaiser and Bessel.

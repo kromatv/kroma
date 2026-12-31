@@ -194,13 +194,13 @@ fn a_film_is_made_for_as_long_as_the_connection_needs_to_carry_it() {
 }
 
 #[test]
-fn a_fast_connection_waits_half_as_long_and_no_less() {
-    let without = on(45.0).takes(uneven);
+fn a_fast_connection_never_waits_for_the_film_to_become_smaller() {
+    for (line, had) in [(240.0, 100.0), (1000.0, 27.0), (4000.0, 9.0)] {
+        let went = on(45.0).over(line).takes(uneven);
 
-    let went = on(45.0).over(4000.0).takes(uneven);
-
-    assert!((110.0..135.0).contains(&went.had), "{}", went.had);
-    assert!(went.share > without.share && went.share < 0.9, "{}", went.share);
+        assert!(went.had < had, "{line}: {}", went.had);
+        assert!(went.waited < 2.0, "{line}: {}", went.waited);
+    }
 }
 
 #[test]

@@ -203,7 +203,9 @@ grep "download answered" kroma.log.*
 ```
 
 `app` is the app and its build, `range` the part asked for, `bytes` and
-`seconds` its speed. An iPhone asks again each time its app is opened or left,
+`seconds` its speed. `waited` is for how many of those seconds the phone had
+taken all there was and waited for the server: with little of it, the line is
+what held the download. An iPhone asks again each time its app is opened or left,
 so the time it spent locked is an answer of its own.
 
 ## What it does not see yet

@@ -6,6 +6,7 @@ use std::path::Path;
 use serde::Deserialize;
 use tiny_skia::{ColorU8, Pixmap, PremultipliedColorU8};
 
+use self::kept::{Kept, AS_IT_IS};
 use self::light::{brightened, dimmed, encoded, linear, luminance, vividness, Rgb, SOFT};
 use self::mend::{mends, Mend};
 use self::parts::parts;
@@ -16,6 +17,7 @@ use super::pack::read_picture;
 use super::rendition::card_logo_png;
 use super::webp_header::is_see_through;
 
+mod kept;
 mod light;
 mod mend;
 mod parts;
@@ -86,15 +88,27 @@ impl Ground {
 }
 
 /// The logo cached as `name` redrawn as a PNG that shows on `ground`, or None
-/// when it already does, or is not on disk. Blocking.
+/// when it already does, or is not on disk. What it comes to is kept beside the
+/// logo, so each is worked out once. Blocking.
 pub fn logo_on(data_dir: &Path, name: &str, ground: Ground) -> Option<Vec<u8>> {
+    let kept = Kept::of(data_dir, name, ground);
+    let known = kept.read().or_else(|| {
+        let logo = cached_logo(data_dir, name)?;
+        let drawn = redrawn(&logo, ground).unwrap_or_else(|| AS_IT_IS.to_vec());
+        kept.write(&drawn);
+        Some(drawn)
+    })?;
+    (known != AS_IT_IS).then_some(known)
+}
+
+fn cached_logo(data_dir: &Path, name: &str) -> Option<Vec<u8>> {
     let master = images_dir(data_dir).join(name);
     let path = match name.ends_with(".png") {
         true => master,
         false if is_see_through(&master) => card_logo_png(data_dir, name, LARGEST_COPY)?,
         false => return None,
     };
-    redrawn(&read_picture(data_dir, &path).ok()?, ground)
+    read_picture(data_dir, &path).ok()
 }
 
 /// `png` redrawn to show on `ground`, or None when it already does.
