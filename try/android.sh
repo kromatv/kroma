@@ -15,9 +15,10 @@ sudo chmod 666 /dev/kvm
 (yes || true) | sdkmanager emulator platform-tools "$IMAGE" >"$OUT/sdk.log" 2>&1
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | avdmanager create avd --name lab --package "$IMAGE" --device "$DEVICE"
+adb start-server; sleep 2
 emulator -avd lab -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 >"$OUT/emulator.log" 2>&1 &
 # shellcheck disable=SC2016
-timeout 400 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done'
+timeout 400 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done' || { echo 'the device never answered'; adb devices; exit 1; }
 sleep 25
 
 n=0
@@ -107,7 +108,7 @@ else
     adb reboot; sleep 20
     # shellcheck disable=SC2016
     timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done'
-    sleep 25
+    sleep 25; adb devices
   }
   apps before
   choose full KEYCODE_DPAD_RIGHT; apps full
