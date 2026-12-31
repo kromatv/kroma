@@ -2,6 +2,7 @@ use axum::http::StatusCode;
 use serde_json::{json, Value};
 
 use crate::api::test_support::{demo_item_id, demo_show_id, test_app, TestApp};
+use crate::db;
 use crate::db::pipeline::{self, TaskResult};
 use crate::model::Permission;
 
@@ -128,6 +129,44 @@ async fn a_series_shows_the_worst_of_its_episodes() {
             ("embed", "pending"),
         ])
     );
+}
+
+async fn probe_of_a_series(change: impl Fn(&TestApp, &str)) -> String {
+    let t = idle_stages();
+    change(&t, &demo_item_id("Mountains"));
+    let show = demo_show_id("Planet Earth II");
+
+    let (_, body) = read(&t, &format!("show/{show}")).await;
+
+    let (key, status) = statuses(&body).remove(0);
+    assert_eq!(key, "probe");
+    status
+}
+
+#[tokio::test]
+async fn a_series_is_read_only_once_every_file_of_every_episode_is() {
+    let unread = probe_of_a_series(|t, episode| {
+        db::unprobe_item_files(&t.state.db, episode).expect("ask for the file again");
+    });
+    let without_a_file = probe_of_a_series(|t, episode| {
+        let gone = "DELETE FROM files WHERE item_id = ?1";
+        t.state.db.write(gone, [episode]).expect("drop the file");
+    });
+
+    assert_eq!(
+        (unread.await, without_a_file.await),
+        ("pending".into(), "pending".into())
+    );
+}
+
+#[tokio::test]
+async fn a_series_shows_that_one_of_its_files_could_not_be_read() {
+    let probe = probe_of_a_series(|t, episode| {
+        let files = db::file_ids_for_item(&t.state.db, episode).expect("the files");
+        failed(t, "probe", ("file", &files[0]));
+    });
+
+    assert_eq!(probe.await, "failed");
 }
 
 #[tokio::test]

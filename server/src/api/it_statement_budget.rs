@@ -31,8 +31,6 @@ const ROUTES: &[&str] = &[
     "/api/admin/stats/overview",
 ];
 
-const GROWS_TODAY: &[&str] = &["/api/admin/pipeline/show/{show}"];
-
 fn copies(of: &MediaItem, count: usize) -> Vec<MediaItem> {
     (0..count)
         .map(|n| {
@@ -141,13 +139,8 @@ async fn no_route_runs_a_statement_per_title() {
         .filter(|((_, before), (_, after))| grows_per_title(*before, *after))
         .map(|((route, before), (_, after))| format!("{route}: {before} -> {after}"))
         .collect();
-    let expected: Vec<&str> = GROWS_TODAY.to_vec();
-    let named: Vec<&str> = grew
-        .iter()
-        .map(|line| line.split(':').next().unwrap_or_default())
-        .collect();
-    assert_eq!(
-        named, expected,
+    assert!(
+        grew.is_empty(),
         "statements per request grew with the titles: {grew:?}"
     );
     assert!(
