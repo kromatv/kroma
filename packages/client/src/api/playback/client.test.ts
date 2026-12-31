@@ -39,6 +39,13 @@ describe('the playback endpoints', () => {
       body: { positionMs: 10, durationMs: 600023 },
     },
     {
+      name: 'saveOnLeaving',
+      call: (c) => c.playback.saveOnLeaving(item, 1234.6, 7200000),
+      method: 'PUT',
+      path: '/progress/i%201',
+      body: { positionMs: 1235, durationMs: 7200000 },
+    },
+    {
       name: 'forget',
       call: (c) => c.playback.forget(item),
       method: 'DELETE',

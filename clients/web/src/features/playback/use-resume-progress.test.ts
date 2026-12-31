@@ -8,13 +8,20 @@ const itemProgress = vi.fn();
 const save = vi.fn((_id: string, _positionMs: number, _durationMs: number) =>
   Promise.resolve({ watched: false }),
 );
+const saveOnLeaving = vi.fn((...place: Parameters<typeof save>) => save(...place));
 const setWatched = vi.fn();
 const noteWatched = vi.fn();
 interface StubAuth {
-  client: { playback: { itemProgress: typeof itemProgress; save: typeof save } };
+  client: {
+    playback: {
+      itemProgress: typeof itemProgress;
+      save: typeof save;
+      saveOnLeaving: typeof saveOnLeaving;
+    };
+  };
   user: { id: string } | null;
 }
-const auth: StubAuth = { client: { playback: { itemProgress, save } }, user: null };
+const auth: StubAuth = { client: { playback: { itemProgress, save, saveOnLeaving } }, user: null };
 
 vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => auth }));
 vi.mock('#web/shared/lib/providers/watched', () => ({
@@ -60,6 +67,7 @@ afterEach(() => {
   itemProgress.mockReset();
   save.mockReset();
   save.mockResolvedValue({ watched: false });
+  saveOnLeaving.mockClear();
   setWatched.mockReset();
   noteWatched.mockReset();
 });
@@ -144,16 +152,24 @@ describe('useResumeProgress saving', () => {
     ]);
   });
 
-  it('saves on a pause, when the page goes and when the player closes', () => {
+  it('saves on a pause and when the player closes', () => {
     const { video, unmount } = watch(42);
 
     video.fire('pause');
-    window.dispatchEvent(new Event('beforeunload'));
     unmount();
     video.fire('pause');
-    window.dispatchEvent(new Event('beforeunload'));
 
-    expect(save).toHaveBeenCalledTimes(3);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it('saves when the page goes, by a request that outlives it', () => {
+    const { unmount } = watch(42);
+
+    window.dispatchEvent(new Event('pagehide'));
+    unmount();
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(saveOnLeaving.mock.calls).toEqual([['m1', 42_000, 100_000]]);
   });
 
   it('listens to the element that takes the place of the first one', () => {
