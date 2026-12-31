@@ -38,26 +38,38 @@ export interface Layer {
 
 const isPlaced = (el: Element): boolean => /^(absolute|fixed)$/.test(getComputedStyle(el).position);
 
-/** The chrome is a handful of absolutely-positioned layers beside the stage, each
- * fading as a whole; the cue band is inside the stage and unmounts with its cue.
- * Enumerating their painted leaves is a whole-subtree walk, so it is run on a DOM
- * change and not on the frame loop, which only re-reads what it is left holding. */
+function isPlacedInside(el: Element, leaf: Element): boolean {
+  return leaf !== el && (isPlaced(leaf) || isPlacedInside(el, leaf.parentElement ?? el));
+}
+
+// The controls hang in full-stage containers: one box around the top bar and the seek bar would
+// hide the whole picture.
+const onlyHoldsLayers = (el: Element, leaves: readonly Element[]): boolean =>
+  leaves.every((leaf) => isPlacedInside(el, leaf));
+
+/** The chrome is a handful of absolutely-positioned layers beside the stage; the cue
+ * band is inside the stage and unmounts with its cue. Enumerating their painted leaves
+ * is a whole-subtree walk, so it is run on a DOM change and not on the frame loop,
+ * which only re-reads what it is left holding. */
 export function chromeLayers(root: Element, stage: Element): Layer[] {
   const layers: Layer[] = [];
   for (const el of root.querySelectorAll('*')) {
     const taken = stage.contains(el) || layers.some((layer) => layer.root.contains(el));
     if (!taken && isPlaced(el)) {
       const leaves = paints(el) ? [el, ...painted(el)] : painted(el);
-      layers.push(...(leaves.length > 0 ? [{ root: el, leaves }] : []));
+      layers.push(...(onlyHoldsLayers(el, leaves) ? [] : [{ root: el, leaves }]));
     }
   }
   return layers;
 }
 
-const isVisible = (el: Element): boolean => opacityOf(el) > VISIBLE_OPACITY;
+const shownOpacity = (el: Element): number =>
+  opacityOf(el) * (el.parentElement ? shownOpacity(el.parentElement) : 1);
+
+const isVisible = (el: Element): boolean => shownOpacity(el) > VISIBLE_OPACITY;
 
 /** The boxes painted over the picture right now: each layer that has not faded
- * out, then the cue. */
+ * out, by itself or with what holds it, then the cue. */
 export function coversOver(layers: readonly Layer[]): Box[] {
   const cue = document.getElementById(PLAYER_SUBTITLE_ID);
   return [
