@@ -1,7 +1,7 @@
 name: Try every app, builds for simulators
 on:
   push:
-    branches: [ci/try-every-app-builds]
+    branches: [ci/try-every-app-builds, ci/try-letters-builds]
 permissions:
   contents: read
 jobs:
