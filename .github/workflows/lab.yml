@@ -14,7 +14,7 @@ jobs:
         run: |
           newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
           sudo xcode-select -s "$newest"; xcodebuild -version
-      - run: bash lab/lab.sh
+      - run: bash lab/lab2.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

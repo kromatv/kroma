@@ -1,0 +1,41 @@
+{
+ "images": [
+  {
+   "filename": "270.png",
+   "idiom": "universal",
+   "size": "90x90",
+   "scale": "3x",
+   "platform": "ios"
+  },
+  {
+   "filename": "270.png",
+   "idiom": "universal",
+   "size": "90x90",
+   "scale": "3x",
+   "platform": "ios",
+   "appearances": [
+    {
+     "appearance": "luminosity",
+     "value": "dark"
+    }
+   ]
+  },
+  {
+   "filename": "270-tinted.png",
+   "idiom": "universal",
+   "size": "90x90",
+   "scale": "3x",
+   "platform": "ios",
+   "appearances": [
+    {
+     "appearance": "luminosity",
+     "value": "tinted"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "author": "xcode",
+  "version": 1
+ }
+}

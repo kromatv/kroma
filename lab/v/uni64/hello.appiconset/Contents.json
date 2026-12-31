@@ -1,0 +1,140 @@
+{
+ "images": [
+  {
+   "filename": "128.png",
+   "idiom": "universal",
+   "size": "64x64",
+   "scale": "2x",
+   "platform": "ios"
+  },
+  {
+   "filename": "128.png",
+   "idiom": "universal",
+   "size": "64x64",
+   "scale": "2x",
+   "platform": "ios",
+   "appearances": [
+    {
+     "appearance": "luminosity",
+     "value": "dark"
+    }
+   ]
+  },
+  {
+   "filename": "128-tinted.png",
+   "idiom": "universal",
+   "size": "64x64",
+   "scale": "2x",
+   "platform": "ios",
+   "appearances": [
+    {
+     "appearance": "luminosity",
+     "value": "tinted"
+    }
+   ]
+  },
+  {
+   "filename": "192.png",
+   "idiom": "universal",
+   "size": "64x64",
+   "scale": "3x",
+   "platform": "ios"
+  },
+  {
+   "filename": "192.png",
+   "idiom": "universal",
+   "size": "64x64",
+   "scale": "3x",
+   "platform": "ios",
+   "appearances": [
+    {
+     "appearance": "luminosity",
+     "value": "dark"
+    }
+   ]
+  },
+  {
+   "filename": "192-tinted.png",
+   "idiom": "universal",
+   "size": "64x64",
+   "scale": "3x",
+   "platform": "ios",
+   "appearances": [
+    {
+     "appearance": "luminosity",
+     "value": "tinted"
+    }
+   ]
+  },
+  {
+   "filename": "152.png",
+   "idiom": "universal",
+   "size": "76x76",
+   "scale": "2x",
+   "platform": "ios"
+  },
+  {
+   "filename": "152.png",
+   "idiom": "universal",
+   "size": "76x76",
+   "scale": "2x",
+   "platform": "ios",
+   "appearances": [
+    {
+     "appearance": "luminosity",
+     "value": "dark"
+    }
+   ]
+  },
+  {
+   "filename": "152-tinted.png",
+   "idiom": "universal",
+   "size": "76x76",
+   "scale": "2x",
+   "platform": "ios",
+   "appearances": [
+    {
+     "appearance": "luminosity",
+     "value": "tinted"
+    }
+   ]
+  },
+  {
+   "filename": "167.png",
+   "idiom": "universal",
+   "size": "83.5x83.5",
+   "scale": "2x",
+   "platform": "ios"
+  },
+  {
+   "filename": "167.png",
+   "idiom": "universal",
+   "size": "83.5x83.5",
+   "scale": "2x",
+   "platform": "ios",
+   "appearances": [
+    {
+     "appearance": "luminosity",
+     "value": "dark"
+    }
+   ]
+  },
+  {
+   "filename": "167-tinted.png",
+   "idiom": "universal",
+   "size": "83.5x83.5",
+   "scale": "2x",
+   "platform": "ios",
+   "appearances": [
+    {
+     "appearance": "luminosity",
+     "value": "tinted"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "author": "xcode",
+  "version": 1
+ }
+}
