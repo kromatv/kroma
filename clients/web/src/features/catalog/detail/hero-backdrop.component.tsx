@@ -47,6 +47,11 @@ const s = styles({
   },
   band: { position: 'absolute', top: 0, start: 0, end: 0, height: PHONE_ART },
   bandFade: {
+    position: 'absolute',
+    top: 0,
+    start: 0,
+    end: 0,
+    bottom: -1,
     backgroundImage: [
       'linear-gradient(180deg, transparent 0,',
       `${ground(18)} 72px,`,
@@ -77,7 +82,7 @@ export function HeroBackdrop({
       <Box style={s.band}>
         {image}
         {children}
-        <Box fill style={s.bandFade} />
+        <Box style={s.bandFade} />
       </Box>
     );
   }
