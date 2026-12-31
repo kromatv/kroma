@@ -41,8 +41,9 @@
   },
   {
     "app": "safari",
-    "runner": "ubuntu-latest",
-    "browser": "webkit"
+    "runner": "macos-15",
+    "browser": "webkit",
+    "server": "server-mac"
   },
   {
     "app": "firefox",
