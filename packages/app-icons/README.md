@@ -69,7 +69,9 @@ with no entry on could not be opened.
 ## Adding an icon
 
 1. Draw it, with something of KROMA's in it: the wheel, the light, a Kromie or
-   the name.
+   the name. The wheel has one size on every icon: 60 % of the width of a square,
+   50 % of an Android layer, 14.5 % of an Apple TV layer and 16.5 % of an Android
+   TV banner.
 2. Put its files in `art/<icon>/`:
 
    | File | Size | For |
