@@ -183,7 +183,7 @@ impl Pace {
         let (part, took) = (&made.part, took.as_secs_f64());
         self.beside.add(part.seconds, made.megabits - made.pictures);
         let Some(effort) = made.effort else {
-            return self.other.add_work(part.seconds, took);
+            return self.other.add(part.seconds, took);
         };
         self.smaller.add_work(part.work(effort), took);
         let saved = match effort {

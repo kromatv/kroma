@@ -18,6 +18,8 @@ struct Trip {
     chip: Option<f64>,
     /// From when on something else takes half of the machine, and until when.
     busy: [f64; 2],
+    /// How many megabits a second of the film's sound has, which stays as it is.
+    sound: f64,
 }
 
 /// How long the film took to be made, when the phone had all of it, how much of its weight
@@ -39,7 +41,7 @@ fn part(megabits: f64) -> Seen {
 }
 
 fn on(speed: f64) -> Trip {
-    Trip { speed, saves: Saves { less: 0.5, more: 0.58 }, line: None, chip: None, busy: [0.0; 2] }
+    Trip { speed, saves: Saves { less: 0.5, more: 0.58 }, line: None, chip: None, busy: [0.0; 2], sound: 0.0 }
 }
 
 impl Trip {
@@ -49,6 +51,10 @@ impl Trip {
 
     fn beside(self, chip: f64) -> Self {
         Self { chip: Some(chip), ..self }
+    }
+
+    fn sounding(self, sound: f64) -> Self {
+        Self { sound, ..self }
     }
 
     fn busy(self, from: f64, until: f64) -> Self {
@@ -71,7 +77,7 @@ impl Trip {
         let mut free = [0.0_f64; HANDS];
         let mut is_drawn_at = 0.0_f64;
         let mut went = Went::default();
-        let mut kept = 0.0;
+        let [mut kept, mut carried] = [0.0; 2];
         for part in parts {
             let hand = (0..HANDS).min_by(|a, b| f64::total_cmp(&free[*a], &free[*b])).unwrap();
             let after = free[hand];
@@ -80,7 +86,7 @@ impl Trip {
             let now = Now {
                 after: Duration::from_secs_f64(after),
                 is_watched: false,
-                flow: self.flow(kept, went.had - after),
+                flow: self.flow(carried, went.had - after),
                 chip,
             };
             let way = pace.takes(part, &now);
@@ -94,12 +100,14 @@ impl Trip {
                 is_drawn_at = is_drawn_at.max(after) + part.seconds / self.chip.unwrap();
                 is_ready_at = is_drawn_at;
             }
-            let weighed = Weighed { part, effort, pictures: now, megabits: now };
+            let sent = now + self.sound * part.seconds;
+            let weighed = Weighed { part, effort, pictures: now, megabits: sent };
             pace.made(&weighed, Duration::from_secs_f64(took));
             kept += now;
+            carried += sent;
             went.made = went.made.max(is_ready_at);
             went.waited += (is_ready_at - went.had).max(0.0);
-            went.had = went.had.max(is_ready_at) + self.line.map_or(0.0, |line| now / line);
+            went.had = went.had.max(is_ready_at) + self.line.map_or(0.0, |line| sent / line);
             went.efforts.push(effort);
             went.drawn.push(way == Way::Drawn);
         }
@@ -242,6 +250,31 @@ fn the_phone_does_not_wait_for_a_machine_that_something_else_needs() {
         assert!(went.waited < went.had * 0.02, "{line}: {} of {}", went.waited, went.had);
         assert!(went.had < had, "{line}: {}", went.had);
     }
+}
+
+#[test]
+fn the_sound_of_a_film_is_carried_with_its_pictures() {
+    for (line, had) in [(40.0, 840.0), (80.0, 465.0)] {
+        let went = on(30.0).over(line).sounding(3.0).busy(200.0, f64::INFINITY).takes(lively);
+
+        assert!(went.waited < 0.05, "{line}: {}", went.waited);
+        assert!(went.had < had, "{line}: {}", went.had);
+    }
+}
+
+#[test]
+fn one_slow_part_does_not_make_a_machine_slow_but_many_do() {
+    let took_by = |took: &mut Took, parts: usize, each: f64| {
+        (0..parts).for_each(|_| took.add_work(10.0, 10.0 * each));
+        took.each()
+    };
+    let mut took = Took::default();
+
+    let [before, after_one, after_many] = [(30, 1.0), (1, 4.0), (30, 4.0)].map(|(parts, each)| took_by(&mut took, parts, each));
+
+    assert_eq!(before, 1.0);
+    assert!((1.1..1.5).contains(&after_one), "{after_one}");
+    assert!((3.9..=4.0).contains(&after_many), "{after_many}");
 }
 
 #[test]
