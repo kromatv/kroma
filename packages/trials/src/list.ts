@@ -32,6 +32,7 @@ export const SECTIONS = [
       jumps: 'Jumping forward lands further in the film',
       subtitles: 'French subtitles show, at the right moment',
       sound: 'The French sound can be chosen',
+      window: 'Its window made smaller and moved, then large again, the film goes on in it',
       resumes: 'Left and opened again, the film goes on where it was',
       'next-episode': 'At the end of an episode, the next one starts',
       'hard-film':

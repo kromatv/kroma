@@ -5,6 +5,7 @@ $errors = Join-Path $PSScriptRoot 'app.log'
 $extended = 1
 $released = 2
 $maximized = 3
+$restored = 9
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type @'
@@ -14,6 +15,7 @@ public static class Desk {
   [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
+  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr window, int x, int y, int width, int height, bool draw);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 }
 '@
@@ -29,6 +31,17 @@ function Open-App {
   $window = (Find-Window).MainWindowHandle
   [void][Desk]::ShowWindow($window, $maximized)
   [void][Desk]::SetForegroundWindow($window)
+}
+
+function Set-Shape([string] $shape) {
+  $window = (Find-Window).MainWindowHandle
+  if ($shape -eq 'whole') {
+    [void][Desk]::ShowWindow($window, $maximized)
+  } else {
+    [void][Desk]::ShowWindow($window, $restored)
+    [void][Desk]::MoveWindow($window, 200, 120, 1280, 800, $true)
+  }
+  Start-Sleep -Milliseconds 700
 }
 
 function Close-App {
@@ -80,6 +93,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       'close' { Close-App }
       'install' { Install-App $rest }
       'forget' { Clear-App }
+      'shape' { Set-Shape $rest }
       'press' { Press-Key ([byte] $rest) }
       'type' { [System.Windows.Forms.SendKeys]::SendWait($rest) }
       'picture' { Save-Screen $rest }

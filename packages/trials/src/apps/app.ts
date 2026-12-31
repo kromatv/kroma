@@ -9,6 +9,9 @@ export interface TrialApp {
   /** Starts the released version on a new device, has `goAround` go around in it, then puts the version
    * under trial over it and starts that one. Absent when the released one cannot be opened. */
   update?(goAround: () => Promise<void>): Promise<void>;
+  /** Makes its window smaller and moves it, or gives it the whole screen again. Absent where an app
+   * has the whole screen always. */
+  shape?(window: WindowShape): Promise<void>;
   /** Saves what is on screen as a PNG. */
   picture(file: string): Promise<void>;
   /** Why the picture of a film stays black on this computer though the app is well, when it does. */
@@ -17,6 +20,9 @@ export interface TrialApp {
   trouble(): Promise<string[]>;
   close(): Promise<void>;
 }
+
+/** How large the window of an app is. */
+export type WindowShape = 'smaller' | 'whole';
 
 /** The package of an app under trial, and the one people have today. */
 export interface Versions {

@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inTurn } from '../in-turn';
-import type { RemoteKey, Television, Versions } from './app';
+import type { RemoteKey, Television, Versions, WindowShape } from './app';
 import { InstalledApp } from './installed-app';
 import { forWindows, SHARED, type WindowsHands, windowsHands } from './windows-hands';
 
@@ -35,6 +35,10 @@ export class WindowsApp extends InstalledApp implements Television {
 
   press(...keys: readonly RemoteKey[]): Promise<void> {
     return inTurn(keys, (key) => this.ask('press', String(KEYS[key])));
+  }
+
+  async shape(window: WindowShape): Promise<void> {
+    await this.ask('shape', window);
   }
 
   async picture(file: string): Promise<void> {

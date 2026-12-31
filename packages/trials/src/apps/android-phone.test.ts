@@ -21,7 +21,8 @@ function driverUp(isUp: () => boolean, source = () => PLAY): void {
 }
 
 beforeEach(() => {
-  asked = fakePrograms({ adb: ':' });
+  const all = fakePrograms({ adb: ':' });
+  asked = () => all().filter((line) => !line.includes('am instrument'));
   phone = new AndroidPhone({ now: 'new.apk' }, HANDS);
   driverUp(() => true);
 });

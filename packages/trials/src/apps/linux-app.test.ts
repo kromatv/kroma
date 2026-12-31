@@ -48,6 +48,22 @@ it('presses keys and types', async () => {
   ]);
 });
 
+it('makes its window smaller and moves it, then gives it the whole screen', async () => {
+  await app.shape('smaller');
+  await app.shape('whole');
+
+  expect(
+    asked()
+      .filter((line) => /windowsize|windowmove/.test(line))
+      .slice(-4),
+  ).toEqual([
+    'xdotool windowsize 7 1280 800',
+    'xdotool windowmove 7 200 120',
+    'xdotool windowsize 7 1920 1080',
+    'xdotool windowmove 7 0 0',
+  ]);
+});
+
 it('starts again once its window is gone', async () => {
   await app.reopen();
 
