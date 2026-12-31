@@ -39,7 +39,7 @@ async function typeAddress(tv: Television, address: string): Promise<void> {
     return;
   }
   await tv.press(...addressKeys(address));
-  await untilItSays(tv, new RegExp(address));
+  await untilItSays(tv, new RegExp(address.slice(address.indexOf(':'))));
   await tv.press(...connectKeys(address));
 }
 

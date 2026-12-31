@@ -11,6 +11,7 @@ import { openTitle, play } from './titles';
 const PING_MS = 25_000;
 const SUBTITLE = /bateau est \S+ \d+/;
 const LATE_S = 12;
+const FRENCH = /^(French|fra?)\b/;
 const DOWNLOAD_MS = 90_000;
 
 async function inFilm(viewer: Viewer): Promise<number> {
@@ -86,7 +87,7 @@ export const WATCHING: readonly Check[] = [
       await inFilm(viewer);
       await viewer.track('sound', /^French/);
       await until('French sound among what the server sees playing', PING_MS, async () =>
-        (await playing(house.owner)).find(({ audioLabel }) => audioLabel.startsWith('French')),
+        (await playing(house.owner)).find(({ audioLabel }) => FRENCH.test(audioLabel)),
       );
       const at = await untilFilmIsAt(app, 0);
       await untilFilmIsAt(app, at + 2);

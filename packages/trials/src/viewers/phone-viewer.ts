@@ -11,6 +11,7 @@ const MOST_SCROLLS = 6;
 const FILM_UPRIGHT = 0.4;
 const FILM_ON_ITS_SIDE = 0.6;
 const ROWS = { sound: /^Audio tracks?$/, subtitles: /^Subtitles$/ };
+const KEEP = /^My list$/;
 const EMPTY = '\b'.repeat(20);
 const FIRST_SCREEN = /^(Add a server|Add a profile)$/;
 const LINKS: Record<MenuPage, string> = {
@@ -34,6 +35,10 @@ function middle({ place }: Thing): string {
 function filmIn(screen: Place = { x: 0, y: 0, width: 400, height: 800 }): Place {
   const share = screen.height > screen.width ? FILM_UPRIGHT : FILM_ON_ITS_SIDE;
   return { ...screen, height: screen.height * share };
+}
+
+function unevenness({ place }: Thing): number {
+  return Math.abs(place.width - place.height);
 }
 
 /** A person with a phone or a tablet in their hand. */
@@ -135,7 +140,13 @@ export function phoneViewer(phone: Phone, house: House): Viewer {
       await choose(/^Season \d+$/);
       await tap(new RegExp(`^Season ${number}\\b`));
     },
-    keep: () => choose(/^My list$/),
+    keep: async () => {
+      await see(KEEP);
+      const named = (await phone.things()).filter(({ name }) => KEEP.test(name));
+      const [round] = named.sort((one, two) => unevenness(one) - unevenness(two));
+      await phone.tap(round?.place ?? filmIn());
+      await setTimeout(SETTLE_MS);
+    },
     track: async (kind, name) => {
       await choose(ROWS[kind]);
       await tap(name);
