@@ -6,7 +6,7 @@ export function fakeHouse(answers: Readonly<Record<string, unknown>> = {}) {
   const asked: string[] = [];
   const update = vi.fn(async (goAround: () => Promise<void>) => goAround());
   const server = {
-    url: 'http://house',
+    url: 'http://localhost',
     port: 4040,
     update,
     start: async () => void asked.push('server starts'),
