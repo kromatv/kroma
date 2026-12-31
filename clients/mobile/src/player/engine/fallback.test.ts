@@ -81,7 +81,7 @@ describe('a title that will not play', () => {
   });
 
   it('has nothing left to try for a sound that already came as AAC', async () => {
-    const engine = await open(coded('hevc'));
+    const engine = await open(coded('h264'));
     act(() => engine.current.setAudio(CONVERTED));
     await waitFor(() => expect(opened()).toBe(2));
 
@@ -102,8 +102,18 @@ describe('a title that will not play', () => {
     expect(asked().map(([, aac]) => aac)).toEqual([true, false]);
   });
 
+  it('asks for an H.264 picture last, for a phone that cannot draw this H.265', async () => {
+    await open(coded('hevc'));
+
+    await failsAndRetries();
+    await failsAndRetries();
+    await failsAndRetries();
+
+    expect(asked().at(-1)).toEqual([['h264', 'av1'], true]);
+  });
+
   it('says so once nothing is left to try', async () => {
-    const engine = await open(coded('hevc'));
+    const engine = await open(coded('h264'));
     await failsAndRetries();
     await failsAndRetries();
 
@@ -127,13 +137,15 @@ describe('a title that will not play', () => {
     expect(engine.current.failed).toBe(false);
   });
 
-  it('asks for AAC next when nobody probed its picture', async () => {
-    await open(ITEM);
+  it('asks for AAC last when nobody probed its picture', async () => {
+    const engine = await open({ ...ITEM, video: null });
+    await failsAndRetries();
+    await failsAndRetries();
 
-    await failsAndRetries();
-    await failsAndRetries();
+    await fails();
 
     expect(asked().map(([, aac]) => aac)).toEqual([false, true]);
+    expect(engine.current.failed).toBe(true);
   });
 
   it('never goes back to a file that failed', async () => {

@@ -1,12 +1,7 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { nowPlayingOf, qualityFrame, servedAudioFilter } from '@kromatv/core';
 import type { VideoSource } from 'expo-video';
-import {
-  downloadCopyCodecs,
-  mobileVideoCodecs,
-  soundNeedsAac,
-  streamingVideoCodecs,
-} from '#mobile/player/caps';
+import { downloadCopyCodecs, soundNeedsAac, streamingVideoCodecs } from '#mobile/player/caps';
 import { videoAt } from '../../../modules/film-file';
 import type { EngineCore, EngineRig } from './types';
 
@@ -27,7 +22,7 @@ export function sourceUrl({ client, item, localUri, core }: EngineRig, anchorSec
   const aac = carriesAac(core, item);
   return client.media.hlsMasterUrl(item.id, aac, anchorSec, core.audioIndex, {
     ...servedAudioFilter(core.filter),
-    videoCodecs: core.av1Refused ? mobileVideoCodecs() : streamingVideoCodecs(),
+    videoCodecs: streamingVideoCodecs().filter((codec) => !core.refusedVideoCodecs.includes(codec)),
     copyCodecs: downloadCopyCodecs(),
     maxFrame: qualityFrame(item, core.quality),
     subtitle: core.subtitle ?? undefined,
