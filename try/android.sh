@@ -28,6 +28,7 @@ entries() {
   timeout 30 adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c "android.intent.category.$CATEGORY" "$APP"
   timeout 30 adb shell dumpsys package "$APP" | grep -A 20 -E 'enabledComponents|disabledComponents' | grep -E 'Components|tv.kroma' | head -8
   echo "process: $(adb shell pidof "$APP" || echo none)"
+  timeout 30 adb shell dumpsys activity activities | grep -E 'topResumedActivity|ResumedActivity:|intent=\{.*tv.kroma|Intent \{.*tv.kroma.app' | sort -u | head -6
 }
 spot() {
   timeout 60 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -61,8 +62,9 @@ if [ "$KIND" = phone ]; then
   # shellcheck disable=SC2086
   [ -n "$at" ] && { adb shell input draganddrop $at 540 1000 2500; sleep 3; }
   key KEYCODE_HOME; sleep 2; shot home-with-icon
-  for icon in Beanie "On stage" Daylight Crown; do
+  for icon in Beanie Crown; do
     open_app 6; tap "$icon"; shot "page-$icon"; entries "$icon"
+    key KEYCODE_APP_SWITCH; sleep 3; shot "recents-$icon"
     key KEYCODE_HOME; sleep 5; shot "home-$icon"
     adb shell input swipe 540 1900 540 500 300; sleep 3; shot "all-apps-$icon"; key KEYCODE_HOME
   done
@@ -76,17 +78,16 @@ if [ "$KIND" = phone ]; then
   key KEYCODE_HOME; sleep 5; shot home-original
   timeout 30 adb shell am start -a android.intent.action.VIEW -d 'kroma://connect' "$APP"; sleep 5; shot link
 else
-  key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN; sleep 2; shot pane
-  key KEYCODE_DPAD_RIGHT; sleep 1; shot pane-entered
-  key KEYCODE_HOME; sleep 6; shot home-before
-  for steps in 'beams KEYCODE_DPAD_RIGHT' 'eclipse KEYCODE_DPAD_DOWN' 'kromie KEYCODE_DPAD_DOWN KEYCODE_DPAD_LEFT'; do
+  apps() { key KEYCODE_HOME; sleep 5; key KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT; sleep 5; shot "apps-$1"; key KEYCODE_DPAD_DOWN; sleep 2; shot "apps-$1-below"; }
+  key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER; sleep 1; shot pane-entered
+  apps before
+  for steps in 'beams KEYCODE_DPAD_RIGHT' 'eclipse KEYCODE_DPAD_DOWN' 'hello KEYCODE_DPAD_DOWN' 'cap KEYCODE_DPAD_DOWN'; do
     # shellcheck disable=SC2086
     set -- $steps; name=$1; shift
     adb shell am force-stop "$APP"; open_app 14
-    key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_RIGHT "$@"; shot "at-$name"
-    key KEYCODE_DPAD_CENTER; sleep 2; shot "chosen-$name"; entries "$name"
-    key KEYCODE_HOME; sleep 8; shot "home-$name"
-    key KEYCODE_DPAD_DOWN; sleep 2; shot "home-$name-below"
+    key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER "$@"; shot "at-$name"
+    key KEYCODE_DPAD_CENTER; sleep 3; shot "chosen-$name"; entries "$name"
+    apps "$name"
   done
   echo "--- the same app installed again over itself"
   timeout 300 adb install -r "$APK"; sleep 8; entries "after an update"
