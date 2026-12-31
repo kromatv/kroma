@@ -1,0 +1,20 @@
+import { expect, it } from 'vitest';
+import { thingsIn } from './android-things';
+
+it('reads each name of a node once, with its place', () => {
+  const source = `<?xml version="1.0"?><hierarchy>
+    <android.widget.Button text="Play" content-desc="Play" bounds="[10,20][110,60]">
+      <android.widget.EditText text="" hint="Search" bounds="[0,-5][40,5]" />
+    </android.widget.Button></hierarchy>`;
+
+  expect(thingsIn(source)).toEqual([
+    { name: 'Play', place: { x: 10, y: 20, width: 100, height: 40 } },
+    { name: 'Search', place: { x: 0, y: -5, width: 40, height: 10 } },
+  ]);
+});
+
+it('turns what XML hides back into letters', () => {
+  const source = '<a.B text="Tom &amp; &#233;va &quot;1&quot;" bounds="[0,0][1,1]" />';
+
+  expect(thingsIn(source).map(({ name }) => name)).toEqual(['Tom & éva "1"']);
+});
