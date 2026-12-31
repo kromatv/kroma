@@ -1,0 +1,119 @@
+name: Try every app, builds for simulators
+on:
+  push:
+    branches: [ci/try-every-app-builds]
+permissions:
+  contents: read
+jobs:
+  phone:
+    name: iPhone app for the simulator
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - &xcode
+        name: Select Xcode
+        run: |
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+      - run: bun install --frozen-lockfile
+      - name: Generate the project
+        run: |
+          cd clients/mobile && npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+      - name: Build the app
+        working-directory: clients/mobile/ios
+        run: |
+          xcodebuild -workspace KROMA.xcworkspace -scheme KROMA -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -skipPackagePluginValidation -skipMacroValidation \
+            -derivedDataPath /tmp/app-build ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1 \
+            || { grep -E 'error:' /tmp/build.log | sort -u | head -30; tail -40 /tmp/build.log; exit 1; }
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          tar -czf "$GITHUB_WORKSPACE/out/KROMA.app.tgz" -C "$(dirname "$(find /tmp/app-build/Build/Products -maxdepth 2 -name 'KROMA.app' | head -1)")" KROMA.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulator-iphone
+          path: out
+          retention-days: 14
+  tv:
+    name: Apple TV app for the simulator
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - *xcode
+      - run: bun install --frozen-lockfile
+      - name: Generate the project
+        run: |
+          bun run --filter '@kromatv/tv-native' prebuild -- --platform ios --no-install
+          cd clients/tv-native/ios && REACT_NATIVE_NODE_MODULES_DIR="$PWD/../node_modules" pod install
+      - name: Build the app
+        working-directory: clients/tv-native/ios
+        run: |
+          xcodebuild -workspace KROMA.xcworkspace -scheme KROMA -configuration Release -sdk appletvsimulator \
+            -destination 'generic/platform=tvOS Simulator' -skipPackagePluginValidation -skipMacroValidation \
+            -derivedDataPath /tmp/app-build ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1 \
+            || { grep -E 'error:' /tmp/build.log | sort -u | head -30; tail -40 /tmp/build.log; exit 1; }
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          tar -czf "$GITHUB_WORKSPACE/out/KROMA.app.tgz" -C "$(dirname "$(find /tmp/app-build/Build/Products -maxdepth 2 -name 'KROMA.app' | head -1)")" KROMA.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulator-appletv
+          path: out
+          retention-days: 14
+  driver:
+    name: The driver of Apple's simulators
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - *xcode
+      - name: Build it for the iPhone and the Apple TV
+        run: |
+          mkdir -p out driver
+          curl -fsSL https://registry.npmjs.org/appium-webdriveragent/-/appium-webdriveragent-17.8.3.tgz | tar -xz -C driver --strip-components 1
+          cd driver
+          build() {
+            xcodebuild build-for-testing -project WebDriverAgent.xcodeproj -scheme "$1" -destination "$2" \
+              -derivedDataPath "/tmp/$3" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > "/tmp/$3.log" 2>&1 \
+              || { grep -E 'error:' "/tmp/$3.log" | sort -u | head -20; tail -20 "/tmp/$3.log"; exit 1; }
+            tar -czf "$GITHUB_WORKSPACE/out/$3.tgz" -C "/tmp/$3/Build" Products
+          }
+          build WebDriverAgentRunner 'generic/platform=iOS Simulator' driver-ios
+          build WebDriverAgentRunner_tvOS 'generic/platform=tvOS Simulator' driver-tvos
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulator-driver
+          path: out
+          retention-days: 14
+  server:
+    name: The server for a Mac
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build it
+        env:
+          CARGO_PROFILE_DEV_OPT_LEVEL: 1
+        run: |
+          cd server && cargo build -p kroma-server
+          mkdir -p "$GITHUB_WORKSPACE/out" && cp target/debug/kroma-server "$GITHUB_WORKSPACE/out/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-mac
+          path: out
+          retention-days: 14
