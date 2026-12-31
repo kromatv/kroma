@@ -19,9 +19,10 @@ export interface DirectConnection {
 /** Keep `client` on a direct route whenever one can be proved, and off it
  * whenever it stops answering. Asks on sign-in, when told the network is back,
  * on coming back after `awayMs` (default 1 min) and every `recheckMs` (default
- * 5 min) while on the configured base. Never probes inside the house where
- * `permission` does not say `granted`; omitted, the platform may. `connectNow`
- * probes only there, and waits `promptTimeoutMs` (default 60 s) on each probe. */
+ * 5 min) while on the configured base. Probes inside the house where
+ * `permission` says `free`, its default, or says `granted` to a caller the server
+ * places on its own network. `connectNow` probes only there, and waits
+ * `promptTimeoutMs` (default 60 s) on each probe. */
 export function startDirectConnection(
   client: KromaClient,
   options: DirectConnectionOptions,

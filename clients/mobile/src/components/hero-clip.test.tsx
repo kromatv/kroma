@@ -85,7 +85,7 @@ describe('the clip over the artwork of a title page', () => {
   it('plays in the language of the profile, with the button of its sound', async () => {
     await played();
 
-    expect(clip()?.src).toBe('http://kroma.test/api/items/f1/preview?audio=fr');
+    expect(clip()?.src).toBe('http://kroma.test/api/items/f1/preview?audio=fr&quiet=true');
     expect(clip()?.muted).toBe(true);
     press("Play the clip's sound");
     expect(clip()?.muted).toBe(false);

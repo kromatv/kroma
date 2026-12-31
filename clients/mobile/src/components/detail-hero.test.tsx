@@ -5,7 +5,9 @@ vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, right: 0, bottom: 0, left: 0 }),
 }));
 vi.mock('expo-router', () => ({ useIsFocused: () => true }));
-vi.mock('#mobile/lib/session', () => ({ useClient: () => null }));
+vi.mock('#mobile/lib/session', () => ({
+  useClient: () => ({ session: { exchangeUnderway: () => undefined } }),
+}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
 const { DetailHero } = await import('./detail-hero.component');

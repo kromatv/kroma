@@ -16,6 +16,9 @@ and the [launch post](https://developer.chrome.com/blog/local-network-access)
   `.local` name is exempt from mixed-content blocking. A public hostname that
   resolves to a private address is not, because mixed-content checks run before
   DNS.
+- The exempted request still counts as insecure content: Chrome logs a *Mixed
+  Content* warning for each one and shows the page as not secure, even when
+  nothing answers. Seen in Chrome on 2026-12-31, not documented.
 - `fetch()` takes `targetAddressSpace: 'local' | 'loopback'`. The guide calls it
   mandatory for LAN targets; the post lists an IP literal as enough on its own.
   KROMA sends it from an https page only, on every request to a private address

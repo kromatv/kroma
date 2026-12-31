@@ -22,6 +22,19 @@ const Removed = z.object({ ok: z.boolean() });
 
 const title = (kind: RequestKind, tmdbId: number) => ({ params: { kind, tmdbId } });
 
+function ledgerApi(ctx: RequestContext) {
+  return {
+    /** The title as TMDB knows it, against its rows and the library. */
+    ledger: (kind: RequestKind, tmdbId: number) =>
+      ctx.get('/monitoring/:kind/:tmdbId/ledger', RequestLedgerView, title(kind, tmdbId)),
+
+    seasonLedger: (tmdbId: number, season: number) =>
+      ctx.get('/monitoring/:kind/:tmdbId/ledger/:season', SeasonLedgerView, {
+        params: { kind: 'show', tmdbId, season },
+      }),
+  };
+}
+
 /** Monitoring (`library.manage`): the titles the server wants to hold, Sonarr
  * and Radarr's model. A monitored movie is searched once available; a
  * monitored show is searched episode by episode. */
@@ -34,6 +47,10 @@ export default function monitoringApi(ctx: RequestContext) {
     /** Rejects with a 404 when it is not monitored. */
     get: (kind: RequestKind, tmdbId: number) =>
       ctx.get('/monitoring/:kind/:tmdbId', MonitoredTitle, title(kind, tmdbId)),
+
+    /** Whether a title is monitored, for one that may well not be. */
+    followed: (kind: RequestKind, tmdbId: number) =>
+      ctx.get('/monitoring/:kind/:tmdbId/followed', z.boolean(), title(kind, tmdbId)),
 
     /** A preset chooses a show's episodes again. With `searchNow` the answer says whether the
      * search started. */
@@ -61,14 +78,7 @@ export default function monitoringApi(ctx: RequestContext) {
     bulk: (titles: TitleRef[], body: MonitorBody = {}) =>
       ctx.post('/monitoring/bulk', BulkMonitorResult, { body: { titles, ...body } }),
 
-    /** The title as TMDB knows it, against its rows and the library. */
-    ledger: (kind: RequestKind, tmdbId: number) =>
-      ctx.get('/monitoring/:kind/:tmdbId/ledger', RequestLedgerView, title(kind, tmdbId)),
-
-    seasonLedger: (tmdbId: number, season: number) =>
-      ctx.get('/monitoring/:kind/:tmdbId/ledger/:season', SeasonLedgerView, {
-        params: { kind: 'show', tmdbId, season },
-      }),
+    ...ledgerApi(ctx),
   };
 }
 

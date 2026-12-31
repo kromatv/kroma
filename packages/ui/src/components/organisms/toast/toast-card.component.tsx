@@ -7,6 +7,7 @@ import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { type ColorToken, styles } from '#ui/core';
 import { hasGlyph } from '#ui/lib/icons/glyphs';
+import { useFadeRise } from '#ui/lib/motion/use-fade-rise.hook';
 import type { ToastOptions, ToastSize } from './toast';
 
 const SIZES = {
@@ -26,28 +27,23 @@ interface ToastCardProps extends ToastFaceProps {
 }
 
 function ToastCard({ entry, size, stay, from, onDone }: Readonly<ToastCardProps>) {
-  const [appear] = useState(() => new Animated.Value(0));
+  const [shown, setShown] = useState(true);
+  const { mounted, style } = useFadeRise(shown, from);
   const done = useEffectEvent(onDone);
 
   useEffect(() => {
-    Animated.timing(appear, {
-      toValue: 1,
-      duration: 220,
-      useNativeDriver: true,
-    }).start();
-    const leave = setTimeout(() => {
-      Animated.timing(appear, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }).start(() => done());
-    }, stay);
+    const leave = setTimeout(() => setShown(false), stay);
     return () => clearTimeout(leave);
-  }, [appear, stay]);
+  }, [stay]);
 
-  const translateY = appear.interpolate({ inputRange: [0, 1], outputRange: [from, 0] });
+  useEffect(() => {
+    if (!mounted) {
+      done();
+    }
+  }, [mounted]);
+
   return (
-    <Animated.View style={{ opacity: appear, transform: [{ translateY }] }}>
+    <Animated.View style={style}>
       <ToastFace entry={entry} size={size} />
     </Animated.View>
   );

@@ -333,8 +333,8 @@ describe('the URLs a player fetches for itself', () => {
     expect(client.media.previewUrl(item, { av1: true, audio: 'fr-CA' })).toBe(
       'http://kroma.test/api/items/i1/preview?av1=true&audio=fr-CA&t=dev.999.sig',
     );
-    expect(client.media.livePreviewUrl(item, { av1: true, audio: 'fr-CA' })).toBe(
-      'http://kroma.test/api/items/i1/preview/live.m3u8?av1=true&audio=fr-CA&t=dev.999.sig',
+    expect(client.media.livePreviewUrl(item, { av1: true, audio: 'fr-CA', quiet: true })).toBe(
+      'http://kroma.test/api/items/i1/preview/live.m3u8?av1=true&audio=fr-CA&quiet=true&t=dev.999.sig',
     );
     expect(client.media.hlsMasterUrl(item, false, 0, 0, { copyCodecs: ['aac'] })).toBe(
       'http://kroma.test/api/items/i1/hls/copy/0/0/index.m3u8?copy=aac&t=dev.999.sig',

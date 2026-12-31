@@ -9,8 +9,8 @@ const navigate = vi.hoisted(() => vi.fn());
 const auth = vi.hoisted(
   (): {
     user: null | { id: string; permissions: string[] };
-    client: { monitoring: { get: ReturnType<typeof vi.fn> } };
-  } => ({ user: null, client: { monitoring: { get: vi.fn() } } }),
+    client: { monitoring: { followed: ReturnType<typeof vi.fn> } };
+  } => ({ user: null, client: { monitoring: { followed: vi.fn() } } }),
 );
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -34,7 +34,7 @@ const follow = (tmdbId: number | null) => renderHook(() => useFollow('movie', tm
 beforeEach(() => {
   cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   auth.user = { id: 'u1', permissions: ['library.manage'] };
-  auth.client.monitoring.get.mockReset().mockResolvedValue({});
+  auth.client.monitoring.followed.mockReset().mockResolvedValue(true);
   navigate.mockReset();
 });
 
@@ -50,7 +50,7 @@ describe('following a title from its page', () => {
     result.current?.open();
 
     expect(result.current).toMatchObject({ icon: 'check', label: 'Monitoring' });
-    expect(auth.client.monitoring.get).toHaveBeenCalledWith('movie', 693134);
+    expect(auth.client.monitoring.followed).toHaveBeenCalledWith('movie', 693134);
     expect(navigate).toHaveBeenCalledWith({
       to: '/admin/monitoring/$kind/$tmdbId',
       params: { kind: 'movie', tmdbId: '693134' },
@@ -58,7 +58,7 @@ describe('following a title from its page', () => {
   });
 
   it('offers to follow a title the server does not follow yet', async () => {
-    auth.client.monitoring.get.mockRejectedValue(new Error('404'));
+    auth.client.monitoring.followed.mockResolvedValue(false);
 
     const { result } = follow(693134);
 
@@ -71,13 +71,13 @@ describe('following a title from its page', () => {
     const { result } = follow(693134);
 
     expect(result.current).toBeNull();
-    expect(auth.client.monitoring.get).not.toHaveBeenCalled();
+    expect(auth.client.monitoring.followed).not.toHaveBeenCalled();
   });
 
   it('is not offered for a title with no TMDB id', () => {
     const { result } = follow(null);
 
     expect(result.current).toBeNull();
-    expect(auth.client.monitoring.get).not.toHaveBeenCalled();
+    expect(auth.client.monitoring.followed).not.toHaveBeenCalled();
   });
 });

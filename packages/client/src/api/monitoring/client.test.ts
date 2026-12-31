@@ -17,6 +17,12 @@ describe('the monitoring endpoints', () => {
       path: '/monitoring/show/77',
     },
     {
+      name: 'followed',
+      call: (c) => c.monitoring.followed('show', 77),
+      method: 'GET',
+      path: '/monitoring/show/77/followed',
+    },
+    {
       name: 'monitor',
       call: (c) => c.monitoring.monitor('show', 77, { preset: 'missing' }),
       method: 'PUT',

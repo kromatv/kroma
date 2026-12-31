@@ -186,7 +186,7 @@ At home:
 
 | shell | direct API | direct media | when |
 | --- | --- | --- | --- |
-| web, on a public https origin | yes | no | Chrome's `local-network` permission is `granted`; on `prompt`, an offer whose button runs the probe |
+| web, on a public https origin | yes | no | Chrome's `local-network` permission is `granted` and the offer says `sameNetwork`; on `prompt`, an offer whose button runs the probe |
 | web, served on a private address or `.local` | already direct | already direct | nothing to do |
 | Tizen, webOS (packaged, loaded off the set) | yes | yes | always |
 | desktop (Tauri) | yes | yes | always |
@@ -200,6 +200,13 @@ usual address. Artwork follows as at home.
 
 Every television shell, and the desktop one, shares `@kromatv/tv`, which also
 asks again whenever its health loop sees the server come back.
+
+A page that asks an `http://` address for anything, answered or not, loses the
+padlock and gets a *Mixed Content* line in Chrome's console. So a web page away
+from home asks for none, even with the permission: it takes the server's word in
+`sameNetwork`. At home it does ask, and the padlock goes with it while
+*Connexion directe à la maison* is on. A browser at home the server cannot place
+there, over a VPN for instance, keeps the usual address.
 
 Safari and Firefox have no Local Network Access permission, so an https page
 there cannot reach an `http://` address at all; the web shell does nothing. The

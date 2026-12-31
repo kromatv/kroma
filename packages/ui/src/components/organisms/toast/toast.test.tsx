@@ -61,7 +61,8 @@ describe('<Toaster>', () => {
   it('takes the notice away again without being asked', () => {
     render(<Toaster />);
     act(() => toast({ message: 'Playing on Salon', duration: 1000 }));
-    passTime(1500);
+    passTime(1000);
+    passTime(500);
     expect(screen.queryAllByText('Playing on Salon')).toHaveLength(0);
   });
 

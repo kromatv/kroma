@@ -9,7 +9,7 @@ use axum::response::{IntoResponse, Response};
 use kroma_media::stream::metered_body;
 use tokio::task::spawn_blocking;
 
-use super::preview::{not_made, Asked};
+use super::preview::{not_made, Asked, NOT_KEPT};
 use super::{byte_sink, is_near};
 use crate::api::media_ticket::MediaViewer;
 use crate::api::visibility::item_in_scope;
@@ -20,7 +20,6 @@ use crate::state::SharedState;
 
 const PLAYLIST: HeaderValue = HeaderValue::from_static("application/vnd.apple.mpegurl");
 const VIDEO: HeaderValue = HeaderValue::from_static("video/mp4");
-const NOT_KEPT: HeaderValue = HeaderValue::from_static("no-store");
 const KEPT_A_WHILE: HeaderValue = HeaderValue::from_static("private, max-age=600");
 
 /// One of the files of a clip, and who asks for it.
@@ -35,14 +34,15 @@ pub struct AskedFile {
 
 /// `GET /api/items/:id/preview/live.m3u8` → the playlist of about 45 seconds of the
 /// title, taken from its film as they are and heard in the language `?audio=` names, for
-/// a title whose clip is not made yet. 404 where the film cannot be read that way, or is
-/// too heavy for the way the viewer reaches the server.
+/// a title whose clip is not made yet. 404, or 204 with `?quiet=true`, where the film cannot
+/// be read that way, or is too heavy for the way the viewer reaches the server.
 pub async fn item_live_preview(
     State(state): State<SharedState>,
     asked: Asked,
 ) -> Result<Response, Response> {
     let item = asked.item(&state).await?;
-    playlist(&state, &item, &asked).await.ok_or_else(not_made)
+    let playlist = playlist(&state, &item, &asked).await;
+    playlist.ok_or_else(|| asked.no_clip())
 }
 
 /// `GET /api/shows/:id/preview/live.m3u8` → [`item_live_preview`] of the show's opening
@@ -52,7 +52,8 @@ pub async fn show_live_preview(
     asked: Asked,
 ) -> Result<Response, Response> {
     let episode = asked.opening(&state).await?;
-    playlist(&state, &episode, &asked).await.ok_or_else(not_made)
+    let playlist = playlist(&state, &episode, &asked).await;
+    playlist.ok_or_else(|| asked.no_clip())
 }
 
 /// `GET /api/items/:id/preview/live/:track/:file` → one of the files such a playlist

@@ -1,4 +1,5 @@
 import { Animated } from 'react-native';
+import { WEB } from '#ui/lib/platform';
 import type { Ease } from './ease';
 
 /** Where a value stands, `null` for as long as something moves it. */
@@ -16,7 +17,7 @@ export interface Settling {
   onRest?: () => void;
 }
 
-/** Takes `value` to a new place on the native driver, and starts nothing when it rests there already. */
+/** Takes `value` to a new place on the native driver where there is one, and starts nothing when it rests there already. */
 export function settle(value: Animated.Value, rest: Rest, settling: Readonly<Settling>) {
   const { to, ms, easing, delay, onRest } = settling;
   if (rest.current === to) {
@@ -34,7 +35,7 @@ export function settle(value: Animated.Value, rest: Rest, settling: Readonly<Set
     duration: ms,
     delay,
     easing: easing.native,
-    useNativeDriver: true,
+    useNativeDriver: !WEB,
   });
   anim.start(({ finished }) => {
     rest.current = finished ? to : null;

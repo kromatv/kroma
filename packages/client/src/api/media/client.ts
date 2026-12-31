@@ -93,11 +93,15 @@ export interface PreviewChoice {
   /** The language to hear, as an account keeps it. The title's default one
    * where it does not speak it. */
   audio?: string | null;
+  /** Whether a title without a clip answers with nothing, not with a 404: a browser
+   * writes every 404 in its console. */
+  quiet?: boolean;
 }
 
-const chosen = ({ av1, audio }: PreviewChoice): Query => ({
+const chosen = ({ av1, audio, quiet }: PreviewChoice): Query => ({
   av1: av1 || undefined,
   audio: audio || undefined,
+  quiet: quiet || undefined,
 });
 
 const ticket = (ctx: RequestContext): Query => ({ t: ctx.mediaTicket() });

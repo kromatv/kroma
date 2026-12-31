@@ -12,10 +12,10 @@ function onPage(protocol: string, query?: (descriptor: { name: string }) => Prom
 }
 
 describe('lanPermission', () => {
-  it('is granted anywhere but an https page', async () => {
+  it('is not needed anywhere but on an https page', async () => {
     onPage('file:');
 
-    await expect(lanPermission()).resolves.toBe('granted');
+    await expect(lanPermission()).resolves.toBe('free');
   });
 
   it('reads the local-network permission on an https page, asking by its own name', async () => {
