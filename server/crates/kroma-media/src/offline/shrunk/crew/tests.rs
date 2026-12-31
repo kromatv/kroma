@@ -3,7 +3,7 @@ use kv1::{Effort, Film, Redrawn, Wanted};
 use super::*;
 use crate::ffmpeg_gate::Footprint;
 use crate::offline::tests::light::light_of;
-use crate::offline::tests::shrunk::{film, heavy_film, weight_of};
+use crate::offline::tests::shrunk::{film, has_run_alone, heavy_film, weight_of};
 
 /// The pace of a machine that took an hour for the first second of a film.
 fn slowest(seconds: f64) -> Pace {
@@ -40,6 +40,9 @@ fn a_machine_without_the_time_leaves_a_film_as_it_is() {
 
 #[test]
 fn some_scenes_of_a_film_are_drawn_while_the_others_are_made_smaller() {
+    if has_run_alone("shrunk::crew::tests::some_scenes_of_a_film_are_drawn_while_the_others_are_made_smaller") {
+        return;
+    }
     let dir = kroma_testing::temp_dir("offline-shrunk-crew");
     let input = heavy_film(dir.path(), "film.mkv");
     let gone = || false;

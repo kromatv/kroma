@@ -9,7 +9,7 @@ use std::time::Instant;
 use kv1::Redrawn;
 
 use super::pace::{self, megabits};
-use crate::offline::light::{Chip, Scene};
+use crate::offline::light::{Chip, Scene, is_held};
 use crate::offline::lock;
 
 /// How many scenes are drawn at once: a chip has several parts, one waits for the other.
@@ -25,7 +25,8 @@ const USUAL: [f64; 2] = [6.0, 2.0];
 /// How many seconds of work the usual counts for.
 const TELLS: f64 = 2.0;
 
-/// Where the pictures of a scene come from. Nothing comes from a chip that failed.
+/// Where the pictures of a scene come from. Nothing comes from a chip that failed, or that
+/// gives way to someone who watches.
 pub(super) type Answer = Receiver<Redrawn>;
 
 pub(super) struct Scenes<'a> {
@@ -143,10 +144,11 @@ impl<'a> Scenes<'a> {
         let drawn = drawn.and_then(|drawn| drawn.inspect_err(told).ok());
         let weight = drawn.as_ref().map_or(0, Vec::len);
         let redrawn = drawn.and_then(Redrawn::read);
+        let seconds = if redrawn.is_some() { asked.seconds } else { 0.0 };
         let mut state = lock(&self.state);
         state.waiting -= asked.seconds;
-        state.is_broken |= redrawn.is_none();
-        state.drawn.ends((asked.seconds, megabits(weight)));
+        state.is_broken |= redrawn.is_none() && !is_held();
+        state.drawn.ends((seconds, megabits(weight)));
         redrawn
     }
 }
@@ -193,7 +195,7 @@ impl Drawn {
         self.since.get_or_insert_with(Instant::now);
     }
 
-    // A chip that stood still for whoever watches is not a slow one.
+    // A scene that came to nothing does not tell how fast the chip is.
     fn ends(&mut self, (seconds, megabits): (f64, f64)) {
         let since = self.since.take().map_or(0.0, |since| since.elapsed().as_secs_f64());
         self.at_work -= 1;

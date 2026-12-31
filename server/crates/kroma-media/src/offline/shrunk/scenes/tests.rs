@@ -1,9 +1,9 @@
 use std::path::Path;
 
 use super::*;
-use crate::ffmpeg_gate::Footprint;
+use crate::ffmpeg_gate::{self, Footprint};
 use crate::offline::tests::light::light_on_the_cpu;
-use crate::offline::tests::shrunk::film;
+use crate::offline::tests::shrunk::{film, has_run_alone};
 
 fn scenes_of(film: &Path) -> Scenes<'_> {
     Scenes::new(Chip::new((film, light_on_the_cpu()), Footprint::LIGHT, &|| false))
@@ -48,6 +48,9 @@ fn a_part_after_one_that_is_not_drawn_begins_a_scene() {
 
 #[test]
 fn the_scenes_are_drawn_and_tell_what_the_chip_does() {
+    if has_run_alone("shrunk::scenes::tests::the_scenes_are_drawn_and_tell_what_the_chip_does") {
+        return;
+    }
     let dir = kroma_testing::temp_dir("offline-shrunk-scenes");
     let input = film(dir.path(), "film.mkv", ("bframes=2", "ac3"));
     let scenes = scenes_of(&input);
@@ -66,7 +69,27 @@ fn the_scenes_are_drawn_and_tell_what_the_chip_does() {
 }
 
 #[test]
+fn a_chip_that_gives_way_to_whoever_watches_draws_again_after() {
+    let dir = kroma_testing::temp_dir("offline-shrunk-scenes-held");
+    let input = film(dir.path(), "film.mkv", ("bframes=2", "ac3"));
+    let scenes = scenes_of(&input);
+    let watched = ffmpeg_gate::reserve();
+
+    let answers = ask(&scenes, (20, 3.0));
+    scenes.end();
+    scenes.work();
+    drop(watched);
+
+    let after = scenes.pace().expect("a chip that draws");
+    assert!(answers.iter().all(|(_, answer)| answer.recv().is_err()));
+    assert_eq!([after.speed, after.megabits, after.waiting], [6.0, 2.0, 0.0]);
+}
+
+#[test]
 fn nothing_comes_from_a_chip_that_failed() {
+    if has_run_alone("shrunk::scenes::tests::nothing_comes_from_a_chip_that_failed") {
+        return;
+    }
     let scenes = scenes_of(Path::new("/no/such/film.mkv"));
 
     let answers = ask(&scenes, (20, 3.0));

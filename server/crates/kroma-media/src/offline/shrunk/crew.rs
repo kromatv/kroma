@@ -24,7 +24,6 @@ const MOST: usize = 8;
 /// How many parts wait to be written at most, for each thread. Those that stay as they
 /// are hold only their sound meanwhile, and there may be many between two that do not.
 const AHEAD: usize = 16;
-const NAP: Duration = Duration::from_millis(250);
 
 /// A film to be made for as long as it is not `gone`, for the phone of `interest`.
 pub(super) struct Crew<'a> {
@@ -41,15 +40,9 @@ pub(super) struct Crew<'a> {
 struct Turn {
     parts: Parts,
     line: Option<SyncSender<Place>>,
-    clock: Clock,
+    begun: Instant,
     /// Whether the last part was one for the chip.
     is_drawn: bool,
-}
-
-/// The time spent on the film, without what it stood still.
-struct Clock {
-    begun: Instant,
-    rested: Duration,
 }
 
 /// A part to be made, how, and where it goes.
@@ -95,10 +88,10 @@ impl<'a> Crew<'a> {
         let turn = Mutex::new(Turn {
             parts: self.whole.from(0)?.0,
             line: Some(line),
-            clock: Clock::new(),
+            begun: Instant::now(),
             is_drawn: false,
         });
-        let written = Written::new(self.whole, out, self.gone);
+        let written = Written::new((self.whole, out), self.interest.as_deref(), self.gone);
         let mut made = thread::scope(|threads| {
             for scenes in self.scenes.iter().flat_map(|scenes| [scenes; AT_ONCE]) {
                 threads.spawn(|| scenes.work());
@@ -111,7 +104,7 @@ impl<'a> Crew<'a> {
             let ended = writer.join();
             ended.unwrap_or_else(|_| Err(Broken::Failed("it was not written to its end".to_owned())))
         })?;
-        made.took = lock(&turn).clock.time();
+        made.took = lock(&turn).begun.elapsed();
         Ok(made)
     }
 
@@ -164,12 +157,9 @@ impl<'a> Crew<'a> {
 
     /// Reads the next part to be made.
     fn next(&self, turn: &mut Turn) -> Option<Task> {
-        let begun = Instant::now();
-        self.rest();
-        turn.clock.rested += begun.elapsed();
         let part = self.read(turn)?;
         let seen = Seen::of(part.weight());
-        let way = self.way(seen, turn.clock.time());
+        let way = self.way(seen, turn.begun.elapsed());
         let answer = self.scene_of(&part, (seen, way));
         let is_after = std::mem::replace(&mut turn.is_drawn, way == Way::Drawn);
         let (place, done) = sync_channel(1);
@@ -184,6 +174,7 @@ impl<'a> Crew<'a> {
         }
         let now = Now {
             after,
+            is_watched: is_held(),
             flow: self.interest.as_ref().and_then(|interest| interest.flow()),
             chip: self.scenes.as_ref().and_then(Scenes::pace),
         };
@@ -215,12 +206,6 @@ impl<'a> Crew<'a> {
         part
     }
 
-    fn rest(&self) {
-        while is_held() && !(self.gone)() {
-            thread::sleep(NAP);
-        }
-    }
-
     // How many megabits the pictures of the part hold once it is made, and all of it.
     fn learn(&self, (part, way): (Seen, Way), now: [f64; 2], begun: Instant) {
         let [pictures, megabits] = now;
@@ -228,19 +213,6 @@ impl<'a> Crew<'a> {
         if part.is_film() {
             lock(&self.pace).made(&made, begun.elapsed());
         }
-    }
-}
-
-impl Clock {
-    fn new() -> Self {
-        Self {
-            begun: Instant::now(),
-            rested: Duration::ZERO,
-        }
-    }
-
-    fn time(&self) -> Duration {
-        self.begun.elapsed().saturating_sub(self.rested)
     }
 }
 

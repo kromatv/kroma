@@ -82,9 +82,9 @@ impl From<Readiness> for PreparedDownload {
 /// `refused` where this server cannot make it. Whoever asked is notified when it
 /// is ready, and [`give_up_small`](super::give_up_small) takes the ask back.
 /// For a viewer with light downloads on, the title is made light at once
-/// instead, in a codec `?video=` names, where it is in H.265 or the server's
-/// video chip can do it, standing still while anyone watches: the answer then
-/// goes the way of any other download, `refused` in place of `stream`.
+/// instead, in a codec `?video=` names, where this process or the server's video
+/// chip can do it. The chip stands still while anyone watches. The answer then goes
+/// the way of any other download, `refused` in place of `stream`.
 pub async fn prepare_download(
     (State(state), AuthViewer(viewer)): (State<SharedState>, AuthViewer),
     Path(id): Path<String>,

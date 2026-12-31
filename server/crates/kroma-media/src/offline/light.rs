@@ -74,7 +74,7 @@ impl Interest {
     }
 }
 
-/// Whether light downloads stand still, for someone who watches.
+/// Whether someone watches, whom light downloads give way to.
 pub(super) fn is_held() -> bool {
     ffmpeg_gate::is_reserved()
 }

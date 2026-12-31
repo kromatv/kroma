@@ -33,7 +33,8 @@ pub struct SmallOffer {
     /// absent until it has measured itself on a title.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub minutes: Option<u64>,
-    /// Whether it is made as soon as it is asked for, and sent while it is made.
+    /// Whether it is made as soon as it is asked for, and sent while it is made. One
+    /// that waits for whoever watches is not.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub now: bool,
 }
@@ -64,7 +65,7 @@ pub async fn small_offer(
     let tracks = kept_tracks(&item.audio_tracks, q.audio.as_deref())
         .len()
         .max(1) as u64;
-    let now = light.is_some();
+    let now = light.as_ref().is_some_and(|video| !video.stands_still());
     let small = state.downloads.prepared.small();
     let offer = blocking(move || {
         Ok(source_of(&item).and_then(|source| match light {

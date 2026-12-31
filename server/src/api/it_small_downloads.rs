@@ -254,10 +254,16 @@ async fn a_long_film_is_offered_light_right_away_at_what_it_would_weigh() {
 
     let uri = format!("/api/items/{item}/download/small?video=h264");
     let (_, offer) = t.owner().get(&uri).await;
+    let watched = kroma_media::ffmpeg_gate::reserve();
+    let (_, while_watched) = t.owner().get(&uri).await;
+    drop(watched);
 
     assert_eq!(
-        offer,
-        json!({ "offered": true, "bytes": 1_972_800_000, "now": true })
+        [offer, while_watched],
+        [
+            json!({ "offered": true, "bytes": 1_972_800_000, "now": true }),
+            json!({ "offered": true, "bytes": 1_972_800_000 }),
+        ]
     );
 }
 

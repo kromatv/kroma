@@ -3,7 +3,8 @@
 //! chip needs the length of the film. A film that would take too long is made
 //! smaller where that saves the most, and stays as it is elsewhere.
 //!
-//! It gives way to whoever watches, as a [light](super::light) download does.
+//! It gives way to whoever watches: what is made meanwhile stays as it is, no faster than
+//! the phone takes it.
 
 mod crew;
 mod known;
@@ -135,7 +136,9 @@ pub(super) fn make(
         speed: whole.seconds() / took.as_secs_f64().max(f64::EPSILON),
         share: made.bytes as f64 / std::fs::metadata(&recipe.input)?.len().max(1) as f64,
     };
-    noted.write(&store.root);
+    if !made.gave_way {
+        noted.write(&store.root);
+    }
     let [left, drawn] = [made.left, made.drawn].map(|of| of / made.seconds.max(f64::EPSILON));
     let line = interest.and_then(|interest| interest.flow()).map(|flow| flow.each_second);
     info!(key, took = ?made.took, share = noted.share, left, drawn, line, "a film was made smaller");

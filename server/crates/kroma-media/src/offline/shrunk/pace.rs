@@ -71,11 +71,12 @@ impl Way {
     }
 }
 
-/// How long after the first part was begun that is, how the phone takes the film, and what
-/// the chip does where there is one.
+/// How long after the first part was begun that is, whether someone watches meanwhile, how
+/// the phone takes the film, and what the chip does where there is one.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Now {
     pub(super) after: Duration,
+    pub(super) is_watched: bool,
     pub(super) flow: Option<Flow>,
     pub(super) chip: Option<Chip>,
 }
@@ -143,10 +144,15 @@ impl Pace {
         Duration::from_secs_f64(self.within)
     }
 
-    /// What becomes of `part`, the next one of the film.
+    /// What becomes of `part`, the next one of the film. Nothing where someone watches: the
+    /// machine is theirs.
     pub(super) fn takes(&mut self, part: Seen, now: &Now) -> Way {
         let is_first = self.is_first();
         self.seen.push(part);
+        if now.is_watched {
+            self.coming += part.megabits;
+            return Way::Left;
+        }
         let saves = self.saves();
         let price = if is_first { f64::INFINITY } else { self.price(now) };
         if let Some(chip) = now.chip.filter(|_| !is_first) {

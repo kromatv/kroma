@@ -66,6 +66,7 @@ impl Trip {
             let chip = self.chip.map(|speed| Chip { speed, megabits: DRAWN, waiting: waiting * speed });
             let now = Now {
                 after: Duration::from_secs_f64(after),
+                is_watched: false,
                 flow: self.flow(kept, went.had - after),
                 chip,
             };
@@ -217,6 +218,18 @@ fn the_phone_does_not_wait_where_a_few_heavy_parts_follow_each_other() {
 
     let carrying = went.share * 29_400.0 / 40.0;
     assert!(went.had < carrying * 1.06, "{} for {carrying}", went.had);
+}
+
+#[test]
+fn nothing_is_made_smaller_while_someone_watches() {
+    let mut pace = Pace::new(FILM, HANDS);
+    let ways = [false, true, false].map(|is_watched| {
+        let now = Now { is_watched, ..Now::default() };
+        (0..50).map(|_| pace.takes(part(60.0), &now)).filter(|way| *way == Way::Left).count()
+    });
+
+    assert!(ways[0] < 50 && ways[2] == 0, "{ways:?}");
+    assert_eq!(ways[1], 50);
 }
 
 #[test]
