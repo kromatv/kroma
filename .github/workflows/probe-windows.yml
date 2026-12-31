@@ -1,0 +1,114 @@
+name: Probe the films on Windows
+on:
+  push:
+    branches: [test/probe-windows]
+permissions:
+  contents: read
+  actions: read
+env:
+  SERVER_RUN: '53048517656'
+  LIBRARY_RUN: '53054862735'
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
+      - uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
+        with:
+          workspaces: clients/desktop/src-tauri
+          shared-key: desktop-release
+          save-if: false
+      - run: bun install --frozen-lockfile
+      - shell: pwsh
+        run: |
+          ./clients/desktop/scripts/fetch-libmpv-windows.ps1
+      - shell: pwsh
+        run: Copy-Item "$env:KROMA_MPV_DLL" clients/desktop/src-tauri/libmpv-2.dll -Force
+      - name: Build each way
+        shell: bash
+        working-directory: clients/desktop
+        run: |
+          set -euo pipefail
+          plain='{"bundle":{"createUpdaterArtifacts":false}}'
+          sed -i 's|init.set_property("vo", "gpu")?;|init.set_property("vo", "gpu")?;\n        init.set_property("log-file", "C:/Users/Public/mpv.log")?;\n        init.set_property("msg-level", "all=v")?;|' src-tauri/src/libmpv_win.rs
+          grep -n log-file src-tauri/src/libmpv_win.rs
+          keep() {
+            mkdir -p "$GITHUB_WORKSPACE/setups/$1"
+            mv src-tauri/target/release/bundle/nsis/*-setup.exe "$GITHUB_WORKSPACE/setups/$1/"
+          }
+          bun run tauri build --bundles nsis --config "$plain"
+          keep as-is
+          sed -i 's/"transparent": false/"transparent": true/' src-tauri/tauri.windows.conf.json
+          bun run tauri build --bundles nsis --config "$plain"
+          keep see-through
+          sed -i 's/"transparent": true/"transparent": false/' src-tauri/tauri.windows.conf.json
+          bun run tauri build --bundles nsis --config "$plain" -- --no-default-features
+          keep page-video
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: setups
+          path: setups
+          retention-days: 7
+  try:
+    name: ${{ matrix.way }}
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        way: [as-is, see-through, page-video, released]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Bring the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAY: ${{ matrix.way }}
+        run: |
+          gh run download "$SERVER_RUN" -n kroma-synology-spk -D packages-under-trial/kroma-synology-spk
+          gh run download "$LIBRARY_RUN" -n trial-library -D library
+          gh release download --repo "$GITHUB_REPOSITORY" -D released -p 'KROMA_*_x64-setup.exe'
+          mkdir -p packages-under-trial/kroma-desktop-windows
+          if [ "$WAY" = released ]; then
+            cp released/*.exe packages-under-trial/kroma-desktop-windows/
+          else
+            gh run download "$GITHUB_RUN_ID" -n setups -D setups
+            cp "setups/$WAY"/*.exe packages-under-trial/kroma-desktop-windows/
+          fi
+          find packages-under-trial library released -maxdepth 3 | head -40
+      - name: Start a Linux beside Windows
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          wsl --install -d Ubuntu-24.04 --no-launch
+          wsl -d Ubuntu-24.04 -u root -- bash packages/trials/scripts/prepare-wsl.sh
+      - name: Go through the films
+        timeout-minutes: 25
+        shell: pwsh
+        env:
+          ONLY: opens,signs-in,film-page,plays,subtitles,hard-film
+          WSLENV: ONLY
+        run: wsl -d Ubuntu-24.04 -u root -- bash packages/trials/scripts/try-windows.sh
+      - name: Keep what the app and mpv said
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p trials
+          cp /c/kroma-trials/app.log trials/ || true
+          cp /c/Users/Public/mpv.log trials/ || true
+          ls -la trials
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: films-${{ matrix.way }}
+          path: trials
+          retention-days: 14
