@@ -2,7 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import type { Page } from 'playwright';
 import type { WebApp } from '../apps/web-app';
 import { OWNER } from '../server/owner';
-import { findByName, listNames } from './page-names';
+import { findByName, listNames, listPlaces } from './page-names';
 import { until } from './patience';
 import { sameWays } from './same-ways';
 import type { House, MenuPage, Viewer } from './viewer';
@@ -134,6 +134,11 @@ export function webViewer(app: WebApp, house: House): Viewer {
     version: async () => {
       await app.page().goto(`${house.server.url}/about`);
       return see(/^v?\d+\.\d+\.\d+/);
+    },
+    layout: async () => {
+      const { width, height } = app.page().viewportSize() ?? { width: 0, height: 0 };
+      const things = await app.page().evaluate(listPlaces, PRESSABLE);
+      return { screen: { x: 0, y: 0, width, height }, things };
     },
     administration: {
       pages: async () => {

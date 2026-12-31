@@ -4,9 +4,13 @@ import { PLAIN_FILM } from '../server/library';
 import { untilFilmIsAt } from '../viewers/film-clock';
 import type { House } from '../viewers/viewer';
 import type { Check } from './check';
+import { outOfPlace } from './places';
 import { AT_HOME, openTitle, play } from './titles';
 
 const UPDATED_MS = 90_000;
+const SETTLES_MS = 1500;
+const NEW_HOME = 'newLayouts';
+const PAUSES = /^(Pause|Resume) the slideshow$/;
 
 async function switchTo({ owner }: House, key: string, audience: FlagAudience): Promise<void> {
   await owner.tell(`/admin/flags/${key}`, { method: 'PUT', body: audience });
@@ -23,6 +27,22 @@ export const TROUBLE: readonly Check[] = [
       await viewer.house.server.start();
       await viewer.see(AT_HOME, 60_000);
       await openTitle(viewer, PLAIN_FILM.name);
+      return undefined;
+    },
+  },
+  {
+    id: 'slideshow',
+    suits: ({ layout }) => layout !== undefined,
+    run: async (viewer) => {
+      await switchTo(viewer.house, NEW_HOME, { to: 'everyone' });
+      await viewer.app.reopen();
+      await viewer.see(PAUSES, 60_000);
+      await setTimeout(SETTLES_MS);
+      const wrong = await viewer.layout?.().then(outOfPlace);
+      await switchTo(viewer.house, NEW_HOME, { to: 'nobody' });
+      if (wrong !== undefined && wrong.length > 0) {
+        throw new Error(wrong.join('\n'));
+      }
       return undefined;
     },
   },

@@ -8,7 +8,7 @@ export interface Place {
   readonly height: number;
 }
 
-/** Something on the screen of a phone, by a name it gives to a screen reader. */
+/** Something on a screen, by the name it gives to a screen reader. */
 export interface Thing {
   readonly name: string;
   readonly place: Place;

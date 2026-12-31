@@ -43,6 +43,7 @@ export const SECTIONS = [
     title: 'When things go wrong, and what is new',
     checks: {
       'server-away': 'The server stops and comes back, and the app goes on',
+      slideshow: 'The buttons of the new home’s slideshow are whole, and none covers another',
       'every-switch': 'With every new feature on, home opens and a film plays',
       log: 'Its log holds no crash and no error',
     },

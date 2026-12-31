@@ -164,6 +164,11 @@ export function phoneViewer(phone: Phone, house: House): Viewer {
       await scrollTo(/^v?\d+\.\d+\.\d+/);
       return see(/^v?\d+\.\d+\.\d+/);
     },
+    layout: async () => {
+      const things = await phone.things();
+      const [screen] = [...things].sort((one, two) => two.place.width - one.place.width);
+      return { screen: screen?.place ?? { x: 0, y: 0, width: 0, height: 0 }, things };
+    },
     administration: {
       pages: async () => ADMIN_PAGES,
       open: async (page) => phone.follow(`kroma://admin/${page}`),
