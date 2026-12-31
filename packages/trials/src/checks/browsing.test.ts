@@ -44,11 +44,11 @@ it('says which page is broken, in its words', async () => {
 it('says which page is empty', async () => {
   const run = check('pages')?.run(viewerSeeing());
 
-  await expect(run).rejects.toThrow('Movies says: nothing');
+  await expect(run).rejects.toThrow('never saw what Movies says, after 10 seconds');
 });
 
 it('counts the pages of the administration', async () => {
-  const viewer = viewerSeeing('Dashboard', 'Users');
+  const viewer = viewerSeeing('Dashboard', 'Users', 'Movies', 'Series');
 
   await expect(check('administration')?.run(viewer)).resolves.toBe('15 pages');
 

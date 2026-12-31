@@ -11,12 +11,12 @@ const HANDS = { server: 'server.apk', runner: 'runner.apk', port: 4040 };
 let asked: () => string[];
 let phone: AndroidPhone;
 
-function driverUp(isUp: () => boolean): void {
+function driverUp(isUp: () => boolean, source = () => PLAY): void {
   vi.stubGlobal('fetch', async (url: string) => {
     if (!isUp()) {
       throw new Error('refused');
     }
-    return Response.json({ value: url.endsWith('/source') ? PLAY : { sessionId: 's1' } });
+    return Response.json({ value: url.endsWith('/source') ? source() : { sessionId: 's1' } });
   });
 }
 
@@ -50,13 +50,36 @@ it('starts the driver again once Android stopped it', async () => {
   expect(asked().filter((line) => line === 'adb install -r -g server.apk')).toHaveLength(2);
 });
 
+it('types again when the phone lost letters', async () => {
+  const held = ['oats', 'boats'];
+  const field = 'class="android.widget.EditText" focused="true"';
+  driverUp(
+    () => true,
+    () => `<node ${field} text="${held.shift()}" />`,
+  );
+  await phone.things();
+  held.unshift('oats');
+  const before = asked().length;
+
+  await phone.type('boats');
+
+  expect(asked().slice(before)).toEqual([
+    'adb shell input text boats',
+    `adb shell input keyevent KEYCODE_MOVE_END${' KEYCODE_DEL'.repeat(4)}`,
+    'adb shell input text boats',
+  ]);
+});
+
 it('taps the middle, types and goes back', async () => {
+  await phone.things();
+  const before = asked().length;
+
   await phone.tap({ x: 0, y: 0, width: 101, height: 50 });
   await phone.type('boats');
   await phone.erase(2);
   await phone.back();
 
-  expect(asked()).toEqual([
+  expect(asked().slice(before)).toEqual([
     'adb shell input tap 51 25',
     'adb shell input text boats',
     'adb shell input keyevent KEYCODE_MOVE_END KEYCODE_DEL KEYCODE_DEL',

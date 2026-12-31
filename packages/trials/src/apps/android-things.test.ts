@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { thingsIn } from './android-things';
+import { lettersHeld, thingsIn } from './android-things';
 
 const APP = 'tv.app';
 
@@ -26,6 +26,22 @@ it('takes no name from an attribute that only ends like one', () => {
   const source = '<a.B package="tv.app" text="" showing-hint="false" bounds="[0,0][1,1]" />';
 
   expect(thingsIn(source, APP)).toEqual([]);
+});
+
+it('gives the whole screen first', () => {
+  const source =
+    '<hierarchy rotation="0" width="1080" height="2400"><a.B package="tv.app" text="Play" bounds="[0,0][1,1]" />';
+
+  expect(thingsIn(source, APP)[0]).toEqual({
+    name: 'KROMA',
+    place: { x: 0, y: 0, width: 1080, height: 2400 },
+  });
+});
+
+it('counts no letters when nothing is being written', () => {
+  expect(lettersHeld('<a.B class="android.widget.EditText" focused="false" text="abc" />')).toBe(
+    undefined,
+  );
 });
 
 it('leaves out what the system or another app shows', () => {

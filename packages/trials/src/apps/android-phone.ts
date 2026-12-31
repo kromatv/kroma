@@ -1,9 +1,12 @@
+import { tryUpTo } from '../viewers/patience';
 import { APP } from './adb';
 import { AndroidApp } from './android-app';
 import { AndroidDriver, type AndroidHands } from './android-driver';
-import { thingsIn } from './android-things';
+import { lettersHeld, thingsIn } from './android-things';
 import type { Versions } from './app';
 import { middleOf, type Phone, type Place, type Thing } from './phone';
+
+const TYPINGS = 3;
 
 /** The Android app, on the device plugged in, with the hands that read and press. */
 export class AndroidPhone extends AndroidApp implements Phone {
@@ -35,7 +38,14 @@ export class AndroidPhone extends AndroidApp implements Phone {
   }
 
   async type(text: string): Promise<void> {
-    this.device.shell('input', 'text', text);
+    await tryUpTo(TYPINGS, async () => {
+      this.device.shell('input', 'text', text);
+      const held = lettersHeld(await this.driver.source()) ?? text.length;
+      if (held < text.length) {
+        await this.erase(held);
+      }
+      return held >= text.length;
+    });
   }
 
   async enter(): Promise<void> {
