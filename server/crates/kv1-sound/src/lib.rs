@@ -1,19 +1,23 @@
 #![doc = include_str!("../README.md")]
 #![warn(missing_docs)]
 
-mod aac;
+pub mod aac;
 mod bits;
+mod blend;
 mod check;
+mod coding;
 mod converter;
 pub mod dolby;
 pub mod dts;
 pub mod flac;
 mod form;
+mod hearing;
 mod leveller;
 mod listener;
 mod making;
 mod meter;
 pub mod opus;
+mod pauses;
 mod reader;
 mod room;
 mod stream;
@@ -22,10 +26,13 @@ pub mod truehd;
 mod writer;
 
 pub use aac::silent_aac;
-pub use converter::{Converter, Frames};
+pub use blend::{Blend, Passage};
+pub use coding::Frames;
+pub use converter::Converter;
 pub use form::Form;
 pub use leveller::Levels;
 pub use listener::Listener;
 pub use making::Making;
 pub use meter::{Loudness, Meter};
+pub use pauses::Pauses;
 pub use stream::Stream;

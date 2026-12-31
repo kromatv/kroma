@@ -31,7 +31,7 @@ fn watched(studio: &Studio, live: &Live) -> PathBuf {
 }
 
 #[test]
-fn a_film_is_previewed_as_it_is_with_ten_seconds_round_each_moment() {
+fn a_film_is_previewed_as_it_is_with_some_seconds_round_each_moment() {
     let studio = Studio::new();
     let film = studio.film_heard(30);
 
@@ -39,9 +39,9 @@ fn a_film_is_previewed_as_it_is_with_ten_seconds_round_each_moment() {
 
     let playlist = live.playlist(ADDRESS);
     assert!(playlist.contains("#EXT-X-MAP:URI=\"live/init.mp4?t=ticket\""));
-    assert!(playlist.ends_with("live/9.m4s?t=ticket\n#EXT-X-ENDLIST\n"), "{playlist}");
+    assert!(playlist.ends_with("live/11.m4s?t=ticket\n#EXT-X-ENDLIST\n"), "{playlist}");
     let lasts: f64 = read(&watched(&studio, &live), "format=duration").parse().unwrap();
-    assert!((lasts - 20.0).abs() < 0.2, "{lasts}");
+    assert!((lasts - 22.5).abs() < 0.2, "{lasts}");
 }
 
 #[test]

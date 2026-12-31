@@ -12,12 +12,13 @@ mod smaller;
 mod text;
 
 use std::io;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use kv1_shrink::Shrinker;
 
 use crate::film::Film;
 use crate::fragment::{Given, init};
+use crate::held::held;
 use crate::source::Span;
 use crate::track::Track as Picture;
 
@@ -246,6 +247,6 @@ impl Whole {
     }
 
     fn marks(&self) -> MutexGuard<'_, Marks> {
-        self.marks.lock().unwrap_or_else(PoisonError::into_inner)
+        held(&self.marks)
     }
 }

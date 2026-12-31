@@ -1,11 +1,12 @@
 use std::collections::BTreeSet;
 use std::fmt::Write;
 use std::io;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use kv1_sound::Converter;
 
 use crate::film::Film;
+use crate::held::held;
 use crate::opening::Opening;
 use crate::piece::{Piece, Share};
 use crate::source::Span;
@@ -30,22 +31,8 @@ struct Converters {
 
 impl Showing {
     pub(crate) fn new(film: &Arc<Film>, first: usize) -> Self {
-        Self::of(film, film.spans(first, PIECE_SECONDS))
-    }
-
-    /// The film from its picture number `first` on, for `seconds` or a little more.
-    pub(crate) fn passage(film: &Arc<Film>, first: usize, seconds: f64) -> Self {
-        let mut spans = film.spans(first, PIECE_SECONDS);
-        let ticks = (seconds * f64::from(film.picture().scale)) as i64;
-        let begins = spans.first().map_or(0, |span| film.first_shown(*span));
-        let within = |span: &Span| film.first_shown(*span) - begins < ticks;
-        spans.truncate(spans.partition_point(within));
-        Self::of(film, spans)
-    }
-
-    fn of(film: &Arc<Film>, spans: Vec<Span>) -> Self {
         Self {
-            spans,
+            spans: film.spans(first, PIECE_SECONDS),
             converters: film.sounds().iter().map(|_| Mutex::default()).collect(),
             film: film.clone(),
             anywhere: OnceLock::new(),
@@ -184,19 +171,7 @@ impl Showing {
         Ok(opening)
     }
 
-    /// When each piece begins, on the clock of the picture, and when the last ends. The
-    /// pictures that come after the key it ends with and are shown before are not in it.
-    pub(crate) fn edges(&self) -> io::Result<Vec<i64>> {
-        let begins = self.spans.iter().map(|span| self.film.first_shown(*span));
-        let mut edges: Vec<i64> = begins.collect();
-        edges.push(match self.spans.last().and_then(|last| last.until) {
-            Some(until) => self.film.shown(until) - self.film.leading(until)?,
-            None => self.film.end(),
-        });
-        Ok(edges)
-    }
-
-    pub(crate) fn read(&self, index: usize) -> io::Result<Option<Piece>> {
+    fn read(&self, index: usize) -> io::Result<Option<Piece>> {
         let Some(span) = self.spans.get(index) else {
             return Ok(None);
         };
@@ -240,8 +215,6 @@ impl Showing {
     }
 
     fn converters(&self, nth: usize) -> MutexGuard<'_, Converters> {
-        self.converters[nth]
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        held(&self.converters[nth])
     }
 }

@@ -1,8 +1,8 @@
-use super::super::levels::{Levels, SAMPLES_A_SLOT};
+use super::super::window::SAMPLES_A_SLOT;
 use super::*;
 
-const SPOKEN: i16 = 8000;
-const PAUSE: i16 = 40;
+const SPOKEN: f32 = 0.25;
+const PAUSE: f32 = 0.001;
 
 fn steps(parts: &[(usize, f32)]) -> Vec<f32> {
     parts
@@ -11,15 +11,15 @@ fn steps(parts: &[(usize, f32)]) -> Vec<f32> {
         .collect()
 }
 
-fn heard(parts: &[(usize, i16)]) -> Levels {
+fn heard(parts: &[(usize, f32)]) -> Pauses {
     let samples = parts.iter().flat_map(|(slots, loud)| {
         (0..slots * SAMPLES_A_SLOT).map(move |at| if at % 2 == 0 { *loud } else { -loud })
     });
-    Levels::of(&samples.flat_map(i16::to_le_bytes).collect::<Vec<u8>>())
+    Pauses::of(&samples.collect::<Vec<f32>>(), SAMPLES_A_SLOT)
 }
 
-fn scenes(steps: &[f32], levels: &Levels) -> Vec<Edges> {
-    Cutter::new(steps, levels).scenes()
+fn scenes(steps: &[f32], pauses: &Pauses) -> Vec<Edges> {
+    Cutter::new(steps, pauses).scenes()
 }
 
 fn unheard(steps: &[f32]) -> Vec<Edges> {
@@ -111,7 +111,7 @@ fn a_scene_is_worth_more_on_a_cut_and_more_again_in_a_pause() {
     let cuts = steps(&[(20, 2.0), (1, 90.0), (120, 2.0), (1, 90.0), (90, 2.0)]);
     let paused = heard(&[(18, SPOKEN), (8, PAUSE), (114, SPOKEN), (8, PAUSE), (84, SPOKEN)]);
 
-    let worth = |levels: &Levels, scene| Cutter::new(&cuts, levels).worth(scene);
+    let worth = |pauses: &Pauses, scene| Cutter::new(&cuts, pauses).worth(scene);
 
     assert_eq!(worth(&heard(&[]), (40, 170)), 0.0);
     assert_eq!(worth(&heard(&[]), (21, 142)), ON_A_CUT);

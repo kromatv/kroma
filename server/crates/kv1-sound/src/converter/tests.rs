@@ -1,4 +1,5 @@
 use super::*;
+use crate::form::Form;
 use crate::leveller::Levels;
 
 const TONES: &[u8] = include_bytes!("../dolby/decoder/six-tones.ac3");
@@ -111,5 +112,9 @@ fn a_silent_frame_is_much_shorter_than_one_with_sound() {
     let silent = Making::from(STEREO).silence(stream.rate());
 
     let longest = heard.sizes.iter().max().copied().unwrap_or(0) as usize;
-    assert!((1..longest / 4).contains(&silent.len()), "{} of {longest}", silent.len());
+    assert!(
+        (1..longest / 4).contains(&silent.len()),
+        "{} of {longest}",
+        silent.len()
+    );
 }

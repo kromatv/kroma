@@ -53,8 +53,13 @@ not say how long they are. An index is kept with `Index::kept`, and used by
 
 `Film::passages` gives [`Passages`] of a film as if they were a short film of their
 own, for a preview of it. Its clock goes on from one to the next, the pictures that
-would lean on what was left out are gone, and one decoder draws them all. Nothing is
-kept of it anywhere: a piece is read and made when a player asks for it.
+would lean on what was left out are gone, and one decoder draws them all. Each begins
+and ends near where it is asked to, rather in a pause than in the middle of a word, and
+on one of the film's own cuts where there is one. Nothing is kept of it anywhere: a
+piece is read and made when a player asks for it.
+
+Sound that is made goes on for a moment under the next passage. `Wanted::Blended` has
+AAC made anew too, for that: kept as it is, it can only stop at each cut.
 
 ```rust
 use kv1::{Film, Showing, Unread, Wanted};

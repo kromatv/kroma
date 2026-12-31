@@ -23,6 +23,22 @@ impl Piece {
         }
     }
 
+    /// When its pictures may end: each time that all those decoded by then are shown
+    /// before, and all the others after.
+    pub(crate) fn ends(&self) -> impl Iterator<Item = i64> {
+        let mut latest = i64::MIN;
+        let each = self.pictures.iter().zip(self.begins.iter().skip(1));
+        each.filter_map(move |(picture, next)| {
+            latest = latest.max(picture.time);
+            (*next > latest).then_some(*next)
+        })
+    }
+
+    /// Leaves out the pictures that are shown from `end` on.
+    pub(crate) fn end_by(&mut self, end: i64) {
+        self.pictures.retain(|picture| picture.time < end);
+    }
+
     /// Has its pictures shown `sooner`, until the next ones are, and decoded `wait`
     /// before that.
     pub(crate) fn show_sooner(&mut self, sooner: i64, (until, wait): (i64, i64)) {
@@ -54,7 +70,8 @@ impl Heard {
     pub(crate) fn hear_sooner(&mut self, sooner: i64, within: Range<i64>) {
         let step = i64::from(self.step.max(1));
         let first = (self.from as i64 - sooner + step / 2).div_euclid(step);
-        let kept = |sample: i64| (place(sample, step) - first).clamp(0, self.places.len() as i64) as usize;
+        let kept =
+            |sample: i64| (place(sample, step) - first).clamp(0, self.places.len() as i64) as usize;
         let (from, until) = (kept(within.start), kept(within.end));
         self.places.truncate(until);
         self.places.drain(..from.min(until));

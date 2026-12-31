@@ -6,6 +6,7 @@ a home cinema. No program is started, and it has no dependency.
 
 | Read here | Up to | Written from |
 | --- | --- | --- |
+| AAC-LC, at 44.1 and 48 kHz | 7.1, by its first six channels | ISO/IEC 14496-3 |
 | AC-3, E-AC-3 | 7.1, by its first six channels | ATSC A/52 |
 | DTS | 6.1, and what DTS-HD holds of it | ETSI TS 102 114 |
 | FLAC | 7.1 | RFC 9639 |
@@ -62,6 +63,32 @@ let frames = converter.convert(track[2..].iter().copied());
 assert_eq!(frames.from % u64::from(Form::Stereo.step()), 0);
 # Ok::<(), &str>(())
 ```
+
+## One passage after another
+
+A [`Blend`] makes some passages of a track into one sound with no seam in it. Each
+comes in within a quarter of a second, and what is read past its end goes on under
+the beginning of the next. One coder makes the frames of all of them.
+
+```rust
+use kv1_sound::{Blend, Form, Passage, Stream, dolby};
+# let track: &[&[u8]] = &include_bytes!("src/dolby/decoder/six-tones.ac3").chunks(896).collect::<Vec<_>>();
+# let stream = dolby::Stream::of(track[0]).map(Stream::Dolby).ok_or("not Dolby sound")?;
+
+let mut blend = Blend::new(&stream, Form::Stereo, 0);
+let first = Passage { heard: 0..3000, is_last: false };
+let second = Passage { heard: 3000..7000, is_last: true };
+
+let frames = blend.hear(&first, (0, track.iter().copied())).and(blend.end());
+let frames = frames.and(blend.hear(&second, (3000, track.iter().copied())));
+let frames = frames.and(blend.end());
+
+assert_eq!(frames.sizes.len(), 7000_usize.div_ceil(1024));
+# Ok::<(), &str>(())
+```
+
+A passage is best cut where nobody speaks: [`Pauses`] tells how calm each moment is
+beside the rest, by how loud the sound is where voices are.
 
 ## As loud as the last film
 
@@ -142,6 +169,7 @@ On one core of an Intel Xeon at 2.3 GHz, the kind a cloud rents, with
 
 | Sound | A minute made stereo AAC | A minute made AC-3 5.1 |
 | --- | ---: | ---: |
+| AAC | 282 ms, 213 times quicker than heard | 395 ms, 152 times quicker than heard |
 | AC-3 | 136 ms, 442 times quicker than heard | 293 ms, 204 times quicker than heard |
 | E-AC-3 | 134 ms, 449 times quicker than heard | 278 ms, 215 times quicker than heard |
 | DTS | 171 ms, 350 times quicker than heard | 349 ms, 172 times quicker than heard |

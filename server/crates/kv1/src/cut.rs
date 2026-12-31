@@ -101,9 +101,7 @@ impl Piece {
             .filter_map(|place| self.read.get(place.clone()));
         let mut frames = converter.convert(blocks);
         if ends {
-            let last = converter.finish();
-            frames.sizes.extend(last.sizes);
-            frames.bytes.extend(last.bytes);
+            frames = frames.and(converter.finish());
         }
         *heard = Heard::made(frames, heard.step);
     }
@@ -119,7 +117,7 @@ impl Tail {
 }
 
 impl Heard {
-    fn made(frames: Frames, step: u32) -> Self {
+    pub(crate) fn made(frames: Frames, step: u32) -> Self {
         let mut at = 0;
         let places = frames.sizes.iter().map(|size| {
             let from = at;

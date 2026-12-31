@@ -4927,7 +4927,7 @@
     "status": "AGREED",
     "text": "A clip starts about a second after a viewer stops on a title and",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 58
+    "line": 59
   },
   {
     "id": "BROWSE-130",
@@ -4937,7 +4937,7 @@
     "status": "AGREED",
     "text": "One clip plays at a time on a page. A page whose picture changes by",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 61
+    "line": 62
   },
   {
     "id": "BROWSE-131",
@@ -4947,7 +4947,7 @@
     "status": "AGREED",
     "text": "A viewer whose device asks for less motion sees the still picture only.",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 64
+    "line": 65
   },
   {
     "id": "BROWSE-132",
@@ -4957,7 +4957,7 @@
     "status": "AGREED",
     "text": "A clip is seen only by a viewer who may open the title it comes from.",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 67
+    "line": 68
   },
   {
     "id": "BROWSE-133",
@@ -4967,7 +4967,7 @@
     "status": "AGREED",
     "text": "The sound of a clip keeps one level from scene to scene. A scene is heard",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 69
+    "line": 70
   },
   {
     "id": "BROWSE-134",
@@ -4977,7 +4977,7 @@
     "status": "AGREED",
     "text": "A viewer hears the clip in the audio language of their profile, in the",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 74
+    "line": 75
   },
   {
     "id": "BROWSE-135",
@@ -5107,7 +5107,7 @@
     "status": "AGREED",
     "text": "The slideshow a home opens on plays the clip of the title in view. It",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 80
+    "line": 81
   },
   {
     "id": "BROWSE-148",
@@ -5117,7 +5117,7 @@
     "status": "AGREED",
     "text": "A themed collection plays the clip of its first title over its picture.",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 84
+    "line": 85
   },
   {
     "id": "BROWSE-149",
@@ -5127,7 +5127,7 @@
     "status": "AGREED",
     "text": "The new home of a television plays the clip of the title it opens on while",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 90
+    "line": 91
   },
   {
     "id": "BROWSE-150",
@@ -5217,7 +5217,7 @@
     "status": "AGREED",
     "text": "A title opened over the screen by a held OK plays its clip behind what is",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 94
+    "line": 95
   },
   {
     "id": "BROWSE-161",
@@ -5227,7 +5227,7 @@
     "status": "AGREED",
     "text": "A clip starts once the page has come in, and holds its picture while the",
     "file": "docs/spec/browse/preview-clips.md",
-    "line": 97
+    "line": 98
   },
   {
     "id": "BROWSE-162",
@@ -5245,7 +5245,7 @@
     "space": "browse",
     "number": 163,
     "status": "AGREED",
-    "text": "A title whose clip is not made yet plays four scenes of ten seconds or a",
+    "text": "A title whose clip is not made yet plays four scenes of about eleven",
     "file": "docs/spec/browse/preview-clips.md",
     "line": 50
   },

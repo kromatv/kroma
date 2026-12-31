@@ -1,5 +1,6 @@
 use kv1_sound::{
-    Converter, Form, Listener, Making, Meter, Stream, dolby, dts, flac, opus, silent_aac, truehd,
+    Blend, Converter, Form, Listener, Making, Meter, Stream, aac, dolby, dts, flac, opus,
+    silent_aac, truehd,
 };
 
 use crate::bytes::believed;
@@ -15,6 +16,9 @@ pub enum Wanted {
     /// Another form made out of it. Stereo where the form is not made at the rate of
     /// the track.
     Made(Making),
+    /// The same out of AAC too, for passages of a film whose sounds go on one under the
+    /// other. AAC that is not read here is kept.
+    Blended(Making),
 }
 
 impl From<Form> for Wanted {
@@ -54,13 +58,13 @@ impl Sound {
         wanted: Wanted,
         first: &[(i64, &[u8])],
     ) -> Result<Self, Unread> {
-        let stream = first.iter().find_map(|(_, held)| stream(&track, held));
+        let stream = read_by(wanted, &track, first);
         if let Some(stream) = &stream {
             track.rate = stream.rate();
         }
         let step =
             step(&track, stream.as_ref()).ok_or(Unread::Unknown("what the sound is coded as"))?;
-        let wanted = given(wanted, stream.as_ref()).ok_or(Unread::Unknown(
+        let wanted = given(wanted, (track.codec, stream.as_ref())).ok_or(Unread::Unknown(
             "what the sound is coded as, for a player to be given it",
         ))?;
         let opening = begins(first.iter().map(|(time, _)| *time), &track, step);
@@ -91,7 +95,7 @@ impl Sound {
     pub(crate) fn form(&self) -> Option<Form> {
         match self.wanted {
             Wanted::Kept => None,
-            Wanted::Made(making) => Some(making.form),
+            Wanted::Made(making) | Wanted::Blended(making) => Some(making.form),
         }
     }
 
@@ -171,6 +175,16 @@ impl Made<'_> {
         Converter::new(self.stream, self.making, (opening, first))
     }
 
+    /// What makes passages of it from `first` on.
+    pub(crate) fn blend(&self, first: u64) -> Blend {
+        Blend::new(self.stream, self.making, first)
+    }
+
+    /// How many samples of each channel make a second.
+    pub(crate) fn rate(&self) -> u32 {
+        self.stream.rate()
+    }
+
     /// How many samples a block of the file lasts.
     pub(crate) fn block(&self) -> u32 {
         self.sound.step
@@ -178,18 +192,27 @@ impl Made<'_> {
 }
 
 // What a player can be given of `wanted`, or `None` for a sound it would not hear.
-fn given(wanted: Wanted, stream: Option<&Stream>) -> Option<Wanted> {
+fn given(wanted: Wanted, (codec, stream): (Codec, Option<&Stream>)) -> Option<Wanted> {
     match wanted {
         Wanted::Kept => {
             let is_heard = !matches!(stream, Some(Stream::Dts(_) | Stream::TrueHd(_)));
             is_heard.then_some(wanted)
         }
-        Wanted::Made(making) => {
+        Wanted::Blended(_) if codec == Codec::Aac && stream.is_none() => Some(Wanted::Kept),
+        Wanted::Made(making) | Wanted::Blended(making) => {
             let rate = stream?.rate();
             let mut forms = [making.form, Form::Stereo].into_iter();
             let form = forms.find(|form| form.takes(rate))?;
             Some(Wanted::Made(Making { form, ..making }))
         }
+    }
+}
+
+// What the track is read by, if it is. AAC is where it is blended alone.
+fn read_by(wanted: Wanted, track: &Track, first: &[(i64, &[u8])]) -> Option<Stream> {
+    match (wanted, track.codec) {
+        (Wanted::Blended(_), Codec::Aac) => aac::Stream::of(&track.config).map(Stream::Aac),
+        _ => first.iter().find_map(|(_, held)| stream(track, held)),
     }
 }
 

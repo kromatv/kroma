@@ -21,7 +21,11 @@ fn sounding(heard: Heard, made: Option<Vec<u8>>) -> Piece {
 
 fn left(heard: &Heard) -> (u64, Option<usize>, Option<usize>) {
     let place = |place: Option<&Range<usize>>| place.map(|place| place.start);
-    (heard.from, place(heard.places.first()), place(heard.places.last()))
+    (
+        heard.from,
+        place(heard.places.first()),
+        place(heard.places.last()),
+    )
 }
 
 #[test]
@@ -63,7 +67,15 @@ fn what_is_missing_at_either_end_is_silent() {
     piece.fill(0, (&[0, 0], (Some(2 * 1024 - 5), Some(9 * 1024))));
 
     let silent = 4..6;
-    let expected = [&silent, &silent, &(0..1), &(1..2), &(2..3), &(3..4), &silent];
+    let expected = [
+        &silent,
+        &silent,
+        &(0..1),
+        &(1..2),
+        &(2..3),
+        &(3..4),
+        &silent,
+    ];
     let filled = &piece.sounds[0];
     assert_eq!(filled.from, 2 * 1024);
     assert!(filled.places.iter().eq(expected), "{:?}", filled.places);
@@ -98,7 +110,10 @@ fn a_piece_without_sound_is_left_as_it_is() {
     without.fill(0, (&[0], (Some(0), Some(9 * 1024))));
     without.fill(1, (&[0], (Some(0), Some(9 * 1024))));
 
-    assert_eq!((without.sounds[0].from, without.sounds[0].places.len()), (0, 0));
+    assert_eq!(
+        (without.sounds[0].from, without.sounds[0].places.len()),
+        (0, 0)
+    );
     assert_eq!(without.read, [1; 4]);
 }
 
@@ -119,4 +134,24 @@ fn a_piece_whose_first_picture_was_not_read_is_left_as_it_is() {
         assert_eq!(piece.read, [1; 4]);
         assert_eq!(piece.pictures.len(), pictures.len());
     }
+}
+
+#[test]
+fn a_piece_can_end_where_no_picture_given_by_then_is_shown_later() {
+    let picture = |time| Sample {
+        of: PICTURE,
+        time,
+        is_key: time == 0,
+        at: 0,
+        len: 1,
+    };
+    let as_decoded = [0, 40, 160, 80, 120, 200].map(picture);
+    let mut piece = Piece::new(vec![1], &as_decoded, (Some(240), 80));
+
+    let ends: Vec<i64> = piece.ends().collect();
+
+    piece.end_by(ends[2]);
+    let kept: Vec<i64> = piece.pictures.iter().map(|picture| picture.time).collect();
+    assert_eq!(ends, [40, 80, 200, 240]);
+    assert_eq!(kept, [0, 40, 160, 80, 120]);
 }

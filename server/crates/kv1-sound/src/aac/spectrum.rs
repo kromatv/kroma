@@ -5,7 +5,7 @@ use super::{LINES, SHORT};
 use crate::transform::Cosine;
 
 // Where the first short block begins among the samples of a frame.
-const FIRST_SHORT: usize = (LINES - SHORT) / 2;
+pub(super) const FIRST_SHORT: usize = (LINES - SHORT) / 2;
 
 /// Turns the samples of a frame into its lines.
 pub(super) struct Spectrum {
@@ -62,7 +62,7 @@ impl Spectrum {
     }
 }
 
-fn slope(count: usize) -> Vec<f32> {
+pub(super) fn slope(count: usize) -> Vec<f32> {
     (0..count)
         .map(|at| (PI * (at as f32 + 0.5) / (2 * count) as f32).sin())
         .collect()
@@ -70,7 +70,7 @@ fn slope(count: usize) -> Vec<f32> {
 
 // Silence, then `slope` in the middle, then the samples as they are.
 #[inline(always)]
-fn open(half: &mut [f32], slope: &[f32]) {
+pub(super) fn open(half: &mut [f32], slope: &[f32]) {
     let silent = (half.len() - slope.len()) / 2;
     half[..silent].fill(0.0);
     let rising = half[silent..].iter_mut().zip(slope);
@@ -78,7 +78,7 @@ fn open(half: &mut [f32], slope: &[f32]) {
 }
 
 #[inline(always)]
-fn close(half: &mut [f32], slope: &[f32]) {
+pub(super) fn close(half: &mut [f32], slope: &[f32]) {
     let whole = (half.len() - slope.len()) / 2;
     let falling = half[whole..].iter_mut().zip(slope.iter().rev());
     falling.for_each(|(sample, gain)| *sample *= gain);
