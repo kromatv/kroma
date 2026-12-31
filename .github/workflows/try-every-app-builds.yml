@@ -114,7 +114,7 @@ jobs:
         env:
           CARGO_PROFILE_DEV_OPT_LEVEL: 1
         run: |
-          cd server && cargo fetch --locked && cargo build -p kroma-server
+          cd server && cargo fetch --locked && env -u CI cargo build -p kroma-server
           mkdir -p "$GITHUB_WORKSPACE/out" && cp target/debug/kroma-server "$GITHUB_WORKSPACE/out/"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
