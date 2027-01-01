@@ -22,6 +22,7 @@ export const FIRST_SCREEN = /watching/;
 const ADDRESS_SCREEN = /Enter your KROMA|example.?kroma/;
 
 async function pressUntil(tv: Television, words: RegExp): Promise<void> {
+  await setTimeout(20_000);
   await tryUpTo(PRESSES, async () => {
     await tv.press('Enter');
     return untilItSays(tv, words, ANSWERS_MS).then(
