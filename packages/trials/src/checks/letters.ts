@@ -1,8 +1,10 @@
 import { setTimeout } from 'node:timers/promises';
 import { inTurn } from '../in-turn';
 import { PLAIN_FILM } from '../server/library';
+import { isKept } from '../server/owner';
 import { untilItSays } from '../viewers/eyes';
 import { untilFilmIsAt } from '../viewers/film-clock';
+import { until } from '../viewers/patience';
 import type { Sofa, Viewer } from '../viewers/viewer';
 import type { Check } from './check';
 import {
@@ -11,12 +13,15 @@ import {
   frame,
   holdHere,
   holdTitle,
+  MENU,
+  openMenu,
   pauseAndGoOn,
   seekWithArrows,
 } from './remote';
 import { play } from './titles';
 
 const OPENS_MS = 1000;
+const KEEPS_MS = 10_000;
 const AFTER_SEARCH_MS = 600_000;
 
 const WAYS_OUT = {
@@ -54,6 +59,22 @@ async function toLetters(viewer: Viewer, { remote, more }: Sofa): Promise<void> 
   await more.type('\b');
 }
 
+/** Takes the second row of the menu of the film in the frame, which keeps the film or lets it go. */
+async function keepFromMenu(viewer: Viewer, sofa: Sofa): Promise<void> {
+  const { owner } = viewer.house;
+  const before = await isKept(owner, PLAIN_FILM.name);
+  await openMenu(viewer, sofa);
+  await sofa.remote.press('Down');
+  const { label } = await frame(sofa.remote);
+  if (!MENU.test(label)) {
+    throw new Error(`down in the menu, the frame is on ${label}`);
+  }
+  await sofa.remote.press('Enter');
+  await until('the list the server keeps to change', KEEPS_MS, async () =>
+    (await isKept(owner, PLAIN_FILM.name)) === before ? undefined : true,
+  );
+}
+
 /** What a person does with the letters a television draws itself. */
 export const LETTERS: Check = {
   id: 'letters',
@@ -73,6 +94,7 @@ export const LETTERS: Check = {
     await sofa.more.type('oats');
     await untilItSays(viewer.app, /\bpaper ?boats\b/);
     await toFilms(sofa);
+    await keepFromMenu(viewer, sofa);
     await holdHere(viewer, sofa);
     await sofa.remote.press('Enter');
     await viewer.see(FILM_PAGE);

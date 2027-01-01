@@ -75,6 +75,14 @@ export async function titleId(owner: Owner, name: string): Promise<string> {
   return found.id;
 }
 
+const MyList = z.array(z.string());
+
+/** Whether the owner's list, as the server keeps it, has the title called `name`. */
+export async function isKept(owner: Owner, name: string): Promise<boolean> {
+  const id = await titleId(owner, name);
+  return (await owner.ask('/my-list', MyList)).includes(id);
+}
+
 /** What plays now on every app signed in to the server. */
 export async function playing(owner: Owner): Promise<PlaybackSession[]> {
   return (await owner.ask('/admin/sessions', Playing)).sessions;
