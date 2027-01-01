@@ -53,7 +53,7 @@ jobs:
           git worktree add /tmp/before "$MAIN" && write before
           git worktree add /tmp/after "$MAIN"
           git fetch origin "$FIXED"
-          git -C /tmp/after -c user.name=film -c user.email=film@localhost merge --squash FETCH_HEAD
+          git -C /tmp/after -c user.name=film -c user.email=film@localhost merge --squash "$FIXED"
           git -C /tmp/after diff --stat HEAD && write after
       - name: Put each program in the app
         run: |
