@@ -49,6 +49,8 @@ const carrying = (...targets: readonly TargetId[]): SiteRelease => ({
 const files = (...targets: readonly TargetId[]) =>
   targets.map((target) => `https://files.example/${target}`);
 
+const TESTERS = [join.playGroup, join.playOptIn, join.playStore];
+
 const NODE = 'https://nodejs.org/';
 
 const links = () => screen.queryAllByRole('link').map((link) => link.getAttribute('href'));
@@ -78,11 +80,11 @@ describe('what a device is offered', () => {
   it.each<[DeviceId, string[]]>([
     ['samsung', [NODE, ...files('tizen', 'tizen-web'), '/docs/samsung-tv']],
     ['lg', [NODE, ...files('webos'), '/docs/lg-tv']],
-    ['android-tv', [...files('androidtv'), '/beta/android', '/docs/android-tv']],
+    ['android-tv', [...TESTERS, '/docs/android-tv']],
     ['apple-tv', [join.testflight, '/docs/apple-tv']],
     ['steam-deck', [...files('steamdeck'), '/docs/steam-deck']],
     ['iphone', [join.testflight, '/docs/mobile']],
-    ['android', [...files('android'), '/beta/android', '/docs/mobile']],
+    ['android', [...TESTERS, '/docs/mobile']],
     ['macos', [...files('macos', 'macos-native'), '/docs/desktop']],
     ['windows', [...files('windows-exe', 'windows-msi', 'windows-native'), '/docs/desktop']],
     [
@@ -101,7 +103,8 @@ describe('what a device is offered', () => {
   it.each<[DeviceId, string[]]>([
     ['iphone', [join.testflightCanary, '/docs/mobile']],
     ['apple-tv', [join.testflightCanary, '/docs/apple-tv']],
-    ['android', [...files('android'), '/beta/android', '/docs/mobile']],
+    ['android', [...TESTERS, '/docs/mobile']],
+    ['android-tv', [...TESTERS, '/docs/android-tv']],
   ])('comes from the canary channel once it is chosen: %s', (device, expected) => {
     Object.assign(page, { channel: 'canary', canary: carrying(...TARGET_IDS) });
 
@@ -166,7 +169,7 @@ describe('an Android device once KROMA is public on Google Play', () => {
   });
 
   it.each<[DeviceId, string[]]>([
-    ['android', [join.playStore, ...files('android'), '/docs/mobile']],
+    ['android', [join.playStore, '/docs/mobile']],
     ['android-tv', [join.playStore, '/docs/android-tv']],
   ])('installs it from there: %s', (device, expected) => {
     show(device);
@@ -181,9 +184,9 @@ describe('an Android device once KROMA is public on Google Play', () => {
   });
 
   it.each<[DeviceId, string[]]>([
-    ['android', [...files('android'), '/docs/mobile']],
-    ['android-tv', [...files('androidtv'), '/docs/android-tv']],
-  ])('still takes the canary from a file: %s', (device, expected) => {
+    ['android', [...TESTERS, '/docs/mobile']],
+    ['android-tv', [...TESTERS, '/docs/android-tv']],
+  ])('still takes the canary as a tester: %s', (device, expected) => {
     Object.assign(page, { channel: 'canary', canary: carrying(...TARGET_IDS) });
 
     show(device);

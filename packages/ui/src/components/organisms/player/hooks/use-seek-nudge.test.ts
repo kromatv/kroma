@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
+import { useRef, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlayerController } from '#ui/components/organisms/player/types';
 import { useSeekNudge } from './use-seek-nudge.hook';
@@ -69,6 +70,61 @@ describe('useSeekNudge taps', () => {
     expect(c.scrubCommit).not.toHaveBeenCalled();
     advance(600);
     expect(c.scrubCommit).toHaveBeenCalledTimes(1);
+  });
+});
+
+function useFilmAt(start: number) {
+  const aim = useRef(start);
+  const [cur, setCur] = useState(start);
+  const target = {
+    cur,
+    dur: 7200,
+    scrubPreview: (abs: number | null) => {
+      aim.current = abs ?? cur;
+    },
+    scrubCommit: () => setCur(aim.current),
+  };
+  return { ...useSeekNudge(target), cur, goTo: setCur };
+}
+
+describe('useSeekNudge between a seek and the picture of it', () => {
+  it('counts a press from where the seek before it was sent', () => {
+    const { result } = renderHook(() => useFilmAt(100));
+
+    act(() => result.current.nudge(1, 'tap'));
+    act(() => {
+      vi.advanceTimersByTime(500);
+      result.current.nudge(1, 'tap');
+    });
+    advance(500);
+
+    expect(result.current.cur).toBe(120);
+  });
+
+  it('counts a press from the film again once the seek is drawn', () => {
+    const { result } = renderHook(() => useFilmAt(100));
+
+    act(() => result.current.nudge(1, 'tap'));
+    advance(500);
+    act(() => result.current.goTo(3000));
+    act(() => result.current.nudge(-1, 'tap'));
+    advance(500);
+
+    expect(result.current.cur).toBe(2990);
+  });
+
+  it('forgets the seek even when nothing was drawn from the press to the seek', () => {
+    const { result } = renderHook(() => useFilmAt(100));
+
+    act(() => {
+      result.current.nudge(1, 'tap');
+      vi.advanceTimersByTime(500);
+    });
+    act(() => result.current.goTo(3000));
+    act(() => result.current.nudge(1, 'tap'));
+    advance(500);
+
+    expect(result.current.cur).toBe(3010);
   });
 });
 

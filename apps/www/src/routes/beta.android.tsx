@@ -3,12 +3,11 @@ import { createFileRoute } from '@tanstack/react-router';
 import { BackLink } from '#site/components/back-link.component';
 import { ContactCard } from '#site/components/contact/contact-card.component';
 import { Container } from '#site/components/container.component';
-import { MainAction } from '#site/components/download/main-action.component';
+import { PlayTesters } from '#site/components/download/play-testers.component';
 import { StepList } from '#site/components/download/step-list.component';
 import { Lead, PageTitle } from '#site/components/title.component';
 import { getLocale } from '#site/lib/i18n';
 import { seo } from '#site/lib/seo';
-import { join } from '#site/lib/store-links';
 import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/beta/android')({
@@ -36,31 +35,6 @@ function Device({
       </div>
       {note && <p className="mt-5 leading-relaxed text-muted">{note}</p>}
     </article>
-  );
-}
-
-function Join() {
-  return (
-    <div className="my-12 grid gap-3 sm:my-16 sm:grid-cols-3">
-      <MainAction
-        kind="page"
-        href={join.playGroup}
-        note="Google Groups"
-        label={m.android_beta_join_group()}
-      />
-      <MainAction
-        kind="page"
-        href={join.playOptIn}
-        note="Google Play"
-        label={m.android_beta_join_play()}
-      />
-      <MainAction
-        kind="page"
-        href={join.playStore}
-        note="Google Play"
-        label={m.android_beta_install_play()}
-      />
-    </div>
   );
 }
 
@@ -92,7 +66,9 @@ function AndroidBeta() {
         <PageTitle>{m.android_beta_title()}</PageTitle>
         <Lead className="mt-6 max-w-[42rem] sm:text-xl">{m.android_beta_lead()}</Lead>
       </header>
-      <Join />
+      <div className="my-12 grid gap-3 sm:my-16 sm:grid-cols-3">
+        <PlayTesters />
+      </div>
       <Devices />
       <div className="mt-16 grid gap-10 sm:grid-cols-2 sm:gap-20">
         <div>

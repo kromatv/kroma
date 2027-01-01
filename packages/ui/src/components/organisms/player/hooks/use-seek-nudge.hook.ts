@@ -43,17 +43,23 @@ export type SeekTarget = Pick<PlayerController, 'cur' | 'dur' | 'scrubPreview' |
  */
 export function useSeekNudge(controller: SeekTarget): SeekNudge {
   const run = useRef<Burst | null>(null);
+  const sent = useRef<Burst | null>(null);
+  const [drawn, setDrawn] = useState<Burst | null>(null);
   const [burst, setBurst] = useState<SeekBurst | null>(null);
   const { start } = useOneTimer();
 
   const commit = useStableCallback(() => {
+    sent.current = run.current;
     run.current = null;
+    setDrawn(sent.current);
     setBurst(null);
     controller.scrubCommit();
   });
 
   const nudge = useStableCallback((dir: -1 | 1, press: SeekPress) => {
-    const { cur, dur } = controller;
+    const { dur } = controller;
+    const undrawn = sent.current === drawn ? null : sent.current;
+    const cur = undrawn?.target ?? controller.cur;
     const next = nextBurst(run.current, { dir, press, now: Date.now(), cur, dur });
     run.current = next;
     controller.scrubPreview(next.target);

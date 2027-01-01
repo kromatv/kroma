@@ -10,6 +10,8 @@ import { playerMasterUrl } from '#tv/features/playback/player/master-url';
 import { MpvShell } from '#tv/features/playback/player/mpv-shell';
 import { getTauri, isLinuxDesktopShell } from '#tv/shared/playback/engine';
 
+const HELD_BEHIND_SEC = 20;
+
 const whenNumber = (on: (value: number) => void) => (data: unknown) => {
   if (typeof data === 'number') {
     on(data);
@@ -143,6 +145,7 @@ export class MpvEngine extends BaseTvEngine {
   }
 
   private open(): void {
+    this.cacheSec = 0;
     this.openSource((url) => {
       this.shell.load(url, this.mode === 'direct' ? this.elSec : 0, () => this.fail());
     });
@@ -190,6 +193,17 @@ export class MpvEngine extends BaseTvEngine {
       { label: 'Plane', value: 'mpv' },
       { label: 'Demuxer cache', value: `${this.cacheSec.toFixed(1)} s` },
     ];
+  }
+
+  // The mpv of a Linux computer is its own, and an FFmpeg before 8 reads nothing more of a master
+  // sought past what mpv holds of it.
+  protected override reachesInMaster(absSec: number): boolean {
+    return super.reachesInMaster(absSec) && (!isLinuxDesktopShell() || this.holds(absSec));
+  }
+
+  private holds(absSec: number): boolean {
+    const isBehind = absSec >= this.position() - HELD_BEHIND_SEC;
+    return isBehind && absSec <= this.baseSec + this.cacheSec;
   }
 
   seekTo(absSec: number): void {
