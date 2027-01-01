@@ -21,7 +21,8 @@ trials: their picture carries a clock, so a check reads where a film is off the 
 | `windows` | the installer on a Windows computer, from the Linux beside it (`scripts/try-windows.sh`) |
 | `mac` | the disk image on a Mac |
 | `android`, `android-tv` | the APK on an emulator (`scripts/start-android.sh`) |
-| `android-7`, `android-11`, `android-tablet`, `android-tv-7`, `android-tv-9` | the same on the oldest Android the app installs on, on one in between, and on a tablet |
+| `android-7`, `android-11`, `android-tablet` | the same on the oldest Android the app installs on, on one in between, and on a tablet |
+| `android-tv-7`, `android-tv-7-1`, `android-tv-8`, `android-tv-8-1`, `android-tv-9` | the same on older televisions, each a plain image told that it is a television |
 | `iphone`, `ipad`, `apple-tv` | the app built for Apple's simulators, on a Mac |
 | `chrome`, `safari`, `firefox`, `chrome-phone` | the web app of the server in that browser |
 
