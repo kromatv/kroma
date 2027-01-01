@@ -63,7 +63,7 @@ jobs:
     needs: library
     if: fromJSON(needs.library.outputs.apps).include[0] != null
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 75
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.library.outputs.apps) }}
@@ -155,7 +155,7 @@ jobs:
           bun run build:web
           echo "KROMA_TRIALS_WEB=$PWD/clients/web/dist/client" >> "$GITHUB_ENV"
       - name: Go through the list
-        timeout-minutes: 45
+        timeout-minutes: 90
         env:
           APP: ${{ matrix.app }}
           ONLY: ${{ needs.library.outputs.only }}

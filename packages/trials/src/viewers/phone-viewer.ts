@@ -2,6 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import type { Phone, Thing } from '../apps/phone';
 import { inTurn } from '../in-turn';
 import { OWNER } from '../server/owner';
+import { untilItSays } from './eyes';
 import { PhonePlayer } from './phone-player';
 import { PhoneSight } from './phone-sight';
 import type { Administration, House, Layout, MenuPage, Viewer } from './viewer';
@@ -9,7 +10,9 @@ import type { Administration, House, Layout, MenuPage, Viewer } from './viewer';
 const SETTLE_MS = 700;
 const LONGEST_NAME = 20;
 const KEEP = /^My list$/;
-const VERSION = /^v?\d+\.\d+\.\d+/;
+const SAID_VERSION = /^v?\d+\.\d+\.\d+/;
+const SHOWN_VERSION = /App version v?\d+\.\d+\.\d+/;
+const VERSION = new RegExp(`^App version$|${SAID_VERSION.source}`);
 const FIRST_SCREEN = /^(Add a server|Add a profile)$/;
 const LINKS: Record<MenuPage, string> = {
   Home: 'kroma:///',
@@ -120,7 +123,8 @@ export class PhoneViewer implements Viewer {
   async version(): Promise<string> {
     await this.app.follow('kroma://settings');
     await this.sight.scrollTo(VERSION);
-    return this.sight.see(VERSION);
+    const said = (await this.sight.find(SAID_VERSION))?.name;
+    return said ?? untilItSays(this.app, SHOWN_VERSION);
   }
 
   async layout(): Promise<Layout> {

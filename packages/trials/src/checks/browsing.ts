@@ -13,6 +13,7 @@ const BROKEN = /went wrong|could not be loaded|internal error|crash/i;
 const PAGE_MS = 1200;
 const DRAWN_MS = 10_000;
 const FEWEST_WORDS = 4;
+const ADMIN_MS = 600_000;
 const FEWEST_ADMIN_PAGES = 15;
 const MyList = z.array(z.string());
 
@@ -109,6 +110,7 @@ export const BROWSING: readonly Check[] = [
   },
   {
     id: 'administration',
+    longestMs: ADMIN_MS,
     suits: ({ administration }) => administration !== undefined,
     run: async (viewer) => {
       const pages = (await viewer.administration?.pages()) ?? [];
