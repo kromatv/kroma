@@ -1,7 +1,8 @@
-import type { TrialApp } from '../apps/app';
+import type { MoreHands, TrialApp } from '../apps/app';
 import type { Place, Thing } from '../apps/phone';
 import type { Owner } from '../server/owner';
 import type { TrialServer } from '../server/server';
+import type { Remote } from './remote';
 
 /** The pages every app has in its menu. */
 export type MenuPage = 'Home' | 'Movies' | 'Series' | 'Genres' | 'My list' | 'Search';
@@ -25,6 +26,12 @@ export interface Layout {
 export interface Administration {
   pages(): Promise<readonly string[]>;
   open(page: string): Promise<void>;
+}
+
+/** The remote in a person's hand, and what else they do with their television. */
+export interface Sofa {
+  readonly remote: Remote;
+  readonly more: MoreHands;
 }
 
 /** A person in front of an app: what they read, and what they press to get somewhere. The checks
@@ -69,4 +76,6 @@ export interface Viewer {
   openDownloads?(): Promise<void>;
   /** Whether the player is open. */
   watching(): Promise<boolean>;
+  /** Absent where there is no television, or nothing to hold its remote. */
+  readonly sofa?: Sofa;
 }

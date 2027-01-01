@@ -1,5 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $app = 'kroma-desktop'
+$welcome = 'wslsettings'
 $program = Join-Path $env:LOCALAPPDATA "KROMA\$app.exe"
 $errors = Join-Path $PSScriptRoot 'app.log'
 $extended = 1
@@ -25,12 +26,23 @@ function Find-Window {
   Get-Process $app -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
 }
 
-function Open-App {
-  Start-Process $program -RedirectStandardError $errors
-  for ($look = 0; $look -lt 120 -and -not (Find-Window); $look++) { Start-Sleep -Milliseconds 500 }
+function Clear-Desk {
+  Get-Process $welcome -ErrorAction SilentlyContinue | Stop-Process -Force
+}
+
+function Show-Whole {
   $window = (Find-Window).MainWindowHandle
   [void][Desk]::ShowWindow($window, $maximized)
   [void][Desk]::SetForegroundWindow($window)
+}
+
+function Open-App {
+  Clear-Desk
+  Start-Process $program -RedirectStandardError $errors
+  for ($look = 0; $look -lt 120 -and -not (Find-Window); $look++) { Start-Sleep -Milliseconds 500 }
+  Show-Whole
+  Start-Sleep -Seconds 3
+  Show-Whole
 }
 
 function Set-Shape([string] $shape) {
@@ -69,6 +81,7 @@ function Press-Key([byte] $key) {
 }
 
 function Save-Screen([string] $file) {
+  Clear-Desk
   $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Size
   $picture = New-Object System.Drawing.Bitmap $size.Width, $size.Height
   $canvas = [System.Drawing.Graphics]::FromImage($picture)

@@ -74,8 +74,7 @@ async function startOver(viewer: Viewer): Promise<void> {
 async function tryOnce(trial: Trial, check: Check, tries: number): Promise<Outcome> {
   const { id } = check;
   const began = Date.now();
-  const longest = check.needed === true ? OPENS_MS : LONGEST_MS;
-  const outcome = await atMost(longest, check.run(trial.viewer)).then(
+  const outcome = await atMost(check.longestMs ?? LONGEST_MS, check.run(trial.viewer)).then(
     (note) => ({ passed: true, note }),
     (error: unknown) => ({ passed: false, note: inShort(error) }),
   );

@@ -6,7 +6,7 @@ import { Remote, type Wanted } from './remote';
 import { SameWays } from './same-ways';
 import type { Stop } from './screen';
 import { FIRST_SCREEN, signInOnTv } from './tv-sign-in';
-import type { House, MenuPage, Viewer } from './viewer';
+import type { House, MenuPage, Sofa, Viewer } from './viewer';
 
 const LANGUAGE_ROW = /^(Language|Langue|اللغة)$/;
 const PRESSES_HOME = 6;
@@ -28,6 +28,11 @@ export class TvViewer extends SameWays implements Viewer {
   ) {
     super();
     this.remote = new Remote(app, house.owner);
+  }
+
+  get sofa(): Sofa | undefined {
+    const { more } = this.app;
+    return more === undefined ? undefined : { remote: this.remote, more };
   }
 
   async arrive(): Promise<void> {

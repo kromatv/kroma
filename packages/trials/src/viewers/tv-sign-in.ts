@@ -10,6 +10,7 @@ const CODE = /\b\d{4}\b(?= (?:\S+ )?Waiting)/;
 const CODE_MS = 30_000;
 const TYPED_MS = 800;
 const PRESSES = 3;
+const OPENING_MS = 60_000;
 const ANSWERS_MS = 8000;
 
 /** What a television says when nobody ever signed in on it. */
@@ -67,7 +68,7 @@ async function approve(tv: Television, owner: Owner): Promise<void> {
 
 /** Gives a television the address of the house, then has the owner approve the code it shows. */
 export async function signInOnTv(tv: Television, { server, owner }: House): Promise<void> {
-  await untilItSays(tv, FIRST_SCREEN);
+  await untilItSays(tv, FIRST_SCREEN, OPENING_MS);
   await pressUntil(tv, /Add manually/);
   await tv.press('Enter');
   await untilItSays(tv, ADDRESS_SCREEN);
