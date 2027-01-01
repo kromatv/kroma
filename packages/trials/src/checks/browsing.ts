@@ -1,8 +1,7 @@
 import { setTimeout } from 'node:timers/promises';
-import { z } from 'zod';
 import { inTurn } from '../in-turn';
 import { PLAIN_FILM, SERIES } from '../server/library';
-import { titleId } from '../server/owner';
+import { isKept } from '../server/owner';
 import { until } from '../viewers/patience';
 import type { MenuPage, Viewer } from '../viewers/viewer';
 import type { Check } from './check';
@@ -15,7 +14,6 @@ const DRAWN_MS = 10_000;
 const FEWEST_WORDS = 4;
 const ADMIN_MS = 600_000;
 const FEWEST_ADMIN_PAGES = 15;
-const MyList = z.array(z.string());
 
 async function mustBeWhole(viewer: Viewer, page: string, fewest = 1): Promise<void> {
   await setTimeout(PAGE_MS);
@@ -64,9 +62,10 @@ export const BROWSING: readonly Check[] = [
       const { owner } = viewer.house;
       await openTitle(viewer, PLAIN_FILM.name);
       await viewer.keep();
-      const id = await titleId(owner, PLAIN_FILM.name);
-      await until('the film in the list the server keeps', 5000, async () =>
-        (await owner.ask('/my-list', MyList)).find((kept) => kept === id),
+      await until(
+        'the film in the list the server keeps',
+        5000,
+        async () => (await isKept(owner, PLAIN_FILM.name)) || undefined,
       );
       await viewer.open('My list');
       await viewer.see(new RegExp(`^${PLAIN_FILM.name}`));

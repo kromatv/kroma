@@ -13,7 +13,7 @@ import { AT_HOME, play } from './titles';
 export const FILM = new RegExp(`^${PLAIN_FILM.name}\\b`);
 export const FILM_PAGE = new RegExp(`^${PLAIN_FILM.name} is a test title`);
 const NEW_LOOK = 'newTv';
-const MENU = /^(Add to|Remove from|In) my list$/;
+export const MENU = /^(Add to|Remove from|In) my list$/;
 const REOPENS_MS = 60_000;
 const LONGEST_ROW = 8;
 const HELD_OK_MS = 900;
@@ -39,12 +39,22 @@ export async function frame(remote: Remote) {
   return held;
 }
 
-/** Goes to a film with the arrows and holds OK on it: its menu opens, and Back closes it. */
-export async function holdTitle(viewer: Viewer, { remote, more }: Sofa): Promise<void> {
+/** Goes to a film with the arrows and holds OK on it. */
+export async function holdTitle(viewer: Viewer, sofa: Sofa): Promise<void> {
   await viewer.open('Movies');
-  await remote.goTo(FILM);
+  await sofa.remote.goTo(FILM);
+  await holdHere(viewer, sofa);
+}
+
+/** Holds OK on the film in the frame, which opens its menu. */
+export async function openMenu(viewer: Viewer, { more }: Sofa): Promise<void> {
   await more.hold('Enter', HELD_OK_MS);
   await viewer.see(MENU);
+}
+
+/** Holds OK on the film in the frame: its menu opens, and Back closes it. */
+export async function holdHere(viewer: Viewer, sofa: Sofa): Promise<void> {
+  await openMenu(viewer, sofa);
   await viewer.back();
   await until('the menu of the title gone', SETTLES_MS * 5, async () =>
     (await shows(viewer, MENU)) ? undefined : true,

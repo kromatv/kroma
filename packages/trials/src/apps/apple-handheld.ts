@@ -14,17 +14,12 @@ const QUICK_S = 0.05;
 const LETTERS_A_SECOND = 8;
 const ASKS_MS = 1500;
 const QUESTIONS = [
-  { asks: /^Open in “/, answer: 'Open' },
-  { asks: /^Save Password\?$/, answer: 'Not Now' },
+  { asks: /^Open in “/, answer: 'Open', isAlert: true },
+  { asks: /^Save Password\?$/, answer: 'Not Now', isAlert: false },
 ];
 const NO_SCREEN: Place = { x: 0, y: 0, width: 400, height: 800 };
 
 type Point = Pick<Place, 'x' | 'y'>;
-
-function answerIn(things: readonly Thing[]): Thing | undefined {
-  const question = QUESTIONS.find(({ asks }) => things.some(({ name }) => asks.test(name)));
-  return things.find(({ name }) => name === question?.answer);
-}
 
 /** The phone app, on a simulated iPhone or iPad. */
 export class AppleHandheld extends AppleApp implements Phone {
@@ -50,11 +45,9 @@ export class AppleHandheld extends AppleApp implements Phone {
 
   async things(): Promise<Thing[]> {
     const things = await this.look();
-    const answer = answerIn(things);
-    if (answer === undefined) {
+    if (!(await this.answered(things))) {
       return things;
     }
-    await this.tap(answer.place);
     await setTimeout(ASKS_MS);
     return this.look();
   }
@@ -89,6 +82,18 @@ export class AppleHandheld extends AppleApp implements Phone {
   async back(): Promise<void> {
     const { height } = await this.screen();
     await this.drag({ x: 1, y: height / 2 }, { x: 300, y: height / 2 });
+  }
+
+  private async answered(things: readonly Thing[]): Promise<boolean> {
+    const question = QUESTIONS.find(({ asks }) => things.some(({ name }) => asks.test(name)));
+    const button = things.find(({ name }) => name === question?.answer);
+    if (question === undefined || button === undefined) {
+      return false;
+    }
+    await (question.isAlert
+      ? this.tell('/alert/accept', { name: question.answer })
+      : this.tap(button.place));
+    return true;
   }
 
   private async look(): Promise<Thing[]> {

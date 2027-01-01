@@ -155,7 +155,7 @@ export class PhoneViewer implements Viewer {
   private async addServer(): Promise<void> {
     await this.sight.tap(/^Add a server$/);
     await this.sight.tap(/^(Server address|example\.kroma\.net)$/);
-    await this.app.type(`${this.app.computer}:${this.house.server.port}`);
+    await this.sight.write(`${this.app.computer}:${this.house.server.port}`);
     await this.app.enter();
     await this.sight.see(/^Password$/);
   }
@@ -163,7 +163,7 @@ export class PhoneViewer implements Viewer {
   private async fillIn(password: string): Promise<void> {
     await this.sight.tap(/^Email or username$/);
     await this.app.erase(LONGEST_NAME);
-    await this.app.type(OWNER.username);
+    await this.sight.write(OWNER.username);
     await this.sight.tap(/^Password$/);
     await this.app.erase(LONGEST_NAME);
     await this.app.type(password);
