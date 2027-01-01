@@ -49,6 +49,15 @@ describe('the list of a viewer', () => {
     expect(link(/^Heat, 1995/).getAttribute('href')).toBe('/movie/itm_1');
   });
 
+  it('says why the open title is there, when it was picked', () => {
+    const picked = { entry: movieEntry('itm_1', 'Heat'), rank: 1, note: 'Because you like heists' };
+
+    draw([picked, ...rowsOf(movieEntry('itm_2', 'Ronin'))]);
+
+    expect(screen.getByText('Because you like heists')).toBeTruthy();
+    expect(link(/^Heat, .*Because you like heists$/)).toBeTruthy();
+  });
+
   it('keeps every title a stop, the ones far from the open one as posters alone', () => {
     draw();
 
