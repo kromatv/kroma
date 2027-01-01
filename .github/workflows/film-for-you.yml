@@ -31,8 +31,12 @@ jobs:
           xcodebuild -version
       - name: Start the iPhone
         run: |
-          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and (.name | startswith("iOS")))] | last')
-          kind=$(jq -r '[.supportedDeviceTypes[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .identifier' <<< "$runtime")
+          for _ in $(seq 60); do
+            runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and (.name | startswith("iOS")))] | last')
+            kind=$(jq -r '[(.supportedDeviceTypes // [])[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .identifier // empty' <<< "$runtime")
+            [ -n "$kind" ] && break
+            sleep 5
+          done
           id=$(xcrun simctl create film "$kind" "$(jq -r .identifier <<< "$runtime")")
           echo "$kind $id"
           echo "PHONE=$id" >> "$GITHUB_ENV"
