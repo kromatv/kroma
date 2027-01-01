@@ -43,9 +43,10 @@ testeur :
 
 ## Installer sans Google Play
 
-Le fichier s'appelle `KROMA-androidtv-VERSION.apk`. Il se trouve sur
-[kroma.tv/download](https://kroma.tv/download) et sur la
-[page des versions](https://github.com/kromatv/kroma/releases/latest).
+Le fichier de chaque version, `KROMA-androidtv-VERSION.apk`, est joint à sa
+[page sur GitHub](https://github.com/kromatv/kroma/releases/latest). Pour passer
+plus tard du fichier à Google Play, désinstallez d'abord KROMA : l'un ne peut
+pas remplacer l'autre.
 
 ### Avec l'application Downloader
 
