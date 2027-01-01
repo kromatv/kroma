@@ -2,7 +2,7 @@
 
 KROMA pour iPhone, iPad et Android est en version bêta. Sur iPhone et iPad,
 vous l'installez avec TestFlight, l'app d'Apple qui sert à tester des apps. Sur
-Android, vous l'installez à partir du fichier `.apk`, ou depuis Google Play.
+Android, vous l'installez depuis Google Play.
 
 ## iPhone et iPad
 
@@ -38,30 +38,15 @@ des deux.
 
 ## Téléphone et tablette Android
 
-Il vous faut Android 7 ou une version plus récente.
-
-### À partir du fichier `.apk`
-
-1. Sur le téléphone, ouvrez [kroma.tv/download](https://kroma.tv/download),
-   touchez **Android** et téléchargez le fichier `.apk`.
-2. Ouvrez le fichier téléchargé.
-3. Si Android le demande, autorisez votre navigateur à installer des
-   applications, puis revenez en arrière et touchez **Installer**.
-
-Avec le `.apk`, vous installez vous-même chaque mise à jour. La version Google
-Play et le `.apk` ne peuvent pas se remplacer l'un l'autre : désinstallez l'un
-avant d'installer l'autre.
-
-### Depuis Google Play
-
-Google Play installe de lui-même chaque nouvelle version.
+Il vous faut Android 7 ou une version plus récente. Google Play installe KROMA,
+puis ses mises à jour, sans que vous ayez rien à faire.
 
 1. Ouvrez KROMA sur Google Play :
    [play.google.com/store/apps/details?id=tv.kroma.app](https://play.google.com/store/apps/details?id=tv.kroma.app).
 2. Touchez **Installer**.
 
-Si Google Play ne trouve pas KROMA, l'app n'y est pas encore publique.
-Utilisez le fichier `.apk`, ou devenez d'abord testeur :
+Si Google Play ne trouve pas KROMA, l'app n'y est pas encore publique. Devenez
+d'abord testeur :
 
 1. Rejoignez le groupe de testeurs avec votre compte Google :
    [groups.google.com/g/kroma-android-beta](https://groups.google.com/g/kroma-android-beta).
@@ -72,6 +57,21 @@ Utilisez le fichier `.apk`, ou devenez d'abord testeur :
    Elle peut mettre quelques heures à fonctionner après votre inscription au
    groupe.
 3. Ouvrez de nouveau KROMA sur Google Play.
+
+### Sans Google Play
+
+Le fichier de chaque version, `KROMA-mobile-VERSION.apk`, est joint à sa
+[page sur GitHub](https://github.com/kromatv/kroma/releases/latest).
+
+1. Sur le téléphone, téléchargez le fichier, puis ouvrez-le.
+2. Si Android le demande, autorisez votre navigateur à installer des
+   applications, puis revenez en arrière et touchez **Installer**.
+
+Vous installez vous-même chaque mise à jour, par-dessus la version que vous avez.
+
+Pour passer du fichier à Google Play, désinstallez d'abord KROMA : l'un ne peut
+pas remplacer l'autre. Les films téléchargés sur le téléphone sont alors
+supprimés eux aussi.
 
 ## Se connecter à votre serveur
 
