@@ -42,6 +42,12 @@ def places(node, name):
 
 
 def heading():
+    try:
+        found = ask('POST', base + '/elements', {'using': 'predicate string', 'value': 'label == "Pour vous"'})['value']
+        if found:
+            return ask('GET', base + '/element/' + next(iter(found[0].values())) + '/rect')['value']['y']
+    except Exception as error:
+        print('no quick answer:', error, flush=True)
     seen = places(ask('GET', base + '/source?format=json')['value'], 'Pour vous')
     return seen[0]['y'] if seen else None
 
@@ -49,30 +55,32 @@ def heading():
 TARGET = 112
 
 
-def still(x, y):
-    return [(x, y + (0.5 if i % 2 else -0.5), 16) for i in range(25)]
-
-
-def up(by):
-    start = 560 if by > 0 else 300
-    finger([(40, start, 0)] + [(40, round(start - by * i / 40, 1), 16) for i in range(1, 41)] + still(40, round(start - by, 1)))
-    time.sleep(2)
+def drag(x, y, by, ms):
+    count = ms // 16
+    finger([(x, y, 0)] + [(x, round(y - by * (1 - (1 - i / count) ** 3), 1), 16) for i in range(1, count + 1)])
+    time.sleep(1.5)
 
 
 def picture(name):
     subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', out + '-' + name + '.png'])
 
 
+STARTS = [('the play button', 40, 560, 800), ('the play button, quick', 90, 580, 250), ('the bars', 200, 640, 800), ('the picture', 330, 470, 800), ('the picture, quick', 330, 470, 250)]
 picture('home')
-for _ in range(25):
-    at = heading()
-    print('heading at', at, flush=True)
+at = heading()
+print('heading at', at, flush=True)
+for tried in range(30):
     if at is None:
+        picture('row')
         sys.exit('the row was never found')
     if abs(at - TARGET) <= 25:
         break
+    name, x, y, ms = STARTS[tried % len(STARTS)]
     far = at - TARGET
-    up(max(-220, min(220, far if abs(far) < 60 else far * 0.6)))
+    drag(x, y if far > 0 else 300, max(-200, min(200, far)), ms)
+    now = heading()
+    print('from', name, ': heading', at, 'to', now, flush=True)
+    at = now
 else:
     picture('row')
     sys.exit('the row never came to its place')

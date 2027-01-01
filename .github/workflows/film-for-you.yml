@@ -8,6 +8,7 @@ permissions:
 env:
   SIMULATOR_RUN: '53034299840'
   MAC_SERVER_RUN: '53040472408'
+  PROGRAMS_RUN: '53068120324'
 jobs:
   film:
     name: Before and after, on a simulated iPhone
@@ -16,15 +17,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-          filter: blob:none
+          sparse-checkout: |
+            film
+            clients/mobile/src/lib
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version
           no-cache: true
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
       - name: Select Xcode
         run: |
           newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
@@ -38,7 +37,6 @@ jobs:
           echo "$kind $id"
           echo "PHONE=$id" >> "$GITHUB_ENV"
           nohup xcrun simctl boot "$id" > /tmp/boot.log 2>&1 &
-      - run: bun install --frozen-lockfile
       - name: Bring the app, its driver and the server
         env:
           GH_TOKEN: ${{ github.token }}
@@ -46,6 +44,8 @@ jobs:
           gh run download "$SIMULATOR_RUN" -n simulator-iphone -D /tmp/app
           gh run download "$SIMULATOR_RUN" -n simulator-driver -D /tmp/driver
           gh run download "$MAC_SERVER_RUN" -n server-mac -D /tmp/server
+          gh run download "$PROGRAMS_RUN" -n programs -D /tmp/programs
+          mv /tmp/programs/before /tmp/before && mv /tmp/programs/after /tmp/after
           chmod +x /tmp/server/kroma-server
           tar -xzf /tmp/app/KROMA.app.tgz -C /tmp/app
           tar -xzf /tmp/driver/driver-ios.tgz -C /tmp/driver
@@ -58,18 +58,8 @@ jobs:
           nohup bun film/front.ts > /tmp/front.log 2>&1 &
           for _ in $(seq 60); do curl -sf http://127.0.0.1:4144/api/health > /dev/null && break; sleep 1; done
           python3 film/setup.py /tmp/films "$PWD" account
-      - name: Write the app's program, after and before
-        run: |
-          write() {
-            mkdir -p "/tmp/$1"
-            (cd clients/mobile && CI=1 npx expo export:embed --entry-file src/main.ts --platform ios --dev false --bytecode \
-              --bundle-output "/tmp/$1/main.jsbundle" --assets-dest "/tmp/$1" > "/tmp/$1.log" 2>&1) || { tail -40 "/tmp/$1.log"; exit 1; }
-            ls -la "/tmp/$1"
-          }
-          write after
-          git checkout origin/main -- packages/ui packages/app
-          git diff --stat HEAD -- packages | tail -3
-          write before
+      - name: Give the programs this server's account
+        run: python3 film/again.py /tmp/films/who.json /tmp/before/main.jsbundle /tmp/after/main.jsbundle
       - name: Wait for the iPhone
         run: |
           xcrun simctl bootstatus "$PHONE" -b
@@ -97,17 +87,9 @@ jobs:
       - name: What they said
         if: ${{ !cancelled() }}
         run: |
-          mkdir -p films && cp /tmp/server.log /tmp/front.log /tmp/after.log /tmp/before.log films/ || true
+          mkdir -p films && cp /tmp/server.log /tmp/front.log films/ || true
           tail -30 /tmp/driver.log > films/driver.log || true
           xcrun simctl io "$PHONE" screenshot films/last.png || true
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
-        with:
-          name: programs
-          path: |
-            /tmp/before
-            /tmp/after
-          retention-days: 2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

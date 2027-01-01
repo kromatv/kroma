@@ -31,6 +31,7 @@ if 'token' not in session:
     session = call('POST', '/auth/login', who)
 token, user = session['token'], session['user']
 print(call('POST', '/admin/setup/end', {}, token))
+json.dump({'token': session['accessToken'], 'id': user['id']}, open(work + '/who.json', 'w'))
 held = {
     'kroma.mobile.accounts': json.dumps([{'serverUrl': 'http://localhost:4144', 'accessToken': session['accessToken'], 'user': user}]),
     'kroma.mobile.pref.servers': json.dumps([{'url': 'http://localhost:4144', 'name': 'KROMA', 'lastUsedAt': 3}]),
