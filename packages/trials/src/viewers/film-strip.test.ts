@@ -124,3 +124,18 @@ it('says where a film that never went on was last', async () => {
   );
   strip.close();
 });
+
+it('goes by what the app says where the film cannot be seen', async () => {
+  const began = Date.now();
+  const app = Object.assign(new FakeTelevision({}), { filmUnseen: () => 'no graphics card' });
+  const strip = new FilmStrip(app, async () => {
+    const ms = Date.now() - began;
+    return ms < 600 ? 40 : 200 + ms / 1000;
+  });
+
+  const landing = await strip.open(nothing);
+
+  strip.close();
+  expect(landing.at).toBeCloseTo(200.6, 0);
+  expect(landing.after).toBeCloseTo(0.6, 0);
+});

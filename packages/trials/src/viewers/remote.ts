@@ -3,7 +3,7 @@ import type { Screen, ScreenBox } from '@kromatv/client/diagnostics';
 import type { RemoteKey, Television } from '../apps/app';
 import { type Owner, readScreen, screens } from '../server/owner';
 import { tryUpTo, until } from './patience';
-import { type Stop, stopsOf, textsOf } from './screen';
+import { filmSecondOf, type Stop, stopsOf, textsOf } from './screen';
 
 const MOST_PRESSES = 24;
 const SETTLE_MS = 400;
@@ -53,6 +53,11 @@ export class Remote {
 
   async stops(): Promise<Stop[]> {
     return stopsOf(await this.screen());
+  }
+
+  /** The second of the film the player says it is at, when one is open. */
+  async filmSecond(): Promise<number | undefined> {
+    return filmSecondOf(await this.screen());
   }
 
   async texts(): Promise<string[]> {

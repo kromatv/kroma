@@ -1,6 +1,6 @@
 import type { ScreenRow } from '@kromatv/client/diagnostics';
 import { expect, it } from 'vitest';
-import { stopsOf, textsOf } from './screen';
+import { filmSecondOf, stopsOf, textsOf } from './screen';
 
 const BOX = { x: 10, y: 20, width: 100, height: 40 };
 
@@ -41,4 +41,11 @@ it('reads the texts in the window only', () => {
   ];
 
   expect(textsOf(screen(rows))).toEqual(['Seen']);
+});
+
+it('reads the second of the film off the player, its controls hidden or not', () => {
+  const bar = row('SeekBar', { props: { cur: 396.5, dur: 600 }, box: null });
+
+  expect(filmSecondOf(screen([row('Text'), bar]))).toBe(396.5);
+  expect(filmSecondOf(screen([row('Text')]))).toBeUndefined();
 });

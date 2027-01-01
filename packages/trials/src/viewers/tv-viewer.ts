@@ -116,6 +116,10 @@ export class TvViewer extends SameWays implements Viewer {
     return { by: Math.sign(to - from) * SLIDE_PRESSES * STEP_S };
   }
 
+  filmSecond(): Promise<number | undefined> {
+    return this.remote.filmSecond();
+  }
+
   async watching(): Promise<boolean> {
     return (await this.remote.stops()).some(({ label }) => label === 'Seek bar');
   }

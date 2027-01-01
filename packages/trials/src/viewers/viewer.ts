@@ -98,6 +98,8 @@ export interface Viewer {
   openDownloads?(): Promise<void>;
   /** Whether the player is open. */
   watching(): Promise<boolean>;
+  /** The second of the film the player says it is at. Absent where it can only be seen. */
+  filmSecond?(): Promise<number | undefined>;
   /** Absent where there is no television, or nothing to hold its remote. */
   readonly sofa?: Sofa;
 }

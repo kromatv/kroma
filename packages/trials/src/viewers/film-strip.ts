@@ -15,9 +15,10 @@ const MOVED_S = 1;
 const STAYED_MS = 1000;
 const READ_BACK = 3;
 const READ_FIRST = 8;
+const ASKED_EVERY_MS = 50;
 
 interface Shot {
-  readonly file: string;
+  readonly read: () => number | undefined;
   readonly at: number;
 }
 
@@ -46,11 +47,15 @@ export interface Landing {
   readonly lost: number;
 }
 
-/** Takes picture after picture of a film that is sent elsewhere, to say when it came back. */
+/** Takes picture after picture of a film that is sent elsewhere, to say when it came back. Where a film
+ * cannot be seen, it goes by `told`, the second the app says it is at. */
 export class FilmStrip {
   private readonly folder = mkdtempSync(join(tmpdir(), 'kroma-trials-strip-'));
 
-  constructor(private readonly app: TrialApp) {}
+  constructor(
+    private readonly app: TrialApp,
+    private readonly told?: () => Promise<number | undefined>,
+  ) {}
 
   /** Has `press` send the film on screen elsewhere, and waits until it goes on there. */
   async jump(press: () => Promise<void>): Promise<Landing> {
@@ -110,14 +115,24 @@ export class FilmStrip {
 
   private async shoot(): Promise<Shot> {
     const began = Date.now();
-    const file = join(this.folder, `${began}.png`);
+    const read = await this.look(`${began}.png`);
+    return { read, at: (began + Date.now()) / 2 };
+  }
+
+  private async look(name: string): Promise<Shot['read']> {
+    if (this.told !== undefined && this.app.filmUnseen?.() !== undefined) {
+      await setTimeout(ASKED_EVERY_MS);
+      const film = await this.told();
+      return () => film;
+    }
+    const file = join(this.folder, name);
     await this.app.picture(file);
-    return { file, at: (began + Date.now()) / 2 };
+    return () => momentIn(file);
   }
 }
 
-function momentOf({ file, at }: Shot): Moment | undefined {
-  const film = momentIn(file);
+function momentOf({ read, at }: Shot): Moment | undefined {
+  const film = read();
   return film === undefined ? undefined : { film, at };
 }
 

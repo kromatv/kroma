@@ -80,9 +80,10 @@ function slide(viewer: Viewer, [from, to]: readonly [number, number]): Move {
   return { name: `Seek bar to ${to} s`, press: () => viewer.slide(way) };
 }
 
+// A slow device says it is paused before its picture stands still.
 async function pause({ viewer, strip }: Going): Promise<void> {
   await tryUpTo(PAUSES, async () => {
-    await viewer.control(/^Pause$/);
+    await viewer.control(/^Pause$/).catch(() => undefined);
     return strip.isHeld();
   });
 }
@@ -195,6 +196,10 @@ async function goAround(going: Going): Promise<readonly Step[]> {
   return done;
 }
 
+function stripOf(viewer: Viewer): FilmStrip {
+  return new FilmStrip(viewer.app, async () => viewer.filmSecond?.());
+}
+
 function moving(id: CheckId, engine: Engine): Check {
   return {
     id,
@@ -207,7 +212,10 @@ function moving(id: CheckId, engine: Engine): Check {
         ? openTitle(viewer, filmOf(viewer))
         : askForSound(viewer, engine));
       await leavePartway(viewer);
-      const strip = new FilmStrip(viewer.app);
+      const strip = new FilmStrip(
+        viewer.app,
+        () => viewer.filmSecond?.() ?? Promise.resolve(undefined),
+      );
       try {
         const steps = await goAround({ viewer, strip });
         const engines = (await enginesOf(viewer)).join(', ') || 'played as it is';

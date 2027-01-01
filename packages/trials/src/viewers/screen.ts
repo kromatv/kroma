@@ -64,3 +64,9 @@ export function textsOf({ rows }: Screen): string[] {
     return text !== undefined && row.box !== null && inside(row.box) ? [text] : [];
   });
 }
+
+/** The second of the film the player says it is at, its controls shown or not. */
+export function filmSecondOf({ rows }: Screen): number | undefined {
+  const second = rows.find(({ name }) => name === 'SeekBar')?.props.cur;
+  return typeof second === 'number' ? second : undefined;
+}
