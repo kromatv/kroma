@@ -1,13 +1,13 @@
 [
   {
     "app": "samsung",
-    "runner": "ubuntu-24.04",
+    "runner": "ubuntu-26.04",
     "package": "kroma-tizen-tpk",
     "extra": "libmpv2 fonts-noto-core"
   },
   {
     "app": "lg",
-    "runner": "ubuntu-24.04",
+    "runner": "ubuntu-26.04",
     "package": "kroma-webos-native-ipk",
     "extra": "libegl1 libgles2 libmpv2 fonts-noto-core"
   },

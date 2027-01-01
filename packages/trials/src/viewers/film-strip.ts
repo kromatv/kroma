@@ -11,6 +11,7 @@ const BEHIND_S = 0.7;
 const AHEAD_S = 1.5;
 const MOVED_S = 1;
 const READ_BACK = 3;
+const READ_FIRST = 8;
 
 interface Shot {
   readonly file: string;
@@ -103,6 +104,17 @@ function isSameStretch({ film, at }: Moment, last: Moment): boolean {
   return film <= last.film && film >= last.film - (last.at - at) / 1000 - MOVED_S;
 }
 
+// A card or the controls may cover a film that came back at once.
+function seenAtOnce(shots: readonly Shot[], last: Moment): Moment | undefined {
+  for (const shot of shots.slice(0, READ_FIRST)) {
+    const moment = momentOf(shot);
+    if (moment !== undefined && isSameStretch(moment, last)) {
+      return moment;
+    }
+  }
+  return undefined;
+}
+
 function firstOf(shots: readonly Shot[], last: Moment): Moment {
   const middle = Math.floor(shots.length / 2);
   const [shot] = shots.slice(middle);
@@ -128,6 +140,6 @@ function lastStretch(shots: readonly Shot[], before?: Moment): [Moment, Moment] 
   if (last === undefined || (before !== undefined && !isElsewhere(last, before))) {
     return undefined;
   }
-  const first = firstOf(shots, last);
+  const first = seenAtOnce(shots, last) ?? firstOf(shots, last);
   return last.film - first.film >= MOVED_S ? [first, last] : undefined;
 }

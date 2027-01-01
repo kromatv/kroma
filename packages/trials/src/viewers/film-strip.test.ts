@@ -57,6 +57,16 @@ it('waits for the picture of a film just opened', async () => {
   expect(landing.after).toBeGreaterThan(1.9);
 });
 
+it('counts a film that came back from its first picture, though a card then covers it', async () => {
+  const isCovered = (ms: number) => ms > 700 && ms < 5000;
+  const strip = stripOf((ms) => (ms < 300 || isCovered(ms) ? undefined : 20 + ms / 1000));
+
+  const landing = await strip.open(nothing);
+
+  strip.close();
+  expect(landing.after).toBeLessThan(1);
+});
+
 it('says how long a film held its picture once it was there', async () => {
   const strip = stripOf((ms) => (ms < 300 ? 50 : 10 + Math.max(0, ms - 2000) / 1000));
 

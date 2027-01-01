@@ -98,7 +98,11 @@ const H264 = [
   '-pix_fmt',
   'yuv420p',
 ];
-const SPACED_H264 = '-c:v libx264 -preset veryfast -crf 30 -bf 3 -g 240 -keyint_min 240'.split(' ');
+const SPACED_H264 = [
+  ...'-c:v libx264 -preset veryfast -crf 30 -bf 3 -g 9999 -sc_threshold 0'.split(' '),
+  '-force_key_frames',
+  'expr:gte(t,n_forced*10)',
+];
 const NOTE = '0.25*sin(2*PI*(400+40*mod(floor(t)\\,30))*t)';
 const NOTES = `aevalsrc=exprs=${[NOTE, NOTE, NOTE, 0, NOTE, NOTE].join('|')}:s=48000:c=5.1`;
 const H265 = ['-c:v', 'libx265', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p10le'];
