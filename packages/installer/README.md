@@ -215,9 +215,11 @@ on, so it runs the same step ahead, by itself:
 bun run tv certificate 192.168.1.50
 ```
 
-A computer whose Tizen Studio has an active profile signs with that profile for
-a set Samsung's certificates do not list, and is not asked to sign in.
-`--profile` names another of its profiles, and `--no-native` installs through
+A computer whose Tizen Studio has an active profile signs with that profile
+first for a set Samsung's certificates do not list. A set that refuses it, as it
+does a profile made for another set, gets Samsung's certificates the same way:
+the install opens the sign-in, signs again and goes on, and that set is signed
+for with them from then on. `--profile` names another of its profiles, and `--no-native` installs through
 Tizen Studio's own `tizen` and `sdb`, which then have to be installed already.
 
 ## Where the package comes from
@@ -350,7 +352,9 @@ signature `bun build --compile` leaves behind is one the system kills on sight.
   its tile from the Apps panel (long-press > Delete) and install again.
 - **A Samsung refuses the certificate chain.** The set is not one the
   distributor certificate lists, which happens with a Tizen Studio profile made
-  for another set. Run `certificate` with its address.
+  for another set. From a terminal the install asks Samsung for the certificates
+  of this set and goes on. A script stops there: run `certificate` with the
+  address of the set, then install again.
 - **`nobody signed in to Samsung within five minutes`.** The sign-in page sends
   its answer to this computer, on a port from 4794 to 4813, so it has to be
   opened in a browser on this computer.

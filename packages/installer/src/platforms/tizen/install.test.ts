@@ -3,6 +3,7 @@ import { SALON } from '../../shared/television.fixture';
 import type { Tool } from '../../toolchain/detect';
 import type { InstallContext } from '../platform';
 import { installTizen, parseSdbSerial } from './install';
+import { RefusedChain } from './install-failure';
 import type { TizenPackage } from './package-manifest';
 import type { SigningProfile } from './profiles';
 
@@ -21,6 +22,7 @@ const {
   readProfile,
   rm,
   eitherAuthor,
+  samsungWhenRefused,
   reach,
 } = vi.hoisted(() => ({
   run: vi.fn(async (_command: readonly string[], _options?: unknown) => ({ code: 0, output: '' })),
@@ -50,6 +52,13 @@ const {
       return {};
     },
   ),
+  samsungWhenRefused: vi.fn(
+    async (
+      _context: unknown,
+      chosen: SigningProfile,
+      install: (profile: SigningProfile) => Promise<unknown>,
+    ) => install(chosen),
+  ),
 }));
 vi.mock('../../shared/run', () => ({ run, runOk }));
 vi.mock('../../toolchain/detect', async (original) => ({
@@ -61,6 +70,7 @@ vi.mock('./native', () => ({ installOverSdb }));
 vi.mock('./signing', () => ({ profileFor, resign, readDuid }));
 vi.mock('./profiles', () => ({ readProfile }));
 vi.mock('./either-author', () => ({ eitherAuthor }));
+vi.mock('./samsung-when-refused', () => ({ samsungWhenRefused }));
 vi.mock('./reach', () => ({ reach }));
 vi.mock('node:fs/promises', async (original) => ({
   ...(await original<Record<string, unknown>>()),
@@ -211,6 +221,32 @@ describe('installTizen', () => {
       'KROMA',
     );
     expect(settled).toEqual({ profile: 'KROMA' });
+  });
+
+  it('signs again with the certificates Samsung issued once the set refused the profile chosen', async () => {
+    const issued: SigningProfile = {
+      name: 'samsung',
+      author: { key: '/kept/author.key', chain: '/kept/author.pem' },
+    };
+    const refusal = new RefusedChain('the set refused that chain', '1900A2C4D6E8');
+    installOverSdb.mockRejectedValueOnce(refusal);
+    samsungWhenRefused.mockImplementationOnce(async (_context, chosen, install) => {
+      await expect(install(chosen)).rejects.toBe(refusal);
+      await install(issued);
+      return { profile: undefined };
+    });
+
+    const settled = await installTizen(context());
+
+    expect(eitherAuthor.mock.calls.map(([, profile]) => profile.name)).toEqual([
+      'kroma',
+      'samsung',
+    ]);
+    expect(installOverSdb.mock.calls.map(([, , , profile]) => profile)).toEqual([
+      'kroma',
+      'samsung',
+    ]);
+    expect(settled).toEqual({ profile: undefined });
   });
 
   it('refuses a profile name this machine has no certificate for', async () => {

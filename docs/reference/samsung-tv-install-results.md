@@ -2,7 +2,7 @@
 
 What the TV installer relies on when it reads a Samsung set's answer to an
 install over sdb (`packages/installer/src/platforms/tizen`). Each fact names
-its source and how it is known. Read 2026-11-17.
+its source and how it is known. Read 2026-11-17, H4 added 2027-01-01.
 
 No Samsung page listing these codes was found. Everything here was seen on
 hardware or in another installer's published notes.
@@ -17,6 +17,10 @@ hardware or in another installer's published notes.
   2026-11-17, sent `KROMA-tizen-0.1.38.wgt`, whose `config.xml` says
   `required_version="6.0"`.
 - **H3**: the GQ75LS03DAUXZG, Tizen 9.0, through this installer.
+- **H4**: a 2021 "Q80AA 55", reached by `@kromatv/installer` 0.1.40 on
+  2027-01-01. The package was signed with a Tizen Studio profile whose two
+  certificates Samsung issued and which were still valid, and whose distributor
+  certificate lists the DUID of another set.
 - **J**: [Georift/install-jellyfin-tizen](https://github.com/Georift/install-jellyfin-tizen)
   README, "Common errors".
 
@@ -37,6 +41,7 @@ hardware or in another installer's published notes.
 | `install failed[118]`, nothing after the code | The package asks for a newer Tizen than the set runs: `required_version` in `config.xml` | H1, H2 |
 | `install failed[118, -11], reason: Author certificate not match` | A copy of the package signed by another author is on the set | H3, J |
 | `install failed[118, -12], reason: Check certificate error : :Invalid certificate chain with certificate in signature.` | The distributor certificate is not one Samsung issued for this set | H3, J |
+| `install failed[118, -12], reason: Check certificate error : :Invalid format of certificate in signature.:<-2>` | The same: Samsung issued the distributor certificate, for another set | H4 |
 
 - A native `.tpk` carries its floor as `api-version` on `<manifest>`. The
   installer reads it the same way as `required_version`. No set below it has

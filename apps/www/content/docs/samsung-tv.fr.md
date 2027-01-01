@@ -296,6 +296,9 @@ Remplacez `192.168.1.62` par l'adresse de votre téléviseur. Elle se trouve dan
 
 ### `Invalid certificate chain with certificate in signature`
 
+Certains téléviseurs affichent plutôt
+`Invalid format of certificate in signature`.
+
 Le paquet n'est pas signé avec un certificat créé pour ce téléviseur.
 Redemandez à Samsung le certificat de ce téléviseur, puis installez à nouveau :
 

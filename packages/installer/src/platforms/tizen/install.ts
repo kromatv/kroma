@@ -14,6 +14,7 @@ import { installFailure, refusedChain } from './install-failure';
 import { installOverSdb } from './native';
 import { readProfile, type SigningProfile } from './profiles';
 import { reach } from './reach';
+import { samsungWhenRefused } from './samsung-when-refused';
 import { SDB_PORT } from './sdb';
 import { profileFor, readDuid, resign, type Signed } from './signing';
 import { SDB, TIZEN_CLI } from './tools';
@@ -37,7 +38,9 @@ export async function installTizen(context: InstallContext): Promise<PlatformOpt
   await refusedAsScanned(context.tv);
   const named = stringOption(context.options, 'profile');
   const chosen = named ? await namedProfile(named) : await profileFor(context.tv.host, context.log);
-  return eitherAuthor(context, chosen, (profile) => installAs(context, profile));
+  return samsungWhenRefused(context, chosen, (profile) =>
+    eitherAuthor(context, profile, (signer) => installAs(context, signer)),
+  );
 }
 
 async function refusedAsScanned(tv: Television): Promise<void> {

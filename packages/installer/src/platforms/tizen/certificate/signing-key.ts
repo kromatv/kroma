@@ -13,6 +13,11 @@ export interface PemKey {
 
 export type SigningKey = ProfileKey | PemKey;
 
+/** The file that holds a signing key, which tells two of them apart. */
+export function keyFile(source: SigningKey): string {
+  return 'archive' in source ? source.archive : source.key;
+}
+
 /** The certificates a PEM text holds, in the order it holds them. */
 export function pemCertificates(pem: string): X509Certificate[] {
   return [...pem.matchAll(CERTIFICATE)].map(([block]) => new X509Certificate(block));
