@@ -1,6 +1,4 @@
-import { mkdirSync } from 'node:fs';
 import { setTimeout } from 'node:timers/promises';
-import type { RemoteKey } from '../apps/app';
 import { inTurn } from '../in-turn';
 import { PLAIN_FILM } from '../server/library';
 import { isKept } from '../server/owner';
@@ -91,58 +89,31 @@ async function keepFromMenu(viewer: Viewer, sofa: Sofa): Promise<void> {
   );
 }
 
-let at = 0;
-
-/** Keeps a picture and what the kit says of its frame, for a look at each step. */
-async function step(viewer: Viewer, { remote }: Sofa, name: string): Promise<void> {
-  at += 1;
-  await viewer.app.picture(`trials/steps/${String(at).padStart(2, '0')}-${name}.png`);
-  const held = (await remote.stops()).find(({ focused }) => focused);
-  const kept = await isKept(viewer.house.owner, PLAIN_FILM.name);
-  process.stdout.write(`    step ${at} ${name}: frame on ${held?.label ?? 'nothing'}, kept ${kept}\n`);
-}
-
 /** What a person does with the letters a television draws itself. */
 export const LETTERS: Check = {
   id: 'letters',
   suits: ({ sofa }) => sofa?.drawsLetters === true,
-  longestMs: AFTER_SEARCH_MS,
   run: async (viewer) => {
     const { sofa } = viewer;
     if (sofa === undefined) {
       return undefined;
     }
-    mkdirSync('trials/steps', { recursive: true });
-    const press = async (key: RemoteKey, name: string) => {
-      await sofa.remote.press(key);
-      await setTimeout(1200);
-      await step(viewer, sofa, name);
-    };
     await viewer.open('Search');
     await setTimeout(OPENS_MS);
-    await sofa.more.type('paper boats');
-    await setTimeout(4000);
-    await step(viewer, sofa, 'typed');
-    await press('Down', 'down');
-    await sofa.more.hold('Enter', 900);
-    await setTimeout(1500);
-    await step(viewer, sofa, 'held');
-    await press('Back', 'menu-back');
-    await press('Enter', 'ok-after-back');
-    await press('Back', 'back-to-search');
-    await setTimeout(3000);
-    await step(viewer, sofa, 'search-again');
-    await press('Down', 'down-again');
-    await press('Down', 'down-again-2');
-    await sofa.more.hold('Enter', 900);
-    await setTimeout(1500);
-    await step(viewer, sofa, 'held-again');
-    await press('Down', 'menu-down');
-    await press('Enter', 'menu-ok');
-    await setTimeout(3000);
-    await step(viewer, sofa, 'after-menu-ok');
-    await press('Enter', 'ok-after-menu');
-    await press('Enter', 'ok-again');
+    await sofa.more.type('papx\ber b');
+    await untilTopSays(viewer.app, /\bpaper ?b\b/);
+    await backToLetters(viewer, sofa);
+    await sofa.more.type('oats');
+    await untilTopSays(viewer.app, /\bpaper ?boats\b/);
+    await toFilms(viewer, sofa);
+    await keepFromMenu(viewer, sofa);
+    await toFilms(viewer, sofa);
+    await holdHere(viewer, sofa);
+    await openFound(viewer, sofa);
+    await viewer.back();
+    await viewer.see(FILM);
+    await sofa.more.type('map');
+    await untilTopSays(viewer.app, /map\b/);
     return undefined;
   },
 };
