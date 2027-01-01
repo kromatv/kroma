@@ -243,6 +243,23 @@ fn the_first_of_all_the_tracks_is_when_the_film_begins() {
 }
 
 #[test]
+fn as_many_samples_of_the_sound_are_read_as_are_asked_for() {
+    let film = film(AAC);
+    let chosen = Chosen {
+        picture: &film.tracks()[0],
+        sounds: vec![&film.tracks()[1]],
+    };
+
+    let read = [1, 2].map(|least| {
+        let opening = film.opening(&chosen, (least, &mut Vec::new()));
+        let samples = opening.expect("the opening").samples;
+        samples.iter().filter(|sample| sample.of == 1).count()
+    });
+
+    assert_eq!(read, [1, 2]);
+}
+
+#[test]
 fn a_film_already_cut_in_fragments_is_not_opened() {
     let mut boxes = Writer::default();
     boxes.within(b"moov", |boxes| {

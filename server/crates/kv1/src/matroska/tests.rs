@@ -309,6 +309,26 @@ fn a_film_whose_sound_begins_after_a_large_picture_is_read_up_to_it() {
 }
 
 #[test]
+fn a_film_without_sound_is_read_no_further_than_its_first_picture() {
+    let mut film = film();
+    let large = vec![7; 3 << 20];
+    let begun = [
+        block((PICTURE, 0), true, &large),
+        block((PICTURE, 40), true, &large),
+    ];
+    film.clusters[0] = cluster(0, &begun);
+    let film = film.opened(&[]);
+    let chosen = Chosen {
+        picture: &film.tracks()[0],
+        sounds: Vec::new(),
+    };
+
+    let opening = film.opening(&chosen, (1, &mut Vec::new()));
+
+    assert_eq!(opening.expect("read it").samples.len(), 1);
+}
+
+#[test]
 fn a_picture_far_into_its_cluster_is_read_up_to() {
     let mut film = film();
     let before = [

@@ -98,3 +98,17 @@ fn a_track_is_read_where_all_of_its_first_samples_are() {
 
     assert_eq!(read, [Some(stream.clone()), None]);
 }
+
+#[test]
+fn no_more_samples_are_read_than_it_takes() {
+    const EMPTY: &[u8] = &[0xE0];
+    const COUPLED: &[u8] = &[0x40, 0, 0, 0xE0];
+    let stream = Stream::of(&config([2, 3, 2, 0])).expect("a stream");
+
+    let read = [7, 8].map(|count| {
+        let few = [&vec![EMPTY; count][..], &[COUPLED]].concat();
+        stream.clone().told_by(few.iter())
+    });
+
+    assert_eq!(read, [None, Some(stream)]);
+}

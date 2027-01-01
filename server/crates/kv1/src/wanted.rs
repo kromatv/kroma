@@ -231,14 +231,6 @@ fn read_aac(track: &Track, first: &[(i64, &[u8])]) -> Option<Stream> {
     stream.told_by(each).map(Stream::Aac)
 }
 
-/// Whether the samples of the track may have to say how it is read.
-pub(crate) fn is_told_later(track: &Track, wanted: Wanted) -> bool {
-    let is_unsure = |stream: aac::Stream| !stream.is_known();
-    wanted != Wanted::Kept
-        && track.codec == Codec::Aac
-        && aac::Stream::of(&track.config).is_some_and(is_unsure)
-}
-
 // What a sample of the track says of all of it, if it does.
 fn stream(track: &Track, held: &[u8]) -> Option<Stream> {
     let bytes = [&track.prefix, held].concat();
