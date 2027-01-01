@@ -53,15 +53,25 @@ fn products(left: &[f32], right: &[f32]) -> [f32; 3] {
 
 impl Heard {
     /// `ease` is how much more than what is not heard may change, to spend fewer
-    /// bits.
+    /// bits. Only a pair has a middle and a side.
     #[inline(always)]
-    pub(super) fn of(energies: &[PerBand; 4], layout: &Layout<'_>, ease: f32) -> Self {
+    pub(super) fn of(
+        energies: &[PerBand; 4],
+        layout: &Layout<'_>,
+        (ease, is_pair): (f32, bool),
+    ) -> Self {
         let mut heard = Self {
             energy: [energies[0], energies[1]],
-            allowed: [energies[0], energies[1]].map(|energy| allowed(&energy, layout, ease)),
+            allowed: [[0.0; MOST]; 2],
             is_middle: [false; MOST],
         };
-        heard.choose_middle(energies, layout.count());
+        let sides = heard.allowed.iter_mut().zip(energies);
+        for (may_change, energy) in sides.take(1 + usize::from(is_pair)) {
+            *may_change = allowed(energy, layout, ease);
+        }
+        if is_pair {
+            heard.choose_middle(energies, layout.count());
+        }
         heard
     }
 

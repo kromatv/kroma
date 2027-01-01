@@ -1,5 +1,5 @@
-// The most bits a frame of two channels may take.
-const MOST: usize = 12_000;
+// The most bits a channel of a frame may take.
+const MOST: usize = 6_000;
 const FIRST: f32 = 4.0;
 // How much is made up for in one frame, and over many.
 const AT_ONCE: f32 = 0.05;
@@ -30,9 +30,10 @@ impl Pace {
         self.ease
     }
 
-    /// Whether a frame of `bits` may stay as it is after `turn` others.
-    pub(super) fn takes(&mut self, bits: usize, turn: u8) -> bool {
-        if bits > MOST {
+    /// Whether a frame of `bits`, of which its fullest channel took so many, may stay as
+    /// it is after `turn` others.
+    pub(super) fn takes(&mut self, (bits, fullest): (usize, usize), turn: u8) -> bool {
+        if fullest > MOST {
             self.ease *= 1.5 + f32::from(turn);
             return false;
         }
@@ -41,5 +42,21 @@ impl Pace {
         let ease = self.ease * (AT_ONCE * over + IN_TIME * self.over).exp();
         self.ease = ease.clamp(0.05, 1000.0);
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_frame_with_one_channel_too_full_is_tried_again_with_less_in_it() {
+        let mut pace = Pace::new(8_000.0);
+        let before = pace.ease();
+
+        assert!(!pace.takes((7_000, MOST + 1), 0));
+
+        assert!(pace.ease() > before);
+        assert!(pace.takes((7_000, MOST), 1));
     }
 }

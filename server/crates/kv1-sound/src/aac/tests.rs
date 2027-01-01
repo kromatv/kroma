@@ -2,6 +2,7 @@ mod reader;
 
 use std::f32::consts::PI;
 
+use super::window::Window;
 use super::*;
 use reader::Frame;
 
@@ -9,7 +10,7 @@ const RATE: u32 = 48_000;
 const LOUD: f32 = 8000.0;
 
 fn encoder() -> Encoder {
-    Encoder::new(RATE, 192.0)
+    Encoder::new(RATE, STEREO, 192.0)
 }
 
 fn tone(hertz: f32, at: usize) -> f32 {
@@ -34,7 +35,7 @@ fn pairs(frame: usize, sides: impl Fn(usize) -> [f32; 2]) -> Vec<f32> {
 // How much louder the lines are than what was changed of them, in decibels.
 fn kept(encoder: &Encoder, frame: &Frame) -> f32 {
     let sum = |lines: &mut dyn Iterator<Item = f32>| lines.map(|line| line * line).sum::<f32>();
-    let whole = encoder.lines.concat();
+    let whole = encoder.parts[0].lines.concat();
     let read = frame.lines.concat();
     let changed = sum(&mut whole.iter().zip(&read).map(|(one, other)| one - other));
     10.0 * (sum(&mut whole.iter().copied()) / changed).log10()
@@ -132,7 +133,7 @@ fn silence_takes_a_few_bytes() {
 #[test]
 fn a_frame_too_large_for_a_reader_is_coded_again_with_less_in_it() {
     const MOST: usize = 12_000;
-    let mut encoder = Encoder::new(32_000, 1000.0);
+    let mut encoder = Encoder::new(32_000, STEREO, 1000.0);
     let burst = |at: usize| {
         if at % LINES < LINES / 2 {
             8.0 * hiss(at)

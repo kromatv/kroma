@@ -186,6 +186,7 @@ describe('attachMediaSource HLS master', () => {
     expect(opts.setUseHls).toHaveBeenCalledWith(true);
     expect(H.hlsMasterUrl).toHaveBeenCalledWith('w1', true, 600, 2, {
       videoCodecs: decodableVideoCodecs(),
+      sixSpeakers: false,
     });
     expect(fv.get('src')).toBe('hls:w1:true:600:2');
   });

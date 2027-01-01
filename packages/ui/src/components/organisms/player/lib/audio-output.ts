@@ -9,6 +9,15 @@ export function hasAudioContext(): boolean {
 
 const doNothing = () => {};
 
+const ROOM = 6;
+
+// A context plays to two speakers until it is told of more.
+function playToAll(destination: AudioDestinationNode): void {
+  if (destination.maxChannelCount >= ROOM) {
+    destination.channelCount = ROOM;
+  }
+}
+
 function onGesture(run: () => void): () => void {
   const doc = webDocument();
   doc?.addEventListener('pointerdown', run, true);
@@ -33,6 +42,7 @@ export function createAudioOutput() {
     if (!ctx && hasAudioContext()) {
       // oxlint-disable-next-line no-restricted-globals -- audited - guarded by hasAudioContext(); the native engines level audio themselves.
       ctx = new AudioContext();
+      playToAll(ctx.destination);
       // Restored settings are not a user gesture: the context can start suspended, which mutes the
       // audio, until any interaction.
       unlisten = onGesture(resume);

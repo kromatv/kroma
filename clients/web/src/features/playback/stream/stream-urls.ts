@@ -1,5 +1,5 @@
 import type { HlsMasterDeclaration, ItemId } from '@kromatv/client/media';
-import { decodableVideoCodecs, type EngineDecision } from '@kromatv/core';
+import { decodableVideoCodecs, type EngineDecision, playsToSixSpeakers } from '@kromatv/core';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 
 /** One stream of a title: where it starts, its sound and what plays it. */
@@ -25,7 +25,11 @@ type Media = WebRuntime['client']['media'];
 /** Where `choice` is asked for. */
 export function streamUrls(media: Media, choice: StreamChoice): StreamUrls {
   const { itemId, decision, throughShaka, anchor, audioIndex } = choice;
-  const declared = { videoCodecs: decodableVideoCodecs(), maxFrame: decision.maxFrame };
+  const declared = {
+    videoCodecs: decodableVideoCodecs(),
+    sixSpeakers: decision.aacMaster && playsToSixSpeakers(),
+    maxFrame: decision.maxFrame,
+  };
   const master = media.hlsMasterUrl(itemId, decision.aacMaster, anchor, audioIndex, declared);
   if (!throughShaka) {
     return { master, beginning: null, ahead: null };

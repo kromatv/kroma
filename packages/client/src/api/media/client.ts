@@ -31,7 +31,9 @@ import { type Chapter, ChapterList, type HlsAudioFilter, StoryboardManifest } fr
  * `copyCodecs` names the audio and `videoCodecs` the video, letting the server
  * override a stream copy it would play silent or black; omitted means no
  * declaration, an empty array means none. `copyCodecs` is not sent with
- * an `aac` request, `videoCodecs` is with every one. `maxFrame` is the largest picture this
+ * an `aac` request, `videoCodecs` is with every one. `sixSpeakers` says that this
+ * device plays AAC on the six speakers of a home cinema or more, for a sound that is
+ * made again to keep its channels; a server that cannot makes it stereo. `maxFrame` is the largest picture this
  * decoder accepts: a bigger source is fitted inside the nearest rung under it.
  * Both axes, because a scope frame breaks the width limit while clearing the
  * height one.
@@ -47,6 +49,7 @@ export interface HlsMasterDeclaration {
   subtitle?: string;
   copyCodecs?: string[];
   videoCodecs?: string[];
+  sixSpeakers?: boolean;
   maxFrame?: { width: number; height: number };
   /** Asks before anyone pressed Play, which the server may refuse. */
   ahead?: boolean;
@@ -77,8 +80,17 @@ export function streamQuery({ copyCodecs, videoCodecs, maxFrame }: HlsMasterDecl
   return { copy: copyCodecs, video: videoCodecs, ...frame(maxFrame) };
 }
 
-const forMode = (mode: string, declaration: HlsMasterDeclaration) =>
-  mode === 'aac' ? { ...declaration, copyCodecs: undefined } : declaration;
+// Not a codec either: six channels of AAC on as many speakers.
+const AAC_ON_SIX = 'aac6';
+
+function forMode(mode: string, declaration: HlsMasterDeclaration): HlsMasterDeclaration {
+  const { copyCodecs, sixSpeakers } = declaration;
+  const copied = mode === 'aac' ? undefined : copyCodecs;
+  if (!sixSpeakers || (mode !== 'aac' && !copied)) {
+    return { ...declaration, copyCodecs: copied };
+  }
+  return { ...declaration, copyCodecs: [...(copied ?? []), AAC_ON_SIX] };
+}
 
 const flags = ({ louder, ahead, cast }: HlsMasterDeclaration): Query => ({
   louder: louder ? 1 : undefined,

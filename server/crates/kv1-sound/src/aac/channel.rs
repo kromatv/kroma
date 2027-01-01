@@ -1,7 +1,9 @@
 use super::bands::{Cell, Layout, MOST};
 use super::books;
 use super::hearing::Heard;
+use super::part::write_shape;
 use super::sections::Sections;
+use super::window::Window;
 use super::{LINES, SHORT};
 use crate::writer::Writer;
 
@@ -87,8 +89,10 @@ impl Channel {
         self.books[at] = books::least(largest);
     }
 
+    /// `own` is the window of a channel that is alone, and says itself how its lines
+    /// are shared out.
     #[inline(always)]
-    pub(super) fn write(&mut self, out: &mut Writer, layout: &Layout<'_>) {
+    pub(super) fn write(&mut self, out: &mut Writer, layout: &Layout<'_>, own: Option<Window>) {
         let count = layout.count();
         let first = self.hold_steps(count);
         let length = if layout.bands.block == SHORT { 3 } else { 5 };
@@ -96,6 +100,9 @@ impl Channel {
         let shape = (layout.bands.spans.len(), length);
         let sections = Sections::choose(&self.books[..count], shape, lines);
         out.put(first as u32, 8);
+        if let Some(window) = own {
+            write_shape(out, window, layout);
+        }
         sections.write(out, count);
         let mut last = first;
         for cell in (0..count).filter(|cell| sections.book(*cell) > 0) {

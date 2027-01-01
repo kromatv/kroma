@@ -6,6 +6,7 @@ import {
   type FailureRoute,
   itemBufferPlan,
   type PictureQuality,
+  playsToSixSpeakers,
   streamAddresses,
   type WaitReason,
 } from '@kromatv/core';
@@ -141,6 +142,7 @@ export function attachMediaSource(
   const addresses = streamAddresses(route);
   const url = media.hlsMasterUrl(item.id, decision.aacMaster, startSec, opts.audioRel, {
     videoCodecs: decodableVideoCodecs(),
+    sixSpeakers: decision.aacMaster && playsToSixSpeakers(),
     maxFrame: decision.maxFrame,
   });
   // An explicit Shaka pick wins, on Safari too.

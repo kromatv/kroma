@@ -77,6 +77,7 @@ describe('an AV1 file the set turns down', () => {
     expect(hlsMasterUrl).toHaveBeenCalledWith('vid1', true, 600, 0, {
       copyCodecs: expect.any(Array),
       videoCodecs: expect.not.arrayContaining(['av1']),
+      sixSpeakers: false,
     });
   });
 

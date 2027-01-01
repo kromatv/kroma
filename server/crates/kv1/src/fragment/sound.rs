@@ -49,7 +49,7 @@ fn made(boxes: &mut Writer, rate: u32, form: Form) {
     let config = form.config(rate);
     let sound = (rate, form.channels() as u16);
     match form {
-        Form::Stereo => aac(boxes, sound, &config),
+        Form::Stereo | Form::Room => aac(boxes, sound, &config),
         Form::Cinema => told(boxes, sound, (b"ac-3", b"dac3", &config)),
     }
 }

@@ -1,5 +1,5 @@
 import { ItemId } from '@kromatv/client/media';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { type StreamChoice, streamUrls } from '#web/features/playback/stream/stream-urls';
 import { createWebTestClient } from '#web/shared/lib/providers/web-runtime.fixture';
 
@@ -30,6 +30,35 @@ it('asks for a picture no larger than the one that was chosen', () => {
   for (const url of [beginning ?? '', master]) {
     expect(new URL(url).searchParams.get('maxh')).toBe('720');
   }
+});
+
+function stubSpeakers(maxChannelCount: number) {
+  const opened = vi.fn(function AudioContextStub() {
+    return { destination: { maxChannelCount }, close: () => Promise.resolve() };
+  });
+  vi.stubGlobal('AudioContext', opened);
+  return opened;
+}
+
+it.each([
+  [2, null],
+  [6, 'aac6'],
+])('tells of the %i speakers of this machine for a sound that is made again', (speakers, said) => {
+  stubSpeakers(speakers);
+
+  const { beginning, master } = streamUrls(media, choice);
+
+  for (const url of [beginning ?? '', master]) {
+    expect(new URL(url).searchParams.get('copy')).toBe(said);
+  }
+});
+
+it('leaves the speakers alone for a sound that is kept', () => {
+  const opened = stubSpeakers(6);
+
+  streamUrls(media, { ...choice, decision: { ...choice.decision, aacMaster: false } });
+
+  expect(opened).not.toHaveBeenCalled();
 });
 
 it('asks for the master alone where another player does', () => {

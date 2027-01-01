@@ -54,7 +54,7 @@ fn read(at: &Path) {
         let _ = film.from(1.0).map(|showing| play(&showing, 8));
         let _ = Whole::new(film, Vec::new(), &[]).count(|| true);
     }
-    for form in [Form::Stereo, Form::Cinema] {
+    for form in [Form::Stereo, Form::Cinema, Form::Room] {
         if let Ok(film) = Film::open(at, &[(0, form.into())]) {
             let _ = film.from(0.0).map(|showing| play(&showing, 1));
         }

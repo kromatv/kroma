@@ -12,6 +12,7 @@
 
 mod admission;
 mod asked;
+mod audio_mode;
 mod beginning;
 pub(crate) mod boxes;
 mod carried;
@@ -66,7 +67,8 @@ pub use hwaccel::{
     usable_labels as usable_encoders, Detection, Light, LightCodec, Pipeline,
 };
 pub use live::Transcode;
-pub use mode::{AudioMode, Rung, StreamMode, VideoMode};
+pub use audio_mode::AudioMode;
+pub use mode::{Rung, StreamMode, VideoMode};
 pub use rest::Resting;
 pub use variant::Variant;
 

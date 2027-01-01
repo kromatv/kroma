@@ -6,6 +6,7 @@ import {
   decodableVideoCodecs,
   decoderMaxFrame,
   type PlaybackCapabilities,
+  playsToSixSpeakers,
 } from '@kromatv/core';
 
 /** A title as an engine opens it over the server. */
@@ -51,6 +52,7 @@ export function pageMasterUrl({
 }: MasterOpening & { isAac: boolean }): string {
   return client.media.hlsMasterUrl(item.id, isAac, startSec, rendition, {
     copyCodecs: decodableAudioCodecs(),
+    sixSpeakers: isAac && playsToSixSpeakers(),
     videoCodecs: decodableVideoCodecs(),
     maxFrame: decoderMaxFrame(item, capabilities),
   });

@@ -2,11 +2,15 @@
 //! the codecs it declared it decodes, the bit depth behind one of those names,
 //! and the frame size its decoder holds.
 
+use kv1::Form;
+
 use super::{AudioMode, Rung, StreamMode, VideoMode};
 
 const H264_10BIT: &str = "h26410bit";
 const H264: &str = "h264";
 const AC3: &str = "ac3";
+// Not a codec either: the device plays six channels of AAC on as many speakers.
+const AAC_ON_SIX: &str = "aac6";
 
 impl StreamMode {
     /// The mode whose audio will actually reach the speakers, given the selected
@@ -25,23 +29,29 @@ impl StreamMode {
 
     /// The mode whose sound fills the room: made for six speakers where the
     /// selected track has more than two `channels` and the client declared it reads
-    /// Dolby Digital, and for two where not. A client that declares nothing was sent
-    /// to the mode it asks for by one that did. A copied sound stays as it is.
+    /// Dolby Digital, or plays AAC on as many, and for two where not. A client that
+    /// declares nothing was sent to the mode it asks for by one that did. A copied
+    /// sound stays as it is.
     pub fn for_client_speakers(self, channels: Option<u32>, client_decodes: Option<&str>) -> Self {
         let has_more = channels.is_some_and(|channels| channels > 2);
-        let was_sent = self.audio == self.audio.on_six();
-        let reads = client_decodes.map_or(was_sent, |set| declares(set, AC3));
-        let audio = match self.video {
-            VideoMode::Copy if has_more && reads => self.audio.on_six(),
-            _ => self.audio.on_two(),
+        let form = match client_decodes {
+            _ if !has_more || self.video != VideoMode::Copy => Form::Stereo,
+            None => self.audio.form().unwrap_or(Form::Stereo),
+            Some(set) if declares(set, AC3) => Form::Cinema,
+            Some(set) if declares(set, AAC_ON_SIX) => Form::Room,
+            Some(_) => Form::Stereo,
         };
-        Self { audio, ..self }
+        self.made_in(form)
     }
 
     /// The mode whose sound two speakers play.
     pub fn for_two_speakers(self) -> Self {
+        self.made_in(Form::Stereo)
+    }
+
+    fn made_in(self, form: Form) -> Self {
         Self {
-            audio: self.audio.on_two(),
+            audio: self.audio.made_in(form),
             ..self
         }
     }

@@ -9,13 +9,15 @@ pub enum Form {
     Stereo,
     /// AC-3 for the six speakers of a home cinema.
     Cinema,
+    /// AAC for the same six, for a player that does not read Dolby.
+    Room,
 }
 
 impl Form {
     /// How many samples of each channel a frame holds.
     pub const fn step(self) -> u32 {
         match self {
-            Self::Stereo => aac::SAMPLES as u32,
+            Self::Stereo | Self::Room => aac::SAMPLES as u32,
             Self::Cinema => dolby::SAMPLES as u32,
         }
     }
@@ -24,7 +26,7 @@ impl Form {
     pub const fn channels(self) -> usize {
         match self {
             Self::Stereo => STEREO,
-            Self::Cinema => CINEMA,
+            Self::Cinema | Self::Room => CINEMA,
         }
     }
 
@@ -33,13 +35,14 @@ impl Form {
         match self {
             Self::Stereo => 192_000,
             Self::Cinema => 640_000,
+            Self::Room => 448_000,
         }
     }
 
     /// Whether sound at `rate` can be made into it.
     pub fn takes(self, rate: u32) -> bool {
         match self {
-            Self::Stereo => matches!(rate, 44_100 | 48_000),
+            Self::Stereo | Self::Room => matches!(rate, 44_100 | 48_000),
             Self::Cinema => rate == 48_000,
         }
     }
@@ -48,11 +51,12 @@ impl Form {
     /// or of the `dac3` box of AC-3.
     pub fn config(self, rate: u32) -> Vec<u8> {
         const LOW_COMPLEXITY: u16 = 2 << 11;
-        const TWO: u16 = 2 << 3;
         match self {
-            Self::Stereo => {
+            Self::Stereo | Self::Room => {
                 let rate = if rate == 44_100 { 4 } else { 3 };
-                (LOW_COMPLEXITY | rate << 7 | TWO).to_be_bytes().to_vec()
+                let channels = (self.channels() as u16) << 3;
+                let config = LOW_COMPLEXITY | rate << 7 | channels;
+                config.to_be_bytes().to_vec()
             }
             Self::Cinema => dolby::CONFIG.to_vec(),
         }

@@ -457,6 +457,19 @@ describe('the HLS master URL', () => {
     expect(url(item, true, 0, 0, { copyCodecs: ['aac'] })).toBe('/items/i1/hls/aac/0/0/index.m3u8');
   });
 
+  it('says it has six speakers, for the sound that is made again to keep its channels', () => {
+    const declared = { sixSpeakers: true, copyCodecs: ['aac'] };
+
+    expect(url(item, true, 0, 0, declared)).toBe('/items/i1/hls/aac/0/0/index.m3u8?copy=aac6');
+    expect(url(item, false, 0, 0, declared)).toBe(
+      '/items/i1/hls/copy/0/0/index.m3u8?copy=aac%2Caac6',
+    );
+  });
+
+  it('says nothing of its speakers where it says nothing of its codecs', () => {
+    expect(url(item, false, 0, 0, { sixSpeakers: true })).toBe('/items/i1/hls/copy/0/0/index.m3u8');
+  });
+
   it('declares decodable video, which the audio treatment never suppresses', () => {
     expect(url(item, true, 0, 0, { videoCodecs: ['h264'] })).toBe(
       '/items/i1/hls/aac/0/0/index.m3u8?video=h264',

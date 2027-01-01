@@ -2,7 +2,7 @@
 
 A film as a player wants it, made in this process when somebody asks for it.
 Matroska and MP4 come in, and fragmented MP4 goes out: the picture as it is, the
-sound kept, or made into stereo AAC or AC-3 5.1. No program is started, and
+sound kept, or made into AAC, stereo or 5.1, or into AC-3 5.1. No program is started, and
 nothing is written to disk.
 
 | In a film | Read here |
@@ -39,8 +39,8 @@ fn playlist(film: &std::path::Path, secs: f64) -> Result<String, Unread> {
 
 A piece is read from its own place in the file, so one from the middle of a film
 costs what the first one does. `Wanted::Made(Form::Stereo.into())` makes stereo
-AAC of a sound the player has no decoder for, and `Form::Cinema` AC-3 for the six
-speakers of a home cinema. It goes on from piece to piece without a seam, and in a
+AAC of a sound the player has no decoder for, `Form::Room` AAC for six speakers, and
+`Form::Cinema` AC-3 for those of a home cinema. It goes on from piece to piece without a seam, and in a
 piece asked for out of order it begins as if the one before had been made.
 
 A Matroska file may hold no index, as one that was written while it was watched.

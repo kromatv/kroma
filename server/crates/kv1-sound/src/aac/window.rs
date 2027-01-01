@@ -38,8 +38,11 @@ impl Default for Chooser {
 
 impl Chooser {
     /// The window of a frame and how many of its blocks go together. `next` is
-    /// what follows the frame's own samples, one sample before it included.
-    pub(super) fn choose(&mut self, next: [&[f32]; 2]) -> (Window, Vec<usize>) {
+    /// what follows each channel's own samples, one sample before it included.
+    pub(super) fn choose<'s>(
+        &mut self,
+        next: impl Iterator<Item = &'s [f32]>,
+    ) -> (Window, Vec<usize>) {
         let now = self.coming.take();
         self.coming = self.beginning(next);
         let window = match (self.before, self.coming) {
@@ -61,9 +64,9 @@ impl Chooser {
     }
 
     // The block a sound begins in, the earliest of both sides.
-    fn beginning(&mut self, sides: [&[f32]; 2]) -> Option<usize> {
+    fn beginning<'s>(&mut self, sides: impl Iterator<Item = &'s [f32]>) -> Option<usize> {
         let mut found: Option<usize> = None;
-        for (side, calm) in sides.into_iter().zip(&mut self.calm) {
+        for (side, calm) in sides.zip(&mut self.calm) {
             for block in 0..BLOCKS {
                 let moved = movement(&side[block * SHORT..=(block + 1) * SHORT]);
                 if moved > SUDDEN * *calm && moved > FAINT {

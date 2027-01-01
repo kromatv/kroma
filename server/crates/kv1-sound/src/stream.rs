@@ -59,7 +59,7 @@ impl Stream {
     pub(crate) fn reader(&self, form: Form) -> Box<dyn Reader> {
         match form {
             Form::Stereo => self.read_for::<STEREO>(),
-            Form::Cinema => self.read_for::<CINEMA>(),
+            Form::Cinema | Form::Room => self.read_for::<CINEMA>(),
         }
     }
 

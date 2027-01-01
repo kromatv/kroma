@@ -10,7 +10,7 @@ use crate::input;
 
 use super::hwaccel::Pipeline;
 use super::listing::{GROUP_SECONDS, PIECE_SECONDS};
-use super::mode::evened;
+use super::audio_mode::evened;
 use super::naming::INIT;
 use super::pace::Pace;
 use super::prelude;

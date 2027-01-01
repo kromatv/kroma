@@ -173,6 +173,9 @@ Samsung, LG, Apple TV and Android TV have these three only while KV1 is on. If
 you hear stereo, set the television's digital sound output to **Pass-through** or
 **Auto**.
 
+A browser on a computer with six speakers or more gets the six channels too, as
+AAC. Google Cast and a computer with two speakers get stereo.
+
 With it on, the players also show the subtitles of a Blu-ray or a DVD in an MKV
 file. Those are pictures rather than text, and without KV1 they are listed but
 cannot be chosen.

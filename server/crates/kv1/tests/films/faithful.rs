@@ -58,7 +58,8 @@ fn a_film_taken_up_midway_has_a_clock_of_its_own() {
     const A_FEW_PICTURES: f64 = 0.17;
     for name in ["film.mkv", "film.mp4"] {
         let made = film(name, &["-ac", "6", "-c:a", "eac3"]);
-        for wanted in [Wanted::Kept, Form::Stereo.into(), Form::Cinema.into()] {
+        let made_in = [Form::Stereo, Form::Cinema, Form::Room].map(Wanted::from);
+        for wanted in [Wanted::Kept].into_iter().chain(made_in) {
             let showing = showing(&made, (wanted, 6.0));
 
             let given = written(&made, &showing);
@@ -160,17 +161,19 @@ fn sound_made_for_six_speakers_lasts_as_long_as_the_film() {
     for coded in READ {
         let made = film("film.mkv", coded);
 
-        let at = written(&made, &showing(&made, (Form::Cinema.into(), 0.0)));
+        for (form, coded_as_it, step) in [
+            (Form::Cinema, "ac3,48000,6", 1536.0 / 48_000.0),
+            (Form::Room, "aac,48000,6", 1024.0 / 48_000.0),
+        ] {
+            let at = written(&made, &showing(&made, (form.into(), 0.0)));
 
-        assert_eq!(coded_as(&at, SOUND), "ac3,48000,6", "{coded:?}");
-        let given = packets(&at, SOUND);
-        assert!(
-            given
-                .windows(2)
-                .all(|two| (two[1].0 - two[0].0 - 0.032).abs() < 1e-5)
-        );
-        let last = given.last().expect("some sound").0;
-        assert!((last - 12.0).abs() < 0.08, "{coded:?} {last}");
+            assert_eq!(coded_as(&at, SOUND), coded_as_it, "{coded:?}");
+            let given = packets(&at, SOUND);
+            let mut steps = given.windows(2).map(|two| two[1].0 - two[0].0);
+            assert!(steps.all(|lasting| (lasting - step).abs() < 1e-5));
+            let last = given.last().expect("some sound").0;
+            assert!((last - 12.0).abs() < 0.08, "{coded:?} {last}");
+        }
     }
 }
 

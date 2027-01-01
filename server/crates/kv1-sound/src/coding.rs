@@ -17,33 +17,33 @@ pub(crate) struct Coding {
 }
 
 enum Coder {
-    Stereo(Box<aac::Encoder>),
-    Cinema(Box<dolby::Encoder>),
+    Aac(Box<aac::Encoder>),
+    Dolby(Box<dolby::Encoder>),
 }
 
 impl Coder {
     fn new(Making { form, speech, .. }: Making, rate: u32) -> Self {
         match form {
-            Form::Stereo => {
+            Form::Stereo | Form::Room => {
                 let kbps = form.pace() as f32 / 1000.0;
-                Self::Stereo(Box::new(aac::Encoder::new(rate, kbps)))
+                Self::Aac(Box::new(aac::Encoder::new(rate, form.channels(), kbps)))
             }
-            Form::Cinema => Self::Cinema(Box::new(dolby::Encoder::new(speech))),
+            Form::Cinema => Self::Dolby(Box::new(dolby::Encoder::new(speech))),
         }
     }
 
     /// How many samples come out later than they went in.
     fn delay(&self) -> u64 {
         match self {
-            Self::Stereo(_) => aac::DELAY,
-            Self::Cinema(_) => dolby::DELAY,
+            Self::Aac(_) => aac::DELAY,
+            Self::Dolby(_) => dolby::DELAY,
         }
     }
 
     fn frame(&mut self, sound: &[f32]) -> &[u8] {
         match self {
-            Self::Stereo(coder) => coder.frame(sound),
-            Self::Cinema(coder) => coder.frame(sound),
+            Self::Aac(coder) => coder.frame(sound),
+            Self::Dolby(coder) => coder.frame(sound),
         }
     }
 }

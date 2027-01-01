@@ -81,6 +81,7 @@ describe('a transcode session card', () => {
     ['aac-night', 'AAC · night'],
     ['ac3', 'Dolby 5.1'],
     ['ac3-boost', 'Dolby 5.1 · boost'],
+    ['aac6', 'AAC 5.1'],
   ])('writes the sound %s as %s', (audio, label) => {
     stage(session({ transcodesVideo: false, audio }));
 

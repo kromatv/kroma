@@ -103,6 +103,21 @@ fn sound_made_for_a_home_cinema_says_its_six_channels() {
 }
 
 #[test]
+fn sound_made_for_a_room_in_aac_says_its_six_channels() {
+    let sound = track(Codec::Eac3);
+    let heard = Heard::Made {
+        track: &sound,
+        form: Form::Room,
+    };
+
+    let init = init(&given(&track(Codec::Av1), vec![heard]));
+
+    assert!(holds(&init, b"mp4a"));
+    assert!(holds(&init, &[0, 6, 0, 16, 0, 0, 0, 0, 0xBB, 0x80, 0, 0]));
+    assert!(holds(&init, &[5, 2, 0x11, 0xB0, 6, 1, 2]));
+}
+
+#[test]
 fn a_picture_no_box_is_known_for_is_not_named() {
     assert_eq!(crate::fragment::named(&track(Codec::Other)), None);
     assert_eq!(crate::fragment::named(&track(Codec::H264)), None);

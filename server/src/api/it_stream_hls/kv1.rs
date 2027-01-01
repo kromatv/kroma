@@ -69,3 +69,19 @@ async fn a_tv_that_reads_dolby_is_sent_to_six_speakers_and_back_to_two_without_k
     assert!(levelled.contains("/hls/ac3-night/"), "{levelled}");
     assert_eq!(stayed, "");
 }
+
+#[tokio::test]
+async fn a_browser_on_six_speakers_is_sent_to_them_with_kv1_and_has_stereo_without() {
+    let t = test_app();
+    let id = demo_item_id("Blade Runner 2049");
+    let asked = |mode| master(&id, mode, "video=hevc,h264&copy=aac6");
+
+    let (_, without) = location(&t, &asked("aac")).await;
+    flags::choose(&t.state, Flag::Kv1, &Audience::Everyone);
+    let (_, with) = location(&t, &asked("aac")).await;
+    let (_, stayed) = location(&t, &with).await;
+
+    assert_eq!(without, "");
+    assert!(with.contains("/hls/aac6/"), "{with}");
+    assert_eq!(stayed, "");
+}

@@ -30,7 +30,7 @@ impl Hearing {
         if let Some((leveller, sound)) = self.leveller.as_mut().zip(sound.get_mut(before..)) {
             match self.form {
                 Form::Stereo => leveller.level::<STEREO>(sound),
-                Form::Cinema => leveller.level::<CINEMA>(sound),
+                Form::Cinema | Form::Room => leveller.level::<CINEMA>(sound),
             }
         }
     }

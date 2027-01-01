@@ -1,8 +1,8 @@
 # KV1 sound
 
 The sound of a film made into what its player reads, in this process: stereo AAC,
-which every browser, phone and television plays, or AC-3 for the six speakers of
-a home cinema. No program is started, and it has no dependency.
+which every browser, phone and television plays, AAC for the six speakers of a
+computer, or AC-3 for those of a home cinema. No program is started, and it has no dependency.
 
 | Read here | Up to | Written from |
 | --- | --- | --- |
@@ -16,6 +16,7 @@ a home cinema. No program is started, and it has no dependency.
 | Made here | Speakers | Pace | From |
 | --- | --- | --- | --- |
 | [`Form::Stereo`] | left and right | AAC-LC, 192 kb/s | 44.1 and 48 kHz |
+| [`Form::Room`] | left, middle, right, bass, two behind | AAC-LC, 448 kb/s | 44.1 and 48 kHz |
 | [`Form::Cinema`] | left, middle, right, bass, two behind | AC-3, 640 kb/s | 48 kHz |
 
 A room of 6.1 or 7.1 is folded into six speakers, one of 5.1 is kept as it is, and
@@ -186,17 +187,17 @@ blocks short and replaces them with noise, in every kind of sound.
 On one core of an Intel Xeon at 2.3 GHz, the kind a cloud rents, with
 `cargo bench -p kv1-sound --bench speed`:
 
-| Sound | A minute made stereo AAC | A minute made AC-3 5.1 |
-| --- | ---: | ---: |
-| AAC | 167 ms, 359 times quicker than heard | 336 ms, 179 times quicker than heard |
-| HE-AAC | 292 ms, 206 times quicker than heard | 500 ms, 120 times quicker than heard |
-| HE-AAC v2 | 182 ms, 330 times quicker than heard | 292 ms, 205 times quicker than heard |
-| AC-3 | 133 ms, 453 times quicker than heard | 280 ms, 215 times quicker than heard |
-| E-AC-3 | 129 ms, 464 times quicker than heard | 267 ms, 224 times quicker than heard |
-| DTS | 167 ms, 359 times quicker than heard | 334 ms, 180 times quicker than heard |
-| FLAC | 170 ms, 353 times quicker than heard | 260 ms, 231 times quicker than heard |
-| Opus | 416 ms, 144 times quicker than heard | 535 ms, 112 times quicker than heard |
-| TrueHD | 212 ms, 283 times quicker than heard | 288 ms, 208 times quicker than heard |
+| Sound | A minute made stereo AAC | A minute made AAC 5.1 | A minute made AC-3 5.1 |
+| --- | ---: | ---: | ---: |
+| AAC | 238 ms, 252 times quicker than heard | 450 ms, 133 times quicker than heard | 475 ms, 126 times quicker than heard |
+| HE-AAC | 404 ms, 149 times quicker than heard | 669 ms, 90 times quicker than heard | 674 ms, 89 times quicker than heard |
+| HE-AAC v2 | 252 ms, 238 times quicker than heard | 375 ms, 160 times quicker than heard | 404 ms, 149 times quicker than heard |
+| AC-3 | 188 ms, 318 times quicker than heard | 395 ms, 152 times quicker than heard | 384 ms, 156 times quicker than heard |
+| E-AC-3 | 180 ms, 332 times quicker than heard | 381 ms, 157 times quicker than heard | 369 ms, 163 times quicker than heard |
+| DTS | 230 ms, 261 times quicker than heard | 474 ms, 127 times quicker than heard | 458 ms, 131 times quicker than heard |
+| FLAC | 234 ms, 256 times quicker than heard | 408 ms, 147 times quicker than heard | 351 ms, 171 times quicker than heard |
+| Opus | 595 ms, 101 times quicker than heard | 786 ms, 76 times quicker than heard | 756 ms, 79 times quicker than heard |
+| TrueHD | 309 ms, 194 times quicker than heard | 429 ms, 140 times quicker than heard | 413 ms, 145 times quicker than heard |
 
 ## How it is checked
 

@@ -20,6 +20,19 @@ describe('createAudioOutput', () => {
     expect(output.open()).toBe(ctx);
   });
 
+  it.each([
+    [2, 2],
+    [6, 6],
+    [8, 6],
+  ])('plays to as many of %i speakers as a film has channels for', (speakers, played) => {
+    const { ctx } = stubAudio();
+    ctx.destination = { maxChannelCount: speakers, channelCount: 2 };
+
+    createAudioOutput().open();
+
+    expect(ctx.destination).toEqual({ maxChannelCount: speakers, channelCount: played });
+  });
+
   it('wakes a context the browser opened suspended', () => {
     const { ctx } = stubAudio('suspended');
 

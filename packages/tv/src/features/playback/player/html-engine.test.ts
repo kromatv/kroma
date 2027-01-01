@@ -145,6 +145,7 @@ describe('HtmlEngine master construction', () => {
     expect(hlsMasterUrl).toHaveBeenCalledWith('vid1', true, 0, 2, {
       copyCodecs: DECODABLE,
       videoCodecs: DECLARED,
+      sixSpeakers: false,
     });
     await tick();
     expect(fv.get('src')).toBe('master:vid1:true:0:2');
@@ -522,6 +523,7 @@ describe('HtmlEngine seek (master)', () => {
     expect(hlsMasterUrl).toHaveBeenLastCalledWith('vid1', false, 600, 0, {
       copyCodecs: DECODABLE,
       videoCodecs: DECLARED,
+      sixSpeakers: false,
     });
   });
 
@@ -587,6 +589,7 @@ describe('HtmlEngine seek (master)', () => {
     expect(hlsMasterUrl).toHaveBeenLastCalledWith('vid1', false, 5, 0, {
       copyCodecs: DECODABLE,
       videoCodecs: DECLARED,
+      sixSpeakers: false,
     });
   });
 });
@@ -603,6 +606,7 @@ describe('HtmlEngine audio rendition (master)', () => {
     expect(hlsMasterUrl).toHaveBeenLastCalledWith('vid1', false, 42, 1, {
       copyCodecs: DECODABLE,
       videoCodecs: DECLARED,
+      sixSpeakers: false,
     });
   });
 
@@ -777,6 +781,7 @@ describe('HtmlEngine stall recovery', () => {
     expect(hlsMasterUrl).toHaveBeenCalledWith('vid1', false, 1800, 0, {
       copyCodecs: DECODABLE,
       videoCodecs: DECLARED,
+      sixSpeakers: false,
     });
     expect(engine.position()).toBe(7.5);
   });
@@ -840,6 +845,7 @@ describe('HtmlEngine stall recovery', () => {
     expect(hlsMasterUrl).toHaveBeenCalledWith('vid1', false, 42, 0, {
       copyCodecs: DECODABLE,
       videoCodecs: DECLARED,
+      sixSpeakers: false,
     });
   });
 });

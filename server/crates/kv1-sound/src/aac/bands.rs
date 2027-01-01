@@ -32,6 +32,12 @@ impl Bands {
         Self::of(&LONG_BANDS, LINES, rate)
     }
 
+    /// Those of a channel for the bass alone, which has no line above the twelfth.
+    pub(super) fn bass(rate: f32) -> Self {
+        const LAST: usize = 3;
+        Self::of(&LONG_BANDS[..=LAST], LINES, rate)
+    }
+
     pub(super) fn short(rate: f32) -> Self {
         Self::of(&SHORT_BANDS, SHORT, rate)
     }

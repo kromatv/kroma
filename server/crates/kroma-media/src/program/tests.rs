@@ -160,6 +160,37 @@ fn a_tv_that_reads_dolby_is_given_six_speakers_where_the_film_has_them() {
 }
 
 #[test]
+fn a_browser_with_six_speakers_is_given_aac_for_each_of_them() {
+    const ROOM: &str = "aac,aac6";
+    let (dolby, stereo) = (on_six("eac3"), [audio(0, "opus")]);
+    let kv1 = |tracks| Program { engine: VideoEngine::Kv1, ..program(None, tracks) };
+
+    for (tracks, asked, copy, given) in [
+        (&dolby, AudioMode::Aac, "aac6", AudioMode::Room),
+        (&dolby, AudioMode::Copy, ROOM, AudioMode::Room),
+        (&dolby, AudioMode::AacNight, ROOM, AudioMode::RoomNight),
+        (&dolby, AudioMode::Aac, "aac6,ac3", AudioMode::Ac3),
+        (&dolby, AudioMode::Room, "aac", AudioMode::Aac),
+        (&stereo, AudioMode::Aac, ROOM, AudioMode::Aac),
+    ] {
+        assert_eq!(heard(&kv1(tracks), asked, copy), given, "{asked:?} {copy}");
+    }
+    assert_eq!(heard(&program(None, &dolby), AudioMode::Aac, ROOM), AudioMode::Aac);
+}
+
+#[test]
+fn a_player_sent_to_a_sound_for_six_speakers_keeps_it() {
+    let tracks = on_six("dts");
+    let on_kv1 = Program { engine: VideoEngine::Kv1, ..program(None, &tracks) };
+
+    for audio in [AudioMode::Ac3Night, AudioMode::Room, AudioMode::Aac, AudioMode::Copy] {
+        let asked = StreamMode::new(VideoMode::Copy, audio);
+
+        assert_eq!(on_kv1.effective_mode(asked, 0, &ClientDecoders::default()), asked);
+    }
+}
+
+#[test]
 fn a_picture_that_is_made_again_comes_with_two_speakers() {
     let tracks = on_six("dts");
     let declared = ClientDecoders {

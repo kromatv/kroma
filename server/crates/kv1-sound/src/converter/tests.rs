@@ -87,7 +87,7 @@ fn sound_that_is_held_down_is_made_into_other_frames() {
         gain: 1.0,
     };
 
-    for form in [Form::Stereo, Form::Cinema] {
+    for form in [Form::Stereo, Form::Cinema, Form::Room] {
         let plain = Making::from(form);
         let held = Making {
             levels: Some(levels),

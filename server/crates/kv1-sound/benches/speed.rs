@@ -1,5 +1,5 @@
 //! What a minute of each kind of sound costs, read and made into AAC for two
-//! speakers or into AC-3 for six.
+//! speakers or for six, or into AC-3 for six.
 //!
 //! ```sh
 //! cargo bench -p kv1-sound --bench speed # prints the table of the README
@@ -23,11 +23,13 @@ fn main() {
 
 fn table() -> String {
     let mut table = String::from(
-        "| Sound | A minute made stereo AAC | A minute made AC-3 5.1 |\n| --- | ---: | ---: |\n",
+        "| Sound | A minute made stereo AAC | A minute made AAC 5.1 | A minute made AC-3 5.1 |\n\
+         | --- | ---: | ---: | ---: |\n",
     );
     for track in tracks() {
-        let [stereo, cinema] = [Form::Stereo, Form::Cinema].map(|form| least(&track, form));
-        let _ = writeln!(table, "| {} | {stereo} | {cinema} |", track.name);
+        let forms = [Form::Stereo, Form::Room, Form::Cinema];
+        let [stereo, room, cinema] = forms.map(|form| least(&track, form));
+        let _ = writeln!(table, "| {} | {stereo} | {room} | {cinema} |", track.name);
     }
     table
 }

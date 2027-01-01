@@ -62,12 +62,14 @@ function pictureLabel(s: LiveTranscode, t: ReturnType<typeof useT>) {
   return to ?? t('admin.tcVideoReencode');
 }
 
+const SOUNDS: Partial<Record<string, string>> = { ac3: 'Dolby 5.1', aac6: 'AAC 5.1' };
+
 function soundLabel(s: LiveTranscode, t: ReturnType<typeof useT>) {
   if (!s.transcodesAudio) {
     return t('admin.tcAudioCopy');
   }
   const [codec, levels] = s.audio.split('-');
-  const name = codec === 'ac3' ? 'Dolby 5.1' : 'AAC';
+  const name = SOUNDS[codec ?? ''] ?? 'AAC';
   return levels ? `${name} · ${levels}` : name;
 }
 

@@ -38,6 +38,11 @@ impl Writer {
         }
     }
 
+    /// How many were put so far.
+    pub(crate) fn bits(&self) -> usize {
+        self.bytes.len() * 8 + self.waiting as usize
+    }
+
     /// Adds zeros up to `size` bytes, once closed.
     pub(crate) fn lengthen(&mut self, size: usize) {
         self.bytes.resize(size, 0);

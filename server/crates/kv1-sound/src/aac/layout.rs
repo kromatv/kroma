@@ -41,6 +41,11 @@ const USUAL: [&[Element]; 8] = [
     &[CENTRE, SIDES, BEHIND, element(PAIR, 2, FAR), DEEP],
 ];
 
+/// What the usual set of so many channels is made of.
+pub(super) fn usual(channels: usize) -> &'static [Element] {
+    USUAL.get(channels).copied().unwrap_or_default()
+}
+
 /// What the frames of a track hold, for a decoder that was given `config`, or `None`
 /// where that does not say which channels it has.
 pub(super) fn elements(config: &mut Bits<'_>) -> Option<Vec<Element>> {
@@ -54,7 +59,7 @@ pub(super) fn elements(config: &mut Bits<'_>) -> Option<Vec<Element>> {
         config.skip(FLAGS);
         listed(config)
     } else {
-        USUAL.get(channels as usize)?.to_vec()
+        usual(channels as usize).to_vec()
     };
     (!elements.is_empty()).then_some(elements)
 }

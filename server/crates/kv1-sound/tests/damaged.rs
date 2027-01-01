@@ -17,7 +17,7 @@ impl Chance {
     }
 }
 
-const FORMS: [Form; 2] = [Form::Stereo, Form::Cinema];
+const FORMS: [Form; 3] = [Form::Stereo, Form::Cinema, Form::Room];
 
 // All of `blocks` made into `form`, to the last frame.
 fn converted(track: &Track, form: Form, blocks: &[Vec<u8>]) -> Frames {
