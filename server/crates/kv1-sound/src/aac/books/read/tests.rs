@@ -1,5 +1,7 @@
+use super::super::write;
 use super::*;
 use crate::bits::testing::written;
+use crate::writer::Writer;
 
 type Fields = Vec<(u32, u32)>;
 
@@ -70,5 +72,22 @@ fn a_line_past_the_book_takes_as_many_bits_as_it_needs() {
 
     assert_eq!(lines_of(&[(0, 1), (15, 4)]), [31, 0]);
     assert_eq!(lines_of(&[(0b1110, 4), (5, 7)]), [133, 0]);
-    assert_eq!(lines_of(&[(0xFF, 8), (0xFFF, 12)]), [8191, 0]);
+    assert_eq!(lines_of(&[(0x1FE, 9), (0xFFF, 12)]), [8191, 0]);
+}
+
+#[test]
+fn the_loudest_lines_are_read_as_they_were_written_and_so_is_what_follows() {
+    for line in [16, 31, 32, 2047, 2048, 4095, 4096, 4595, 8191] {
+        let mut out = Writer::default();
+        write(&mut out, &[line, -line], OPEN);
+        out.put(1, 1);
+        out.close();
+        let mut bits = Bits::at(out.bytes(), 0);
+        let mut lines = [0; 2];
+
+        read(&mut bits, &mut lines, OPEN);
+
+        assert_eq!(lines, [line, -line]);
+        assert!(bits.flag(), "what follows {line}");
+    }
 }

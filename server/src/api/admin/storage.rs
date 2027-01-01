@@ -80,19 +80,21 @@ fn counted(rows: i64) -> u64 {
 }
 
 /// `POST /api/admin/cache/clear` → wipe transcode + image caches, all but the
-/// pictures somebody uploaded.
+/// pictures somebody uploaded and the films open now.
 pub async fn clear_cache(
     State(state): State<SharedState>,
     _: SettingsManager,
 ) -> Result<Response, Response> {
     let me = state.clone();
-    let freed = blocking(move || wipe_caches(&me)).await?;
+    let open = state.hls.folders().await;
+    let freed = blocking(move || wipe_caches(&me, open)).await?;
     remake_outputs(&state).await;
     Ok(Json(json!({ "freedBytes": freed })).into_response())
 }
 
-fn wipe_caches(state: &AppState) -> anyhow::Result<u64> {
-    let kept = uploaded_pictures(&state.db)?;
+fn wipe_caches(state: &AppState, open: Vec<String>) -> anyhow::Result<u64> {
+    let mut kept = uploaded_pictures(&state.db)?;
+    kept.extend(open);
     let freed: u64 = ["hls", "images", "storyboards", "previews", kept::FOLDER]
         .map(|cache| state.config.data_dir.join(cache))
         .iter()
