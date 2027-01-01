@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Disclosure } from '#site/components/download/disclosure.component';
 import { StepList } from '#site/components/download/step-list.component';
 import { L } from '#site/components/localized-link';
 import { textLink } from '#site/components/text-link';
@@ -21,16 +20,19 @@ export interface DeviceWordsProps {
 
 function InstallHelp({ steps, guide }: Readonly<Pick<DeviceWordsProps, 'steps' | 'guide'>>) {
   return (
-    <div className="mt-6 max-w-xl">
-      <Disclosure label={m.download_install_help()}>
-        {steps && <StepList steps={steps} />}
-        {guide && (
-          <L to={guide} className={`mt-4 inline-block ${textLink}`}>
-            {m.download_ui_detailed_steps()}
-          </L>
-        )}
-      </Disclosure>
-    </div>
+    <section className="mt-8 max-w-xl border-t border-border pt-6">
+      <h3 className="text-lg font-bold tracking-[-0.02em]">{m.download_install_help()}</h3>
+      {steps && (
+        <div className="mt-4">
+          <StepList steps={steps} />
+        </div>
+      )}
+      {guide && (
+        <L to={guide} className={`mt-5 inline-block text-sm ${textLink}`}>
+          {m.download_ui_detailed_steps()}
+        </L>
+      )}
+    </section>
   );
 }
 

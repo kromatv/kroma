@@ -7,9 +7,8 @@ Fire TV sous Fire OS, et les vidéoprojecteurs sous Android.
 
 Vous pouvez installer KROMA de deux façons :
 
-- **Depuis Google Play**, en tant que testeur de la bêta. Les mises à jour
-  s'installent d'elles-mêmes. Cette méthode nécessite Google Play sur le
-  téléviseur.
+- **Depuis Google Play**. Les mises à jour s'installent d'elles-mêmes. Cette
+  méthode nécessite Google Play sur le téléviseur.
 - **Depuis le fichier `.apk`**, sur les appareils sans Google Play, comme un
   Fire TV ou de nombreux vidéoprojecteurs. L'application Downloader l'installe
   depuis le téléviseur, et l'installeur de KROMA depuis un ordinateur. Vous
@@ -17,22 +16,30 @@ Vous pouvez installer KROMA de deux façons :
 
 ## Installer depuis Google Play
 
-KROMA est en test fermé sur Google Play : il n'apparaît donc pas dans les
-résultats de recherche. Rejoignez le test depuis un téléphone ou un ordinateur,
-avec le compte Google qu'utilise le téléviseur.
+Faites-le sur un téléphone ou un ordinateur, avec le compte Google qu'utilise
+le téléviseur.
 
-1. Rejoignez le groupe de testeurs :
-   [groups.google.com/g/kroma-android-beta](https://groups.google.com/g/kroma-android-beta).
-2. Ouvrez la page du test et sélectionnez **Devenir testeur** :
-   [play.google.com/apps/testing/tv.kroma.app](https://play.google.com/apps/testing/tv.kroma.app).
-3. Ouvrez KROMA sur Google Play dans un navigateur :
+1. Ouvrez KROMA sur Google Play dans un navigateur :
    [play.google.com/store/apps/details?id=tv.kroma.app](https://play.google.com/store/apps/details?id=tv.kroma.app).
-4. Sélectionnez **Installer**, choisissez votre téléviseur dans la liste des
+2. Sélectionnez **Installer**, choisissez votre téléviseur dans la liste des
    appareils, puis sélectionnez à nouveau **Installer**.
 
 Le téléviseur télécharge KROMA dans les minutes qui suivent. L'application
-apparaît avec vos autres applications. Selon Google, la page du test peut
-mettre quelques heures à fonctionner après votre inscription au groupe.
+apparaît avec vos autres applications.
+
+Si Google Play ne trouve pas KROMA, l'application n'y est pas encore publique.
+[Installez-la sans Google Play](#installer-sans-google-play), ou devenez d'abord
+testeur :
+
+1. Rejoignez le groupe de testeurs :
+   [groups.google.com/g/kroma-android-beta](https://groups.google.com/g/kroma-android-beta).
+   Tant que vous n'en faites pas partie, la page indique que vous n'y avez pas
+   accès.
+2. Ouvrez la page du test et sélectionnez **Devenir testeur** :
+   [play.google.com/apps/testing/tv.kroma.app](https://play.google.com/apps/testing/tv.kroma.app).
+   Selon Google, elle peut mettre quelques heures à fonctionner après votre
+   inscription au groupe.
+3. Ouvrez de nouveau KROMA sur Google Play.
 
 ## Installer sans Google Play
 
@@ -53,15 +60,14 @@ Cette méthode ne nécessite que le téléviseur.
    - Sur Fire TV : **Paramètres** > **Ma Fire TV** >
      **Options pour les développeurs** > **Install unknown apps**, puis
      activez **Downloader**.
-3. Ouvrez Downloader et saisissez cette adresse :
+3. Ouvrez Downloader et saisissez cette adresse, qui donne toujours la
+   dernière version :
 
    ```
-   https://github.com/kromatv/kroma/releases/latest
+   kroma.tv/tv.apk
    ```
 
-4. Faites défiler jusqu'à la liste des fichiers et sélectionnez celui qui
-   commence par `KROMA-androidtv`.
-5. À la fin du téléchargement, sélectionnez **Installer**.
+4. À la fin du téléchargement, sélectionnez **Installer**.
 
 KROMA apparaît dans la liste complète des applications. Certains écrans
 d'accueil n'ajoutent pas d'eux-mêmes à leur rangée principale les applications
@@ -70,20 +76,22 @@ installées hors boutique.
 ### Depuis un ordinateur
 
 L'installeur de KROMA trouve le téléviseur sur votre réseau et y installe
-KROMA. Il fonctionne quand le téléviseur propose **Network debugging** ou
-**Débogage USB**. Un téléviseur qui ne propose que le **Débogage sans fil**
-avec un code d'association demande plutôt
-[Depuis un ordinateur, avec un code d'association](#depuis-un-ordinateur-avec-un-code-dassociation).
+KROMA. Il fonctionne quand le téléviseur propose **Débogage sans fil**,
+**Network debugging** ou **Débogage USB**, selon la marque et la version
+d'Android. Android 13 et les versions ultérieures, ce qui inclut le Chromecast
+avec Google TV depuis sa mise à jour de 2025 et le Google TV Streamer, peuvent
+ne proposer que le **Débogage sans fil**.
 
 Il vous faut un ordinateur Mac, Windows ou Linux sur le même réseau que le
-téléviseur, avec [Node.js](https://nodejs.org) 22 ou plus récent.
+téléviseur, avec [Node.js](https://nodejs.org) 22.12 ou plus récent.
 `node --version` affiche la version.
 
 1. Sur le téléviseur, ouvrez **Paramètres** > **Système** > **À propos**, puis
    sélectionnez **Build Android TV** sept fois, jusqu'à ce que le téléviseur
    indique que vous êtes développeur.
 2. Revenez à **Paramètres** > **Système** > **Options pour les développeurs**
-   et activez **Network debugging** ou **Débogage USB**, selon la marque.
+   et activez **Débogage sans fil**, **Network debugging** ou **Débogage USB**,
+   selon le téléviseur.
 3. Dans un terminal, sur votre ordinateur, lancez l'installeur :
 
    ```bash
@@ -107,8 +115,17 @@ téléviseur, avec [Node.js](https://nodejs.org) 22 ou plus récent.
    L'installeur dialogue lui-même avec le téléviseur. Rien d'autre n'est
    installé sur votre ordinateur.
 
-8. Sur le téléviseur, acceptez la demande d'autorisation de cet ordinateur, et
-   cochez **Toujours autoriser sur cet ordinateur**.
+8. Si l'installeur demande un code d'association, le téléviseur utilise le
+   **Débogage sans fil**. Sur le téléviseur, ouvrez **Paramètres** >
+   **Système** > **Options pour les développeurs** > **Débogage sans fil**, et
+   sélectionnez **Associer l'appareil avec un code d'association**. Tapez dans
+   le terminal les six chiffres qu'affiche le téléviseur, puis Entrée.
+
+   L'installeur associe votre ordinateur au téléviseur. Il ne redemande pas de
+   code tant que le téléviseur se souvient de cet ordinateur.
+
+9. Si le téléviseur demande d'autoriser cet ordinateur, acceptez et cochez
+   **Toujours autoriser sur cet ordinateur**.
 
    L'installeur télécharge la dernière version de KROMA pour Android TV,
    l'installe sur le téléviseur et la démarre.
@@ -122,42 +139,15 @@ npx @kromatv/installer install 192.168.1.61
 
 Remplacez `192.168.1.61` par l'adresse de votre téléviseur.
 
-### Depuis un ordinateur, avec un code d'association
+Si ce téléviseur utilise le **Débogage sans fil** et n'a jamais été associé à
+votre ordinateur, ouvrez d'abord **Associer l'appareil avec un code
+d'association** sur le téléviseur, et donnez le code affiché :
 
-Android 13 et les versions ultérieures, ce qui inclut le Chromecast avec
-Google TV depuis sa mise à jour de 2025 et le Google TV Streamer, peuvent ne
-proposer que le **Débogage sans fil**, avec un code d'association.
-L'installeur de KROMA ne le prend pas encore en charge. Utilisez
-[adb](https://developer.android.com/tools/releases/platform-tools), l'outil
-Android de Google, sur un ordinateur du même réseau.
+```bash
+npx @kromatv/installer install 192.168.1.61 --pairing-code 123456
+```
 
-1. Sur le téléviseur, ouvrez **Paramètres** > **Système** > **À propos**, puis
-   sélectionnez **Build Android TV** sept fois, jusqu'à ce que le téléviseur
-   indique que vous êtes développeur.
-2. Revenez à **Paramètres** > **Système** > **Options pour les développeurs**,
-   activez **Débogage sans fil**, puis sélectionnez
-   **Associer l'appareil avec un code d'association**.
-3. Sur l'ordinateur, associez-le avec l'adresse et le code qu'affiche le
-   téléviseur :
-
-   ```bash
-   adb pair 192.168.1.61:37199
-   ```
-
-4. Connectez-vous avec l'adresse et le port affichés sur l'écran
-   **Débogage sans fil**, un port différent du précédent :
-
-   ```bash
-   adb connect 192.168.1.61:42135
-   ```
-
-5. Installez KROMA :
-
-   ```bash
-   adb install -r KROMA-androidtv-*.apk
-   ```
-
-Remplacez les adresses et les ports par ceux qu'affiche votre téléviseur.
+Remplacez `123456` par les six chiffres affichés sur le téléviseur.
 
 ## Amazon Fire TV
 
@@ -211,6 +201,17 @@ l'ancienne.
 Le téléviseur attend que vous acceptiez l'ordinateur. Acceptez la demande sur
 le téléviseur, cochez **Toujours autoriser sur cet ordinateur**, puis relancez
 la commande ou l'installeur.
+
+### L'installeur indique que le téléviseur n'affiche pas de code d'association
+
+Le téléviseur n'attend le code que tant que la fenêtre **Associer l'appareil
+avec un code d'association** est ouverte. Ouvrez-la de nouveau, laissez-la à
+l'écran et tapez le code affiché à ce moment-là.
+
+### L'installeur indique que le téléviseur a refusé le code d'association
+
+Le code change à chaque ouverture de la fenêtre **Associer l'appareil avec un
+code d'association**. Tapez les six chiffres affichés en ce moment.
 
 ### `This app has been blocked`
 

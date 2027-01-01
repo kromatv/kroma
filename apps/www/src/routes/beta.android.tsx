@@ -3,12 +3,12 @@ import { createFileRoute } from '@tanstack/react-router';
 import { BackLink } from '#site/components/back-link.component';
 import { ContactCard } from '#site/components/contact/contact-card.component';
 import { Container } from '#site/components/container.component';
-import { join } from '#site/components/download/links.component';
 import { MainAction } from '#site/components/download/main-action.component';
 import { StepList } from '#site/components/download/step-list.component';
 import { Lead, PageTitle } from '#site/components/title.component';
 import { getLocale } from '#site/lib/i18n';
 import { seo } from '#site/lib/seo';
+import { join } from '#site/lib/store-links';
 import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/beta/android')({

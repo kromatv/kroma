@@ -1,6 +1,6 @@
 import { useDownloadChannel } from '#site/components/download/channel';
-import { join } from '#site/components/download/links.component';
 import { MainAction } from '#site/components/download/main-action.component';
+import { join } from '#site/lib/store-links';
 import { m } from '#site/paraglide/messages';
 
 /** The invitation to TestFlight of the chosen channel. */

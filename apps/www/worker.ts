@@ -3,6 +3,7 @@ import { PRERENDER_HEADER } from './src/lib/prerender';
 import { rollingReleases } from './src/server/downloads';
 import { type Assets, lostPage } from './src/server/lost-page';
 import { inParts } from './src/server/parts';
+import { tvFile } from './src/server/tv-file';
 import serverEntry from '@tanstack/react-start/server-entry';
 import { paraglideMiddleware } from './src/paraglide/server.js';
 import {
@@ -53,7 +54,7 @@ async function renderRest(
   if (request.headers.has(PRERENDER_HEADER)) {
     return renderPage(request);
   }
-  return (await lostPage(request, ASSETS)) ?? renderPage(request);
+  return tvFile(pathname) ?? (await lostPage(request, ASSETS)) ?? renderPage(request);
 }
 
 type ExecCtx = { waitUntil(p: Promise<unknown>): void };

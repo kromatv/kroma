@@ -7,6 +7,7 @@ import {
   missingTargets,
   toSiteRelease,
   toSiteReleases,
+  withoutWithdrawn,
 } from './releases.ts';
 
 const HEX = 'bbc124ee97eedce6f94b6e9baaacb56301f2e968466ca5c3ec74b78a376e9b35';
@@ -247,5 +248,19 @@ describe('missingTargets', () => {
 
   it('has nothing to ask of no release at all', () => {
     expect(missingTargets([])).toEqual([]);
+  });
+});
+
+describe('withoutWithdrawn', () => {
+  it('leaves out the phone app that closes as it opens, and keeps the rest', () => {
+    const feed = Feed.parse([
+      release('v0.1.40', 'KROMA-mobile-0.1.40.apk', 'KROMA-androidtv-0.1.40.apk'),
+    ]);
+
+    const names = toSiteReleases(feed)
+      .map(withoutWithdrawn)
+      .flatMap(({ downloads }) => downloads.map(({ name }) => name));
+
+    expect(names).toEqual(['KROMA-androidtv-0.1.40.apk']);
   });
 });

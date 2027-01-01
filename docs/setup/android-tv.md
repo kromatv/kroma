@@ -7,30 +7,34 @@ projectors that run Android.
 
 There are two ways to install KROMA:
 
-- **From Google Play**, as a beta tester. Updates arrive on their own. This
-  needs Google Play on the TV.
+- **From Google Play**. Updates arrive on their own. This needs Google Play on
+  the TV.
 - **From the `.apk` file**, on devices without Google Play, such as a Fire TV
   or many projectors. The Downloader app installs it from the TV, and KROMA's
   installer from a computer. You install each update yourself.
 
 ## Install from Google Play
 
-KROMA is in a closed test on Google Play, so it does not appear in a search.
-Join the test from a phone or a computer, with the Google account that the TV
-uses.
+Do this on a phone or a computer, with the Google account that the TV uses.
 
-1. Join the tester group:
-   [groups.google.com/g/kroma-android-beta](https://groups.google.com/g/kroma-android-beta).
-2. Open the test page and select **Become a tester**:
-   [play.google.com/apps/testing/tv.kroma.app](https://play.google.com/apps/testing/tv.kroma.app).
-3. Open KROMA on Google Play in a browser:
+1. Open KROMA on Google Play in a browser:
    [play.google.com/store/apps/details?id=tv.kroma.app](https://play.google.com/store/apps/details?id=tv.kroma.app).
-4. Select **Install**, choose your TV in the device list, and select
+2. Select **Install**, choose your TV in the device list, and select
    **Install** again.
 
 The TV downloads KROMA in the next minutes. It appears with your other apps.
-Google says the test page can take a few hours to work after you join the
-group.
+
+If Google Play does not find KROMA, it is not public there yet.
+[Install it without Google Play](#install-without-google-play), or become a
+tester first:
+
+1. Join the tester group:
+   [groups.google.com/g/kroma-android-beta](https://groups.google.com/g/kroma-android-beta).
+   Until you join, the page says that you have no access.
+2. Open the test page and select **Become a tester**:
+   [play.google.com/apps/testing/tv.kroma.app](https://play.google.com/apps/testing/tv.kroma.app).
+   Google says that it can take a few hours to work after you join the group.
+3. Open KROMA on Google Play again.
 
 ## Install without Google Play
 
@@ -49,15 +53,13 @@ This needs nothing but the TV.
      **Downloader**.
    - On Fire TV: **Settings** > **My Fire TV** > **Developer Options** >
      **Install unknown apps**, then turn on **Downloader**.
-3. Open Downloader and enter this address:
+3. Open Downloader and enter this address, which is always the latest version:
 
    ```
-   https://github.com/kromatv/kroma/releases/latest
+   kroma.tv/tv.apk
    ```
 
-4. Scroll to the list of files and select the one that starts with
-   `KROMA-androidtv`.
-5. When the download ends, select **Install**.
+4. When the download ends, select **Install**.
 
 KROMA appears in the full list of apps. Some home screens do not add sideloaded
 apps to their main row on their own.

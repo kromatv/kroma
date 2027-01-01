@@ -131,8 +131,8 @@ Utilisez `--no-web` de la même façon pour revenir à l'app native.
 
 [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop) est une
 application de bureau gratuite pour Windows, macOS et Linux, développée par la
-communauté webOS Homebrew. Ce n'est pas un produit LG. Utilisez-la sur
-Windows, où l'installeur de KROMA ne fonctionne pas. Elle remplace
+communauté webOS Homebrew. Ce n'est pas un produit LG. Utilisez-la si vous
+préférez une application avec des fenêtres au terminal. Elle remplace
 [Installer KROMA](#installer-kroma) et
 [Mettre à jour KROMA](#mettre-à-jour-kroma) ci-dessus.
 
