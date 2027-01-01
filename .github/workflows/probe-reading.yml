@@ -23,41 +23,16 @@ jobs:
           run-id: 53092443421
           github-token: ${{ github.token }}
       - run: brew install --quiet tesseract imagemagick
-      - name: The search field
+      - name: The search field and the code
         run: |
           p=$(find tv -name 'letters-failed-1.png')
-          for how in "" "-colorspace Gray" "-colorspace Gray -negate" "-colorspace Gray -negate -resize 50%" "-colorspace Gray -negate -resize 200%" "-colorspace Gray -negate -normalize" "-colorspace Gray -negate -level 0%,70%" "-colorspace Gray -threshold 35% -negate"; do
-            for band in "100%x12%+0+0" "100%x8%+0+0"; do
-              magick "$p" -gravity north -crop "$band" +repage $how top.png
-              for psm in 6 7 11; do
-                echo "[$how][$band][$psm] $(tesseract top.png - --psm $psm tsv 2>/dev/null | awk -F'\t' 'NR>1 && $11>=0 {printf "%s(%d) ", $12, $11}')"
-              done
-            done
+          for how in "-alpha off" "-alpha off -colorspace Gray -negate" "-alpha off -colorspace Gray -negate -resize 50%"; do
+            magick "$p" -gravity north -crop "100%x12%+0+0" +repage $how top.png
+            echo "[$how] $(tesseract top.png - --psm 11 tsv 2>/dev/null | awk -F'\t' 'NR>1 && $11>=0 {printf "%s(%d) ", $12, $11}')"
           done
-      - name: The code
-        run: |
           for p in $(find mac -name 'updates-failed-*.png'); do
-            magick identify "$p"
-            for how in "" "-colorspace Gray -negate" "-colorspace Gray -negate -resize 50%" "-colorspace Gray -negate -resize 25%"; do
+            for how in "-alpha off -colorspace Gray -negate" "-alpha off -colorspace Gray -negate -resize 50%" "-alpha off -colorspace Gray -negate -resize 200%"; do
               magick "$p" $how all.png
-              echo "[$how] $(tesseract all.png - --psm 11 tsv 2>/dev/null | awk -F'\t' 'NR>1 && $12 ~ /[0-9]/ {printf "%s(%d) %sx%s at %s,%s  ", $12, $11, $9, $10, $7, $8}')"
+              echo "[$how] $(tesseract all.png - --psm 11 tsv 2>/dev/null | awk -F'\t' 'NR>1 && $11>40 {printf "%s(%d) ", $12, $11}')"
             done
           done
-      - name: What the Mac reads by itself
-        run: |
-          cat > see.swift <<'S'
-          import Foundation
-          import Vision
-          for path in CommandLine.arguments.dropFirst() {
-            let request = VNRecognizeTextRequest()
-            request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = false
-            try VNImageRequestHandler(url: URL(fileURLWithPath: path)).perform([request])
-            print(path)
-            for seen in request.results ?? [] {
-              if let best = seen.topCandidates(1).first { print("  ", best.confidence, best.string) }
-            }
-          }
-          S
-          swiftc -O see.swift -o see
-          time ./see $(find tv mac -name '*-failed-*.png')
