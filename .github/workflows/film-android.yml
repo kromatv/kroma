@@ -1,0 +1,102 @@
+name: Film the home's posters on Android
+on:
+  push:
+    branches: [test/film-for-you]
+permissions:
+  contents: read
+  actions: read
+env:
+  BUILD_RUN: '53083031452'
+  SERVER_RUN: '53083031381'
+  MAIN: 962fd329ef
+  FIXED: 95f5fe6979b1a588d4a746703038573b1d6ad751
+jobs:
+  film:
+    name: Before and after, on a simulated Android phone
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Bring the app and the server
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/spk /tmp/server /tmp/apk
+          gh run download "$SERVER_RUN" -n kroma-synology-spk -D /tmp/spk
+          gh run download "$BUILD_RUN" -n kroma-mobile-apk -D /tmp/apk
+          tar -xf "$(find /tmp/spk -name '*-x86_64.spk' | head -1)" -C /tmp/spk
+          tar -xf /tmp/spk/package.tgz -C /tmp/server
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg tesseract-ocr
+      - name: Start a server with a few films
+        run: |
+          python3 film/setup.py /tmp/films "$PWD" media
+          PATH="/tmp/server/ffmpeg/bin:$PATH" KROMA_PORT=4140 KROMA_DATA_DIR=/tmp/films/data KROMA_MEDIA_DIRS=/tmp/films/media/shows:/tmp/films/media/movies \
+            nohup /tmp/server/bin/kroma-server > /tmp/server.log 2>&1 &
+          ART=hues nohup bun film/front.ts > /tmp/front.log 2>&1 &
+          for _ in $(seq 60); do curl -sf http://127.0.0.1:4144/api/health > /dev/null && break; sleep 1; done
+      - name: Write the two programs
+        run: |
+          write() {
+            (cd "/tmp/$1" && bun install --frozen-lockfile)
+            python3 film/setup.py /tmp/films "/tmp/$1" account
+            (cd "/tmp/$1/clients/mobile" && mkdir -p "/tmp/out-$1" && CI=1 npx expo export:embed --entry-file src/main.ts \
+              --platform android --dev false --bytecode --bundle-output "/tmp/out-$1/index.android.bundle" --assets-dest "/tmp/out-$1/res")
+            ls -la "/tmp/out-$1"
+          }
+          git worktree add /tmp/before "$MAIN" && write before
+          git worktree add /tmp/after "$MAIN"
+          git fetch origin "$FIXED"
+          git -C /tmp/after -c user.name=film -c user.email=film@localhost merge --squash FETCH_HEAD
+          git -C /tmp/after diff --stat HEAD && write after
+      - name: Put each program in the app
+        run: |
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          keytool -genkeypair -keystore /tmp/film.jks -storepass android -keypass android -alias film -dname CN=film -keyalg RSA -validity 30
+          for side in before after; do
+            mkdir -p "/tmp/in-$side/assets" && cp "/tmp/out-$side/index.android.bundle" "/tmp/in-$side/assets/"
+            cp /tmp/apk/*.apk "/tmp/$side-open.apk"
+            (cd "/tmp/in-$side" && zip -q -0 "/tmp/$side-open.apk" assets/index.android.bundle)
+            "$tools/zipalign" -P 16 -f 4 "/tmp/$side-open.apk" "/tmp/$side-flat.apk"
+            "$tools/apksigner" sign --ks /tmp/film.jks --ks-pass pass:android --out "/tmp/$side.apk" "/tmp/$side-flat.apk"
+            rm "/tmp/$side-open.apk" "/tmp/$side-flat.apk"
+          done
+          ls -la /tmp/*.apk
+      - name: Start the phone
+        run: |
+          git fetch origin test/try-every-app
+          git show FETCH_HEAD:packages/trials/scripts/start-android.sh > /tmp/start-android.sh
+          bash /tmp/start-android.sh phone
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Film
+        run: |
+          adb shell wm size 720x1600 && adb shell wm density 280
+          adb shell settings put system show_touches 1
+          adb shell cmd uimode night yes
+          adb reverse tcp:4144 tcp:4144
+          for side in before after; do
+            adb uninstall tv.kroma.app || true
+            adb install -g "/tmp/$side.apk"
+            adb shell cmd locale set-app-locales tv.kroma.app --locales fr-FR || true
+            adb shell monkey -p tv.kroma.app -c android.intent.category.LAUNCHER 1
+            sleep 45
+            python3 film/android.py "films/$side" || echo "::error::$side was not filmed to its end"
+          done
+      - name: What they said
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p films && cp /tmp/server.log /tmp/front.log films/ || true
+          adb logcat -d -t 2000 > films/logcat.txt || true
+          adb exec-out screencap -p > films/last.png || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: films-android
+          path: films
+          retention-days: 5
