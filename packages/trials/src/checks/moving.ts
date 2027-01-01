@@ -12,7 +12,7 @@ import type { Check } from './check';
 import { switchTo } from './switches';
 import { openTitle, PLAY, play } from './titles';
 
-const LONGEST_MS = 900_000;
+const LONGEST_MS = 1_500_000;
 const EARLIEST_S = 11;
 const LATEST_S = 2.5;
 const PAUSES = 3;

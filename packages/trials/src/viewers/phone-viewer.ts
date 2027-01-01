@@ -1,6 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
 import type { Phone, Thing } from '../apps/phone';
-import { inTurn } from '../in-turn';
 import { OWNER } from '../server/owner';
 import { untilItSays } from './eyes';
 import { PhonePlayer } from './phone-player';
@@ -144,7 +143,7 @@ export class PhoneViewer implements Viewer {
   }
 
   control(name: RegExp, times = 1): Promise<void> {
-    return inTurn(Array.from({ length: times }), () => this.player.press(name));
+    return this.player.press(name, times);
   }
 
   async slide({ to, of }: Slide): Promise<Aim> {

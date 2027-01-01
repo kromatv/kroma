@@ -11,6 +11,7 @@ import type { Aim, House, MenuPage, Slide, Sofa, Viewer } from './viewer';
 
 const LANGUAGE_ROW = /^(Language|Langue|اللغة)$/;
 const PRESSES_HOME = 6;
+const CARD_LOOKS = 5;
 const HOME = /^(Home|Accueil|الرئيسية)$/;
 const HOME_IN_PICTURE = /\b(Movies|Series|For you)\b/;
 const SLIDE_PRESSES = 9;
@@ -125,11 +126,17 @@ export class TvViewer extends SameWays implements Viewer {
     await setTimeout(Math.max(0, began + STEP_MS - Date.now()));
   }
 
+  // The card goes by itself after a few seconds, so it may leave at any moment.
   private async putResumeCardAway(): Promise<void> {
-    const stops = await this.remote.stops();
-    if (stops.some(({ label }) => label === 'Restart')) {
-      await this.remote.choose(/^Resume$/);
-    }
+    await tryUpTo(CARD_LOOKS, async () => {
+      const stops = await this.remote.stops();
+      if (!stops.some(({ label }) => label === 'Restart')) {
+        return true;
+      }
+      const isReached = stops.some(({ label, focused }) => focused && label === 'Resume');
+      await this.remote.press(isReached ? 'Enter' : 'Right');
+      return false;
+    });
   }
 
   private async toMenu(): Promise<void> {

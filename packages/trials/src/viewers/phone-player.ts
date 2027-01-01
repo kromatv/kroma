@@ -6,7 +6,10 @@ import type { PhoneSight } from './phone-sight';
 
 const SHOWN_MS = 350;
 const BAR_MS = 5000;
+const HIDDEN_MS = 8000;
+const AGAIN_MS = 250;
 const PRESSES = 3;
+const PLAYING = /^(Pause|Play)$/;
 const MORE = /^Settings$/;
 const CLOSE = /^Close$/;
 // The icon of a row is read as a letter or two where the letters are read off the picture.
@@ -27,14 +30,21 @@ function filmIn(screen: Place): Place {
 export class PhonePlayer {
   constructor(private readonly sight: PhoneSight) {}
 
-  /** Presses a control on the picture, or in the panel for one that is not there. */
-  async press(name: RegExp): Promise<void> {
-    if (await tryUpTo(PRESSES, () => this.pressed(name))) {
+  /** Presses a control on the picture, as quickly as a finger does when more than once, or in the
+   * panel for one that is not there. */
+  async press(name: RegExp, times = 1): Promise<void> {
+    let place: Place | undefined;
+    await tryUpTo(PRESSES, async () => {
+      place = await this.shown(name);
+      return place !== undefined;
+    });
+    if (place === undefined) {
+      await this.wake();
+      await this.sight.tap(MORE);
+      await this.sight.tap(name);
       return;
     }
-    await this.wake();
-    await this.sight.tap(MORE);
-    await this.sight.tap(name);
+    await this.tapAgain(place, times);
   }
 
   /** Presses the seek bar at a share of its length. */
@@ -72,23 +82,36 @@ export class PhonePlayer {
     }
   }
 
-  private async pressed(name: RegExp): Promise<boolean> {
-    await setTimeout(SHOWN_MS);
-    await this.wake();
-    const control = await this.sight.find(name);
-    if (control === undefined) {
-      return false;
+  private async tapAgain(place: Place, times: number): Promise<void> {
+    await this.sight.phone.tap(place);
+    if (times > 1) {
+      await setTimeout(AGAIN_MS);
+      await this.tapAgain(place, times - 1);
     }
-    await this.sight.phone.tap(control.place);
-    return true;
+  }
+
+  // Where looking takes seconds, controls seen on the picture can be gone before a finger is down.
+  private async shown(name: RegExp): Promise<Place | undefined> {
+    await until('the controls hide', HIDDEN_MS, async () => !(await this.isAwake()) || undefined)
+      .then(() => this.touch())
+      .catch(() => undefined);
+    return (await this.sight.find(name))?.place;
+  }
+
+  private async isAwake(): Promise<boolean> {
+    return (await this.sight.find(PLAYING)) !== undefined;
   }
 
   private async wake(): Promise<void> {
-    if ((await this.sight.find(/^(Pause|Play)$/)) === undefined) {
-      const { phone } = this.sight;
-      const [screen] = await phone.things();
-      await phone.tap(filmIn(screen?.place ?? NO_SCREEN));
-      await setTimeout(SHOWN_MS);
+    if (!(await this.isAwake())) {
+      await this.touch();
     }
+  }
+
+  private async touch(): Promise<void> {
+    const { phone } = this.sight;
+    const [screen] = await phone.things();
+    await phone.tap(filmIn(screen?.place ?? NO_SCREEN));
+    await setTimeout(SHOWN_MS);
   }
 }

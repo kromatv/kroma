@@ -31,6 +31,14 @@ it('wakes the controls again when they hid before the press', async () => {
   expect(phone.done).toEqual(['tap The film', 'tap Pause', 'tap The film', 'tap Forward 10 s']);
 });
 
+it('presses as often as asked before the controls hide again', async () => {
+  const phone = new FakePhone(['The film'], { 'The film': ['The film', 'Pause', 'Back 10 s'] });
+
+  await playerOf(phone).press(/^Back/, 3);
+
+  expect(phone.done).toEqual(['tap The film', ...Array.from({ length: 3 }, () => 'tap Back 10 s')]);
+});
+
 it('opens the panel for a control that is not on the picture', async () => {
   const phone = new FakePhone(['Pause', 'Settings'], { Settings: ['Forward 10 s', 'Pause'] });
 

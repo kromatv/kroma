@@ -31,6 +31,7 @@ const NO_SCREEN: Place = { x: 0, y: 0, width: 400, height: 800 };
 export class AppleHandheld extends AppleApp implements Phone {
   readonly name: string;
   readonly computer = 'localhost';
+  readonly isSlow = true;
   protected readonly model: AppleDevice;
   private readonly turned: boolean;
 
