@@ -34,14 +34,48 @@ impl Stream {
         })
     }
 
-    /// The same by `samples` too, some of the first of the track, which may hold what the
-    /// configuration does not tell. `None` where one of them is not read here.
-    pub fn told_by(mut self, mut samples: impl Iterator<Item: AsRef<[u8]>>) -> Option<Self> {
+    /// The same by `samples` too, the first of the track, which may hold what the
+    /// configuration does not tell. It reads no more of them than it takes. `None` where
+    /// one of those is not read here, or where they all say too little.
+    pub fn told_by(mut self, samples: impl Iterator<Item: AsRef<[u8]>>) -> Option<Self> {
+        /// Enough of a track that tells all it has in the first.
+        const SURE: usize = 8;
         let mut decoder = Decoder::<STEREO>::new(&self);
-        let all = samples.all(|sample| decoder.is_whole(sample.as_ref()));
-        self.heads = decoder.heads();
-        let is_known = |heads: &Vec<Option<Head>>| heads.iter().any(Option::is_some);
-        (all && self.heads.as_ref().is_none_or(is_known)).then_some(self)
+        let mut read = Vec::new();
+        for sample in samples {
+            if read.len() >= SURE && self.is_known() {
+                break;
+            }
+            if !decoder.is_whole(sample.as_ref()) {
+                return None;
+            }
+            self.learn(decoder.heads());
+            read.push(sample);
+        }
+        (self.is_known() && self.reads(&read)).then_some(self)
+    }
+
+    /// Whether all that it takes to read the track is told. Where it is not, the samples
+    /// of the track may do it.
+    pub fn is_known(&self) -> bool {
+        let is_told = |heads: &Vec<Option<Head>>| heads.iter().any(Option::is_some);
+        self.heads.as_ref().is_none_or(is_told)
+    }
+
+    // Keeps the first that each channel goes by.
+    fn learn(&mut self, heads: Option<Vec<Option<Head>>>) {
+        if let (Some(known), Some(heads)) = (&mut self.heads, heads) {
+            known.resize(heads.len(), None);
+            let each = known.iter_mut().zip(heads);
+            each.for_each(|(known, head)| *known = known.or(head));
+        }
+    }
+
+    // Whether those before the one that told how the high notes are made are read by it too.
+    fn reads(&self, samples: &[impl AsRef<[u8]>]) -> bool {
+        let mut decoder = Decoder::<STEREO>::new(self);
+        let mut each = samples.iter();
+        self.heads.is_none() || each.all(|sample| decoder.is_whole(sample.as_ref()))
     }
 
     /// How long a sample of the track lasts.

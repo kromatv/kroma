@@ -1,8 +1,8 @@
 use super::Unread;
 use crate::bytes::rescaled;
-use crate::source::{Chosen, Opening};
+use crate::source::{Chosen, Opening, Source};
 use crate::track::{PICTURE, Sample, Track};
-use crate::wanted::{Sound, Wanted};
+use crate::wanted::{Sound, Wanted, is_told_later};
 
 /// The first samples of a film, on a clock that begins with it.
 pub(super) struct First<'a> {
@@ -36,11 +36,7 @@ impl<'a> First<'a> {
         all.filter_map(|sample| Some((sample.time, self.held.get(sample.range())?)))
     }
 
-    pub(super) fn sounds(
-        &self,
-        chosen: &Chosen<'_>,
-        asked: &[(usize, Wanted)],
-    ) -> Result<Vec<Sound>, Unread> {
+    fn sounds(&self, chosen: &Chosen<'_>, asked: &[(usize, Wanted)]) -> Result<Vec<Sound>, Unread> {
         let each = chosen.sounds.iter().zip(asked).zip(PICTURE + 1..);
         let sound = |((track, (_, wanted)), of): ((&&Track, &(usize, Wanted)), usize)| {
             let first: Vec<_> = self.of_track(of).collect();
@@ -51,6 +47,25 @@ impl<'a> First<'a> {
         };
         each.map(sound).collect()
     }
+}
+
+// The sounds `asked` for as the `first` samples of the film say they are read, or as more
+// of them do where those say too little.
+pub(super) fn sounds(
+    source: &Source,
+    (first, chosen): (&First<'_>, &Chosen<'_>),
+    asked: &[(usize, Wanted)],
+) -> Result<Vec<Sound>, Unread> {
+    const MORE: usize = 64;
+    let sounds = first.sounds(chosen, asked);
+    let mut each = chosen.sounds.iter().zip(asked);
+    let goes_on = each.any(|(track, (_, wanted))| is_told_later(track, *wanted));
+    if sounds.is_ok() || !goes_on {
+        return sounds;
+    }
+    let mut buf = Vec::new();
+    let opening = source.opening(chosen, (MORE, &mut buf))?;
+    First::of(opening, &buf, chosen).sounds(chosen, asked)
 }
 
 // `begins`, which is on the clock of the picture, on the one of the track at `of`.

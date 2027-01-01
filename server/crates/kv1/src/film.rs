@@ -13,7 +13,7 @@ use crate::standing::{can_begin_anew, stands_alone, starts_anew};
 use crate::stills::Stills;
 use crate::track::{Codec, Key, Kind, PICTURE, Sample, Track, Weight};
 use crate::wanted::{Made, Sound, Wanted};
-use first::{First, since, wait};
+use first::{First, since, sounds, wait};
 
 const LOOK_BACK: usize = 16;
 
@@ -92,9 +92,9 @@ impl Film {
             picture: &picture,
             sounds: heard(&source, asked)?,
         };
-        let opening = source.opening(&chosen, &mut buf)?;
+        let opening = source.opening(&chosen, (1, &mut buf))?;
         let first = First::of(opening, &buf, &chosen);
-        let sounds = first.sounds(&chosen, asked)?;
+        let sounds = sounds(&source, (&first, &chosen), asked)?;
         let held = first.of_track(PICTURE).next();
         Ok(Arc::new(Self {
             restates: held.is_some_and(|(_, held)| stands_alone(&picture, held)),

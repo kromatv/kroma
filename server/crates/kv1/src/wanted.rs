@@ -224,11 +224,19 @@ fn read_by(wanted: Wanted, track: &Track, first: &[(i64, &[u8])]) -> Option<Stre
 
 // AAC may hold more in its samples than the track says.
 fn read_aac(track: &Track, first: &[(i64, &[u8])]) -> Option<Stream> {
-    const SURE: usize = 8;
     let stream = aac::Stream::of(&track.config)?;
-    let few = first.iter().take(SURE);
-    let few = few.map(|(_, held)| [&track.prefix, *held].concat());
-    stream.told_by(few).map(Stream::Aac)
+    let each = first
+        .iter()
+        .map(|(_, held)| [&track.prefix, *held].concat());
+    stream.told_by(each).map(Stream::Aac)
+}
+
+/// Whether the samples of the track may have to say how it is read.
+pub(crate) fn is_told_later(track: &Track, wanted: Wanted) -> bool {
+    let is_unsure = |stream: aac::Stream| !stream.is_known();
+    wanted != Wanted::Kept
+        && track.codec == Codec::Aac
+        && aac::Stream::of(&track.config).is_some_and(is_unsure)
 }
 
 // What a sample of the track says of all of it, if it does.

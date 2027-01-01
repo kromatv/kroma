@@ -235,7 +235,9 @@ fn the_first_of_all_the_tracks_is_when_the_film_begins() {
         sounds: Vec::new(),
     };
 
-    let opening = film.opening(&chosen, &mut Vec::new()).expect("the opening");
+    let opening = film
+        .opening(&chosen, (1, &mut Vec::new()))
+        .expect("the opening");
 
     assert_eq!((opening.begins, opening.samples.len()), (0, 4));
 }

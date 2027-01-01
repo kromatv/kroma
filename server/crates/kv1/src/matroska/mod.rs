@@ -103,14 +103,18 @@ impl Matroska {
         })
     }
 
-    pub(crate) fn opening(&self, chosen: &Chosen<'_>, buf: &mut Vec<u8>) -> io::Result<Opening> {
+    pub(crate) fn opening(
+        &self,
+        chosen: &Chosen<'_>,
+        (least, buf): (usize, &mut Vec<u8>),
+    ) -> io::Result<Opening> {
         let mut want = FURTHER;
         loop {
             let have = self.read_some(self.head.first_cluster, want, buf)?;
             let read = buf.get(..have).unwrap_or_default();
             let found = samples(read, chosen, (None, None));
-            let has = |of: usize| found.iter().any(|sample| sample.of == of);
-            let is_enough = chosen.tracks().all(|(of, _)| has(of));
+            let held = |of: usize| found.iter().filter(|sample| sample.of == of).count();
+            let is_enough = chosen.tracks().all(|(of, _)| held(of) >= least);
             if is_enough || have < want || want >= LONGEST_OPENING {
                 return Ok(Opening {
                     begins: self.begins(read),

@@ -184,8 +184,10 @@ On one core of an Intel Xeon at 2.3 GHz, the kind a cloud rents, with
 - Each reader is held against a decoder made by others, sample by sample: Opus by
   the twelve test files of RFC 8251, the rest by what ffmpeg plays.
 - AAC was read from the test sounds of its standard too. HE-AAC tells its high notes
-  only in its samples, so [`aac::Stream::told_by`] is given the first of them: it is
-  `None` for a track that uses what is not read here.
+  only in its samples, and some tracks say how to make them a second or more after they
+  begin. So [`aac::Stream::told_by`] is given the first of them, goes as far as it has
+  to and reads all of those again by what it found. It is `None` for a track that uses
+  what is not read here.
 - HE-AAC v2 tells how its one channel becomes two in 20 bands or in 34. Those 34 are
   heard in 20, as in the simpler of the two decoders of the standard. ffmpeg splits
   them finer, so the two differ there.

@@ -284,6 +284,8 @@ fn a_film_whose_sound_begins_after_a_large_picture_is_read_up_to_it() {
     let begun = [
         block((PICTURE, 0), true, &large),
         block((SOUND, 5), true, b"s0"),
+        block((PICTURE, 40), true, &large),
+        block((SOUND, 45), true, b"s1"),
     ];
     film.clusters[0] = cluster(0, &begun);
     let film = film.opened(&[]);
@@ -295,10 +297,15 @@ fn a_film_whose_sound_begins_after_a_large_picture_is_read_up_to_it() {
         sounds: vec![sound],
     };
 
-    let opening = film.opening(&chosen, &mut Vec::new()).expect("read it");
+    let [one, both] = [1, 2].map(|least| {
+        let opening = film.opening(&chosen, (least, &mut Vec::new()));
+        opening.expect("read it")
+    });
 
-    assert_eq!(opening.begins, 0);
-    assert!(opening.samples.iter().any(|sample| sample.of == 1));
+    let sounds = |opening: &Opening| opening.samples.iter().filter(|held| held.of == 1).count();
+    assert_eq!((one.begins, both.begins), (0, 0));
+    assert_eq!(sounds(&one), 1);
+    assert!(sounds(&both) > 1);
 }
 
 #[test]
