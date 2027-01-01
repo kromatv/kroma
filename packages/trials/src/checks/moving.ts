@@ -8,15 +8,23 @@ import { FilmStrip, type Landing } from '../viewers/film-strip';
 import type { Slide, Viewer } from '../viewers/viewer';
 import type { Check } from './check';
 import { switchTo } from './switches';
-import { openTitle, PLAY } from './titles';
+import { openTitle, PLAY, play } from './titles';
 
 const LONGEST_MS = 900_000;
 const EARLIEST_S = 11;
 const LATEST_S = 2.5;
 const SHORTEST_SLIDE_S = 40;
+const MOST_LOST_S = 1.2;
 const LEFT_AT_S = 404;
 const Transcodes = z.object({ sessions: z.array(LiveTranscode) });
 const Place = z.object({ positionMs: z.number() });
+
+type Engine = 'ffmpeg' | 'kv1';
+
+interface Going {
+  readonly viewer: Viewer;
+  readonly strip: FilmStrip;
+}
 
 interface Move {
   readonly name: string;
@@ -28,6 +36,7 @@ interface Move {
 interface Step {
   readonly said: string;
   readonly isRight: boolean;
+  readonly isSmooth: boolean;
   /** The film never came back, so there is nothing to move next. */
   readonly isStuck?: boolean;
 }
@@ -36,18 +45,26 @@ function isNear({ at, after }: Landing, wanted: number): boolean {
   return at > wanted - EARLIEST_S && at < wanted + after + LATEST_S;
 }
 
+function isThere({ from = 0, ...landing }: Landing, wanted?: number): boolean {
+  return wanted === undefined
+    ? Math.abs(landing.at - from) > SHORTEST_SLIDE_S
+    : isNear(landing, wanted);
+}
+
 function stepOf(name: string, landing: Landing, wanted?: number): Step {
-  const { from = wanted ?? 0, at, after } = landing;
-  const isRight =
-    wanted === undefined ? Math.abs(at - from) > SHORTEST_SLIDE_S : isNear(landing, wanted);
+  const { from = wanted ?? 0, at, after, lost } = landing;
+  const isSmooth = lost < MOST_LOST_S;
   const asked = wanted === undefined ? '' : ` for ${wanted.toFixed(1)}`;
-  const said = `${name}: ${after.toFixed(1)} s, from ${from.toFixed(1)} to ${at.toFixed(1)}${asked}`;
-  return { said: isRight ? said : `WRONG ${said}`, isRight };
+  const held = isSmooth ? '' : `, then held for ${lost.toFixed(1)} s`;
+  const went = `from ${from.toFixed(1)} to ${at.toFixed(1)}${asked}${held}`;
+  const isRight = isThere(landing, wanted);
+  const said = `${name}: ${after.toFixed(1)} s, ${went}`;
+  return { said: isRight ? said : `WRONG ${said}`, isRight, isSmooth };
 }
 
 function wrong(name: string, error: unknown): Step {
   const said = error instanceof Error ? error.message : String(error);
-  return { said: `WRONG ${name}: ${said}`, isRight: false, isStuck: true };
+  return { said: `WRONG ${name}: ${said}`, isRight: false, isSmooth: false, isStuck: true };
 }
 
 function tens(viewer: Viewer, times: number): Move {
@@ -64,7 +81,7 @@ function slide(viewer: Viewer, [from, to]: readonly [number, number]): Move {
   return { name: `Seek bar to ${to} s`, press: () => viewer.slide(way) };
 }
 
-async function make(strip: FilmStrip, { name, press, by }: Move): Promise<Step> {
+async function make({ strip }: Going, { name, press, by }: Move): Promise<Step> {
   try {
     let asked: number | undefined;
     const landing = await strip.jump(async () => {
@@ -77,7 +94,7 @@ async function make(strip: FilmStrip, { name, press, by }: Move): Promise<Step> 
   }
 }
 
-async function open(viewer: Viewer, strip: FilmStrip): Promise<Step> {
+async function open({ viewer, strip }: Going): Promise<Step> {
   const { house } = viewer;
   const id = await titleId(house.owner, CONVERTED_FILM.name);
   await openTitle(viewer, CONVERTED_FILM.name);
@@ -91,11 +108,28 @@ async function open(viewer: Viewer, strip: FilmStrip): Promise<Step> {
   }
 }
 
-async function enginesOf({ house }: Viewer): Promise<string> {
+async function enginesOf({ house }: Viewer): Promise<readonly string[]> {
   const { sessions } = await house.owner.ask('/admin/transcodes', Transcodes);
   const mine = sessions.filter(({ title }) => title === CONVERTED_FILM.name);
-  const names = mine.map(({ engine, audio }) => `${engine ?? 'ffmpeg'} (${audio})`);
-  return [...new Set(names)].join(', ') || 'played as it is';
+  return [...new Set(mine.map(({ engine, audio }) => `${engine ?? 'ffmpeg'} (${audio})`))];
+}
+
+// A computer plays every sound by itself, and asks the server for a smaller picture alone.
+async function askForPicture(viewer: Viewer): Promise<void> {
+  if ((await enginesOf(viewer)).length === 0) {
+    await viewer.set(/^Quality/, /^\d{3,4}p$/);
+  }
+}
+
+// An app that plays the sound of this film by itself asks the server for it all the same in the
+// second language of the film, or once its volume is evened out, which a television offers with KV1.
+async function askForSound(viewer: Viewer, engine: Engine): Promise<void> {
+  await play(viewer, CONVERTED_FILM.name);
+  await viewer.track('sound', /^French/);
+  if (engine === 'kv1') {
+    await viewer.set(/^Audio filters/, /^Night mode/);
+  }
+  await openTitle(viewer, CONVERTED_FILM.name);
 }
 
 // Nothing of the film is left from an earlier visit, as on another day.
@@ -107,7 +141,8 @@ async function leavePartway({ house }: Viewer): Promise<void> {
   await house.server.start();
 }
 
-async function goAround(viewer: Viewer, strip: FilmStrip): Promise<readonly Step[]> {
+async function goAround(going: Going): Promise<readonly Step[]> {
+  const { viewer } = going;
   const done: Step[] = [];
   const all = [
     'open',
@@ -123,27 +158,31 @@ async function goAround(viewer: Viewer, strip: FilmStrip): Promise<readonly Step
   ] as const;
   await inTurn(all, async (next) => {
     if (next === 'open') {
-      done.push(await open(viewer, strip));
+      done.push(await open(going));
     } else if (done.at(-1)?.isStuck !== true) {
-      done.push(await make(strip, next));
+      await askForPicture(viewer);
+      done.push(await make(going, next));
     }
   });
   return done;
 }
 
-function moving(id: CheckId, to: 'everyone' | 'nobody'): Check {
+function moving(id: CheckId, engine: Engine): Check {
   return {
     id,
     once: true,
     longestMs: LONGEST_MS,
     run: async (viewer) => {
-      await switchTo(viewer.house, 'kv1', { to });
+      await switchTo(viewer.house, 'kv1', { to: engine === 'kv1' ? 'everyone' : 'nobody' });
+      await askForSound(viewer, engine);
       await leavePartway(viewer);
       const strip = new FilmStrip(viewer.app);
       try {
-        const steps = await goAround(viewer, strip);
-        const told = [await enginesOf(viewer), ...steps.map(({ said }) => said)].join('. ');
-        if (steps.some(({ isRight }) => !isRight)) {
+        const steps = await goAround({ viewer, strip });
+        const engines = (await enginesOf(viewer)).join(', ') || 'played as it is';
+        const told = [engines, ...steps.map(({ said }) => said)].join('. ');
+        const { isSlow = false } = viewer.app;
+        if (steps.some(({ isRight, isSmooth }) => !isRight || !(isSmooth || isSlow))) {
           throw new Error(told);
         }
         return told;
@@ -156,7 +195,4 @@ function moving(id: CheckId, to: 'everyone' | 'nobody'): Check {
 }
 
 /** Moves of every kind in a film the server repackages, each with the time its picture took. */
-export const MOVING: readonly Check[] = [
-  moving('moves', 'nobody'),
-  moving('moves-kv1', 'everyone'),
-];
+export const MOVING: readonly Check[] = [moving('moves', 'ffmpeg'), moving('moves-kv1', 'kv1')];

@@ -1,0 +1,77 @@
+import { expect, it, vi } from 'vitest';
+import { fakePictures } from '../programs.fixture';
+import { quickTime } from '../quick-time.fixture';
+import { FilmStrip } from './film-strip';
+import { FakeTelevision } from './television.fixture';
+
+const SHOT_MS = 300;
+
+quickTime();
+
+/** A film at a moment of its own at each time since the test began, or a black screen. */
+function stripOf(filmAt: (ms: number) => number | undefined) {
+  const began = Date.now();
+  const sinceBegan = () => Date.now() - began;
+  const draw = fakePictures(() => {
+    const at = filmAt(sinceBegan());
+    return at === undefined ? 'Loading' : `00:00:${at.toFixed(1).padStart(4, '0')}`;
+  });
+  const picture = async (file: string) => {
+    await draw(file);
+    vi.setSystemTime(Date.now() + SHOT_MS);
+  };
+  return new FilmStrip(Object.assign(new FakeTelevision({}), { picture }));
+}
+
+const nothing = async () => undefined;
+
+it('says where a film went on and how long its picture took', async () => {
+  const strip = stripOf((ms) => (ms < 1200 ? 40 + ms / 1000 : 20 + (ms - 1200) / 1000));
+
+  const landing = await strip.jump(nothing);
+
+  strip.close();
+  expect(landing.from).toBeCloseTo(40, 0);
+  expect(landing.at).toBeCloseTo(20, 0);
+  expect(landing.after).toBeCloseTo(1, 0);
+  expect(landing.lost).toBeCloseTo(0, 0);
+});
+
+it('follows a film sent on twice to the last place', async () => {
+  const jumps = [900, 1800];
+  const strip = stripOf((ms) => 10 + ms / 1000 + 15 * jumps.filter((at) => ms >= at).length);
+
+  const landing = await strip.jump(nothing);
+
+  strip.close();
+  expect(landing.at).toBeGreaterThan(40);
+});
+
+it('waits for the picture of a film just opened', async () => {
+  const strip = stripOf((ms) => (ms < 2000 ? undefined : 30 + (ms - 2000) / 1000));
+
+  const landing = await strip.open(nothing);
+
+  strip.close();
+  expect(landing.at).toBeCloseTo(30, 0);
+  expect(landing.after).toBeGreaterThan(1.9);
+});
+
+it('says how long a film held its picture once it was there', async () => {
+  const strip = stripOf((ms) => (ms < 300 ? 50 : 10 + Math.max(0, ms - 2000) / 1000));
+
+  const landing = await strip.jump(nothing);
+
+  strip.close();
+  expect(landing.at).toBeCloseTo(10, 0);
+  expect(landing.lost).toBeGreaterThan(1);
+});
+
+it('says where a film that never went on was last', async () => {
+  const strip = stripOf(() => 12);
+
+  await expect(strip.jump(nothing)).rejects.toThrow(
+    'never saw the film go on at another moment, after 40 seconds. It was last at 12 seconds',
+  );
+  strip.close();
+});

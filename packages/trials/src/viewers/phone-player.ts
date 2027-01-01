@@ -44,13 +44,25 @@ export class PhonePlayer {
   async track(kind: keyof typeof ROWS, name: RegExp): Promise<void> {
     await this.sight.choose(ROWS[kind]);
     await this.sight.tap(name);
-    if ((await this.sight.find(CLOSE)) !== undefined) {
-      await this.sight.tap(CLOSE);
-    }
+    await this.closePanel();
+  }
+
+  async set(row: RegExp, to: RegExp): Promise<void> {
+    await this.wake();
+    await this.sight.tap(MORE);
+    await this.sight.choose(row);
+    await this.sight.tap(to);
+    await this.closePanel();
   }
 
   async isOpen(): Promise<boolean> {
     return (await this.sight.find(/^(Now playing|Seek bar|Back 10 s|Pause)$/)) !== undefined;
+  }
+
+  private async closePanel(): Promise<void> {
+    if ((await this.sight.find(CLOSE)) !== undefined) {
+      await this.sight.tap(CLOSE);
+    }
   }
 
   private async pressed(name: RegExp): Promise<boolean> {

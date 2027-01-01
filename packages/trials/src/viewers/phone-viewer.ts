@@ -104,6 +104,10 @@ export class PhoneViewer implements Viewer {
     return this.player.track(kind, name);
   }
 
+  set(row: RegExp, to: RegExp): Promise<void> {
+    return this.player.set(row, to);
+  }
+
   async open(page: MenuPage): Promise<void> {
     const before = await this.followed(LINKS[page]);
     if ((await this.sight.texts()).join() === before) {

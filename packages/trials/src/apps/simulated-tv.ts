@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { run } from '../run';
 import type { RemoteKey, Television, Versions } from './app';
 import { InstalledApp } from './installed-app';
+import { keepWholeFilms } from './simulated-memory';
 
 const APP = join(import.meta.dirname, '..', '..', '..', '..', 'clients', 'tv-native');
 const CRASHED = /unhandled|uncaught|fatal|TypeError|ReferenceError|RangeError|Invariant/i;
@@ -74,6 +75,7 @@ export class SimulatedTv extends InstalledApp implements Television {
     const { bundle } = TVS[this.system];
     this.simulator('run', '--no-logs', '--bundle', join(resources, bundle));
     this.simulator('stop');
+    keepWholeFilms(join(this.home, '..', '..'));
     for (const part of ['app.config', 'assets', bundle]) {
       cpSync(join(resources, part), join(this.home, 'app', part), { recursive: true });
     }

@@ -9,7 +9,8 @@ const STRIP_MS = 3000;
 const LONGEST_MS = 40_000;
 const BEHIND_S = 0.7;
 const AHEAD_S = 1.5;
-const MOST_LOST_S = 1.2;
+const MOVED_S = 1;
+const READ_BACK = 3;
 
 interface Shot {
   readonly file: string;
@@ -29,6 +30,8 @@ export interface Landing {
   readonly at: number;
   /** How long after the press that was. */
   readonly after: number;
+  /** How much less than the clock the film moved from there on. */
+  readonly lost: number;
 }
 
 /** Takes picture after picture of a film that is sent elsewhere, to say when it came back. */
@@ -40,8 +43,8 @@ export class FilmStrip {
   /** Has `press` send the film on screen elsewhere, and waits until it goes on there. */
   async jump(press: () => Promise<void>): Promise<Landing> {
     const before = await this.now();
-    const { at, after, pressed } = await this.follow(press, before);
-    return { from: before.film + (pressed - before.at) / 1000, at, after };
+    const { pressed, ...landing } = await this.follow(press, before);
+    return { ...landing, from: before.film + (pressed - before.at) / 1000 };
   }
 
   /** Has `press` open a film, and waits until its picture moves. */
@@ -58,19 +61,14 @@ export class FilmStrip {
     await press();
     const pressed = Date.now();
     const shots: Shot[] = [];
-    const first = await until('the film at another moment', LONGEST_MS, async () => {
+    const [first, last] = await until('the film go on at another moment', LONGEST_MS, async () => {
       shots.push(...(await this.strip()));
-      return firstElsewhere(shots, before);
+      return lastStretch(shots, before);
     }).catch((error: unknown) => {
-      const last = shots.slice(-1).map(momentOf)[0]?.film;
-      throw new Error(`${String(error)}. It was last at ${last ?? 'no'} seconds`);
+      throw new Error(`${String(error)}. It was last at ${lastOf(shots)?.film ?? 'no'} seconds`);
     });
-    const later = await this.now();
-    const lost = (later.at - first.at) / 1000 - (later.film - first.film);
-    if (Math.abs(lost) > MOST_LOST_S) {
-      throw new Error(`once at ${first.film} s, the film lost ${lost.toFixed(1)} s`);
-    }
-    return { at: first.film, after: (first.at - pressed) / 1000, pressed };
+    const lost = (last.at - first.at) / 1000 - (last.film - first.film);
+    return { at: first.film, after: (first.at - pressed) / 1000, lost, pressed };
   }
 
   private now(): Promise<Moment> {
@@ -100,15 +98,36 @@ function isElsewhere({ film, at }: Moment, before: Moment): boolean {
   return film < before.film - BEHIND_S || film > furthest + AHEAD_S;
 }
 
-function firstElsewhere(shots: readonly Shot[], before?: Moment): Moment | undefined {
-  if (shots.length === 0) {
-    return undefined;
-  }
+// A film that struggles falls behind the clock, and only a jump gets ahead of it.
+function isSameStretch({ film, at }: Moment, last: Moment): boolean {
+  return film <= last.film && film >= last.film - (last.at - at) / 1000 - MOVED_S;
+}
+
+function firstOf(shots: readonly Shot[], last: Moment): Moment {
   const middle = Math.floor(shots.length / 2);
   const [shot] = shots.slice(middle);
-  const moment = shot && momentOf(shot);
-  const isThere = moment !== undefined && (before === undefined || isElsewhere(moment, before));
-  return isThere
-    ? (firstElsewhere(shots.slice(0, middle), before) ?? moment)
-    : firstElsewhere(shots.slice(middle + 1), before);
+  if (shot === undefined) {
+    return last;
+  }
+  const moment = momentOf(shot);
+  return moment !== undefined && isSameStretch(moment, last)
+    ? firstOf(shots.slice(0, middle), moment)
+    : firstOf(shots.slice(middle + 1), last);
+}
+
+function lastOf(shots: readonly Shot[]): Moment | undefined {
+  return shots.slice(-READ_BACK).reverse().map(momentOf).find(isMoment);
+}
+
+function isMoment(moment: Moment | undefined): moment is Moment {
+  return moment !== undefined;
+}
+
+function lastStretch(shots: readonly Shot[], before?: Moment): [Moment, Moment] | undefined {
+  const last = lastOf(shots);
+  if (last === undefined || (before !== undefined && !isElsewhere(last, before))) {
+    return undefined;
+  }
+  const first = firstOf(shots, last);
+  return last.film - first.film >= MOVED_S ? [first, last] : undefined;
 }

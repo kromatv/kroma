@@ -7,6 +7,7 @@ export type Launcher = 'LAUNCHER' | 'LEANBACK_LAUNCHER';
 
 /** An app of Android on the device plugged in. */
 export abstract class AndroidApp extends InstalledApp {
+  readonly isSlow = true;
   protected readonly device = new AndroidDevice();
 
   constructor(

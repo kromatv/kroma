@@ -71,16 +71,20 @@ export function unpackApple(packages: Packages, build: string): string {
 
 /** The server of a Synology package, unpacked: `bin`, `web` and `ffmpeg`. A Mac runs the same
  * server built for it, with the pages of the package. `KROMA_TRIALS_WEB` names a folder of pages to
- * serve in their place, to try a change to the web app before it is merged. */
+ * serve in their place, and `KROMA_TRIALS_SERVER` a server to run in place of the package's, to try
+ * a change before it is merged. */
 export function unpackServer(packages: Packages): string {
   const program = unpackSpk(packages.file('kroma-synology-spk', '.spk'));
   if (process.platform === 'darwin') {
     onAMac(packages, program);
   }
-  const { KROMA_TRIALS_WEB: pages } = process.env;
+  const { KROMA_TRIALS_WEB: pages, KROMA_TRIALS_SERVER: server } = process.env;
   if (pages !== undefined && pages !== '') {
     rmSync(join(program, 'web'), { recursive: true, force: true });
     cpSync(pages, join(program, 'web'), { recursive: true });
+  }
+  if (server !== undefined && server !== '') {
+    cpSync(server, join(program, 'bin', 'kroma-server'));
   }
   return program;
 }

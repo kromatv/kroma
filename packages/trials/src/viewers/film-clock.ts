@@ -4,16 +4,16 @@ import { read, readLarge } from './eyes';
 import { until } from './patience';
 import type { Viewer } from './viewer';
 
-const CLOCK = /(\d\d)[:.\s]+(\d\d)[:.\s]+(\d\d[.,]\d)/;
+const CLOCK = /(\d\d)[:.\s]+(\d\d)[:.\s]+(\d\d)[.,]\D{0,3}(\d)/;
 const FILM_MS = 40_000;
 
 type Watcher = Pick<Viewer, 'app' | 'house'>;
 
 function secondsIn(words: string): number | undefined {
-  const [, hours, minutes, seconds] = CLOCK.exec(words) ?? [];
+  const [, hours, minutes, seconds, tenth] = CLOCK.exec(words) ?? [];
   return seconds === undefined
     ? undefined
-    : Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds.replace(',', '.'));
+    : Number(hours) * 3600 + Number(minutes) * 60 + Number(`${seconds}.${tenth}`);
 }
 
 async function toldByApp({ house }: Watcher): Promise<number | undefined> {
@@ -31,10 +31,13 @@ export async function filmClock(viewer: Watcher): Promise<number | undefined> {
   return seconds === undefined ? undefined : Math.floor(seconds);
 }
 
+function saidBy(words: readonly Word[]): number | undefined {
+  return secondsIn(words.map(({ text }) => text).join(' '));
+}
+
 /** The moment of the film the PNG at `picture` shows, in seconds, to a tenth. */
 export function momentIn(picture: string): number | undefined {
-  const said = (words: readonly Word[]) => secondsIn(words.map(({ text }) => text).join(' '));
-  return said(readLargeWords(picture)) ?? said(readWords(picture));
+  return saidBy(readLargeWords(picture)) ?? saidBy(readWords(picture));
 }
 
 /** Waits until the film is at `second` or later, and gives where it is. */

@@ -82,6 +82,8 @@ export interface Viewer {
   slide(way: Slide): Promise<number | undefined>;
   /** Chooses the sound or the subtitles of the film whose name matches, in the player. */
   track(kind: 'sound' | 'subtitles', name: RegExp): Promise<void>;
+  /** Chooses the setting of the player whose name matches `to`, in the row that matches `row`. */
+  set(row: RegExp, to: RegExp): Promise<void>;
   /** What is on screen with its place, and the screen itself. Absent on a television. */
   layout?(): Promise<Layout>;
   /** What draws a finger across the screen and says where things are. Absent where nothing is

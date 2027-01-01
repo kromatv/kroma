@@ -21,6 +21,10 @@ it('reads a clock whose colons the picture lost', async () => {
   await expect(filmClock(watching('10min H.264 00:01 24.833 0:07'))).resolves.toBe(84);
 });
 
+it('reads a clock with something of the player over its end', async () => {
+  await expect(filmClock(watching('00:06:40.. 0 RESUMED AT 6:44 Restart'))).resolves.toBe(400);
+});
+
 it('waits for a moment of the film, past the screens without one', async () => {
   await expect(untilFilmIsAt(watching('Loading', '00:00:03.1', '00:00:09.0'), 5)).resolves.toBe(9);
 });

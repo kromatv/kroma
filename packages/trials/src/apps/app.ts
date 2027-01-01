@@ -2,6 +2,8 @@
 export interface TrialApp {
   /** How a person calls it, such as `Samsung TV`. */
   readonly name: string;
+  /** Whether its device is an emulated one, too slow for a film to keep up with the clock. */
+  readonly isSlow?: boolean;
   /** Starts it as it is the first time on a new device. */
   open(): Promise<void>;
   /** Closes it and starts it again, with everything it kept. */

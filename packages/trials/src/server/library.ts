@@ -28,10 +28,10 @@ export const HARD_FILM: Title = {
 /** A film whose picture most devices read and whose sound few do: H.264 with one whole picture every
  * ten seconds, and DTS 5.1 that changes note every second, in a Matroska file. */
 export const CONVERTED_FILM: Title = {
-  name: 'Winter Radio',
-  year: 2016,
-  genre: 'Mystery',
-  hue: '0x141e30:0x243b55',
+  name: 'Aurora Station',
+  year: 2023,
+  genre: 'Science Fiction',
+  hue: '0x0f2027:0x2c7744',
 };
 
 /** The series every app opens: two seasons, of three episodes and one. */
@@ -43,11 +43,11 @@ export const SERIES: Title = {
 };
 
 const OTHER_FILMS: readonly Title[] = [
-  { name: 'Aurora Station', year: 2023, genre: 'Science Fiction', hue: '0x0f2027:0x2c7744' },
   { name: 'The Long Way Home', year: 2018, genre: 'Drama', hue: '0x42275a:0x734b6d' },
   { name: 'Copper Moon', year: 2020, genre: 'Western', hue: '0x5a3f37:0x2c7744' },
   { name: 'Salt and Honey', year: 2024, genre: 'Romance', hue: '0x833ab4:0xfcb045' },
   { name: 'Seven Bridges', year: 2017, genre: 'Comedy', hue: '0x134e5e:0x71b280' },
+  { name: 'Winter Radio', year: 2016, genre: 'Mystery', hue: '0x141e30:0x243b55' },
   { name: 'Glass Orchard', year: 2015, genre: 'Fantasy', hue: '0x1f4037:0x99f2c8' },
   { name: 'The Quiet Engine', year: 2022, genre: 'Science Fiction', hue: '0x232526:0x6b7b8c' },
   { name: 'Every Second Sunday', year: 2014, genre: 'Comedy', hue: '0xb24592:0xf15f79' },
@@ -161,7 +161,20 @@ function convertedFile(file: string): void {
   const picture = PICTURE.map((part) => part.replace('rate=12', 'rate=24'));
   const length = ['-t', String(FILM_SECONDS)];
   const made = [...SPACED_H264, '-pix_fmt', 'yuv420p', '-c:a', 'dca', '-strict', '-2'];
-  ffmpeg(...picture, '-f', 'lavfi', '-i', NOTES, ...length, ...made, '-b:a', '768k', file);
+  const sounds = ['-map', '0:v', '-map', '1:a', '-map', '1:a', ...LANGUAGES];
+  ffmpeg(
+    ...picture,
+    '-f',
+    'lavfi',
+    '-i',
+    NOTES,
+    ...sounds,
+    ...length,
+    ...made,
+    '-b:a',
+    '768k',
+    file,
+  );
 }
 
 function addFilm(films: string, title: Title, make: (base: string) => void): string {
