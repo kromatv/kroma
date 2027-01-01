@@ -39,10 +39,15 @@ export async function frame(remote: Remote) {
   return held;
 }
 
-/** Goes to a film with the arrows and holds OK on it: its menu opens, and Back closes it. */
-export async function holdTitle(viewer: Viewer, { remote, more }: Sofa): Promise<void> {
+/** Goes to a film with the arrows and holds OK on it. */
+export async function holdTitle(viewer: Viewer, sofa: Sofa): Promise<void> {
   await viewer.open('Movies');
-  await remote.goTo(FILM);
+  await sofa.remote.goTo(FILM);
+  await holdHere(viewer, sofa);
+}
+
+/** Holds OK on the film in the frame: its menu opens, and Back closes it. */
+export async function holdHere(viewer: Viewer, { more }: Sofa): Promise<void> {
   await more.hold('Enter', HELD_OK_MS);
   await viewer.see(MENU);
   await viewer.back();
