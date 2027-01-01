@@ -107,9 +107,9 @@ export const LETTERS: Check = {
     await untilTopSays(viewer.app, /\bpaper ?boats\b/);
     await toFilms(viewer, sofa);
     await keepFromMenu(viewer, sofa);
+    await toFilms(viewer, sofa);
     await holdHere(viewer, sofa);
-    await sofa.remote.press('Enter');
-    await viewer.see(FILM_PAGE);
+    await openFound(viewer, sofa);
     await viewer.back();
     await viewer.see(FILM);
     await sofa.more.type('map');
