@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import type { RemoteKey, Television } from '../apps/app';
 import { inTurn } from '../in-turn';
 import { untilItSays } from './eyes';
@@ -6,13 +7,16 @@ import { Remote, type Wanted } from './remote';
 import { SameWays } from './same-ways';
 import type { Stop } from './screen';
 import { FIRST_SCREEN, signInOnTv } from './tv-sign-in';
-import type { House, MenuPage, Slide, Sofa, Viewer } from './viewer';
+import type { Aim, House, MenuPage, Slide, Sofa, Viewer } from './viewer';
 
 const LANGUAGE_ROW = /^(Language|Langue|اللغة)$/;
 const PRESSES_HOME = 6;
 const HOME = /^(Home|Accueil|الرئيسية)$/;
 const HOME_IN_PICTURE = /\b(Movies|Series|For you)\b/;
 const SLIDE_PRESSES = 9;
+const STEP_S = 10;
+// Slower than a key held down, which goes further at each repeat, and quick enough for one jump.
+const STEP_MS = 400;
 const MENU_ENDS_AT = 120;
 
 function inMenu({ box }: Stop): boolean {
@@ -102,16 +106,23 @@ export class TvViewer extends SameWays implements Viewer {
     });
   }
 
-  async slide({ from, to }: Slide): Promise<undefined> {
+  async slide({ from, to }: Slide): Promise<Aim> {
     await this.putResumeCardAway();
     await this.app.press('Up');
     await this.remote.goTo(/^Seek bar$/);
     const key: RemoteKey = to > from ? 'Right' : 'Left';
-    await this.app.press(...Array.from({ length: SLIDE_PRESSES }, () => key));
+    await inTurn(Array.from({ length: SLIDE_PRESSES }), () => this.step(key));
+    return { by: Math.sign(to - from) * SLIDE_PRESSES * STEP_S };
   }
 
   async watching(): Promise<boolean> {
     return (await this.remote.stops()).some(({ label }) => label === 'Seek bar');
+  }
+
+  private async step(key: RemoteKey): Promise<void> {
+    const began = Date.now();
+    await this.app.press(key);
+    await setTimeout(Math.max(0, began + STEP_MS - Date.now()));
   }
 
   private async putResumeCardAway(): Promise<void> {

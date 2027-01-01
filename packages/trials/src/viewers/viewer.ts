@@ -35,6 +35,9 @@ export interface Slide {
   readonly of: number;
 }
 
+/** Where a film should land: at a second of it, or so many seconds from where it was. */
+export type Aim = { readonly to: number } | { readonly by: number };
+
 /** The remote in a person's hand, and what else they do with their television. */
 export interface Sofa {
   readonly remote: Remote;
@@ -77,9 +80,9 @@ export interface Viewer {
   version(): Promise<string>;
   /** Presses a control of the player, which may be hidden. */
   control(name: RegExp, times?: number): Promise<void>;
-  /** Moves the film along its seek bar, and gives the second it should land on: nothing with a
-   * remote, which goes some steps that way. */
-  slide(way: Slide): Promise<number | undefined>;
+  /** Moves the film along its seek bar, and says where it should land. A remote goes some steps that
+   * way. */
+  slide(way: Slide): Promise<Aim>;
   /** Chooses the sound or the subtitles of the film whose name matches, in the player. */
   track(kind: 'sound' | 'subtitles', name: RegExp): Promise<void>;
   /** Chooses the setting of the player whose name matches `to`, in the row that matches `row`. */

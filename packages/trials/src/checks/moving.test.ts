@@ -6,7 +6,7 @@ import { CONVERTED_FILM, FILM_SECONDS, SHARP_FILM } from '../server/library';
 import { fakeHouse } from '../viewers/house.fixture';
 import { FakePhone } from '../viewers/phone.fixture';
 import { PhoneViewer } from '../viewers/phone-viewer';
-import type { Slide, Viewer } from '../viewers/viewer';
+import type { Aim, Slide, Viewer } from '../viewers/viewer';
 import { MOVING } from './moving';
 
 const SHOT_MS = 400;
@@ -77,9 +77,9 @@ function watching(film: Film, device: Partial<TrialApp> = {}): Viewer {
     control: async (name: RegExp, times: number) => film.press(name, times),
     track: async (kind: string) => void film.chosen.push(kind),
     set: async (row: RegExp) => void film.chosen.push(row.source),
-    slide: async ({ to, of }: Slide) => {
+    slide: async ({ to, of }: Slide): Promise<Aim> => {
       film.goTo(to);
-      return of === FILM_SECONDS ? to : undefined;
+      return { to: (to * FILM_SECONDS) / of };
     },
   });
 }

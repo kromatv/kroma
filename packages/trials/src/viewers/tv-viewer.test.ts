@@ -88,6 +88,15 @@ it('shows the controls of the player, and presses one as often as asked', async 
   await expect(viewer.watching()).resolves.toBe(true);
 });
 
+it('moves the film along its bar by nine steps of ten seconds', async () => {
+  const tv = new FakeTelevision({ Home: [['Seek bar'], ['Pause']] });
+
+  const aim = await viewerOf(tv).slide({ from: 404, to: 120, of: 600 });
+
+  expect(aim).toEqual({ by: -90 });
+  expect(tv.done.slice(-9)).toEqual(Array.from({ length: 9 }, () => 'Left'));
+});
+
 it('goes on with the film before it presses a control under the card that asks', async () => {
   const controls = [['Seek bar'], ['Pause', 'Forward 10 s']];
   const tv = new FakeTelevision({ Home: [['Restart', 'Resume'], ...controls], Resume: controls });

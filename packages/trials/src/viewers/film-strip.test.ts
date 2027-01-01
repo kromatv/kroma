@@ -67,6 +67,17 @@ it('does not take a paused film for moved before its picture changed', async () 
   expect(landing.after).toBeGreaterThan(2);
 });
 
+it('tells a film that stands still from one that plays', async () => {
+  const held = stripOf(() => 12);
+  const playing = stripOf((ms) => 12 + ms / 1000);
+
+  const said = [await held.isHeld(), await playing.isHeld()];
+
+  held.close();
+  playing.close();
+  expect(said).toEqual([true, false]);
+});
+
 it('takes a film far behind its clock for one that was sent back', async () => {
   const strip = stripOf((ms) => (ms < 9000 ? 20 : 20 + (ms - 9000) / 1000));
 

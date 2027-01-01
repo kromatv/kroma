@@ -5,7 +5,7 @@ import { OWNER } from '../server/owner';
 import { untilItSays } from './eyes';
 import { PhonePlayer } from './phone-player';
 import { PhoneSight } from './phone-sight';
-import type { Administration, House, Layout, MenuPage, Slide, Viewer } from './viewer';
+import type { Administration, Aim, House, Layout, MenuPage, Slide, Viewer } from './viewer';
 
 const SETTLE_MS = 700;
 const LONGEST_NAME = 20;
@@ -147,9 +147,9 @@ export class PhoneViewer implements Viewer {
     return inTurn(Array.from({ length: times }), () => this.player.press(name));
   }
 
-  async slide({ to, of }: Slide): Promise<number> {
+  async slide({ to, of }: Slide): Promise<Aim> {
     await this.player.slide(to / of);
-    return to;
+    return { to };
   }
 
   watching(): Promise<boolean> {

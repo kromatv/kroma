@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import type { TrialApp } from '../apps/app';
 import { momentIn } from './film-clock';
 import { until } from './patience';
@@ -65,6 +66,13 @@ export class FilmStrip {
     const isElsewhere = ({ film }: Moment) => Math.abs(film - before.film) > BEHIND_S;
     const landing = await this.follow(press, { ...PAUSED, isElsewhere });
     return { ...landing, from: before.film, lost: 0 };
+  }
+
+  /** Whether the film on screen stands still. */
+  async isHeld(): Promise<boolean> {
+    const before = await this.now();
+    await setTimeout(STAYED_MS);
+    return (await this.now()).film === before.film;
   }
 
   /** Has `press` open a film, and waits until its picture moves. */

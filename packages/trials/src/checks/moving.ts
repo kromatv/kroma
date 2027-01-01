@@ -6,7 +6,8 @@ import type { CheckId } from '../list';
 import { CONVERTED_FILM, FILM_SECONDS, SHARP_FILM } from '../server/library';
 import { titleId } from '../server/owner';
 import { FilmStrip, type Landing } from '../viewers/film-strip';
-import type { Slide, Viewer } from '../viewers/viewer';
+import { tryUpTo } from '../viewers/patience';
+import type { Aim, Slide, Viewer } from '../viewers/viewer';
 import type { Check } from './check';
 import { switchTo } from './switches';
 import { openTitle, PLAY, play } from './titles';
@@ -14,7 +15,7 @@ import { openTitle, PLAY, play } from './titles';
 const LONGEST_MS = 900_000;
 const EARLIEST_S = 11;
 const LATEST_S = 2.5;
-const SHORTEST_SLIDE_S = 20;
+const PAUSES = 3;
 const MOST_LOST_S = 1.2;
 const LEFT_AT_S = 404;
 const SLOW_PAGE_MS = 6000;
@@ -35,9 +36,7 @@ function filmOf({ app }: Viewer): string {
 
 interface Move {
   readonly name: string;
-  readonly press: () => Promise<number | undefined>;
-  /** How far it goes from where the film was, when that is what was asked. */
-  readonly by?: number;
+  readonly press: () => Promise<Aim>;
 }
 
 interface Step {
@@ -52,19 +51,12 @@ function isNear({ at, after }: Landing, wanted: number): boolean {
   return at > wanted - EARLIEST_S && at < wanted + after + LATEST_S;
 }
 
-function isThere({ from = 0, ...landing }: Landing, wanted?: number): boolean {
-  return wanted === undefined
-    ? Math.abs(landing.at - from) > SHORTEST_SLIDE_S
-    : isNear(landing, wanted);
-}
-
-function stepOf(name: string, landing: Landing, wanted?: number): Step {
-  const { from = wanted ?? 0, at, after, lost } = landing;
+function stepOf(name: string, landing: Landing, wanted: number): Step {
+  const { from = wanted, at, after, lost } = landing;
   const isSmooth = lost < MOST_LOST_S;
-  const asked = wanted === undefined ? '' : ` for ${wanted.toFixed(1)}`;
   const held = isSmooth ? '' : `, then held for ${lost.toFixed(1)} s`;
-  const went = `from ${from.toFixed(1)} to ${at.toFixed(1)}${asked}${held}`;
-  const isRight = isThere(landing, wanted);
+  const went = `from ${from.toFixed(1)} to ${at.toFixed(1)} for ${wanted.toFixed(1)}${held}`;
+  const isRight = isNear(landing, wanted);
   const said = `${name}: ${after.toFixed(1)} s, ${went}`;
   return { said: isRight ? said : `WRONG ${said}`, isRight, isSmooth };
 }
@@ -78,9 +70,9 @@ function tens(viewer: Viewer, times: number): Move {
   const way = times > 0 ? 'Forward' : 'Back';
   const press = async () => {
     await viewer.control(new RegExp(`^${way} 10 s$`), Math.abs(times));
-    return undefined;
+    return { by: times * 10 };
   };
-  return { name: `${way} ${Math.abs(times)}0 s`, press, by: times * 10 };
+  return { name: `${way} ${Math.abs(times)}0 s`, press };
 }
 
 function slide(viewer: Viewer, [from, to]: readonly [number, number]): Move {
@@ -88,25 +80,36 @@ function slide(viewer: Viewer, [from, to]: readonly [number, number]): Move {
   return { name: `Seek bar to ${to} s`, press: () => viewer.slide(way) };
 }
 
+async function pause({ viewer, strip }: Going): Promise<void> {
+  await tryUpTo(PAUSES, async () => {
+    await viewer.control(/^Pause$/);
+    return strip.isHeld();
+  });
+}
+
 // On a slow device the film goes on while the button is looked for, by as much as a press moves it.
 async function jump({ viewer, strip }: Going, press: () => Promise<void>): Promise<Landing> {
   if (viewer.app.isSlow !== true) {
     return strip.jump(press);
   }
-  await viewer.control(/^Pause$/);
+  await pause({ viewer, strip });
   const landing = await strip.jumpPaused(press);
   await strip.open(() => viewer.control(/^Play$/));
   return landing;
 }
 
-async function make(going: Going, { name, press, by }: Move): Promise<Step> {
+function secondOf(aim: Aim, from: number): number {
+  return 'to' in aim ? aim.to : from + aim.by;
+}
+
+async function make(going: Going, { name, press }: Move): Promise<Step> {
   try {
-    let asked: number | undefined;
+    let aim: Aim = { by: 0 };
     const landing = await jump(going, async () => {
-      asked = await press();
+      aim = await press();
     });
     const { from = 0 } = landing;
-    return stepOf(name, landing, by === undefined ? asked : from + by);
+    return stepOf(name, landing, secondOf(aim, from));
   } catch (error) {
     return wrong(name, error);
   }
@@ -120,8 +123,9 @@ async function open({ viewer, strip }: Going): Promise<Step> {
   const name = place === null ? 'Opened' : 'Resumed';
   await setTimeout(viewer.app.isSlow === true ? SLOW_PAGE_MS : 0);
   try {
-    const landing = await strip.open(() => viewer.choose(PLAY));
-    return stepOf(name, landing, (place?.positionMs ?? 0) / 1000);
+    const { at, after, lost } = await strip.open(() => viewer.choose(PLAY));
+    const playing = { at, after: after + Math.max(0, lost), lost: 0 };
+    return stepOf(name, playing, (place?.positionMs ?? 0) / 1000);
   } catch (error) {
     return wrong(name, error);
   }
@@ -199,9 +203,9 @@ function moving(id: CheckId, engine: Engine): Check {
     suits: ({ app }) => engine === 'kv1' || app.freezesAtJumps !== true,
     run: async (viewer) => {
       await switchTo(viewer.house, 'kv1', { to: engine === 'kv1' ? 'everyone' : 'nobody' });
-      if (viewer.app.isComputer !== true) {
-        await askForSound(viewer, engine);
-      }
+      await (viewer.app.isComputer === true
+        ? openTitle(viewer, filmOf(viewer))
+        : askForSound(viewer, engine));
       await leavePartway(viewer);
       const strip = new FilmStrip(viewer.app);
       try {

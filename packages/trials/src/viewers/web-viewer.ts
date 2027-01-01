@@ -6,7 +6,7 @@ import { OWNER } from '../server/owner';
 import { findByName, listNames, listPlaces } from './page-names';
 import { until } from './patience';
 import { SameWays } from './same-ways';
-import type { Administration, House, Layout, MenuPage, Slide, Viewer } from './viewer';
+import type { Administration, Aim, House, Layout, MenuPage, Slide, Viewer } from './viewer';
 import { WebAdministration } from './web-administration';
 
 const LOOK_MS = 15_000;
@@ -119,12 +119,12 @@ export class WebViewer extends SameWays implements Viewer {
     );
   }
 
-  async slide({ to, of }: Slide): Promise<number> {
+  async slide({ to, of }: Slide): Promise<Aim> {
     await this.wake();
     const bar = this.page().getByRole('slider', { name: 'Seek bar' });
     const { width, height } = (await bar.boundingBox()) ?? { width: 0, height: 0 };
     await bar.click({ position: { x: (width * to) / of, y: height / 2 }, timeout: LOOK_MS });
-    return to;
+    return { to };
   }
 
   async watching(): Promise<boolean> {
