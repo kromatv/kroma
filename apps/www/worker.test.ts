@@ -5,6 +5,12 @@ import worker from './worker.ts';
 vi.mock('@tanstack/react-start/server-entry', () => ({
   default: { fetch: () => Promise.resolve(new Response('a page', { status: 200 })) },
 }));
+vi.mock('#site/lib/baked-releases', () => ({
+  stable: {
+    downloads: [{ target: 'androidtv', url: 'https://files.example/KROMA-androidtv-0.1.41.apk' }],
+  },
+  canary: [],
+}));
 vi.mock('./src/paraglide/server.js', () => ({
   paraglideMiddleware: (_request: Request, resolve: () => Promise<Response>) => resolve(),
 }));
@@ -97,6 +103,13 @@ describe('the site worker', () => {
 
     expect(res.status).toBe(404);
     expect(await res.text()).toBe('nothing here');
+  });
+
+  it('sends a television from the short address to its file', async () => {
+    const res = await get('/tv.apk');
+
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe('https://files.example/KROMA-androidtv-0.1.41.apk');
   });
 
   it('serves the file of another version of the site', async () => {

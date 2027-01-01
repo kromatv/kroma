@@ -403,8 +403,9 @@ apps/www/
 ├─ content/legal/      the privacy policy, as MDX per locale
 ├─ messages/           the Paraglide catalogs, one .json per locale
 ├─ vite/               the build's own plugins: og (Takumi, JSX -> PNG), mdx,
-│                      modules, releases, published, example, highlight,
-│                      fetch-body, reading-time, llms
+│                      modules, releases, published, stores (is KROMA public on
+│                      Google Play), example, highlight, fetch-body,
+│                      reading-time, llms
 ├─ public/             static assets served as-is (favicon, reel, og image, robots)
 ├─ src/
 │  ├─ components/      site chrome + per-page section components (Tailwind v4)
@@ -423,7 +424,8 @@ apps/www/
 │  ├─ server/          what the worker answers under /api/*
 │  ├─ router.tsx       the router the prerender and the worker share
 │  └─ styles.css       imports @kromatv/ui/css + site-only @utility/@theme
-├─ worker.ts           the worker entry: /api/*, films, kept files, lost pages
+├─ worker.ts           the worker entry: /api/*, /tv.apk, films, kept files,
+│                       lost pages
 ├─ vite.config.ts      TanStack Start (static prerender) + MDX pipeline
 └─ wrangler.jsonc      static assets + the /api/* worker (kroma.tv)
 ```

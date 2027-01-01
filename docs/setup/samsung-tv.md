@@ -127,10 +127,9 @@ button on the older KROMA tile, then choose **Delete**.
 
 ## Optional: install with Tizen Studio
 
-Tizen Studio is Samsung's own development tool. Use it on Windows, where
-KROMA's installer does not run. It replaces
-[Install KROMA](#install-kroma) and [Update KROMA](#update-kroma) above. You
-also need the KROMA file for your TV, from
+Tizen Studio is Samsung's own development tool. Use it if you would rather not
+use KROMA's installer. It replaces [Install KROMA](#install-kroma) and
+[Update KROMA](#update-kroma) above. You also need the KROMA file for your TV, from
 [kroma.tv/download](https://kroma.tv/download) or from the
 [releases](https://github.com/kromatv/kroma/releases):
 `KROMA-tizen-VERSION.tpk` for a TV from 2021 or later,

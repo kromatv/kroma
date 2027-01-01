@@ -19,6 +19,11 @@ declare module 'virtual:kroma-releases' {
   export const canary: ChannelBuild[];
 }
 
+declare module 'virtual:kroma-stores' {
+  /** Whether Google Play shows KROMA to everyone, asked at build time by `vite/stores.ts`. */
+  export const isOnGooglePlay: boolean;
+}
+
 declare module 'virtual:kroma-land' {
   /** Where land is, as `[lat, lng]` pairs in tenths of a degree, computed at
    * build time by `vite/land.ts`. `decodeLand` in `#site/lib/geo` reads it. */

@@ -116,8 +116,8 @@ installer remembers the web app for that TV, and `update` keeps it. Use
 
 [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop) is a
 free desktop app for Windows, macOS and Linux, made by the webOS Homebrew
-community. It is not an LG product. Use it on Windows, where KROMA's installer
-does not run. It replaces [Install KROMA](#install-kroma) and
+community. It is not an LG product. Use it if you prefer an app with windows to
+a terminal. It replaces [Install KROMA](#install-kroma) and
 [Update KROMA](#update-kroma) above.
 
 You also need the KROMA file for LG, `KROMA-webos-VERSION.ipk`, from

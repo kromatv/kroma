@@ -14,10 +14,10 @@ import {
   Macos,
   Windows,
 } from '#site/components/download/families/computers.component';
-import { Android, Iphone } from '#site/components/download/families/mobile.component';
+import { Android, AndroidTv } from '#site/components/download/families/android.component';
+import { Iphone } from '#site/components/download/families/mobile.component';
 import { Docker, Source, Synology } from '#site/components/download/families/server.component';
 import {
-  AndroidTv,
   AppleTv,
   Lg,
   Samsung,

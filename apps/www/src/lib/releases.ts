@@ -80,6 +80,16 @@ export function toSiteReleases(feed: readonly Release[]): SiteRelease[] {
     .sort((a, b) => compareVersions(b.version, a.version));
 }
 
+const CLOSES_AT_LAUNCH: ReadonlySet<string> = new Set(['KROMA-mobile-0.1.40.apk']);
+
+/** A release without the apps that close as soon as they open. */
+export function withoutWithdrawn(release: SiteRelease): SiteRelease {
+  return {
+    ...release,
+    downloads: release.downloads.filter(({ name }) => !CLOSES_AT_LAUNCH.has(name)),
+  };
+}
+
 /**
  * The platforms the newest release has no file for, among those any release
  * has shipped. One that no release carries yet is new rather than missing, so

@@ -12,6 +12,7 @@ import { BASE_LOCALE, LOCALES } from './src/lib/locales.ts';
 import { PRERENDER_HEADER } from './src/lib/prerender.ts';
 import { ogPlugin } from './vite/og.tsx';
 import { releasesPlugin } from './vite/releases.ts';
+import { storesPlugin } from './vite/stores.ts';
 
 function notFound(prefix: string) {
   return {
@@ -79,6 +80,7 @@ export default defineConfig({
     landPlugin(),
     modulesPlugin(),
     releasesPlugin(),
+    storesPlugin(),
     ogPlugin(),
     llmsPlugin(),
     paraglideVitePlugin({

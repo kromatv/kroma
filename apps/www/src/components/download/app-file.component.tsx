@@ -57,20 +57,32 @@ export function AppFile({ target, label }: Readonly<AppFileProps>) {
   );
 }
 
-/** Another file for the same device, for the few who need it. Left out when the channel has none. */
-export function OtherFile({ target, label }: Readonly<AppFileProps>) {
+const fileName = (target: TargetId) =>
+  `${m.download_ui_download()} ${leftToRight(TARGETS[target].ext)}`;
+
+/**
+ * Another file for the same device, for the few who need it, called by its
+ * extension when it has no label. Left out when the channel has none.
+ */
+export function OtherFile({
+  target,
+  label,
+}: Readonly<Pick<AppFileProps, 'target'> & Partial<AppFileProps>>) {
   const { channel } = useDownloadChannel();
   const offer = useOffer(target);
   if (offer?.channel !== channel) {
     return null;
   }
+  const [name, facts] = label
+    ? [label, factsOf(offer).join(' · ')]
+    : [fileName(target), megabytes(offer.file.bytes)];
   return (
     <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted">
       <a href={offer.file.url} className={`text-text ${textLink}`}>
-        {label}
+        {name}
       </a>
       <bdi dir="ltr" className="tabular-nums">
-        {factsOf(offer).join(' · ')}
+        {facts}
       </bdi>
     </p>
   );
