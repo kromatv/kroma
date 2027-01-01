@@ -30,6 +30,8 @@ jobs:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           wanted=$(sed -n 's/^Try: *//p' <<< "$MESSAGE" | jq -Rc 'split(", *"; null)')
+          unknown=$(jq -r --argjson wanted "${wanted:-[]}" '$wanted - map(.app) - ["windows"] | join(", ")' packages/trials/apps.json)
+          [[ -z "$unknown" ]] || { echo "::error::No app of the list is called $unknown"; exit 1; }
           jq -c --argjson wanted "$wanted" '{include: map(select(.app as $app | $wanted | index($app)))}' \
             packages/trials/apps.json | sed 's/^/apps=/' >> "$GITHUB_OUTPUT"
           echo "names=$wanted" >> "$GITHUB_OUTPUT"
