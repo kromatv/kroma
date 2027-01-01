@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CLIENT,
   ITEM,
@@ -73,6 +73,26 @@ describe('seeking in the file', () => {
     expect(result.current.cur).toBe(80);
   });
 
+  it('counts a press from the last one while the player still tells the place before', async () => {
+    const { result } = await playing();
+
+    act(() => result.current.skip(-10));
+    await playFor(60.5);
+    act(() => result.current.skip(-10));
+
+    expect(result.current.cur).toBe(40);
+  });
+
+  it('goes by the player again when it never went where it was sent', async () => {
+    const { result } = await playing();
+    act(() => result.current.skip(-10));
+
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 3000);
+    await playFor(63);
+
+    expect(result.current.cur).toBe(63);
+  });
+
   it('goes as far as asked when the length is unknown', async () => {
     player().duration = 0;
     const { result } = renderHook(() => useFixtureEngine(CLIENT, { ...ITEM, durationMs: null }, 0));
@@ -118,6 +138,39 @@ describe('seeking in the copy the server makes', () => {
     await waitFor(() => expect(log).toHaveLength(1));
 
     expect(log).toEqual(['open hls://itm_1@899']);
+  });
+});
+
+describe('pressing again while the server makes a new copy', () => {
+  it('counts from the place the first press goes to', async () => {
+    const { result, log } = await onServerCopy();
+
+    act(() => result.current.skip(-30));
+    act(() => result.current.skip(-10));
+    await waitFor(() => expect(log).toHaveLength(1));
+
+    expect(log).toEqual(['open hls://itm_1@880']);
+  });
+
+  it('asks for one more copy, though the place is in the one that still plays', async () => {
+    const { result, log } = await onServerCopy();
+
+    act(() => result.current.skip(-30));
+    act(() => result.current.skip(20));
+    await waitFor(() => expect(log).toHaveLength(1));
+
+    expect(log).toEqual(['open hls://itm_1@910']);
+  });
+
+  it('shows that place at once, whatever the copy that still plays tells', async () => {
+    const { result } = await onServerCopy();
+
+    act(() => {
+      result.current.skip(-30);
+      player().emit('timeUpdate', { currentTime: 21, bufferedPosition: 60 });
+    });
+
+    expect(result.current.cur).toBe(890);
   });
 });
 

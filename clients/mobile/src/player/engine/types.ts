@@ -8,6 +8,9 @@ import type { PlaybackFailure } from '../playback-failure';
 // Further ahead, a master may not be written yet, so the seek opens it again there.
 export const NATIVE_SEEK_AHEAD = 60;
 
+/** How long a seek may take before the place the player tells counts again. */
+export const SETTLES_MS = 3000;
+
 export interface EngineState {
   cur: number;
   dur: number;
@@ -71,6 +74,10 @@ export interface EngineCore {
   forceAac: boolean;
   resumeOnLoad: boolean;
   pendingSeek: number | null;
+  // The place a copy is being opened at, until its real start is known.
+  openingAt: number | null;
+  // Until then, the player may still tell the place it was sent away from.
+  settlesBy: number;
   audioIndex: number;
   filter: AudioFilterMode;
   quality: PictureQuality;
@@ -108,9 +115,10 @@ export function isCurrent(core: EngineCore, id: number): boolean {
   return isLive(core) && core.loadId === id;
 }
 
-/** Where playback stands in the title, whichever source plays it. */
+/** Where playback stands in the title, whichever source plays it, or the place
+ * it is on its way to. */
 export function positionOf(core: EngineCore): number {
-  return core.baseSec + core.elSec;
+  return core.openingAt ?? core.baseSec + core.elSec;
 }
 
 /** The playhead and the end of what is held ahead of it, as the screen shows them. */
