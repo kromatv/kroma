@@ -1,10 +1,11 @@
-import { Box, type BoxProps, Focusable, Img, styles } from '@kromatv/ui/kit';
+import { Box, type BoxProps, Focusable, styles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { CANVAS } from '../../design/icon-design';
 import { pictureOf } from '../../design/icon-svg';
 import { useDrag } from '../lib/drag.hook';
 import { pictureUrl } from '../lib/picture';
 import { useIcon } from '../state/studio-context';
+import { LivePicture } from './live-picture.component';
 import { StageFrame } from './stage-frame.component';
 import { moved } from './stage-geometry';
 
@@ -72,7 +73,7 @@ export function Stage({ side }: Readonly<{ side: number }>) {
       />
       <Box {...handlers} style={[s.canvas, corners, moving ? s.held : null]}>
         <Box fill pointerEvents="none">
-          <Img src={pictureUrl(pictureOf(design))} fill duration={0} noCrossFade alt="" />
+          <LivePicture src={pictureUrl(pictureOf(design))} />
           {moving ? <Guides /> : null}
         </Box>
       </Box>
