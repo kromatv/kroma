@@ -6,7 +6,6 @@ import { untilTopSays } from '../viewers/eyes';
 import { untilFilmIsAt } from '../viewers/film-clock';
 import { tryUpTo, until } from '../viewers/patience';
 import type { Remote } from '../viewers/remote';
-import { tellWith } from '../viewers/remote';
 import { isOnScreen } from '../viewers/screen';
 import type { Sofa, Viewer } from '../viewers/viewer';
 import type { Check } from './check';
@@ -58,7 +57,6 @@ async function isOnFirst(remote: Remote, title: RegExp): Promise<boolean> {
 async function toFilms(viewer: Viewer, { remote }: Sofa): Promise<void> {
   await viewer.see(FILM);
   await setTimeout(FOUND_MS);
-  await remote.tell('before the films');
   const isReached = await tryUpTo(ROWS_TO_FILMS, async () => {
     await remote.press('Down');
     return isOnFirst(remote, FILM);
@@ -114,7 +112,6 @@ export const LETTERS: Check = {
     if (sofa === undefined) {
       return undefined;
     }
-    tellWith((file) => viewer.app.picture(file));
     await viewer.open('Search');
     await setTimeout(OPENS_MS);
     await sofa.more.type('papx\ber b');
@@ -147,7 +144,6 @@ async function writeAfterALook(viewer: Viewer, sofa: Sofa, letters: string): Pro
 async function openBelow(viewer: Viewer, { remote }: Sofa, title: RegExp): Promise<string> {
   await viewer.see(title);
   await setTimeout(FOUND_MS);
-  await remote.tell('before the way down');
   await remote.press('Down');
   const held = await frame(remote);
   if (!isOnScreen(held)) {
@@ -167,7 +163,6 @@ export const OTHER_LETTERS: Check = {
     if (sofa === undefined) {
       return undefined;
     }
-    tellWith((file) => viewer.app.picture(file));
     await writeAfterALook(viewer, sofa, '\b\b\bcopper');
     const other = await openBelow(viewer, sofa, OTHER_FILM);
     await writeAfterALook(viewer, sofa, FINDS_NOTHING);

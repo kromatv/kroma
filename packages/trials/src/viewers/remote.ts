@@ -1,4 +1,3 @@
-import { mkdirSync } from 'node:fs';
 import { setTimeout } from 'node:timers/promises';
 import type { Screen, ScreenBox } from '@kromatv/client/diagnostics';
 import type { RemoteKey, Television } from '../apps/app';
@@ -12,12 +11,6 @@ const LOOK_MS = 15_000;
 const RAW_LETTERS = 4000;
 const NOWHERE: ScreenBox = { x: 0, y: 0, width: 0, height: 0 };
 const WAKE: RemoteKey = 'Up';
-let told = 0;
-let picture: ((file: string) => Promise<void>) | undefined;
-
-export function tellWith(take: (file: string) => Promise<void>): void {
-  picture = take;
-}
 
 /** A control by its label, or by anything else a stop says of itself. */
 export type Wanted = RegExp | ((stop: Stop) => boolean);
@@ -94,25 +87,6 @@ export class Remote {
   async press(key: RemoteKey): Promise<void> {
     await this.tv.press(key);
     await setTimeout(SETTLE_MS);
-    await this.tell(`after ${key}`);
-    await setTimeout(1500);
-    await this.tell(`after ${key}, later`);
-  }
-
-  async tell(step: string): Promise<void> {
-    if (picture === undefined) {
-      return;
-    }
-    told += 1;
-    mkdirSync('trials/steps', { recursive: true });
-    const name = `${String(told).padStart(3, '0')}-${step.replaceAll(/[^a-z]+/gi, '-')}`;
-    const all = (await this.stops()).filter(({ box }) => box.y > -2000 && box.y < 2000);
-    const said = all
-      .slice(0, 9)
-      .map(({ label, box, focused }) => `${focused ? '>>' : ''}${label}@${Math.round(box.x)},${Math.round(box.y)}`)
-      .join(' | ');
-    process.stderr.write(`STEP ${name}: ${said}\n`);
-    await picture(`trials/steps/${name}.png`);
   }
 
   private async screen(): Promise<Screen> {
