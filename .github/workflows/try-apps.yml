@@ -3,7 +3,7 @@ name: Try every app
 # after "Only:", all of them without that line.
 on:
   push:
-    branches: [test/try-every-app]
+    branches: [test/probe-apple-tv]
 permissions:
   contents: read
   actions: read
@@ -154,14 +154,32 @@ jobs:
           bun install --frozen-lockfile
           bun run build:web
           echo "KROMA_TRIALS_WEB=$PWD/clients/web/dist/client" >> "$GITHUB_ENV"
-      - name: Go through the list
-        timeout-minutes: 45
+      - name: Let the press through
+        run: |
+          xcrun -sdk appletvsimulator clang -arch arm64 -mtvos-simulator-version-min=15.1 -fobjc-arc -dynamiclib -framework UIKit -framework Foundation -o "$RUNNER_TEMP/press.dylib" probe/press.m
+          codesign -s - "$RUNNER_TEMP/press.dylib"
+      - name: Go through the list, press
+        timeout-minutes: 25
+        continue-on-error: true
         env:
+          SIMCTL_CHILD_DYLD_INSERT_LIBRARIES: ${{ runner.temp }}/press.dylib
+          SIMCTL_CHILD_PROBE_WAY: press
           APP: ${{ matrix.app }}
           ONLY: ${{ needs.library.outputs.only }}
         run: >-
           bun packages/trials/src/cli.ts "${APP%%+*}" --packages packages-under-trial
-          --released released --library library --out trials --port 4040 ${ONLY:+--only "$ONLY"}
+          --released released --library library --out trials/press --port 4040 ${ONLY:+--only "$ONLY"}
+      - name: Go through the list, all
+        timeout-minutes: 25
+        continue-on-error: true
+        env:
+          SIMCTL_CHILD_DYLD_INSERT_LIBRARIES: ${{ runner.temp }}/press.dylib
+          SIMCTL_CHILD_PROBE_WAY: all
+          APP: ${{ matrix.app }}
+          ONLY: ${{ needs.library.outputs.only }}
+        run: >-
+          bun packages/trials/src/cli.ts "${APP%%+*}" --packages packages-under-trial
+          --released released --library library --out trials/all --port 4040 ${ONLY:+--only "$ONLY"}
       - name: What the device itself said
         if: ${{ !cancelled() && (matrix.phone || matrix.simulated) }}
         run: |
