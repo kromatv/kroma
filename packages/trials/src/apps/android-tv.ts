@@ -34,6 +34,7 @@ export class AndroidTv extends AndroidApp implements Television {
   async press(...keys: readonly RemoteKey[]): Promise<void> {
     await this.agree();
     for (const key of keys) {
+      this.told('press', key);
       this.device.shell('input', 'keyevent', KEYS[key]);
     }
   }
@@ -41,8 +42,15 @@ export class AndroidTv extends AndroidApp implements Television {
   async agree(): Promise<void> {
     const front = this.device.shell('dumpsys window | grep mCurrentFocus || true');
     if (front.includes('/') && !front.includes(APP)) {
+      this.told('agree', front.trim());
       this.device.shell('input', 'keyevent', KEYS.Enter);
+    } else if (!front.includes(APP)) {
+      this.told('front', front.trim());
     }
+  }
+
+  private told(what: string, more: string): void {
+    process.stdout.write(`    ${new Date().toISOString().slice(14, 23)} ${what} ${more}\n`);
   }
 
   protected async prepare(): Promise<void> {
