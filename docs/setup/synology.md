@@ -162,7 +162,7 @@ DS223j, DS420j and DS423. Install it from **Package Center** first.
    ```yaml
    services:
      kroma:
-       image: ghcr.io/kromatv/kroma:latest
+       image: ghcr.io/kromatv/kroma:stable
        container_name: kroma
        restart: unless-stopped
        ports:

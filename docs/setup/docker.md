@@ -68,7 +68,7 @@ belong to you, as if you had created them yourself.
    ```yaml
    services:
      kroma:
-       image: ghcr.io/kromatv/kroma:latest
+       image: ghcr.io/kromatv/kroma:stable
        container_name: kroma
        restart: unless-stopped
        user: "1000:1000"
@@ -172,13 +172,18 @@ The image has several tags:
 
 | Tag | What it follows |
 | --- | --- |
-| `latest` | the newest build, made from every change: the Canary channel |
 | `stable` | the newest release: the Stable channel |
+| `latest` | the newest build, made from every change: the Canary channel |
 | `0.1` | the newest release of 0.1 |
 | `0.1.39` | that release, which never changes |
 
 Every build also has a tag of its own, such as `0.1.39.3607024`. Pin a release
 or a build to choose when you update.
+
+> [!NOTE]
+> If your compose file says `latest`, change it to `stable` just after a
+> release. Later, `latest` may already have changed the database in a way the
+> release does not read. Then follow [the steps to go back](updates.md#docker).
 
 ## Stop or remove KROMA
 
@@ -231,7 +236,7 @@ a folder:
 ```yaml
 services:
   kroma:
-    image: ghcr.io/kromatv/kroma:latest
+    image: ghcr.io/kromatv/kroma:stable
     container_name: kroma
     restart: unless-stopped
     ports:
@@ -309,7 +314,7 @@ docker run -d --name kroma --restart unless-stopped \
   -p 4040:4040 \
   -v ~/kroma/data:/data \
   -v /srv/media:/media \
-  ghcr.io/kromatv/kroma:latest
+  ghcr.io/kromatv/kroma:stable
 ```
 
 ## Troubleshooting

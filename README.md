@@ -118,7 +118,7 @@ docker run -d --name kroma --restart unless-stopped \
   -p 4040:4040 \
   -v kroma-data:/data \
   -v /srv/media:/media \
-  ghcr.io/kromatv/kroma:latest
+  ghcr.io/kromatv/kroma:stable
 ```
 
 Replace `/srv/media` with the folder that holds your media. Then open

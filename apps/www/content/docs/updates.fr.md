@@ -42,6 +42,19 @@ script Python que vous installez une seule fois sur l'ordinateur. Sa
 configuration est décrite dans
 [server/updater](../../server/updater/README.md#docker-compose-linux-macos-windows-docker-hosts).
 
+Si la nouvelle version ne démarre pas, revenez à celle que vous aviez, à partir
+de KROMA 0.1.41. Son numéro est sur la
+[page des versions](https://github.com/kromatv/kroma/releases).
+
+1. Arrêtez le serveur : `docker compose down`.
+2. Dans votre fichier Compose, écrivez cette version après `kroma:`, par exemple
+   `ghcr.io/kromatv/kroma:VERSION`.
+3. Laissez-la vérifier la base de données :
+   `docker compose run --rm kroma go-back`. Une nouvelle version peut modifier la
+   base de données, et la précédente ne sait alors plus la lire. Cette commande
+   remet dans ce cas la copie que KROMA a faite avant la mise à jour.
+4. Démarrez le serveur : `docker compose up -d`.
+
 ### Synology Container Manager, QNAP, Unraid et TrueNAS
 
 Utilisez la méthode de votre NAS pour mettre à jour un conteneur. Chaque guide

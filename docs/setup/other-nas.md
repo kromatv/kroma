@@ -22,7 +22,7 @@ installed from the **App Center**.
    ```yaml
    services:
      kroma:
-       image: ghcr.io/kromatv/kroma:latest
+       image: ghcr.io/kromatv/kroma:stable
        container_name: kroma
        restart: unless-stopped
        ports:
@@ -54,7 +54,7 @@ Unraid has no Docker Compose of its own, so you add KROMA as a container in the
 1. In the **Docker** tab, select **Add Container**.
 2. Fill in:
    - **Name**: `kroma`
-   - **Repository**: `ghcr.io/kromatv/kroma:latest`
+   - **Repository**: `ghcr.io/kromatv/kroma:stable`
    - **Network Type**: `Bridge`
 3. Select **Add another Path, Port, Variable, Label or Device** three times, and
    add:
@@ -108,7 +108,7 @@ as the **apps** user, ID `568`.
    ```yaml
    services:
      kroma:
-       image: ghcr.io/kromatv/kroma:latest
+       image: ghcr.io/kromatv/kroma:stable
        restart: unless-stopped
        user: "568:568"
        ports:

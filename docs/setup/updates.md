@@ -45,7 +45,7 @@ on. Its number is on the
 [releases page](https://github.com/kromatv/kroma/releases).
 
 1. Stop the server: `docker compose down`.
-2. In your compose file, write that version instead of `latest`, such as
+2. In your compose file, write that version after `kroma:`, such as
    `ghcr.io/kromatv/kroma:VERSION`.
 3. Let it check the database: `docker compose run --rm kroma go-back`. A new
    version can change the database so that the one before no longer reads it. This

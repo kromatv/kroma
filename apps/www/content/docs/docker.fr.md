@@ -72,7 +72,7 @@ vous appartiennent, comme si vous les aviez créés vous-même.
    ```yaml
    services:
      kroma:
-       image: ghcr.io/kromatv/kroma:latest
+       image: ghcr.io/kromatv/kroma:stable
        container_name: kroma
        restart: unless-stopped
        user: "1000:1000"
@@ -181,13 +181,19 @@ L'image a plusieurs tags :
 
 | Tag | Ce qu'il suit |
 | --- | --- |
-| `latest` | le build le plus récent, fait à chaque changement : le canal Canary |
 | `stable` | la version publiée la plus récente : le canal Stable |
+| `latest` | le build le plus récent, fait à chaque changement : le canal Canary |
 | `0.1` | la version 0.1 publiée la plus récente |
 | `0.1.39` | cette version précise, qui ne change jamais |
 
 Chaque build a aussi son propre tag, comme `0.1.39.3607024`. Épinglez une
 version ou un build pour choisir le moment de vos mises à jour.
+
+> [!NOTE]
+> Si votre fichier Compose indique `latest`, remplacez-le par `stable` juste
+> après la sortie d'une version. Plus tard, `latest` peut déjà avoir modifié la
+> base de données, et la version publiée ne sait plus la lire. Suivez alors
+> [les étapes du retour en arrière](updates.md#docker).
 
 ## Arrêter ou supprimer KROMA
 
@@ -241,7 +247,7 @@ garder les données dans un volume Docker plutôt que dans un dossier :
 ```yaml
 services:
   kroma:
-    image: ghcr.io/kromatv/kroma:latest
+    image: ghcr.io/kromatv/kroma:stable
     container_name: kroma
     restart: unless-stopped
     ports:
@@ -323,7 +329,7 @@ docker run -d --name kroma --restart unless-stopped \
   -p 4040:4040 \
   -v ~/kroma/data:/data \
   -v /srv/media:/media \
-  ghcr.io/kromatv/kroma:latest
+  ghcr.io/kromatv/kroma:stable
 ```
 
 ## Dépannage

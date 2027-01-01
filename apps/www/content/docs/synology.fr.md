@@ -170,7 +170,7 @@ d'abord depuis le **Centre de paquets**.
    ```yaml
    services:
      kroma:
-       image: ghcr.io/kromatv/kroma:latest
+       image: ghcr.io/kromatv/kroma:stable
        container_name: kroma
        restart: unless-stopped
        ports:

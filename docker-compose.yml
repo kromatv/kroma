@@ -7,7 +7,7 @@
 # Then: docker compose up -d, and open http://SERVER_IP:4040
 services:
   kroma:
-    image: ghcr.io/kromatv/kroma:latest
+    image: ghcr.io/kromatv/kroma:stable
     container_name: kroma
     restart: unless-stopped
     # The files KROMA writes in your media folder belong to this user.

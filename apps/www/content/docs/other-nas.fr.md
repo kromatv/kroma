@@ -24,7 +24,7 @@ Il vous faut QTS 5.1 ou QuTS hero h5.1, ou une version plus récente, avec
    ```yaml
    services:
      kroma:
-       image: ghcr.io/kromatv/kroma:latest
+       image: ghcr.io/kromatv/kroma:stable
        container_name: kroma
        restart: unless-stopped
        ports:
@@ -57,7 +57,7 @@ conteneur dans l'onglet **Docker**.
 1. Dans l'onglet **Docker**, sélectionnez **Add Container**.
 2. Remplissez :
    - **Name** : `kroma`
-   - **Repository** : `ghcr.io/kromatv/kroma:latest`
+   - **Repository** : `ghcr.io/kromatv/kroma:stable`
    - **Network Type** : `Bridge`
 3. Sélectionnez trois fois **Add another Path, Port, Variable, Label or
    Device**, et ajoutez :
@@ -112,7 +112,7 @@ l'autorisent. KROMA s'exécute avec l'utilisateur **apps**, d'ID `568`.
    ```yaml
    services:
      kroma:
-       image: ghcr.io/kromatv/kroma:latest
+       image: ghcr.io/kromatv/kroma:stable
        restart: unless-stopped
        user: "568:568"
        ports:
