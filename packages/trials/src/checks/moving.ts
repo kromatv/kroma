@@ -18,6 +18,7 @@ const SHORTEST_SLIDE_S = 20;
 const MOST_LOST_S = 1.2;
 const LEFT_AT_S = 404;
 const SLOW_PAGE_MS = 6000;
+const OWN_PLACE_MS = 16_000;
 const Transcodes = z.object({ sessions: z.array(LiveTranscode) });
 const Place = z.object({ positionMs: z.number() });
 
@@ -152,11 +153,13 @@ async function askForSound(viewer: Viewer, engine: Engine): Promise<void> {
   await openTitle(viewer, filmOf(viewer));
 }
 
-// Nothing of the film is left from an earlier visit, as on another day.
+// Nothing of the film is left from an earlier visit, as on another day. A phone goes by the place it
+// told itself for fifteen seconds.
 async function leavePartway(viewer: Viewer): Promise<void> {
   const { house } = viewer;
   const id = await titleId(house.owner, filmOf(viewer));
   const body = { positionMs: LEFT_AT_S * 1000, durationMs: FILM_SECONDS * 1000 };
+  await setTimeout(OWN_PLACE_MS);
   await house.owner.tell(`/progress/${id}`, { method: 'PUT', body });
   await house.server.stop();
   await house.server.start();
@@ -193,6 +196,7 @@ function moving(id: CheckId, engine: Engine): Check {
     id,
     once: true,
     longestMs: LONGEST_MS,
+    suits: ({ app }) => engine === 'kv1' || app.freezesAtJumps !== true,
     run: async (viewer) => {
       await switchTo(viewer.house, 'kv1', { to: engine === 'kv1' ? 'everyone' : 'nobody' });
       if (viewer.app.isComputer !== true) {

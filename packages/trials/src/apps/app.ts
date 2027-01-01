@@ -6,6 +6,9 @@ export interface TrialApp {
   readonly isSlow?: boolean;
   /** Whether it plays every film by itself, and asks the server for a smaller picture alone. */
   readonly isComputer?: boolean;
+  /** Whether its simulated player freezes at a jump in a film ffmpeg is still making, as no real
+   * device does. */
+  readonly freezesAtJumps?: boolean;
   /** Starts it as it is the first time on a new device. */
   open(): Promise<void>;
   /** Closes it and starts it again, with everything it kept. */

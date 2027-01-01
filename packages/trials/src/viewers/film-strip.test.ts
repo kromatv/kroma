@@ -57,6 +57,25 @@ it('says where a paused film was moved to, and how long its picture took', async
   expect(landing.after).toBeLessThan(1.3);
 });
 
+it('does not take a paused film for moved before its picture changed', async () => {
+  const strip = stripOf((ms) => (ms < 2500 ? 41 : 42));
+
+  const landing = await strip.jumpPaused(nothing);
+
+  strip.close();
+  expect(landing).toMatchObject({ from: 41, at: 42 });
+  expect(landing.after).toBeGreaterThan(2);
+});
+
+it('takes a film far behind its clock for one that was sent back', async () => {
+  const strip = stripOf((ms) => (ms < 9000 ? 20 : 20 + (ms - 9000) / 1000));
+
+  const landing = await strip.jump(nothing);
+
+  strip.close();
+  expect(landing.from).toBeCloseTo(20, 0);
+});
+
 it('waits for the picture of a film just opened', async () => {
   const strip = stripOf((ms) => (ms < 2000 ? undefined : 30 + (ms - 2000) / 1000));
 

@@ -1,13 +1,13 @@
 import { setTimeout } from 'node:timers/promises';
 import type { Place } from '../apps/phone';
 import { tryUpTo, until } from './patience';
+import { seekBarIn } from './phone-seek-bar';
 import type { PhoneSight } from './phone-sight';
 
 const SHOWN_MS = 350;
 const BAR_MS = 5000;
 const PRESSES = 3;
 const MORE = /^Settings$/;
-const SEEK_BAR = /^Seek bar$/;
 const CLOSE = /^Close$/;
 // The icon of a row is read as a letter or two where the letters are read off the picture.
 const ROWS = {
@@ -39,10 +39,13 @@ export class PhonePlayer {
 
   /** Presses the seek bar at a share of its length. */
   async slide(share: number): Promise<void> {
-    await this.wake();
-    const bar = await until('the seek bar', BAR_MS, () => this.sight.find(SEEK_BAR));
-    const { x, y, width, height } = bar.place;
-    await this.sight.phone.tap({ x: x + width * share, y, width: 0, height });
+    const { phone } = this.sight;
+    const shown = async () => seekBarIn(await phone.things());
+    if ((await shown()) === undefined) {
+      await this.wake();
+    }
+    const { x, y, width, height } = await until('the seek bar', BAR_MS, shown);
+    await phone.tap({ x: x + width * share, y, width: 0, height });
   }
 
   async track(kind: keyof typeof ROWS, name: RegExp): Promise<void> {
@@ -60,7 +63,7 @@ export class PhonePlayer {
   }
 
   async isOpen(): Promise<boolean> {
-    return (await this.sight.find(/^(Now playing|Seek bar|Back 10 s|Pause)$/)) !== undefined;
+    return (await this.sight.find(/^(Now playing|Back 10 s|Pause)$/)) !== undefined;
   }
 
   private async closePanel(): Promise<void> {
@@ -70,13 +73,13 @@ export class PhonePlayer {
   }
 
   private async pressed(name: RegExp): Promise<boolean> {
+    await setTimeout(SHOWN_MS);
     await this.wake();
     const control = await this.sight.find(name);
     if (control === undefined) {
       return false;
     }
     await this.sight.phone.tap(control.place);
-    await setTimeout(SHOWN_MS);
     return true;
   }
 

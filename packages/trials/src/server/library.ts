@@ -76,7 +76,8 @@ export const FILM_SECONDS = 600;
 const EPISODE_SECONDS = 90;
 const OTHER_SECONDS = '120';
 
-const CLOCK = "drawtext=text='%{pts\\:hms}':fontcolor=white:fontsize=h*0.156:x=(w-tw)/2:y=h*0.3";
+// Above the buttons a player puts in the middle of the picture, and the cards at its foot.
+const CLOCK = "drawtext=text='%{pts\\:hms}':fontcolor=white:fontsize=h*0.156:x=(w-tw)/2:y=h*0.17";
 const BALL = "drawtext=text='o':fontcolor=orange:fontsize=h*0.11:x=mod(t*w*0.094\\,w):y=h*0.55";
 
 function picture(size: string, rate: number): readonly string[] {

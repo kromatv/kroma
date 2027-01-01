@@ -56,7 +56,7 @@ it('leaves a panel alone that closed by itself', async () => {
 });
 
 it('knows an open player by its controls', async () => {
-  await expect(playerOf(new FakePhone(['Seek bar'])).isOpen()).resolves.toBe(true);
+  await expect(playerOf(new FakePhone(['Back 10 s'])).isOpen()).resolves.toBe(true);
   await expect(playerOf(new FakePhone(['Now playing'])).isOpen()).resolves.toBe(true);
   await expect(playerOf(new FakePhone(['Home'])).isOpen()).resolves.toBe(false);
 });

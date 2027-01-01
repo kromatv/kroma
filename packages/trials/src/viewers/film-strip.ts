@@ -8,7 +8,8 @@ import { until } from './patience';
 const STRIP_MS = 3000;
 const LONGEST_MS = 40_000;
 const BEHIND_S = 0.7;
-const AHEAD_S = 1.5;
+const AHEAD_S = 0.7;
+const FALLEN_S = 5;
 const MOVED_S = 1;
 const STAYED_MS = 1000;
 const READ_BACK = 3;
@@ -28,6 +29,8 @@ interface Moment {
 interface Sent {
   readonly isElsewhere: (moment: Moment) => boolean;
   readonly isThere: (first: Moment, last: Moment) => boolean;
+  /** Whether the film was there already at a moment before the last one. */
+  readonly isSameStretch: (moment: Moment, last: Moment) => boolean;
 }
 
 /** What a film did once it was sent elsewhere, in seconds. */
@@ -52,7 +55,7 @@ export class FilmStrip {
   async jump(press: () => Promise<void>): Promise<Landing> {
     const before = await this.now();
     const isElsewhere = (moment: Moment) => isAway(moment, before);
-    const { pressed, ...landing } = await this.follow(press, { isElsewhere, isThere: goesOn });
+    const { pressed, ...landing } = await this.follow(press, { ...PLAYING, isElsewhere });
     return { ...landing, from: before.film + (pressed - before.at) / 1000 };
   }
 
@@ -60,13 +63,13 @@ export class FilmStrip {
   async jumpPaused(press: () => Promise<void>): Promise<Landing> {
     const before = await this.now();
     const isElsewhere = ({ film }: Moment) => Math.abs(film - before.film) > BEHIND_S;
-    const landing = await this.follow(press, { isElsewhere, isThere: staysThere });
+    const landing = await this.follow(press, { ...PAUSED, isElsewhere });
     return { ...landing, from: before.film, lost: 0 };
   }
 
   /** Has `press` open a film, and waits until its picture moves. */
   open(press: () => Promise<void>): Promise<Landing> {
-    return this.follow(press, { isElsewhere: () => true, isThere: goesOn });
+    return this.follow(press, { ...PLAYING, isElsewhere: () => true });
   }
 
   /** Throws the pictures away. */
@@ -112,7 +115,7 @@ function momentOf({ file, at }: Shot): Moment | undefined {
 
 function isAway({ film, at }: Moment, before: Moment): boolean {
   const furthest = before.film + (at - before.at) / 1000;
-  return film < before.film - BEHIND_S || film > furthest + AHEAD_S;
+  return film < before.film - BEHIND_S || film > furthest + AHEAD_S || film < furthest - FALLEN_S;
 }
 
 function goesOn(first: Moment, last: Moment): boolean {
@@ -124,31 +127,38 @@ function staysThere(first: Moment, last: Moment): boolean {
 }
 
 // A film that struggles falls behind the clock, and only a jump gets ahead of it.
-function isSameStretch({ film, at }: Moment, last: Moment): boolean {
+function playedOn({ film, at }: Moment, last: Moment): boolean {
   return film <= last.film && film >= last.film - (last.at - at) / 1000 - MOVED_S;
 }
 
+function heldStill({ film }: Moment, last: Moment): boolean {
+  return film === last.film;
+}
+
+const PLAYING = { isThere: goesOn, isSameStretch: playedOn };
+const PAUSED = { isThere: staysThere, isSameStretch: heldStill };
+
 // A card or the controls may cover a film that came back at once.
-function seenAtOnce(shots: readonly Shot[], last: Moment): Moment | undefined {
+function seenAtOnce(shots: readonly Shot[], last: Moment, sent: Sent): Moment | undefined {
   for (const shot of shots.slice(0, READ_FIRST)) {
     const moment = momentOf(shot);
-    if (moment !== undefined && isSameStretch(moment, last)) {
+    if (moment !== undefined && sent.isSameStretch(moment, last)) {
       return moment;
     }
   }
   return undefined;
 }
 
-function firstOf(shots: readonly Shot[], last: Moment): Moment {
+function firstOf(shots: readonly Shot[], last: Moment, sent: Sent): Moment {
   const middle = Math.floor(shots.length / 2);
   const [shot] = shots.slice(middle);
   if (shot === undefined) {
     return last;
   }
   const moment = momentOf(shot);
-  return moment !== undefined && isSameStretch(moment, last)
-    ? firstOf(shots.slice(0, middle), moment)
-    : firstOf(shots.slice(middle + 1), last);
+  return moment !== undefined && sent.isSameStretch(moment, last)
+    ? firstOf(shots.slice(0, middle), moment, sent)
+    : firstOf(shots.slice(middle + 1), last, sent);
 }
 
 function lastOf(shots: readonly Shot[]): Moment | undefined {
@@ -164,6 +174,6 @@ function lastStretch(shots: readonly Shot[], sent: Sent): [Moment, Moment] | und
   if (last === undefined || !sent.isElsewhere(last)) {
     return undefined;
   }
-  const first = seenAtOnce(shots, last) ?? firstOf(shots, last);
+  const first = seenAtOnce(shots, last, sent) ?? firstOf(shots, last, sent);
   return sent.isThere(first, last) ? [first, last] : undefined;
 }

@@ -21,6 +21,7 @@ export type SimulatedSystem = keyof typeof TVS;
  * simulator. */
 export class SimulatedTv extends InstalledApp implements Television {
   readonly name: string;
+  readonly freezesAtJumps: boolean;
   private readonly home: string;
 
   constructor(
@@ -30,6 +31,7 @@ export class SimulatedTv extends InstalledApp implements Television {
     super(versions);
     const { name, room } = TVS[system];
     this.name = name;
+    this.freezesAtJumps = system === 'tizen';
     this.home = join(homedir(), `rn-${system}-simulator`, 'instances', room);
   }
 
