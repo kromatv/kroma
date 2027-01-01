@@ -6,6 +6,7 @@ import {
   readLines,
   readNumber,
   readSmallWords,
+  readTopWords,
   readWords,
 } from './words';
 
@@ -65,6 +66,16 @@ it('reads the foot of a picture on its own', () => {
 
   expect(asked()[0]).toBe(
     'convert screen.png -gravity south -crop 100%x45%+0+0 +repage screen.png.changed.png',
+  );
+});
+
+it('reads the top of a picture on its own', () => {
+  const asked = fakePrograms({ convert: ':', tesseract: ':' });
+
+  readTopWords('screen.png');
+
+  expect(asked()[0]).toBe(
+    'convert screen.png -gravity north -crop 100%x12%+0+0 +repage screen.png.changed.png',
   );
 });
 

@@ -38,6 +38,11 @@ export function readFootWords(picture: string): Word[] {
   return wordsIn(changed(picture, foot));
 }
 
+/** `readWords` for the top of a picture alone, where a search shows what was typed. */
+export function readTopWords(picture: string): Word[] {
+  return wordsIn(changed(picture, ['-gravity', 'north', '-crop', '100%x12%+0+0', '+repage']));
+}
+
 /** The largest number in a picture, read on its own: in the whole of a page a "5" can look like a
  * "9". Empty when the picture shows no number. */
 export function readNumber(picture: string): string {

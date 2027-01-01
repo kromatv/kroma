@@ -2,7 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import { inTurn } from '../in-turn';
 import { PLAIN_FILM } from '../server/library';
 import { isKept } from '../server/owner';
-import { untilItSays } from '../viewers/eyes';
+import { untilTopSays } from '../viewers/eyes';
 import { untilFilmIsAt } from '../viewers/film-clock';
 import { tryUpTo, until } from '../viewers/patience';
 import type { Sofa, Viewer } from '../viewers/viewer';
@@ -59,7 +59,7 @@ async function openFound(viewer: Viewer, sofa: Sofa): Promise<void> {
 async function toLetters(viewer: Viewer, { remote, more }: Sofa): Promise<void> {
   await remote.press('Up');
   await remote.press('Enter');
-  await untilItSays(viewer.app, /\bpaper ?b[a-z]\b/);
+  await untilTopSays(viewer.app, /\bpaper ?b[a-z]\b/);
   await more.type('\b');
 }
 
@@ -91,12 +91,12 @@ export const LETTERS: Check = {
     await viewer.open('Search');
     await setTimeout(OPENS_MS);
     await sofa.more.type('papx\ber b');
-    await untilItSays(viewer.app, /\bpaper ?b\b/);
+    await untilTopSays(viewer.app, /\bpaper ?b\b/);
     await viewer.see(FILM);
     await toFilms(sofa);
     await toLetters(viewer, sofa);
     await sofa.more.type('oats');
-    await untilItSays(viewer.app, /\bpaper ?boats\b/);
+    await untilTopSays(viewer.app, /\bpaper ?boats\b/);
     await toFilms(sofa);
     await keepFromMenu(viewer, sofa);
     await holdHere(viewer, sofa);
@@ -105,7 +105,7 @@ export const LETTERS: Check = {
     await viewer.back();
     await viewer.see(FILM);
     await sofa.more.type('map');
-    await untilItSays(viewer.app, /map\b/);
+    await untilTopSays(viewer.app, /map\b/);
     return undefined;
   },
 };
