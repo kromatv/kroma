@@ -14,6 +14,7 @@
         "maximizable": true,
         "decorations": true,
         "transparent": false,
+        "backgroundColor": "#00000000",
         "alwaysOnTop": false
       }
     ]
