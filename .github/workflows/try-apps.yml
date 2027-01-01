@@ -87,9 +87,7 @@ jobs:
           if [[ -n "$SIMULATED" ]]; then
             case "$SIMULATED" in
               simulator-iphone) bring "$PHONE_RUN" "$SIMULATED" ;;
-              *)
-                bring "$SIMULATOR_RUN" "$SIMULATED"
-                gh run download 53071745487 -n "$SIMULATED" -D "after/$SIMULATED" ;;
+              *) bring 53071745487 "$SIMULATED" ;;
             esac
             bring "$SIMULATOR_RUN" simulator-driver
           fi
@@ -162,13 +160,12 @@ jobs:
           APP: ${{ matrix.app }}
           ONLY: ${{ needs.library.outputs.only }}
         run: |
-          for way in before after; do
-            mkdir -p "trials/$way"
-            [[ "$way" = before ]] || cp -r after/simulator-appletv/. packages-under-trial/simulator-appletv/
-            PROBE_OUT="$PWD/trials/$way" bun packages/trials/src/cli.ts "${APP%%+*}" \
-              --packages packages-under-trial --released released --library library \
-              --out "trials/$way" --port 4040 --only "$ONLY" || true
-          done
+          xcrun -sdk appletvsimulator clang -arch arm64 -mtvos-simulator-version-min=15.1 -fobjc-arc -dynamiclib -framework UIKit -framework Foundation -o "$RUNNER_TEMP/focus.dylib" probe/focus.m
+          codesign -s - "$RUNNER_TEMP/focus.dylib"
+          mkdir -p trials
+          PROBE_LIBRARY="$RUNNER_TEMP/focus.dylib" PROBE_OUT="$PWD/trials" bun packages/trials/src/cli.ts "${APP%%+*}" \
+            --packages packages-under-trial --released released --library library \
+            --out trials --port 4040 --only "$ONLY"
       - name: What the device itself said
         if: ${{ !cancelled() && (matrix.phone || matrix.simulated) }}
         run: |

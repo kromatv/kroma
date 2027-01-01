@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { setTimeout } from 'node:timers/promises';
 import { inTurn } from '../in-turn';
@@ -81,36 +80,23 @@ export const LETTERS: Check = {
     if (sofa === undefined) {
       return undefined;
     }
-    const film = spawn('xcrun', ['simctl', 'io', 'booted', 'recordVideo', '--codec', 'h264', '--force', `${PROBE}/film.mp4`]);
-    film.stderr.on('data', (said) => note(`film ${String(said).trim()}`));
-    await setTimeout(3000);
-    try {
-      note('SCENE offered titles');
-      await viewer.open('Search');
-      await watch(viewer, sofa, 3000);
-      await press(viewer, sofa, 'Down', 2500);
-      await press(viewer, sofa, 'Enter', 5000);
-      note('SCENE results that have settled');
-      await viewer.open('Home');
-      await viewer.open('Search');
-      await watch(viewer, sofa, 1500);
-      await sofa.more.type('pap');
-      await watch(viewer, sofa, 5000);
-      await press(viewer, sofa, 'Down', 2500);
-      await press(viewer, sofa, 'Enter', 5000);
-      note('SCENE back to the search');
-      await press(viewer, sofa, 'Back', 3000);
-      await press(viewer, sofa, 'Up', 2000);
-      note('SCENE results that just came');
-      await viewer.open('Home');
-      await viewer.open('Search');
-      await watch(viewer, sofa, 1500);
-      await sofa.more.type('pap');
-      await press(viewer, sofa, 'Down', 300);
-      await press(viewer, sofa, 'Enter', 5000);
-    } finally {
-      film.kill('SIGINT');
-      await setTimeout(5000);
+    process.env.SIMCTL_CHILD_DYLD_INSERT_LIBRARIES = process.env.PROBE_LIBRARY;
+    process.env.SIMCTL_CHILD_PROBE_LOG = `${PROBE}/steps.txt`;
+    for (const way of ['look', 'stay', 'root']) {
+      process.env.SIMCTL_CHILD_PROBE_WAY = way;
+      note(`WAY ${way}`);
+      await viewer.app.reopen();
+      await viewer.see(/^(For you|New movies)$/, 90_000);
+      try {
+        await viewer.open('Search');
+        await watch(viewer, sofa, 2000);
+        await press(viewer, sofa, 'Down', 2000);
+        await viewer.app.picture(`${PROBE}/${way}-down.png`);
+        await press(viewer, sofa, 'Enter', 4000);
+        await viewer.app.picture(`${PROBE}/${way}-ok.png`);
+      } catch (error) {
+        note(`FAILED ${String(error)}`);
+      }
     }
     return undefined;
   },
