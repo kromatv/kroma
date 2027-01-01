@@ -109,6 +109,15 @@ impl Source {
         }
     }
 
+    /// When the first sample of each track of sound that comes with `key` or soon after
+    /// is heard, on the clock of the track.
+    pub(crate) fn heard_from(&self, key: Key, chosen: &Chosen<'_>) -> io::Result<Vec<Option<i64>>> {
+        match self {
+            Self::Matroska(film) => film.heard_from(key, chosen),
+            Self::Mp4(film) => Ok(film.heard_from(key, chosen)),
+        }
+    }
+
     /// Where the film ends, on the clock of its picture.
     pub(crate) fn lasting(&self) -> i64 {
         match self {

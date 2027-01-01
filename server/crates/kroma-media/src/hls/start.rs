@@ -8,6 +8,7 @@ use std::path::Path;
 use std::process::Output;
 use std::sync::OnceLock;
 
+use kv1::Showing;
 use tokio::process::Command;
 use tracing::info;
 
@@ -29,6 +30,8 @@ const NAMED_AS_MOV: [&str; 3] = ["mp4", "m4v", "mov"];
 pub(super) struct Start {
     probed: f64,
     written: OnceLock<f64>,
+    // Where the clock of what is served begins, if it is not with the first picture.
+    clock: Option<f64>,
 }
 
 impl Start {
@@ -36,6 +39,7 @@ impl Start {
         Self {
             probed: secs,
             written: OnceLock::new(),
+            clock: None,
         }
     }
 
@@ -43,6 +47,14 @@ impl Start {
         Self {
             probed: secs,
             written: OnceLock::from(secs),
+            clock: None,
+        }
+    }
+
+    pub(super) fn read_here(showing: &Showing) -> Self {
+        Self {
+            clock: Some(showing.clock()),
+            ..Self::settled(showing.start())
         }
     }
 
@@ -58,9 +70,14 @@ impl Start {
         self.written.get().copied().unwrap_or(self.probed)
     }
 
+    /// What a player adds its own clock to.
+    pub(super) fn clock(&self) -> f64 {
+        self.clock.unwrap_or_else(|| self.secs())
+    }
+
     pub(super) async fn settle(&self, session: &str, shelf: &Shelf) -> f64 {
-        if let Some(secs) = self.written.get() {
-            return *secs;
+        if self.written.get().is_some() {
+            return self.clock();
         }
         let written = first_shown(shelf).await;
         written.map_or(self.probed, |secs| self.keep(session, secs))

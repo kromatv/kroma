@@ -1,4 +1,5 @@
 mod first;
+mod midway;
 
 use std::fmt::{self, Display, Formatter};
 use std::io;
@@ -7,15 +8,12 @@ use std::sync::Arc;
 
 use crate::fragment::{Given, init, named};
 use crate::index::Index;
-use crate::showing::Showing;
 use crate::source::{Chosen, Source, Span};
 use crate::standing::{can_begin_anew, stands_alone, starts_anew};
 use crate::stills::Stills;
 use crate::track::{Codec, Key, Kind, PICTURE, Sample, Track, Weight};
 use crate::wanted::{Made, Sound, Wanted};
 use first::{First, since, sounds, wait};
-
-const LOOK_BACK: usize = 16;
 
 /// Why a film is not repackaged here.
 #[derive(Debug)]
@@ -105,24 +103,6 @@ impl Film {
             picture,
             sounds,
         }))
-    }
-
-    /// The film from the last picture at or before `secs` a player can begin
-    /// with, or from its very start.
-    pub fn from(self: &Arc<Self>, secs: f64) -> io::Result<Showing> {
-        const AT_THE_TOP: f64 = 0.5;
-        let keys = self.source.keys();
-        let start = (secs * f64::from(self.picture.scale)).round() as i64 + self.begins;
-        let after = keys.partition_point(|key| key.time <= start);
-        if secs <= AT_THE_TOP || after <= 1 {
-            return Ok(Showing::new(self, 0));
-        }
-        for index in (1..after).rev().take(LOOK_BACK) {
-            if self.begins_well(keys[index])? {
-                return Ok(Showing::new(self, index));
-            }
-        }
-        Ok(Showing::new(self, after - 1))
     }
 
     // Where pictures come with the sets they are decoded by, one without them

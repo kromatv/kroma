@@ -2,6 +2,8 @@ use std::iter::repeat_n;
 use std::ops::Range;
 
 use super::{Heard, Piece};
+use crate::bytes::rescaled;
+use crate::film::Film;
 use crate::standing::go_on_anew;
 use crate::track::Track;
 
@@ -10,6 +12,21 @@ use crate::track::Track;
 pub(crate) type Ends = (Option<i64>, Option<i64>);
 
 impl Piece {
+    /// Has it counted from `zero`, a moment on the clock of the picture, in place of
+    /// the beginning of `film`.
+    pub(crate) fn count_from(&mut self, zero: i64, film: &Film) {
+        for picture in &mut self.pictures {
+            picture.time -= zero;
+        }
+        for time in self.decoded.iter_mut().chain(&mut self.begins) {
+            *time = (*time - zero).max(0);
+        }
+        for (sound, heard) in film.sounds().iter().zip(&mut self.sounds) {
+            let zero = rescaled(zero, (film.picture().scale, sound.track().rate));
+            heard.from = heard.from.saturating_sub(zero as u64);
+        }
+    }
+
     /// Has a decoder that was given another part of the film go on with this one.
     /// The pictures shown before its first are left out: they lean on some that are
     /// not there.

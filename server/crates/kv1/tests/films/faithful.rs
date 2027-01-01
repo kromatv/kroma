@@ -12,6 +12,11 @@ fn after(packets: Vec<Packet>, secs: f64) -> Vec<Packet> {
         .collect()
 }
 
+fn moved(packets: Vec<Packet>, by: f64) -> Vec<Packet> {
+    let moved = packets.into_iter();
+    moved.map(|(time, hash)| (time + by, hash)).collect()
+}
+
 #[test]
 fn a_matroska_film_is_given_whole_and_in_its_order() {
     for coded in ["ac3", "flac", "libopus"] {
@@ -44,7 +49,75 @@ fn a_film_taken_up_midway_begins_with_the_last_picture_it_can() {
 
     assert_eq!(showing.start(), 4.8);
     let given = packets(&written(&made, &showing), PICTURE);
+    let given = moved(given, showing.clock());
     is_the_same(&given, &after(packets(&made.at, PICTURE), 4.79));
+}
+
+#[test]
+fn a_film_taken_up_midway_has_a_clock_of_its_own() {
+    const A_FEW_PICTURES: f64 = 0.17;
+    for name in ["film.mkv", "film.mp4"] {
+        let made = film(name, &["-ac", "6", "-c:a", "eac3"]);
+        for wanted in [Wanted::Kept, Form::Stereo.into(), Form::Cinema.into()] {
+            let showing = showing(&made, (wanted, 6.0));
+
+            let given = written(&made, &showing);
+
+            let (seen, heard) = (packets(&given, PICTURE), packets(&given, SOUND));
+            assert!(
+                (0.0..A_FEW_PICTURES).contains(&seen[0].0),
+                "{name} {wanted:?} {seen:?}"
+            );
+            assert!(
+                (0.0..A_FEW_PICTURES).contains(&heard[0].0),
+                "{name} {wanted:?} {heard:?}"
+            );
+            assert!(
+                (showing.clock() + seen[0].0 - 4.8).abs() < 1e-3,
+                "{name} {wanted:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn sound_kept_from_the_middle_of_a_film_is_heard_when_it_was() {
+    const MADE: [(&str, &str); 4] = [
+        ("film.mkv", "ac3"),
+        ("film.mp4", "ac3"),
+        ("film.mkv", "aac"),
+        ("film.mkv", "libopus"),
+    ];
+    for (name, coded) in MADE {
+        let made = film(name, &["-c:a", coded]);
+        let showing = showing(&made, (Wanted::Kept, 6.0));
+
+        let given = moved(packets(&written(&made, &showing), SOUND), showing.clock());
+
+        let first = given[0].0 - 0.016;
+        is_the_same(&given, &after(packets(&made.at, SOUND), first));
+    }
+}
+
+#[test]
+fn a_film_without_pictures_shown_out_of_turn_is_taken_up_with_all_of_its_sound() {
+    let made = film("film.mkv", &["-bf", "0", "-c:a", "eac3"]);
+    let showing = showing(&made, (Wanted::Kept, 6.0));
+
+    let given = moved(packets(&written(&made, &showing), SOUND), showing.clock());
+
+    let first = given[0].0 - 0.016;
+    is_the_same(&given, &after(packets(&made.at, SOUND), first));
+    assert!(showing.clock() <= showing.start());
+}
+
+#[test]
+fn a_film_from_its_start_is_on_its_own_clock() {
+    let made = film("film.mkv", &["-c:a", "eac3"]);
+
+    let clocks = [0.0, 0.4].map(|secs| showing(&made, (Wanted::Kept, secs)).clock());
+
+    assert_eq!(clocks, [0.0, 0.0]);
 }
 
 #[test]
