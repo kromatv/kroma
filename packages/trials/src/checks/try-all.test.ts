@@ -98,3 +98,17 @@ it('keeps the marks on disk as it goes', async () => {
   expect(existsSync(file)).toBe(true);
   expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ app: 'Fake phone' });
 });
+
+it('goes on when the app never says that it is open again', async () => {
+  vi.useFakeTimers();
+  const { app, trial } = trialOf();
+  app.things = () => new Promise(() => undefined);
+
+  const all = tryAll(trial, [failing(2), failing(0, { id: 'pauses' })]);
+  await vi.runAllTimersAsync();
+
+  expect((await all).map(({ id, passed }) => [id, passed])).toEqual([
+    ['plays', false],
+    ['pauses', true],
+  ]);
+});

@@ -29,8 +29,8 @@ const ROWS_TO_FILMS = 2;
 const FOUND_MS = 2000;
 const AFTER_SEARCH_MS = 600_000;
 const OTHER_FILM = /^Copper Moon$/;
+const OTHER_PAGE = /^Copper Moon is a test title/;
 const FINDS_NOTHING = 'qqzzq';
-const ANY_FILM_PAGE = /^(Cast and crew|Request|Play)$/i;
 
 const WAYS_OUT = {
   Back: (viewer: Viewer) => viewer.back(),
@@ -54,12 +54,16 @@ async function isOnFirst(remote: Remote, title: RegExp): Promise<boolean> {
 }
 
 /** Goes down from the letters to the film found, past the searches made before. */
-async function toFilms(viewer: Viewer, { remote }: Sofa): Promise<void> {
-  await viewer.see(FILM);
+async function toFilms(viewer: Viewer, { remote }: Sofa, film = FILM): Promise<void> {
+  await viewer.see(film);
   await setTimeout(FOUND_MS);
   const isReached = await tryUpTo(ROWS_TO_FILMS, async () => {
     await remote.press('Down');
-    return isOnFirst(remote, FILM);
+    const held = await frame(remote);
+    if (!isOnScreen(held)) {
+      throw new Error(`the frame is on ${held.label}, which nobody can see`);
+    }
+    return isOnFirst(remote, film);
   });
   if (!isReached) {
     throw new Error(`down from the letters, the frame is on ${(await frame(remote)).label}`);
@@ -70,6 +74,13 @@ async function openFound(viewer: Viewer, sofa: Sofa): Promise<void> {
   await toFilms(viewer, sofa);
   await sofa.remote.press('Enter');
   await viewer.see(FILM_PAGE);
+}
+
+/** Goes down to the film whose menu just closed. The app names nothing in the frame until the next
+ * move, so what OK does there says where it is. */
+async function backToFilm({ remote }: Sofa): Promise<void> {
+  await setTimeout(FOUND_MS);
+  await remote.press('Down');
 }
 
 /** Goes up to the letters, where one Up more changes nothing. */
@@ -121,9 +132,11 @@ export const LETTERS: Check = {
     await untilTopSays(viewer.app, /\bpaper ?boats\b/);
     await toFilms(viewer, sofa);
     await keepFromMenu(viewer, sofa);
-    await toFilms(viewer, sofa);
+    await backToFilm(sofa);
     await holdHere(viewer, sofa);
-    await openFound(viewer, sofa);
+    await backToFilm(sofa);
+    await sofa.remote.press('Enter');
+    await viewer.see(FILM_PAGE);
     await viewer.back();
     await viewer.see(FILM);
     await sofa.more.type('map');
@@ -140,20 +153,6 @@ async function writeAfterALook(viewer: Viewer, sofa: Sofa, letters: string): Pro
   await sofa.more.type(letters);
 }
 
-/** Goes down once from the letters, opens what the frame is on, and gives its name. */
-async function openBelow(viewer: Viewer, { remote }: Sofa, title: RegExp): Promise<string> {
-  await viewer.see(title);
-  await setTimeout(FOUND_MS);
-  await remote.press('Down');
-  const held = await frame(remote);
-  if (!isOnScreen(held)) {
-    throw new Error(`the frame is on ${held.label}, which nobody can see`);
-  }
-  await remote.press('Enter');
-  await viewer.see(ANY_FILM_PAGE);
-  return held.label;
-}
-
 /** Where the remote goes from the letters once other letters took away the title it was on. */
 export const OTHER_LETTERS: Check = {
   id: 'other-letters',
@@ -164,15 +163,16 @@ export const OTHER_LETTERS: Check = {
       return undefined;
     }
     await writeAfterALook(viewer, sofa, '\b\b\bcopper');
-    const other = await openBelow(viewer, sofa, OTHER_FILM);
+    await toFilms(viewer, sofa, OTHER_FILM);
+    await sofa.remote.press('Enter');
+    await viewer.see(OTHER_PAGE);
     await writeAfterALook(viewer, sofa, FINDS_NOTHING);
     await until('the films gone', KEEPS_MS, async () =>
       (await shows(viewer, FILM)) ? undefined : true,
     );
     await sofa.more.type('\b'.repeat(FINDS_NOTHING.length));
-    const first = await openBelow(viewer, sofa, FILM);
-    await viewer.see(FILM_PAGE);
-    return `after other letters, on ${other}; after letters that find nothing, on ${first}`;
+    await openFound(viewer, sofa);
+    return undefined;
   },
 };
 

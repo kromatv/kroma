@@ -14,6 +14,8 @@ const TURNS_MS = 5000;
 const SETTLES_MS = 1500;
 const MOST_DRAGS = 6;
 const ROW_TALL = 0.3;
+const LEFT = 0.35;
+const RIGHT = 0.9;
 
 interface Hand {
   readonly finger: Pick<Phone, 'drag' | 'things'>;
@@ -30,7 +32,7 @@ const placeOf = (hand: Hand, name: RegExp) =>
 async function turnTo(hand: Hand, way: 'next' | 'previous'): Promise<string> {
   const before = (await find(hand, INFO))?.name;
   const { y } = await placeOf(hand, INFO);
-  const [right, left] = [hand.screen.width * 0.8, hand.screen.width * 0.2];
+  const [right, left] = [hand.screen.width * RIGHT, hand.screen.width * LEFT];
   const high = y - hand.screen.height * 0.2;
   const [from, to] = way === 'next' ? [right, left] : [left, right];
   await hand.finger.drag({ x: from, y: high }, { x: to, y: high });
@@ -78,7 +80,7 @@ async function turnForYou(hand: Hand): Promise<void> {
   const { width, height } = hand.screen;
   const high = row.y + height * (ROW_TALL / 2);
   const before = await postersUnder(hand, row);
-  await hand.finger.drag({ x: width * 0.8, y: high }, { x: width * 0.2, y: high });
+  await hand.finger.drag({ x: width * RIGHT, y: high }, { x: width * LEFT, y: high });
   await setTimeout(SETTLES_MS);
   if ((await postersUnder(hand, row)) === before) {
     throw new Error(`a swipe on For you moved nothing: ${before}`);

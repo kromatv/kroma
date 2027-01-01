@@ -56,7 +56,7 @@ async function wordsOf(viewer: Viewer, file: string): Promise<void> {
 async function reopen(viewer: Viewer): Promise<void> {
   try {
     await atMost(BACK_MS, viewer.app.reopen());
-    await viewer.see(AT_HOME, BACK_MS);
+    await atMost(BACK_MS * 2, viewer.see(AT_HOME, BACK_MS));
   } catch {
     return;
   }
@@ -65,7 +65,7 @@ async function reopen(viewer: Viewer): Promise<void> {
 async function startOver(viewer: Viewer): Promise<void> {
   try {
     await atMost(OPENS_MS, viewer.app.open());
-    await viewer.arrive();
+    await atMost(OPENS_MS, viewer.arrive());
   } catch {
     return;
   }

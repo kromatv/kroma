@@ -1,4 +1,4 @@
-import { chromium, devices, firefox, webkit } from 'playwright';
+import { type BrowserContextOptions, chromium, devices, firefox, webkit } from 'playwright';
 import { type Packages, unpackApple, unpackTizen, unpackWebos } from '../packages/packages';
 import { PhoneViewer } from '../viewers/phone-viewer';
 import { TvViewer } from '../viewers/tv-viewer';
@@ -19,6 +19,7 @@ import { WindowsApp } from './windows-app';
 type Opening = (packages: Packages, house: House) => Viewer;
 
 const COMPUTER = { viewport: { width: 1440, height: 900 } };
+const WITHOUT_WORKER: BrowserContextOptions = { ...COMPUTER, serviceWorkers: 'block' };
 
 function web(seat: Seat): Opening {
   return (_, house) => new WebViewer(new WebApp(seat, house.server), house);
@@ -98,7 +99,7 @@ export const LINEUP: ReadonlyMap<string, Opening> = new Map([
   ['ipad', handheld('ipad')],
   ['apple-tv', tv((all) => new AppleTv(apple(all, 'simulator-appletv', 'driver-tvos.tgz')))],
   ['chrome', web({ name: 'Web, Chrome', browser: chromium, window: COMPUTER })],
-  ['safari', web({ name: 'Web, Safari', browser: webkit, window: COMPUTER })],
+  ['safari', web({ name: 'Web, Safari', browser: webkit, window: WITHOUT_WORKER })],
   ['firefox', web({ name: 'Web, Firefox', browser: firefox, window: COMPUTER })],
   ['chrome-phone', web({ name: 'Web, on a phone', browser: chromium, window: devices['Pixel 7'] })],
 ]);
