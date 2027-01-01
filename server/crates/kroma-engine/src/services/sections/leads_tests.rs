@@ -4,6 +4,7 @@ use super::context::{Context, PartOfDay};
 use super::fixtures::{film, finish, ids_of, row, seed, seed_many, viewer, Film};
 use super::{build_home, page, ArrangedHome, Grounds};
 use crate::model::{Layout, Lead, LeadPerson, Section};
+use crate::services::jobs::now_ms;
 use crate::services::reco::genre::{COMEDY, HORROR};
 use crate::state::SharedState;
 use crate::test_support;
@@ -87,17 +88,33 @@ fn a_row_about_a_director_says_how_many_of_their_films_are_here_and_seen() {
 }
 
 #[test]
-fn a_page_never_draws_one_shape_twice_but_a_rail() {
+fn a_page_never_draws_one_shape_twice_but_a_rail_and_a_shelf() {
     let (state, user) = home_of_a_fan();
     let grounds = on_a_tuesday_evening(Grounds::read(&state, &state.db, &user));
 
     let sections = page::compose(&grounds.board(&state, &state.db, "en"), &ArrangedHome::default());
 
     let mut shapes: Vec<Layout> = sections.iter().map(|section| section.layout).collect();
-    shapes.retain(|shape| *shape != Layout::Rail);
+    shapes.retain(|shape| !matches!(shape, Layout::Rail | Layout::Shelf));
     let distinct: std::collections::HashSet<Layout> = shapes.iter().copied().collect();
     assert_eq!(shapes.len(), distinct.len(), "{shapes:?}");
-    assert!(shapes.len() > 3, "{shapes:?}");
+    assert!(shapes.len() > 1, "{shapes:?}");
+}
+
+#[test]
+fn a_section_keeps_the_shape_it_wore_when_the_home_is_put_together_again_that_day() {
+    let (state, user) = home_of_a_fan();
+    let whose = (user.as_str(), state.home.clocks.day(&user, now_ms().div_euclid(1000)));
+    let morning = build_home(&state, &state.db, "en", &user);
+    let recent = row(&morning, "recent").expect("what was just added").clone();
+    let worn = state.home.worn.on(whose);
+    let other = if recent.layout == Layout::Lines { Layout::Dense } else { Layout::Lines };
+    state.home.worn.keep(whose, &[Section { layout: other, ..recent.clone() }]);
+
+    let evening = build_home(&state, &state.db, "en", &user);
+
+    assert_eq!(worn["recent"], recent.layout);
+    assert_eq!(row(&evening, "recent").map(|section| section.layout), Some(other));
 }
 
 #[test]
@@ -107,6 +124,6 @@ fn a_title_picked_for_the_viewer_says_why_it_was() {
     let sections = build_home(&state, &state.db, "en", &user);
 
     let picked = row(&sections, "for-you").expect("the picks of this viewer");
-    assert_eq!(picked.layout, Layout::Stage);
+    assert!(matches!(picked.layout, Layout::Stage | Layout::Mosaic | Layout::Shelf));
     assert!(!picked.notes.is_empty());
 }

@@ -474,7 +474,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-65** (SHIPPED) - A subtitle file beside a video, and a subtitle downloaded for it, <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-66** (SHIPPED) - With both filters set, a series passes only when one of its episodes <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-67** (SHIPPED) - A viewer who may request titles searches TMDB as well as the <sub>[README.md](browse/README.md)</sub>
-- **BROWSE-68** (SHIPPED) - A page draws each shape once, rails and wide rails aside: the first <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-68** (SHIPPED) - A page draws each shape once, rails, wide rails and shelves aside. A <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-69** (SHIPPED) - The Films page and the Series page lay sections across their grid, <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-70** (SHIPPED) - A section is a title of that kind picked for the viewer, a collection <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-71** (SHIPPED) - A section shows only titles the grid holds as filtered, none another <sub>[README.md](browse/README.md)</sub>
@@ -539,6 +539,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-162** (SHIPPED) - On a phone, the clock, the logo, the buttons and the filter over that <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-163** (AGREED) - A title whose clip is not made yet plays four scenes of about eleven <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-164** (SHIPPED) - Before a word is typed, a television's search screen offers what is <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-165** (SHIPPED) - The home does not look the same every day. The viewer's list is always <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-166** (SHIPPED) - A section keeps its shape until the home of the next day. Opening the <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-167** (SHIPPED) - A section gets only a shape its titles can fill: a picture for each <sub>[README.md](browse/README.md)</sub>
 
 ## DISC - [discovery](discovery/)
 
