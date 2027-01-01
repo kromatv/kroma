@@ -7,6 +7,7 @@ import {
   readLargeWords,
   readNumber,
   readSmallWords,
+  readTopWords,
   readWords,
   type Word,
 } from '../read/words';
@@ -47,14 +48,37 @@ export async function readCode(app: TrialApp): Promise<string> {
   return readNumber(PICTURE);
 }
 
-/** Waits until the picture of the app says `words`, and gives all it says with the part they matched. */
-export function untilItSays(app: TrialApp, words: RegExp, longestMs = 20_000): Promise<string> {
+const LONGEST_MS = 20_000;
+
+type Find = (said: string) => string | undefined;
+
+function untilFound(
+  words: RegExp,
+  longestMs: number,
+  look: (find: Find) => Promise<string | undefined>,
+): Promise<string> {
   let last = '';
-  const look = async () => {
-    last = await read(app);
-    return words.exec(last)?.[0] ?? words.exec(await readLarge(app))?.[0];
+  const find: Find = (said) => {
+    last = said;
+    return words.exec(said)?.[0];
   };
-  return until(`"${words.source}" on screen`, longestMs, look).catch((error: unknown) => {
-    throw new Error(`${String(error)}. It says: ${last.slice(0, 300)}`);
-  });
+  return until(`"${words.source}" on screen`, longestMs, () => look(find)).catch(
+    (error: unknown) => {
+      throw new Error(`${String(error)}. It says: ${last.slice(0, 300)}`);
+    },
+  );
+}
+
+/** Waits until the picture of the app says `words`, and gives the part of it they matched. */
+export function untilItSays(app: TrialApp, words: RegExp, longestMs = LONGEST_MS): Promise<string> {
+  return untilFound(
+    words,
+    longestMs,
+    async (find) => find(await read(app)) ?? find(await readLarge(app)),
+  );
+}
+
+/** `untilItSays` for the top of the picture alone, where a search shows what was typed. */
+export function untilTopSays(app: TrialApp, words: RegExp): Promise<string> {
+  return untilFound(words, LONGEST_MS, async (find) => find(await lookAt(app, readTopWords)));
 }

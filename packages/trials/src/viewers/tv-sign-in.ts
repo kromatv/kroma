@@ -7,6 +7,7 @@ import { tryUpTo, until } from './patience';
 import type { House } from './viewer';
 
 const CODE = /\b\d{4}\b(?= (?:\S+ )?Waiting)/;
+const CODE_SCREEN = /Quick ?Connect|Waiting/;
 const FOUR_DIGITS = /^\d{4}$/;
 const CODE_MS = 30_000;
 const TYPED_MS = 800;
@@ -84,6 +85,6 @@ export async function signInOnTv(tv: Television, { server, owner }: House): Prom
   await tv.press('Enter');
   await untilItSays(tv, ADDRESS_SCREEN);
   await typeAddress(tv, `localhost:${server.port}`);
-  await untilItSays(tv, CODE);
+  await untilItSays(tv, CODE_SCREEN);
   await approve(tv, owner);
 }
