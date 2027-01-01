@@ -1,0 +1,44 @@
+name: Build the Apple TV app of 0.1.40 for the simulator
+on:
+  push:
+    branches: [ci/try-old-apple-tv]
+permissions:
+  contents: read
+jobs:
+  tv:
+    name: Apple TV app for the simulator
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Select Xcode
+        run: |
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+      - run: bun install --frozen-lockfile
+      - name: Generate the project
+        run: |
+          bun run --filter '@kromatv/tv-native' prebuild -- --platform ios --no-install
+          cd clients/tv-native/ios && REACT_NATIVE_NODE_MODULES_DIR="$PWD/../node_modules" pod install
+      - name: Build the app
+        working-directory: clients/tv-native/ios
+        run: |
+          xcodebuild -workspace KROMA.xcworkspace -scheme KROMA -configuration Release -sdk appletvsimulator \
+            -destination 'generic/platform=tvOS Simulator' -skipPackagePluginValidation -skipMacroValidation \
+            -derivedDataPath /tmp/app-build ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1 \
+            || { grep -E 'error:' /tmp/build.log | sort -u | head -30; tail -40 /tmp/build.log; exit 1; }
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          tar -czf "$GITHUB_WORKSPACE/out/KROMA.app.tgz" -C "$(dirname "$(find /tmp/app-build/Build/Products -maxdepth 2 -name 'KROMA.app' | head -1)")" KROMA.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulator-appletv-old
+          path: out
+          retention-days: 14
