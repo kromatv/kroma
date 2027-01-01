@@ -156,13 +156,8 @@ jobs:
           bun install --frozen-lockfile
           bun run build:web
           echo "KROMA_TRIALS_WEB=$PWD/clients/web/dist/client" >> "$GITHUB_ENV"
-<<<<<<< HEAD
       - name: The slideshow before and after
         timeout-minutes: 60
-=======
-      - name: Go through the list
-        timeout-minutes: 90
->>>>>>> origin/test/try-every-app
         env:
           APP: ${{ matrix.app }}
           ONLY: ${{ needs.library.outputs.only }}
