@@ -1,5 +1,5 @@
 import { playing } from '../server/owner';
-import { read } from './eyes';
+import { read, readLarge } from './eyes';
 import { until } from './patience';
 import type { Viewer } from './viewer';
 
@@ -19,7 +19,8 @@ export async function filmClock(viewer: Watcher): Promise<number | undefined> {
   if (viewer.app.filmUnseen?.() !== undefined) {
     return toldByApp(viewer);
   }
-  const [, hours, minutes, seconds] = CLOCK.exec(await read(viewer.app)) ?? [];
+  const [, hours, minutes, seconds] =
+    CLOCK.exec(await read(viewer.app)) ?? CLOCK.exec(await readLarge(viewer.app)) ?? [];
   return seconds === undefined
     ? undefined
     : Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds);

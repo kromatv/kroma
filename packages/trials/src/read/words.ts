@@ -2,6 +2,7 @@ import type { Place } from '../apps/phone';
 import { run } from '../run';
 
 const SURE = 40;
+const ONLY_DIGITS = ['-c', 'tessedit_char_whitelist=0123456789'];
 
 /** A word read in a picture, and where its middle is. */
 export interface Word {
@@ -35,6 +36,29 @@ export function readSmallWords(picture: string): Word[] {
 export function readFootWords(picture: string): Word[] {
   const foot = ['-gravity', 'south', '-crop', '100%x45%+0+0', '+repage'];
   return wordsIn(changed(picture, foot));
+}
+
+/** `readWords` for the top of a picture alone, where a search shows what was typed. */
+export function readTopWords(picture: string): Word[] {
+  return wordsIn(changed(picture, ['-gravity', 'north', '-crop', '100%x12%+0+0', '+repage']));
+}
+
+/** The largest number in a picture, read on its own: in the whole of a page a "5" can look like a
+ * "9". Empty when the picture shows no number. */
+export function readNumber(picture: string): string {
+  const [largest] = rowsOf(picture)
+    .filter((cells) => /^\d{3,6}$/.test(cells[11]?.trim() ?? ''))
+    .map((cells) => cells.slice(6, 10).map(Number))
+    .sort(([, , , one = 0], [, , , two = 0]) => two - one);
+  if (largest === undefined) {
+    return '';
+  }
+  const [left = 0, top = 0, width = 0, height = 0] = largest;
+  const room = Math.round(height / 2);
+  const corner = [left, top].map((side) => Math.max(0, side - room)).join('+');
+  const around = `${width + 2 * room}x${height + 2 * room}+${corner}`;
+  const alone = changed(picture, ['-crop', around, '+repage', '-colorspace', 'Gray', '-negate']);
+  return run('tesseract', [alone, '-', '--psm', '7', ...ONLY_DIGITS]).trim();
 }
 
 function resized(picture: string, size: string): string {

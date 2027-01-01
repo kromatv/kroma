@@ -2,11 +2,13 @@ import { setTimeout } from 'node:timers/promises';
 import type { Television } from '../apps/app';
 import type { Owner } from '../server/owner';
 import { addressKeys, connectKeys } from './address-keys';
-import { read, readLarge, readSmall, untilItSays } from './eyes';
+import { read, readCode, readLarge, readSmall, untilItSays } from './eyes';
 import { tryUpTo, until } from './patience';
 import type { House } from './viewer';
 
 const CODE = /\b\d{4}\b(?= (?:\S+ )?Waiting)/;
+const CODE_SCREEN = /Quick ?Connect|Waiting/;
+const FOUR_DIGITS = /^\d{4}$/;
 const CODE_MS = 30_000;
 const TYPED_MS = 800;
 const WRITTEN_MS = 20_000;
@@ -39,18 +41,21 @@ async function typeAddress(tv: Television, address: string): Promise<void> {
   }
   await tv.press(...addressKeys(address));
   const port = address.slice(address.indexOf(':'));
-  await until(
-    `"${port}" in the address`,
-    WRITTEN_MS,
-    async () =>
-      [await read(tv), await readSmall(tv)].some((words) => words.includes(port)) || undefined,
-  );
+  const isWritten = async () => {
+    const said = [await read(tv), await readSmall(tv)].join(' ');
+    return said.replace(/o/gi, '0').includes(port) || undefined;
+  };
+  await until(`"${port}" in the address`, WRITTEN_MS, isWritten).catch(() => undefined);
   await tv.press(...connectKeys(address));
 }
 
 async function codesOf(tv: Television): Promise<string[]> {
+  const alone = await readCode(tv);
   const said = [await readLarge(tv), await read(tv)];
-  return said.flatMap((words) => CODE.exec(words)?.[0] ?? []);
+  return [
+    ...(FOUR_DIGITS.test(alone) ? [alone] : []),
+    ...said.flatMap((words) => CODE.exec(words)?.[0] ?? []),
+  ];
 }
 
 async function approve(tv: Television, owner: Owner): Promise<void> {
@@ -64,7 +69,7 @@ async function approve(tv: Television, owner: Owner): Promise<void> {
       await owner.tell('/auth/quickconnect/authorize', { body: { code } });
       return true;
     } catch (error) {
-      refused.set(code, String(error));
+      refused.set(code, `${code}: ${String(error)}`);
       return undefined;
     }
   };
@@ -80,6 +85,6 @@ export async function signInOnTv(tv: Television, { server, owner }: House): Prom
   await tv.press('Enter');
   await untilItSays(tv, ADDRESS_SCREEN);
   await typeAddress(tv, `localhost:${server.port}`);
-  await untilItSays(tv, CODE);
+  await untilItSays(tv, CODE_SCREEN);
   await approve(tv, owner);
 }

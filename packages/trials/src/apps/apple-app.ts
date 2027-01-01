@@ -23,6 +23,7 @@ export abstract class AppleApp implements TrialApp {
   constructor(private readonly kit: AppleKit) {}
 
   async open(): Promise<void> {
+    await this.close();
     const device = new AppleSimulator(this.model);
     device.install(this.kit.app);
     device.launch();
@@ -43,10 +44,10 @@ export abstract class AppleApp implements TrialApp {
   }
 
   async close(): Promise<void> {
-    if (this.hand !== undefined) {
-      this.hand.driver.stop();
-      this.hand.device.forget();
-    }
+    const { hand } = this;
+    this.hand = undefined;
+    hand?.driver.stop();
+    hand?.device.forget();
   }
 
   protected held(): Hand {

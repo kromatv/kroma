@@ -22,6 +22,12 @@ export interface AndroidHands {
   readonly port: number;
 }
 
+function letReflect(): void {
+  for (const apps of ['', '_pre_p_apps', '_p_apps']) {
+    adb('shell', 'settings', 'put', 'global', `hidden_api_policy${apps}`, '1');
+  }
+}
+
 async function isUp(): Promise<true | undefined> {
   return (await driverAnswers(DRIVER)) || undefined;
 }
@@ -63,6 +69,7 @@ export class AndroidDriver {
 
   private async start(): Promise<void> {
     this.stop();
+    letReflect();
     adb('install', '-r', '-g', this.hands.server);
     adb('install', '-r', '-g', this.hands.runner);
     adb('forward', 'tcp:6790', 'tcp:6790');

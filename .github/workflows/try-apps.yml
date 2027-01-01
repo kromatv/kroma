@@ -8,8 +8,8 @@ permissions:
   contents: read
   actions: read
 env:
-  BUILD_RUN: '53069508593'
-  SERVER_RUN: '53069508623'
+  BUILD_RUN: '53083031452'
+  SERVER_RUN: '53083031381'
   SIMULATOR_RUN: '53034299840'
   PHONE_RUN: '53057510478'
   MAC_SERVER_RUN: '53040472408'
@@ -158,13 +158,17 @@ jobs:
         if: matrix.phone
         env:
           KIND: ${{ matrix.phone }}
+          SYSTEM: ${{ matrix.system }}
           GPU: ${{ matrix.gpu }}
         run: |
           mkdir -p driver packages-under-trial/android-driver
-          curl -fsSL https://registry.npmjs.org/appium-uiautomator2-server/-/appium-uiautomator2-server-11.10.12.tgz | tar -xz -C driver --strip-components 1
-          cp driver/apks/appium-uiautomator2-server-v11.10.12.apk packages-under-trial/android-driver/server.apk
+          # The newest driver that Android 7 still runs is an older one.
+          driver=11.10.12
+          [[ "$SYSTEM" != 24 ]] || driver=8.0.0
+          curl -fsSL "https://registry.npmjs.org/appium-uiautomator2-server/-/appium-uiautomator2-server-$driver.tgz" | tar -xz -C driver --strip-components 1
+          cp "driver/apks/appium-uiautomator2-server-v$driver.apk" packages-under-trial/android-driver/server.apk
           cp driver/apks/appium-uiautomator2-server-debug-androidTest.apk packages-under-trial/android-driver/runner.apk
-          packages/trials/scripts/start-android.sh "$KIND"
+          packages/trials/scripts/start-android.sh "$KIND" ${SYSTEM:+"$SYSTEM"}
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.library.outputs.web && matrix.browser

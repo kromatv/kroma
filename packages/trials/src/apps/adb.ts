@@ -5,6 +5,7 @@ export const APP = 'tv.kroma.app';
 const FAILED =
   /FATAL EXCEPTION|ReactNativeJS.*(TypeError|ReferenceError|RangeError|Invariant|Unhandled)/;
 
+const LOGS = ['main', 'system', 'crash'];
 const MOST_LINES = 40;
 const LOST = /device offline|no devices\/emulators found|device '[^']*' not found/;
 const LOST_MS = 60_000;
@@ -46,7 +47,7 @@ export class AndroidDevice {
     stillAnimations();
     uninstall();
     adb('install', '-g', apk);
-    adb('logcat', '-b', 'all', '-c');
+    adb('logcat', ...LOGS.flatMap((log) => ['-b', log]), '-c');
   }
 
   /** Puts another version of the app over the one there, which keeps what it holds. */
@@ -62,6 +63,12 @@ export class AndroidDevice {
   /** Closes the app, which keeps what it holds. */
   close(): void {
     adb('shell', 'am', 'force-stop', APP);
+  }
+
+  /** How many points the screen has across and down. */
+  size(): readonly [number, number] {
+    const [, across, high] = /(\d{3,5})x(\d{3,5})/.exec(adb('shell', 'wm', 'size')) ?? [];
+    return [Number(across ?? 1080), Number(high ?? 2400)];
   }
 
   picture(file: string): void {
