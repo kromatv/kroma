@@ -48,7 +48,8 @@ async function openFound(viewer: Viewer, sofa: Sofa): Promise<void> {
 
 /** Goes up from the films and presses OK, which writes the letter it lands on. */
 async function toLetters(viewer: Viewer, { remote, more }: Sofa): Promise<void> {
-  await remote.press('Up', 'Enter');
+  await remote.press('Up');
+  await remote.press('Enter');
   await untilItSays(viewer.app, /\bpaper ?b[a-z]\b/);
   await more.type('\b');
 }
