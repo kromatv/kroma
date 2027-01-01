@@ -9,7 +9,11 @@ const PRESSES = 3;
 const MORE = /^Settings$/;
 const SEEK_BAR = /^Seek bar$/;
 const CLOSE = /^Close$/;
-const ROWS = { sound: /^Audio tracks?(:|$)/, subtitles: /^Subtitles(:|$)/ };
+// The icon of a row is read as a letter or two where the letters are read off the picture.
+const ROWS = {
+  sound: /^(\S{1,3} )?Audio tracks?(:|$)/,
+  subtitles: /^(\S{1,3} )?Subtitles(:|$)/,
+};
 const FILM_UPRIGHT = 0.4;
 const FILM_ON_ITS_SIDE = 0.6;
 const NO_SCREEN: Place = { x: 0, y: 0, width: 400, height: 800 };

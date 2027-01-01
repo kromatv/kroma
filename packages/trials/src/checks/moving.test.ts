@@ -1,7 +1,8 @@
 import { expect, it, vi } from 'vitest';
+import type { TrialApp } from '../apps/app';
 import { fakePictures } from '../programs.fixture';
 import { quickTime } from '../quick-time.fixture';
-import { CONVERTED_FILM, FILM_SECONDS } from '../server/library';
+import { CONVERTED_FILM, FILM_SECONDS, SHARP_FILM } from '../server/library';
 import { fakeHouse } from '../viewers/house.fixture';
 import { FakePhone } from '../viewers/phone.fixture';
 import { PhoneViewer } from '../viewers/phone-viewer';
@@ -42,21 +43,21 @@ function clockOf(film: Film): string {
   return `00:${minute}:${(second % 60).toFixed(1).padStart(4, '0')}`;
 }
 
-function watching(film: Film, sessions: readonly unknown[] = []): Viewer {
+function watching(film: Film, device: Partial<TrialApp> = {}): Viewer {
   const draw = fakePictures(() => clockOf(film));
   const picture = async (file: string) => {
     await draw(file);
     vi.setSystemTime(Date.now() + SHOT_MS);
   };
   const { house } = fakeHouse({
-    '/movies': [{ id: 'f1', title: CONVERTED_FILM.name }],
+    '/movies': [CONVERTED_FILM, SHARP_FILM].map(({ name }) => ({ id: 'f1', title: name })),
     '/shows': [],
     '/progress/f1': { positionMs: LEFT_AT_S * 1000 },
-    '/admin/transcodes': { sessions },
+    '/admin/transcodes': { sessions: [] },
   });
   const viewer = new PhoneViewer(new FakePhone([]), house);
   return Object.assign(viewer, {
-    app: Object.assign(new FakePhone([]), { picture, isSlow: false }),
+    app: Object.assign(new FakePhone([]), { picture, ...device }),
     open: async () => undefined,
     see: async () => '',
     watching: async () => true,
@@ -83,12 +84,20 @@ it('tells how long each move took and where the film landed', async () => {
   expect(told).toMatch(/Seek bar to 480 s: 0\.\d s, from \d+\.\d to 480\.\d for 480\.0\./);
 });
 
-it('asks for a smaller picture where the server makes nothing of the film', async () => {
+it('asks for the other sound and an even volume where the film would be played as it is', async () => {
   const film = new Film();
 
   await moves(watching(film));
 
-  expect(film.chosen.slice(0, 3)).toEqual(['sound', '^Audio filters', '^Quality']);
+  expect(film.chosen).toEqual(['sound', '^Audio filters']);
+});
+
+it('asks for a smaller picture alone on a computer', async () => {
+  const film = new Film();
+
+  await moves(watching(film, { isComputer: true }));
+
+  expect(new Set(film.chosen)).toEqual(new Set(['^Quality']));
 });
 
 it('fails on a press that goes too far, and says by how much', async () => {

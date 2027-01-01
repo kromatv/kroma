@@ -27,6 +27,7 @@ const SHAPES: Record<WindowShape, Place> = {
 /** The app of the Linux package, on a screen of its own that nobody sees. */
 export class LinuxApp extends InstalledApp implements Television {
   readonly name = 'Linux app';
+  readonly isComputer = true;
   private desk: LinuxDesk | undefined;
   private appImage: string;
   private readonly newest: string;

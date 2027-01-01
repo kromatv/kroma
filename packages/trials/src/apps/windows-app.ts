@@ -19,6 +19,7 @@ const CRASHED = /panicked|init failed|unhandled|uncaught|TypeError|ReferenceErro
 /** The app of the Windows installer, on the Windows computer this Linux runs in. */
 export class WindowsApp extends InstalledApp implements Television {
   readonly name = 'Windows app';
+  readonly isComputer = true;
   private hands: WindowsHands | undefined;
 
   constructor(

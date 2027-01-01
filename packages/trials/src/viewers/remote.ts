@@ -7,6 +7,7 @@ import { type Stop, stopsOf, textsOf } from './screen';
 
 const MOST_PRESSES = 24;
 const SETTLE_MS = 400;
+const SLOW_SETTLE_MS = 1200;
 const LOOK_MS = 15_000;
 const RAW_LETTERS = 4000;
 const NOWHERE: ScreenBox = { x: 0, y: 0, width: 0, height: 0 };
@@ -86,7 +87,7 @@ export class Remote {
 
   async press(key: RemoteKey): Promise<void> {
     await this.tv.press(key);
-    await setTimeout(SETTLE_MS);
+    await setTimeout(this.tv.isSlow === true ? SLOW_SETTLE_MS : SETTLE_MS);
   }
 
   private async screen(): Promise<Screen> {

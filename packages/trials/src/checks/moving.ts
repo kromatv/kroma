@@ -2,7 +2,7 @@ import { LiveTranscode } from '@kromatv/client/admin';
 import { z } from 'zod';
 import { inTurn } from '../in-turn';
 import type { CheckId } from '../list';
-import { CONVERTED_FILM, FILM_SECONDS } from '../server/library';
+import { CONVERTED_FILM, FILM_SECONDS, SHARP_FILM } from '../server/library';
 import { titleId } from '../server/owner';
 import { FilmStrip, type Landing } from '../viewers/film-strip';
 import type { Slide, Viewer } from '../viewers/viewer';
@@ -24,6 +24,10 @@ type Engine = 'ffmpeg' | 'kv1';
 interface Going {
   readonly viewer: Viewer;
   readonly strip: FilmStrip;
+}
+
+function filmOf({ app }: Viewer): string {
+  return (app.isComputer === true ? SHARP_FILM : CONVERTED_FILM).name;
 }
 
 interface Move {
@@ -96,8 +100,8 @@ async function make({ strip }: Going, { name, press, by }: Move): Promise<Step> 
 
 async function open({ viewer, strip }: Going): Promise<Step> {
   const { house } = viewer;
-  const id = await titleId(house.owner, CONVERTED_FILM.name);
-  await openTitle(viewer, CONVERTED_FILM.name);
+  const id = await titleId(house.owner, filmOf(viewer));
+  await openTitle(viewer, filmOf(viewer));
   const place = await house.owner.ask(`/progress/${id}`, Place.nullable());
   const name = place === null ? 'Opened' : 'Resumed';
   try {
@@ -108,15 +112,14 @@ async function open({ viewer, strip }: Going): Promise<Step> {
   }
 }
 
-async function enginesOf({ house }: Viewer): Promise<readonly string[]> {
-  const { sessions } = await house.owner.ask('/admin/transcodes', Transcodes);
-  const mine = sessions.filter(({ title }) => title === CONVERTED_FILM.name);
+async function enginesOf(viewer: Viewer): Promise<readonly string[]> {
+  const { sessions } = await viewer.house.owner.ask('/admin/transcodes', Transcodes);
+  const mine = sessions.filter(({ title }) => title === filmOf(viewer));
   return [...new Set(mine.map(({ engine, audio }) => `${engine ?? 'ffmpeg'} (${audio})`))];
 }
 
-// A computer plays every sound by itself, and asks the server for a smaller picture alone.
 async function askForPicture(viewer: Viewer): Promise<void> {
-  if ((await enginesOf(viewer)).length === 0) {
+  if (viewer.app.isComputer === true && (await enginesOf(viewer)).length === 0) {
     await viewer.set(/^Quality/, /^\d{3,4}p$/);
   }
 }
@@ -124,17 +127,19 @@ async function askForPicture(viewer: Viewer): Promise<void> {
 // An app that plays the sound of this film by itself asks the server for it all the same in the
 // second language of the film, or once its volume is evened out, which a television offers with KV1.
 async function askForSound(viewer: Viewer, engine: Engine): Promise<void> {
-  await play(viewer, CONVERTED_FILM.name);
+  await play(viewer, filmOf(viewer));
+  await viewer.control(/^Pause$/);
   await viewer.track('sound', /^French/);
   if (engine === 'kv1') {
     await viewer.set(/^Audio filters/, /^Night mode/);
   }
-  await openTitle(viewer, CONVERTED_FILM.name);
+  await openTitle(viewer, filmOf(viewer));
 }
 
 // Nothing of the film is left from an earlier visit, as on another day.
-async function leavePartway({ house }: Viewer): Promise<void> {
-  const id = await titleId(house.owner, CONVERTED_FILM.name);
+async function leavePartway(viewer: Viewer): Promise<void> {
+  const { house } = viewer;
+  const id = await titleId(house.owner, filmOf(viewer));
   const body = { positionMs: LEFT_AT_S * 1000, durationMs: FILM_SECONDS * 1000 };
   await house.owner.tell(`/progress/${id}`, { method: 'PUT', body });
   await house.server.stop();
@@ -174,7 +179,9 @@ function moving(id: CheckId, engine: Engine): Check {
     longestMs: LONGEST_MS,
     run: async (viewer) => {
       await switchTo(viewer.house, 'kv1', { to: engine === 'kv1' ? 'everyone' : 'nobody' });
-      await askForSound(viewer, engine);
+      if (viewer.app.isComputer !== true) {
+        await askForSound(viewer, engine);
+      }
       await leavePartway(viewer);
       const strip = new FilmStrip(viewer.app);
       try {

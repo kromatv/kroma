@@ -92,6 +92,7 @@ async function quitAndWait(): Promise<void> {
 /** The app of the Mac disk image, on this Mac. */
 export class MacApp extends InstalledApp implements Television {
   readonly name = 'Mac app';
+  readonly isComputer = true;
 
   async reopen(): Promise<void> {
     await quitAndWait();

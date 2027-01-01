@@ -32,6 +32,11 @@ function stillAnimations(): void {
   }
 }
 
+// The programs of an emulated device that are too slow would speak over the app.
+function hideOtherAppsTroubles(): void {
+  adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1');
+}
+
 function uninstall(): void {
   if (adb('shell', 'pm', 'list', 'packages', APP).includes(APP)) {
     adb('uninstall', APP);
@@ -47,6 +52,7 @@ export class AndroidDevice {
   /** Puts the app on the device as if it had never been there. */
   install(apk: string): void {
     stillAnimations();
+    hideOtherAppsTroubles();
     uninstall();
     adb('install', '-g', apk);
     adb('shell', `${EMPTY_LOGS} || ${EMPTY_LOGS}`);

@@ -34,6 +34,15 @@ export const CONVERTED_FILM: Title = {
   hue: '0x0f2027:0x2c7744',
 };
 
+/** The same in 1080p, for the computers, which play all of it by themselves until somebody chooses a
+ * smaller picture. */
+export const SHARP_FILM: Title = {
+  name: 'The Quiet Engine',
+  year: 2022,
+  genre: 'Science Fiction',
+  hue: '0x232526:0x6b7b8c',
+};
+
 /** The series every app opens: two seasons, of three episodes and one. */
 export const SERIES: Title = {
   name: 'Lighthouse Keepers',
@@ -49,7 +58,6 @@ const OTHER_FILMS: readonly Title[] = [
   { name: 'Seven Bridges', year: 2017, genre: 'Comedy', hue: '0x134e5e:0x71b280' },
   { name: 'Winter Radio', year: 2016, genre: 'Mystery', hue: '0x141e30:0x243b55' },
   { name: 'Glass Orchard', year: 2015, genre: 'Fantasy', hue: '0x1f4037:0x99f2c8' },
-  { name: 'The Quiet Engine', year: 2022, genre: 'Science Fiction', hue: '0x232526:0x6b7b8c' },
   { name: 'Every Second Sunday', year: 2014, genre: 'Comedy', hue: '0xb24592:0xf15f79' },
   { name: 'Marigold Street', year: 2023, genre: 'Romance', hue: '0xc04848:0x480048' },
   { name: 'Low Tide', year: 2019, genre: 'Thriller', hue: '0x005c97:0x363795' },
@@ -60,7 +68,7 @@ const OTHER_FILMS: readonly Title[] = [
 ];
 
 /** How many films and series the library holds. */
-export const TITLES = OTHER_FILMS.length + 4;
+export const TITLES = OTHER_FILMS.length + 5;
 
 const EPISODES = ['S01E01', 'S01E02', 'S01E03', 'S02E01'];
 /** How long the films that are moved through last, in seconds. */
@@ -68,9 +76,14 @@ export const FILM_SECONDS = 600;
 const EPISODE_SECONDS = 90;
 const OTHER_SECONDS = '120';
 
-const CLOCK = "drawtext=text='%{pts\\:hms}':fontcolor=white:fontsize=56:x=(w-tw)/2:y=h*0.3";
-const BALL = "drawtext=text='o':fontcolor=orange:fontsize=40:x=mod(t*60\\,w):y=h*0.55";
-const PICTURE = ['-f', 'lavfi', '-i', `color=c=0x16202a:size=640x360:rate=12,${CLOCK},${BALL}`];
+const CLOCK = "drawtext=text='%{pts\\:hms}':fontcolor=white:fontsize=h*0.156:x=(w-tw)/2:y=h*0.3";
+const BALL = "drawtext=text='o':fontcolor=orange:fontsize=h*0.11:x=mod(t*w*0.094\\,w):y=h*0.55";
+
+function picture(size: string, rate: number): readonly string[] {
+  return ['-f', 'lavfi', '-i', `color=c=0x16202a:size=${size}:rate=${rate},${CLOCK},${BALL}`];
+}
+
+const PICTURE = picture('640x360', 12);
 const LOW_SOUND = ['-f', 'lavfi', '-i', 'sine=frequency=330'];
 const HIGH_SOUND = ['-f', 'lavfi', '-i', 'sine=frequency=550'];
 const H264 = [
@@ -157,24 +170,11 @@ function hardFile(file: string): void {
   ffmpeg(...PICTURE, ...LOW_SOUND, '-t', '300', ...H265, ...sound, file);
 }
 
-function convertedFile(file: string): void {
-  const picture = PICTURE.map((part) => part.replace('rate=12', 'rate=24'));
+function convertedFile(file: string, shown: readonly string[]): void {
   const length = ['-t', String(FILM_SECONDS)];
   const made = [...SPACED_H264, '-pix_fmt', 'yuv420p', '-c:a', 'dca', '-strict', '-2'];
   const sounds = ['-map', '0:v', '-map', '1:a', '-map', '1:a', ...LANGUAGES];
-  ffmpeg(
-    ...picture,
-    '-f',
-    'lavfi',
-    '-i',
-    NOTES,
-    ...sounds,
-    ...length,
-    ...made,
-    '-b:a',
-    '768k',
-    file,
-  );
+  ffmpeg(...shown, '-f', 'lavfi', '-i', NOTES, ...sounds, ...length, ...made, '-b:a', '768k', file);
 }
 
 function addFilm(films: string, title: Title, make: (base: string) => void): string {
@@ -206,7 +206,8 @@ export function makeLibrary(root: string): void {
   writeFileSync(`${base}.en.srt`, subtitles(FILM_SECONDS, 'The boat is at'));
   writeFileSync(`${base}.fr.srt`, subtitles(FILM_SECONDS, 'Le bateau est à'));
   addFilm(films, HARD_FILM, (to) => hardFile(`${to}.mkv`));
-  addFilm(films, CONVERTED_FILM, (to) => convertedFile(`${to}.mkv`));
+  addFilm(films, CONVERTED_FILM, (to) => convertedFile(`${to}.mkv`, PICTURE));
+  addFilm(films, SHARP_FILM, (to) => convertedFile(`${to}.mkv`, picture('1920x1080', 24)));
   const copied = ['-t', OTHER_SECONDS, '-i', `${base}.mp4`, '-map', '0', '-c', 'copy'];
   for (const title of OTHER_FILMS) {
     const named = ['-metadata', `title=${title.name}`];

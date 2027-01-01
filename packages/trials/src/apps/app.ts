@@ -4,6 +4,8 @@ export interface TrialApp {
   readonly name: string;
   /** Whether its device is an emulated one, too slow for a film to keep up with the clock. */
   readonly isSlow?: boolean;
+  /** Whether it plays every film by itself, and asks the server for a smaller picture alone. */
+  readonly isComputer?: boolean;
   /** Starts it as it is the first time on a new device. */
   open(): Promise<void>;
   /** Closes it and starts it again, with everything it kept. */
