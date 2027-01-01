@@ -29,18 +29,6 @@ jobs:
           newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
           sudo xcode-select -s "$newest"
           xcodebuild -version
-      - name: Start the iPhone
-        run: |
-          for _ in $(seq 60); do
-            runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and (.name | startswith("iOS")))] | last')
-            kind=$(jq -r '[(.supportedDeviceTypes // [])[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .identifier // empty' <<< "$runtime")
-            [ -n "$kind" ] && break
-            sleep 5
-          done
-          id=$(xcrun simctl create film "$kind" "$(jq -r .identifier <<< "$runtime")")
-          echo "$kind $id"
-          echo "PHONE=$id" >> "$GITHUB_ENV"
-          nohup xcrun simctl boot "$id" > /tmp/boot.log 2>&1 &
       - name: Bring the app, its driver and the server
         env:
           GH_TOKEN: ${{ github.token }}
@@ -54,6 +42,21 @@ jobs:
           tar -xzf /tmp/app/KROMA.app.tgz -C /tmp/app
           tar -xzf /tmp/driver/driver-ios.tgz -C /tmp/driver
           HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet ffmpeg
+      - name: Start the iPhone
+        run: |
+          for _ in $(seq 20); do
+            runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and (.name | startswith("iOS")))] | last')
+            kind=$(jq -r '[(.supportedDeviceTypes // [])[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .identifier // empty' <<< "$runtime")
+            [ -n "$kind" ] && break
+            xcrun simctl list runtimes
+            xcrun simctl runtime list || true
+            sudo killall -9 com.apple.CoreSimulator.CoreSimulatorService || true
+            sleep 10
+          done
+          id=$(xcrun simctl create film "$kind" "$(jq -r .identifier <<< "$runtime")")
+          echo "$kind $id"
+          echo "PHONE=$id" >> "$GITHUB_ENV"
+          nohup xcrun simctl boot "$id" > /tmp/boot.log 2>&1 &
       - name: Start a server with a few films
         run: |
           python3 film/setup.py /tmp/films "$PWD" media
