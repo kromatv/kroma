@@ -32,6 +32,16 @@ export interface Versions {
 
 export type RemoteKey = 'Up' | 'Down' | 'Left' | 'Right' | 'Enter' | 'Back' | 'PlayPause';
 
+/** What a person does with a television beside pressing the keys of its remote. */
+export interface MoreHands {
+  /** Keeps a key down for `ms`. */
+  hold(key: RemoteKey, ms: number): Promise<void>;
+  /** Goes to the television's own home, then back to the app, which kept running. */
+  leaveAndReturn(): Promise<void>;
+  /** Types on a keyboard plugged in the television. */
+  type(text: string): Promise<void>;
+}
+
 /** An app moved around with a remote, or with the arrows of a keyboard. */
 export interface Television extends TrialApp {
   press(...keys: readonly RemoteKey[]): Promise<void>;
@@ -43,4 +53,6 @@ export interface Television extends TrialApp {
   type?(text: string): Promise<void>;
   /** Types on the search page, just opened. Absent where KROMA draws the letters itself. */
   search?(letters: string): Promise<void>;
+  /** What else a person does with a television. Absent where nothing can do it in their place. */
+  readonly more?: MoreHands;
 }

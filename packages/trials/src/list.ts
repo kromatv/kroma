@@ -20,6 +20,8 @@ export const SECTIONS = [
       'my-list': 'A film added to My list is in the list, on the app and on the server',
       pages: 'Every page of the menu opens',
       search: 'A few letters find a film',
+      remote:
+        'A title held opens its menu, a held arrow runs along a row, and the remote answers after a visit to the TV’s own home',
       languages: 'In French, then in Arabic from right to left, then back in English',
       administration: 'Every page of the administration opens',
     },
@@ -33,6 +35,8 @@ export const SECTIONS = [
       subtitles: 'French subtitles show, at the right moment',
       sound: 'The French sound can be chosen',
       window: 'Its window made smaller and moved, then large again, the film goes on in it',
+      'film-remote':
+        'With the controls hidden, play, pause and the arrows answer, and OK right after Back starts the film again',
       resumes: 'Left and opened again, the film goes on where it was',
       'next-episode': 'At the end of an episode, the next one starts',
       'hard-film':
