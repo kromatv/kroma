@@ -154,6 +154,16 @@ jobs:
           bun install --frozen-lockfile
           bun run build:web
           echo "KROMA_TRIALS_WEB=$PWD/clients/web/dist/client" >> "$GITHUB_ENV"
+      - name: Type in a bare search of Apple's own
+        timeout-minutes: 12
+        continue-on-error: true
+        run: |
+          mkdir -p control/KROMA.app
+          xcrun -sdk appletvsimulator clang -arch arm64 -mtvos-simulator-version-min=15.1 -fobjc-arc -framework UIKit -framework Foundation -o control/KROMA.app/KROMA probe/control.m
+          cp probe/control.plist control/KROMA.app/Info.plist
+          codesign -s - control/KROMA.app
+          driver=$(find packages-under-trial -name 'driver-tvos.tgz' | head -1)
+          bun probe/control.ts control/KROMA.app "$driver"
       - name: Let the press through
         run: |
           xcrun -sdk appletvsimulator clang -arch arm64 -mtvos-simulator-version-min=15.1 -fobjc-arc -dynamiclib -framework UIKit -framework Foundation -o "$RUNNER_TEMP/press.dylib" probe/press.m
