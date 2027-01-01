@@ -53,6 +53,10 @@ describe('what a request carries', () => {
     });
   });
 
+  it('goes on without its page when it is asked to', () => {
+    expect(writeInit('PUT', { body: {}, keepalive: true })).toMatchObject({ keepalive: true });
+  });
+
   it('is a null body when null is what it writes', () => {
     expect(writeInit('POST', { body: null })).toMatchObject({ body: 'null' });
   });

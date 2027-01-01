@@ -52,10 +52,11 @@ export function readInit(options?: CallOptions): RequestInit {
 
 export function writeInit(method: string, options?: CallOptions): RequestInit {
   const headers = headersOf(options);
+  const init = { method, headers, ...(options?.keepalive && { keepalive: true }) };
   if (options?.body === undefined) {
-    return { method, headers };
+    return init;
   }
-  return { method, headers: { ...JSON_HEADERS, ...headers }, body: JSON.stringify(options.body) };
+  return { ...init, headers: { ...JSON_HEADERS, ...headers }, body: JSON.stringify(options.body) };
 }
 
 export function uploadInit(file: Blob, options?: CallOptions): RequestInit {

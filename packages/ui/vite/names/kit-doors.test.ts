@@ -52,6 +52,12 @@ describe('walkKit', () => {
     expect(names).toEqual(expect.arrayContaining(['Dialog.Footer', 'Column', 'Player.Root']));
   });
 
+  it('writes a file as a bundler does when Windows writes the root with backslashes', () => {
+    const onWindows = walkKit(REPO.replaceAll('/', '\\'));
+
+    expect([...onWindows.names.keys()]).toEqual([...walk.names.keys()]);
+  });
+
   it('hashes the names alone, the same for the same walk', () => {
     expect(namesHash(walk)).toBe(namesHash(walkKit(REPO)));
     expect(namesHash(walk)).not.toBe(namesHash({ names: new Map(), visited: walk.visited }));

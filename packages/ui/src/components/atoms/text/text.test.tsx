@@ -71,6 +71,24 @@ describe('Text', () => {
     expect(getComputedStyle(screen.getByText('A noble family')).textAlign).not.toBe('left');
   });
 
+  it('leaves room for the foot of a letter where a tight title is cut to a few lines', () => {
+    render(
+      <>
+        <Text variant="hero" lines={2}>
+          Paper Boats
+        </Text>
+        <Text variant="h1" lines={2}>
+          Night Harbour
+        </Text>
+        <Text variant="hero">Seven Bridges</Text>
+      </>,
+    );
+
+    expect(declared(screen.getByText('Paper Boats'), 'overflowClipMargin')).toBe('0.1em');
+    expect(declared(screen.getByText('Night Harbour'), 'overflowClipMargin')).not.toBe('0.1em');
+    expect(declared(screen.getByText('Seven Bridges'), 'overflowClipMargin')).not.toBe('0.1em');
+  });
+
   it.each([
     ['h1', '1'],
     ['hero', '1'],

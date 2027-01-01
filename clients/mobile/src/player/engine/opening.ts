@@ -27,7 +27,7 @@ export function openingCore(opening: Opening): EngineCore {
     elSec: 0,
     bufSec: 0,
     fellBack: false,
-    av1Refused: false,
+    refusedVideoCodecs: [],
     forceAac: false,
     resumeOnLoad: true,
     pendingSeek: asFile && startSec > 0 ? startSec : null,
