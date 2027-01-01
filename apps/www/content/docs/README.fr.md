@@ -91,6 +91,7 @@ Faire tourner le serveur :
 
 - [Transcodage matériel](hardware-transcoding.md)
 - [HTTPS, reverse proxy et accès distant](network.md)
+- [Voir qui est à l'écran et quelle musique passe](on-screen.md)
 - [Mises à jour et sauvegardes](updates.md)
 - [Référence de configuration](configuration.md)
 - [Dépannage](troubleshooting.md)

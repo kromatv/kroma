@@ -82,6 +82,7 @@ Run the server:
 - [Hardware transcoding](hardware-transcoding.md)
 - [HTTPS, reverse proxies and remote access](network.md)
 - [Sign in with your identity provider](single-sign-on.md)
+- [See who is on screen and which song is playing](on-screen.md)
 - [Updates and backups](updates.md)
 - [Configuration reference](configuration.md)
 - [Troubleshooting](troubleshooting.md)

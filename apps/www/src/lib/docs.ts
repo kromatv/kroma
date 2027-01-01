@@ -23,7 +23,14 @@ export const DOC_SECTIONS = [
   },
   {
     id: 'operate',
-    slugs: ['hardware-transcoding', 'network', 'updates', 'configuration', 'troubleshooting'],
+    slugs: [
+      'hardware-transcoding',
+      'network',
+      'on-screen',
+      'updates',
+      'configuration',
+      'troubleshooting',
+    ],
   },
   { id: 'modules', slugs: ['git-registry'] },
 ] as const;

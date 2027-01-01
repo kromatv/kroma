@@ -19,6 +19,7 @@ export const DOC_NAV_LABEL: Record<DocSlug, () => string> = {
   desktop: m.docs_nav_desktop,
   'hardware-transcoding': m.docs_nav_hardware_transcoding,
   network: m.docs_nav_network,
+  'on-screen': m.docs_nav_on_screen,
   updates: m.docs_nav_updates,
   configuration: m.docs_nav_configuration,
   troubleshooting: m.docs_nav_troubleshooting,
