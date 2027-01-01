@@ -4,7 +4,7 @@ const LOUDER: [f32; 7] = [-50.0, -18.0, -7.0, 0.0, 2.0, 14.0, 25.0];
 /// What the tables of the standard come to for 7 decibels and 0.60092, both ways.
 const EVEN: Turn = [1.257_503, 0.442_251, 0.293_276, -0.370_255];
 const MOSTLY: Turn = [1.284_785, 0.390_936, -0.129_04, 0.424_081];
-const ALIKE: [f32; 5] = [1.0, 0.937, 0.600_92, 0.367_64, 0.05];
+const ALIKE: [f32; 5] = [1.0, 0.937, 0.60092, 0.36764, 0.05];
 
 fn assert_near(turn: Turn, expected: Turn) {
     let is_near = turn

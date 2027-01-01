@@ -35,7 +35,7 @@ pub(super) static UNLIKE: Steps = Steps {
     by_band: Shared::new(|| Changes::of(&tables::UNLIKE)),
     by_time: Shared::new(|| Changes::of(&tables::UNLIKE_BY_TIME)),
     least: 0,
-    worth: &[1.0, 0.937, 0.841_18, 0.600_92, 0.367_64, 0.0, -0.589, -1.0],
+    worth: &[1.0, 0.937, 0.84118, 0.60092, 0.36764, 0.0, -0.589, -1.0],
 };
 
 impl Steps {
