@@ -41,8 +41,9 @@ The client uses the best native decoder for each platform, via the same `TvEngin
 - **macOS: in-webview `<video>`** (`HtmlEngine`). WKWebView decodes HEVC via
   VideoToolbox, so no mpv is spawned and the app stays a single, normal window.
   `detectTvEnv` reports macOS Tauri as Safari-class so codec selection is correct.
-- **Windows** (later): WebView2 does HEVC with the HEVC Video Extension, so it would
-  also use the `<video>` path.
+- **Windows: libmpv, inside the app** (D3D11 HW decode). mpv draws in a child window
+  under the page, so the window is see-through (`transparent` in
+  `tauri.windows.conf.json`): in an opaque one WebView2 paints white over the film.
 
 So on macOS you are testing the full UI, gamepad and `<video>` playback. The mpv engine
 is exercised on Linux and the Deck, where it matters.
