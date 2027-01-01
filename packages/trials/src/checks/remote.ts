@@ -6,11 +6,14 @@ import { tryUpTo, until } from '../viewers/patience';
 import type { Remote } from '../viewers/remote';
 import type { Sofa, Viewer } from '../viewers/viewer';
 import type { Check } from './check';
-import { play } from './titles';
+import { switchTo } from './switches';
+import { AT_HOME, play } from './titles';
 
 const FILM = new RegExp(`^${PLAIN_FILM.name}\\b`);
 const FILM_PAGE = new RegExp(`^${PLAIN_FILM.name} is a test title`);
+const NEW_LOOK = 'newTv';
 const MENU = /^(Add to|Remove from|In) my list$/;
+const REOPENS_MS = 60_000;
 const LONGEST_ROW = 8;
 const HELD_OK_MS = 900;
 const HELD_ARROW_MS = 1500;
@@ -43,6 +46,17 @@ async function holdTitle(viewer: Viewer, { remote, more }: Sofa): Promise<void> 
   await until('the menu of the title gone', SETTLES_MS * 5, async () =>
     (await shows(viewer, MENU)) ? undefined : true,
   );
+}
+
+async function holdTitleInNewLook(viewer: Viewer, sofa: Sofa): Promise<void> {
+  await inTurn([{ to: 'everyone' }, { to: 'nobody' }] as const, async (audience) => {
+    await switchTo(viewer.house, NEW_LOOK, audience);
+    await viewer.app.reopen();
+    await viewer.see(AT_HOME, REOPENS_MS);
+    if (audience.to === 'everyone') {
+      await holdTitle(viewer, sofa);
+    }
+  });
 }
 
 async function runAlongRow({ remote, more }: Sofa): Promise<number> {
@@ -126,6 +140,7 @@ export const REMOTE: Check = {
     const tiles = await runAlongRow(sofa);
     await openAfterAVisit(viewer, sofa);
     await typeInSearch(viewer, sofa);
+    await holdTitleInNewLook(viewer, sofa);
     return `a held arrow went ${tiles} titles far`;
   },
 };
