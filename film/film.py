@@ -46,25 +46,40 @@ def heading():
     return seen[0]['y'] if seen else None
 
 
+TARGET = 112
+
+
+def still(x, y):
+    return [(x, y + (0.5 if i % 2 else -0.5), 16) for i in range(25)]
+
+
 def up(by):
-    finger([(200, 640, 0)] + [(200, 640 - by * i / 30, 16) for i in range(1, 31)] + [(200, 640 - by, 300)])
-    time.sleep(1)
+    start = 560 if by > 0 else 300
+    finger([(40, start, 0)] + [(40, round(start - by * i / 40, 1), 16) for i in range(1, 41)] + still(40, round(start - by, 1)))
+    time.sleep(2)
 
 
-subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', out + '-home.png'])
-for _ in range(8):
+def picture(name):
+    subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', out + '-' + name + '.png'])
+
+
+picture('home')
+for _ in range(25):
     at = heading()
     print('heading at', at, flush=True)
-    if at is not None and at < 200:
+    if at is None:
+        sys.exit('the row was never found')
+    if abs(at - TARGET) <= 25:
         break
-    up(min(420, max(60, (at or 640) - 130)))
+    far = at - TARGET
+    up(max(-220, min(220, far if abs(far) < 60 else far * 0.6)))
 else:
-    subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', out + '-row.png'])
-    sys.exit('the row was never found')
-subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', out + '-row.png'])
+    picture('row')
+    sys.exit('the row never came to its place')
+picture('row')
 film = subprocess.Popen(['xcrun', 'simctl', 'io', udid, 'recordVideo', '--codec', 'h264', '--force', out + '.mov'])
 time.sleep(3)
-Y = (heading() or 130) + 220
+Y = at + 200
 finger([(320, Y, 0)] + smooth(320, 180, Y, 1100) + [(180, Y, 300)] + smooth(180, 318, Y, 900) + [(318, Y, 120)])
 time.sleep(1.2)
 for _ in range(3):
@@ -85,7 +100,7 @@ def line(x0, y0, x1, y1, ms):
 def say(what):
     time.sleep(1.5)
     print(what, 'heading at', heading(), flush=True)
-    subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', out + '-' + what.replace(' ', '-') + '.png'])
+    picture(what.replace(' ', '-'))
 
 
 say('before the slow swipe')
