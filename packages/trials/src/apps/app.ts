@@ -38,7 +38,7 @@ export interface MoreHands {
   hold(key: RemoteKey, ms: number): Promise<void>;
   /** Goes to the television's own home, then back to the app, which kept running. */
   leaveAndReturn(): Promise<void>;
-  /** Types on a keyboard plugged in the television. */
+  /** Types on a keyboard plugged in the television, or on the one it draws itself. */
   type(text: string): Promise<void>;
 }
 

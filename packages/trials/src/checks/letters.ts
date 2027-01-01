@@ -1,0 +1,98 @@
+import { setTimeout } from 'node:timers/promises';
+import { inTurn } from '../in-turn';
+import { PLAIN_FILM } from '../server/library';
+import { untilItSays } from '../viewers/eyes';
+import { untilFilmIsAt } from '../viewers/film-clock';
+import { until } from '../viewers/patience';
+import type { Sofa, Viewer } from '../viewers/viewer';
+import type { Check } from './check';
+import { FILM, FILM_PAGE, frame, holdTitle, pauseAndGoOn, seekWithArrows } from './remote';
+import { play } from './titles';
+
+const OPENS_MS = 1000;
+const LOOK_MS = 10_000;
+const AFTER_SEARCH_MS = 600_000;
+
+const WAYS_OUT = {
+  Back: (viewer: Viewer) => viewer.back(),
+  'a film': (viewer: Viewer, sofa: Sofa) => openFound(viewer, sofa),
+  'the TV’s own home': (_viewer: Viewer, { more }: Sofa) => more.leaveAndReturn(),
+};
+
+async function findFilm(viewer: Viewer, { more }: Sofa): Promise<void> {
+  await viewer.open('Search');
+  await setTimeout(OPENS_MS);
+  await more.type('pap');
+  await viewer.see(FILM);
+}
+
+async function toFilms({ remote }: Sofa): Promise<void> {
+  await remote.press('Down');
+  const { label } = await frame(remote);
+  if (!FILM.test(label)) {
+    throw new Error(`down from the letters, the frame is on ${label}`);
+  }
+}
+
+async function openFound(viewer: Viewer, sofa: Sofa): Promise<void> {
+  await toFilms(sofa);
+  await sofa.remote.press('Enter');
+  await viewer.see(FILM_PAGE);
+}
+
+async function toLetters({ remote }: Sofa): Promise<void> {
+  await remote.press('Up');
+  await until('the frame back on the letters', LOOK_MS, async () =>
+    (await remote.stops()).some(({ focused }) => focused) ? undefined : true,
+  );
+}
+
+/** What a person does with the letters a television draws itself. */
+export const LETTERS: Check = {
+  id: 'letters',
+  suits: ({ sofa }) => sofa?.drawsLetters === true,
+  run: async (viewer) => {
+    const { sofa } = viewer;
+    if (sofa === undefined) {
+      return undefined;
+    }
+    await viewer.open('Search');
+    await setTimeout(OPENS_MS);
+    await sofa.more.type('papx\ber b');
+    await untilItSays(viewer.app, /\bpaper b\b/);
+    await viewer.see(FILM);
+    await toFilms(sofa);
+    await toLetters(sofa);
+    await sofa.more.type('oats');
+    await untilItSays(viewer.app, /\bpaper boats\b/);
+    await openFound(viewer, sofa);
+    return undefined;
+  },
+};
+
+/** What the remote does after the search, whichever way it was left. */
+export const AFTER_SEARCH: Check = {
+  id: 'after-search',
+  suits: ({ sofa }) => sofa?.drawsLetters === true,
+  longestMs: AFTER_SEARCH_MS,
+  run: async (viewer) => {
+    const { sofa } = viewer;
+    if (sofa === undefined) {
+      return undefined;
+    }
+    await inTurn(Object.entries(WAYS_OUT), async ([name, leave]) => {
+      try {
+        await findFilm(viewer, sofa);
+        await leave(viewer, sofa);
+        await holdTitle(viewer, sofa);
+        await play(viewer, PLAIN_FILM.name);
+        await untilFilmIsAt(viewer, 0);
+        await pauseAndGoOn(viewer, sofa);
+        await seekWithArrows(viewer, sofa);
+      } catch (error) {
+        throw new Error(`after a search left by ${name}: ${String(error)}`, { cause: error });
+      }
+    });
+    return Object.keys(WAYS_OUT).join(', ');
+  },
+};
