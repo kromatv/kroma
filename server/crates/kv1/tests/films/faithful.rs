@@ -1,7 +1,7 @@
 //! What a player is given of a film, held against the film itself by ffmpeg.
 
 use crate::support::{
-    PICTURE, Packet, SOUND, coded_as, film, is_the_same, packets, showing, written,
+    PICTURE, Packet, SOUND, coded_as, film, film_in_he_aac, is_the_same, packets, showing, written,
 };
 use kv1::{Film, Form, Levels, Making, Showing, Unread, Wanted};
 
@@ -32,6 +32,17 @@ fn an_mp4_film_is_given_whole_and_in_its_order() {
         let given = written(&made, &showing(&made, (Wanted::Kept, 0.0)));
 
         is_the_same(&packets(&given, PICTURE), &packets(&made.at, PICTURE));
+        is_the_same(&packets(&given, SOUND), &packets(&made.at, SOUND));
+    }
+}
+
+#[test]
+fn he_aac_that_is_kept_lasts_as_long_as_in_the_film() {
+    for name in ["film.mkv", "film.mp4"] {
+        let made = film_in_he_aac(name);
+
+        let given = written(&made, &showing(&made, (Wanted::Kept, 0.0)));
+
         is_the_same(&packets(&given, SOUND), &packets(&made.at, SOUND));
     }
 }

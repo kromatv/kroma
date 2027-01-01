@@ -37,6 +37,18 @@ pub fn film(name: &str, sound: &[&str]) -> Made {
     card(name, (12, &[&CODED[..], sound].concat()))
 }
 
+/// The same with HE-AAC that says so only in its samples.
+pub fn film_in_he_aac(name: &str) -> Made {
+    const TONES: &[u8] = include_bytes!("he-aac.aac");
+    const TAKEN: [&str; 8] = ["-map", "0:v", "-map", "2:a", "-c:a", "copy", "-t", "12"];
+    const CODED: [&str; 4] = ["-c:v", "libx264", "-g", "60"];
+    let dir = temp_dir("tones");
+    let at = dir.path().join("tones.aac");
+    std::fs::write(&at, TONES.repeat(13)).expect("write the tones");
+    let tones = ["-i", at.to_str().expect("a path")];
+    card(name, (12, &[&tones[..], &TAKEN, &CODED].concat()))
+}
+
 /// The same in H.265, made for ten bits, with Dolby sound.
 pub fn film_in_h265(name: &str, told: &str) -> Made {
     long_film_in_h265(name, (12, told))
