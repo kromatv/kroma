@@ -3,7 +3,7 @@ name: Try every app
 # after "Only:", all of them without that line.
 on:
   push:
-    branches: [test/try-every-app]
+    branches: [test/probe-iphone]
 permissions:
   contents: read
   actions: read
@@ -11,7 +11,7 @@ env:
   BUILD_RUN: '53052389419'
   SERVER_RUN: '53048517656'
   SIMULATOR_RUN: '53034299840'
-  PHONE_RUN: '53057510478'
+  PHONE_RUN: '53034299840'
   MAC_SERVER_RUN: '53040472408'
 jobs:
   library:
