@@ -1,3 +1,4 @@
+import type { Place } from '../apps/phone';
 import { run } from '../run';
 
 const SURE = 40;
@@ -7,6 +8,12 @@ export interface Word {
   readonly text: string;
   readonly x: number;
   readonly y: number;
+}
+
+/** A line read in a picture, and the rectangle it fills. */
+export interface Line {
+  readonly text: string;
+  readonly place: Place;
 }
 
 /** What a person reads in the PNG at `picture`, line by line. */
@@ -30,16 +37,36 @@ function resized(picture: string, size: string): string {
   return other;
 }
 
-function wordsIn(picture: string): Word[] {
-  const table = run('tesseract', [picture, '-', '--psm', '11', 'tsv']);
-  return table
+/** The lines a person reads in the PNG at `picture`, each with the rectangle it fills. */
+export function readLines(picture: string): Line[] {
+  const lines = new Map<string, string[][]>();
+  for (const word of rowsOf(picture)) {
+    const line = word.slice(2, 5).join();
+    lines.set(line, [...(lines.get(line) ?? []), word]);
+  }
+  return [...lines.values()].map((words) => {
+    const [x, y] = [6, 7].map((side) => Math.min(...words.map((word) => Number(word[side]))));
+    const ends = (side: number) =>
+      Math.max(...words.map((word) => Number(word[side]) + Number(word[side + 2])));
+    return {
+      text: words.map((word) => word[11]?.trim()).join(' '),
+      place: { x: x ?? 0, y: y ?? 0, width: ends(6) - (x ?? 0), height: ends(7) - (y ?? 0) },
+    };
+  });
+}
+
+function rowsOf(picture: string): string[][] {
+  return run('tesseract', [picture, '-', '--psm', '11', 'tsv'])
     .split('\n')
     .slice(1)
     .map((line) => line.split('\t'))
-    .filter((cells) => Number(cells[10]) > SURE && (cells[11] ?? '').trim() !== '')
-    .map(([, , , , , , left, top, width, height, , text = '']) => ({
-      text: text.trim(),
-      x: Number(left) + Number(width) / 2,
-      y: Number(top) + Number(height) / 2,
-    }));
+    .filter((cells) => Number(cells[10]) > SURE && (cells[11] ?? '').trim() !== '');
+}
+
+function wordsIn(picture: string): Word[] {
+  return rowsOf(picture).map(([, , , , , , left, top, width, height, , text = '']) => ({
+    text: text.trim(),
+    x: Number(left) + Number(width) / 2,
+    y: Number(top) + Number(height) / 2,
+  }));
 }

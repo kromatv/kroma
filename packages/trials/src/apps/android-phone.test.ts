@@ -87,3 +87,21 @@ it('taps the middle, types and goes back', async () => {
     'adb shell input keyevent KEYCODE_BACK',
   ]);
 });
+
+it('reads the picture of a screen whose driver never answers', async () => {
+  const rows = '5\\t1\\t1\\t1\\t1\\t1\\t10\\t20\\t30\\t10\\t95\\t%s\\n';
+  fakePrograms({ adb: ':', tesseract: `echo level; printf '${rows}' '&' Password` });
+  vi.stubGlobal('fetch', async (url: string) =>
+    url.endsWith('/source')
+      ? Promise.reject(new DOMException('too late', 'TimeoutError'))
+      : Response.json({ value: { sessionId: 's1' } }),
+  );
+
+  const things = await phone.things();
+
+  const place = { x: 10, y: 20, width: 30, height: 10 };
+  expect(things).toEqual([
+    { name: '& Password', place },
+    { name: 'Password', place },
+  ]);
+});

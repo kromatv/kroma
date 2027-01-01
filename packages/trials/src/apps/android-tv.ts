@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import { APP } from './adb';
+import { tryUpTo } from '../viewers/patience';
 import { AndroidApp } from './android-app';
 import type { MoreHands, RemoteKey, Television, Versions } from './app';
 
@@ -13,6 +13,9 @@ const KEYS: Record<RemoteKey, string> = {
   PlayPause: 'KEYCODE_MEDIA_PLAY_PAUSE',
 };
 
+const QUESTION = 'AddChannelActivity';
+const ANSWERS = 3;
+const ANSWERED_MS = 1500;
 const SLOW_MS = 150;
 const AWAY_MS = 3000;
 const BACK_MS = 2000;
@@ -43,11 +46,20 @@ export class AndroidTv extends AndroidApp implements Television {
     }
   }
 
+  /** Answers the question the television lays over the app, once: an OK too many is the app's. */
   async agree(): Promise<void> {
-    const front = this.device.shell('dumpsys window | grep mCurrentFocus || true');
-    if (front.includes('/') && !front.includes(APP)) {
+    await tryUpTo(ANSWERS, async () => {
+      if (!this.isAsked()) {
+        return true;
+      }
       this.device.shell('input', 'keyevent', KEYS.Enter);
-    }
+      await setTimeout(ANSWERED_MS);
+      return !this.isAsked();
+    });
+  }
+
+  private isAsked(): boolean {
+    return this.device.shell('dumpsys window | grep mCurrentFocus || true').includes(QUESTION);
   }
 
   protected async prepare(): Promise<void> {

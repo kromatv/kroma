@@ -6,16 +6,16 @@ const Session = z.object({ sessionId: z.string() });
 
 /** A driver that speaks WebDriver at `url`, with one session open on an app. */
 export interface Driver {
-  ask(path: string): Promise<unknown>;
+  ask(path: string, longestMs?: number): Promise<unknown>;
   tell(path: string, body: object): Promise<unknown>;
 }
 
-async function call(url: string, body?: object): Promise<unknown> {
+async function call(url: string, body?: object, longestMs = LONGEST_MS): Promise<unknown> {
   const response = await fetch(url, {
     method: body === undefined ? 'GET' : 'POST',
     headers: { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(LONGEST_MS),
+    signal: AbortSignal.timeout(longestMs),
   });
   const text = await response.text();
   if (!response.ok) {
@@ -41,7 +41,7 @@ export async function openSession(url: string, capabilities: object): Promise<Dr
   });
   const session = `${url}/session/${Session.parse(opened).sessionId}`;
   return {
-    ask: (path) => call(`${session}${path}`),
+    ask: (path, longestMs) => call(`${session}${path}`, undefined, longestMs),
     tell: (path, body) => call(`${session}${path}`, body),
   };
 }

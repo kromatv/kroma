@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { fakePrograms } from '../programs.fixture';
-import { readLargeWords, readSmallWords, readWords } from './words';
+import { readLargeWords, readLines, readSmallWords, readWords } from './words';
 
 function row(sure: number, text: string): string {
   return ['5', 1, 1, 1, 1, 1, 100, 40, 20, 10, sure, text].join('\\t');
@@ -31,4 +31,18 @@ it('reads small letters at twice their size', () => {
   readSmallWords('screen.png');
 
   expect(asked()[0]).toContain('-resize 200%');
+});
+
+it('puts the words of a line together, and measures it', () => {
+  const rows = [
+    ['5', 1, 1, 1, 1, 1, 100, 40, 20, 10, 96, 'Paper'],
+    ['5', 1, 1, 1, 1, 2, 130, 38, 30, 12, 95, 'Boats'],
+    ['5', 1, 2, 1, 1, 1, 10, 90, 20, 10, 95, 'Play'],
+  ].map((cells) => cells.join('\\t'));
+  fakePrograms({ tesseract: `printf 'level\\n${rows.join('\\n')}\\n'` });
+
+  expect(readLines('screen.png')).toEqual([
+    { text: 'Paper Boats', place: { x: 100, y: 38, width: 60, height: 12 } },
+    { text: 'Play', place: { x: 10, y: 90, width: 20, height: 10 } },
+  ]);
 });
