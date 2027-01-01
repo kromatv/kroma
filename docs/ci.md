@@ -508,9 +508,9 @@ packages and publishes none.
 
 A stable promotion ends on the public stores. `deploy.yml` calls
 `public-stores.yml`, which releases the run's two bundles on the public tracks
-of [Google Play](play-store.md#production) and sends the run's two builds to
+of [Google Play](play-store.md#production) and sends the run's two Apple apps to
 [App Review](app-store.md#a-release). The run's `candidate-version` artifact
-carries its build number, by which each store knows the build. Each store has a
+carries its build number, by which each store finds the build. Each store has a
 repository variable, `PLAY_PRODUCTION_READY` and `APP_STORE_READY`, and is
 skipped until it is `true`. Once one is, `verify` refuses a candidate whose
 [store texts](release-notes.md#the-store-texts) are missing, before anyone

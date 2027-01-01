@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
-import { uploadFate } from './upload-fate';
+import { sentUploads, uploadFate } from './upload-fate';
 
 const holding = (...states: { state: string; errors?: unknown }[]) => {
   const asked = vi.fn((_path: string) => ({
@@ -48,7 +48,27 @@ describe('uploadFate', () => {
 
     expect(fate).toEqual({ platform: 'TV_OS', upload: 'none', refusal: null });
     expect(decodeURIComponent(asc.asked.mock.calls[0]?.[0] ?? '')).toBe(
-      'apps/app-1/buildUploads?filter[platform]=TV_OS&filter[state]=PROCESSING,FAILED,COMPLETE&sort=-cfBundleVersion&limit=1',
+      'apps/app-1/buildUploads?filter[platform]=TV_OS&filter[state]=PROCESSING,FAILED,COMPLETE&sort=-cfBundleVersion&limit=200',
+    );
+  });
+});
+
+describe('sentUploads', () => {
+  it('lists the uploads of one version from the highest number down', async () => {
+    const asc = holding({ state: 'FAILED' }, { state: 'COMPLETE' });
+
+    const uploads = await sentUploads(asc, { app: 'app-1', platform: 'IOS', version: '1.2.3' });
+
+    expect(uploads).toEqual([
+      {
+        build: '3675702',
+        state: 'FAILED',
+        refusal: 'Apple refused IOS build 3675702: no reason given',
+      },
+      { build: '3675702', state: 'COMPLETE', refusal: null },
+    ]);
+    expect(decodeURIComponent(asc.asked.mock.calls[0]?.[0] ?? '')).toBe(
+      'apps/app-1/buildUploads?filter[platform]=IOS&filter[cfBundleShortVersionString]=1.2.3&filter[state]=PROCESSING,FAILED,COMPLETE&sort=-cfBundleVersion&limit=200',
     );
   });
 });

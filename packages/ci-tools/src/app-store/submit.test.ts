@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeEditor } from './asc.fixture';
 import { putPages, putSubtitles } from './pages';
-import { attachBuild, processedBuild, sendForReview } from './review';
+import { attachBuild, processedBuild, sendForReview, sentBuild } from './review';
 import { submitRelease } from './submit';
 import { prepareVersion } from './versions';
 
@@ -20,6 +20,7 @@ vi.mock('./review', () => ({
   attachBuild: vi.fn(async () => undefined),
   processedBuild: vi.fn(async (_asc: unknown, page: { platform: string }) => `b-${page.platform}`),
   sendForReview: vi.fn(async () => undefined),
+  sentBuild: vi.fn(async (_asc: unknown, _page: unknown, release: unknown) => release),
 }));
 vi.mock('./versions', () => ({
   isEditable: (state: string) => state === 'PREPARE_FOR_SUBMISSION',
@@ -59,6 +60,29 @@ describe('submitRelease', () => {
       ['v-tvos', 'b-tvos'],
     ]);
     expect(vi.mocked(sendForReview).mock.calls.map((c) => c[2])).toEqual(['v-ios', 'v-tvos']);
+  });
+
+  it('sends the build before the run when the run sent no app', async () => {
+    inState('PREPARE_FOR_SUBMISSION');
+    vi.mocked(sentBuild).mockResolvedValueOnce({ version: '1.2.3', build: '60' });
+
+    expect((await submit()).rows).toEqual([
+      '| ios | 1.2.3 (60) | sent to App Review |',
+      '| tvos | 1.2.3 (70) | sent to App Review |',
+    ]);
+    expect(vi.mocked(processedBuild).mock.calls.map((c) => c[2].wanted.build)).toEqual([
+      '60',
+      '70',
+    ]);
+  });
+
+  it('gives Apple 45 minutes to process a build', async () => {
+    inState('PREPARE_FOR_SUBMISSION');
+    vi.spyOn(Date, 'now').mockReturnValue(1000);
+
+    await submit();
+
+    expect(vi.mocked(processedBuild).mock.calls[0]?.[2].deadline).toBe(1000 + 45 * 60_000);
   });
 
   it('gives an update the news of its screen', async () => {

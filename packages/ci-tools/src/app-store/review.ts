@@ -1,6 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import type { AscEditor } from '../testflight/asc-client';
+import { sentUploads } from '../testflight/upload-fate';
 import { PLATFORMS } from './listing';
 import type { StorePage } from './versions';
 
@@ -29,6 +30,28 @@ const Items = z.object({
 export interface ReleasedBuild {
   version: string;
   build: string;
+}
+
+/**
+ * The build that holds the app of `release`: the one its run sent to Apple, or
+ * the last one sent before it, since a run whose app had not changed sends none.
+ * Refuses when Apple turned that build down.
+ */
+export async function sentBuild(
+  asc: AscEditor,
+  page: StorePage,
+  { version, build }: ReleasedBuild,
+): Promise<ReleasedBuild> {
+  const platform = PLATFORMS[page.platform];
+  const uploads = await sentUploads(asc, { app: page.app, platform, version });
+  const last = uploads.find((upload) => Number(upload.build) <= Number(build));
+  if (!last) {
+    throw new Error(`Apple has no build of ${version} (${page.platform}) up to ${build}`);
+  }
+  if (last.refusal) {
+    throw new Error(last.refusal);
+  }
+  return { version, build: last.build };
 }
 
 /** The id of `wanted` once Apple has processed it. Refuses one Apple turned down, or one that is not there by `deadline`. */

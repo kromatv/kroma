@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fakeEditor } from './asc.fixture';
-import { attachBuild, processedBuild, sendForReview } from './review';
+import { attachBuild, processedBuild, sendForReview, sentBuild } from './review';
 
 vi.mock('node:timers/promises', () => ({ setTimeout: vi.fn(async () => {}) }));
 
@@ -16,6 +16,54 @@ const item = (id: string | null) => ({
 });
 
 const soon = () => Date.now() + 60_000;
+
+const uploads = (...sent: [build: string, state: string][]) => ({
+  'apps/a/buildUploads?': [
+    {
+      data: sent.map(([cfBundleVersion, state]) => ({
+        attributes: { cfBundleVersion, state: { state } },
+      })),
+    },
+  ],
+});
+
+describe('sentBuild', () => {
+  it('is the build the run sent', async () => {
+    const { asc } = fakeEditor(
+      uploads(['80', 'COMPLETE'], ['70', 'PROCESSING'], ['60', 'COMPLETE']),
+    );
+
+    expect(await sentBuild(asc, page, wanted)).toEqual({ version: '1.2.3', build: '70' });
+  });
+
+  it('is the last one sent before the run when the run sent none', async () => {
+    const { asc } = fakeEditor(uploads(['80', 'COMPLETE'], ['60', 'COMPLETE'], ['50', 'COMPLETE']));
+
+    expect(await sentBuild(asc, page, wanted)).toEqual({ version: '1.2.3', build: '60' });
+  });
+
+  it('compares the numbers, not their text', async () => {
+    const { asc } = fakeEditor(uploads(['100', 'COMPLETE'], ['9', 'COMPLETE']));
+
+    expect((await sentBuild(asc, page, wanted)).build).toBe('9');
+  });
+
+  it('never goes back past a build Apple refused', async () => {
+    const { asc } = fakeEditor(uploads(['60', 'FAILED'], ['50', 'COMPLETE']));
+
+    await expect(sentBuild(asc, page, wanted)).rejects.toThrow(
+      'Apple refused TV_OS build 60: no reason given',
+    );
+  });
+
+  it('says so when no build of the version was sent by then', async () => {
+    const { asc } = fakeEditor(uploads(['80', 'COMPLETE']));
+
+    await expect(sentBuild(asc, page, wanted)).rejects.toThrow(
+      'Apple has no build of 1.2.3 (tvos) up to 70',
+    );
+  });
+});
 
 describe('processedBuild', () => {
   it('waits until Apple has the build and has processed it', async () => {

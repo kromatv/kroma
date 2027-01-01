@@ -46,8 +46,11 @@ When `deploy.yml` has published a stable release, `public-stores.yml` runs
 
 1. It takes the version nobody submitted yet and gives it the release's number,
    or makes a new one once the last is public.
-2. It waits for Apple to process the build the promoted run made, at most 45
-   minutes.
+2. It takes the build the promoted run sent to Apple. A run sends none when the
+   app had not changed [since the last one sent](ci.md#testflight-canary-on-a-push-beta-each-night),
+   so it then takes that one: the newest of this version whose number is not
+   above the run's. It waits for Apple to process it, at most 45 minutes, and
+   stops at once on one Apple refused.
 3. It writes the page as above. An update also gets what is new from
    `releases/<version>/store`, see [the store
    texts](release-notes.md#the-store-texts). Apple refuses that text on the
