@@ -1,7 +1,7 @@
 import { setTimeout } from 'node:timers/promises';
 import { HARD_FILM, PLAIN_FILM, SERIES } from '../server/library';
 import { playing } from '../server/owner';
-import { read, untilItSays } from '../viewers/eyes';
+import { untilItSays } from '../viewers/eyes';
 import { filmClock, untilFilmIsAt } from '../viewers/film-clock';
 import { until } from '../viewers/patience';
 import type { Viewer } from '../viewers/viewer';
@@ -71,13 +71,6 @@ export const WATCHING: readonly Check[] = [
       const { app } = viewer;
       await inFilm(viewer);
       await viewer.track('subtitles', /^French/);
-      const chosen = Date.now();
-      for (let look = 0; look < 20; look += 1) {
-        const file = `trials/apple-tv/line-${chosen}-${look}.png`;
-        await app.picture(file);
-        process.stdout.write(`    ${Date.now() - chosen} ms: ${await read(app)}\n`);
-        await setTimeout(700);
-      }
       let said = '';
       await until('a French subtitle of this moment of the film', 45_000, async () => {
         const line = await untilItSays(app, SUBTITLE, 30_000);

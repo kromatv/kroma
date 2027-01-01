@@ -3,7 +3,7 @@ name: Try every app
 # after "Only:", all of them without that line.
 on:
   push:
-    branches: [test/probe-apple-tv]
+    branches: [test/try-every-app]
 permissions:
   contents: read
   actions: read
