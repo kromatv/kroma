@@ -22,14 +22,14 @@ beforeEach(() => {
   seen.props.length = 0;
 });
 
-it('leaves room for the foot of a letter in a large title cut to a few lines', () => {
+it('lets the foot of a letter go below a large title cut to a few lines', () => {
   render(
     <Text variant="hero" lines={2} mb={14}>
       Salt and Honey
     </Text>,
   );
 
-  expect(drawn()).toMatchObject({ paddingBottom: 7, marginBottom: 7 });
+  expect(drawn()).toMatchObject({ overflow: 'visible', marginBottom: 14 });
 });
 
 it('leaves a title alone whose lines are as tall as its letters', () => {
@@ -40,5 +40,5 @@ it('leaves a title alone whose lines are as tall as its letters', () => {
   );
 
   expect(drawn()).toMatchObject({ marginBottom: 14 });
-  expect(drawn()).not.toHaveProperty('paddingBottom');
+  expect(drawn().overflow).not.toBe('visible');
 });
