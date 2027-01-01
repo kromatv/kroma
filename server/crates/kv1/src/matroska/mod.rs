@@ -96,6 +96,11 @@ impl Matroska {
         survey::leading(&self.reads()?, (key, picture))
     }
 
+    /// When the first sample of each track of sound the file has after `key` is heard.
+    pub(crate) fn heard_from(&self, key: Key, chosen: &Chosen<'_>) -> io::Result<Vec<Option<i64>>> {
+        survey::heard_from(&self.reads()?, (key, chosen))
+    }
+
     fn reads(&self) -> io::Result<Reads> {
         Ok(Reads {
             file: self.file.try_clone()?,

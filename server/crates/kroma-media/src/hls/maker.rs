@@ -95,7 +95,7 @@ impl Maker {
 impl Made {
     fn of(showing: &Arc<Showing>) -> Self {
         Self {
-            start: Start::settled(showing.start()),
+            start: Start::read_here(showing),
             child: None,
             shelf: Shelf::of(showing),
         }

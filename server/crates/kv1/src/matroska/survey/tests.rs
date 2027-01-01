@@ -2,7 +2,8 @@ use super::super::Matroska;
 use super::super::testing::{block, cluster, element, opened as begun, value};
 use super::super::tests::{Film, PICTURE, SOUND, film, held, info, opened, read, tracks};
 use crate::index::Index;
-use crate::track::Key;
+use crate::source::Chosen;
+use crate::track::{Key, Track};
 
 const CLUSTER: [u8; 4] = [0x1F, 0x43, 0xB6, 0x75];
 const NO_LENGTH: [u8; 8] = [1, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF];
@@ -167,4 +168,42 @@ fn the_pictures_shown_before_the_one_they_come_after_tell_how_much_sooner() {
         .collect();
 
     assert_eq!(told, [0, 80, 0, 0]);
+}
+
+// When the sound that comes after each key is first heard, in a file that has it `late`.
+fn first_heard(film: &Film, late: i64) -> Vec<Option<i64>> {
+    let film = without_index(film);
+    let sound = Track {
+        late,
+        ..film.tracks()[1].clone()
+    };
+    let chosen = Chosen {
+        picture: &film.tracks()[0],
+        sounds: vec![&sound],
+    };
+    let keys = surveyed(&film);
+    let heard = keys.keys().iter();
+    heard
+        .flat_map(|key| film.heard_from(*key, &chosen).expect("read it"))
+        .collect()
+}
+
+#[test]
+fn the_sound_given_with_a_picture_is_the_one_its_file_has_after_it() {
+    assert_eq!(first_heard(&film(), 0), [Some(10), Some(2012), Some(4008)]);
+    assert_eq!(first_heard(&film(), 5), [Some(5), Some(2007), Some(4003)]);
+}
+
+#[test]
+fn sound_more_than_a_second_after_a_picture_is_not_looked_for() {
+    let heard_after = |last: i16| {
+        let mut film = film();
+        let sound = block((SOUND, 1002), true, b"s2");
+        let pictures = [picture(0, true, b"p2"), picture(last, false, b"p3")];
+        film.clusters[1] = cluster(2000, &[&pictures[..], &[sound]].concat());
+        first_heard(&film, 0)[1]
+    };
+
+    assert_eq!(heard_after(1000), Some(3002));
+    assert_eq!(heard_after(1001), None);
 }

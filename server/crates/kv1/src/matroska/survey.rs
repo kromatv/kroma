@@ -6,6 +6,7 @@ use super::reads::Reads;
 use super::ticks;
 use super::walk::Walk;
 use crate::index::Index;
+use crate::source::Chosen;
 use crate::track::{Key, Track};
 
 /// Goes through the film from the cluster at `first`, by the head of each up to the
@@ -53,6 +54,32 @@ pub(super) fn leading(reads: &Reads, (key, picture): (Key, &Track)) -> io::Resul
         first = first.min(step.time);
     }
     Ok(shown - first)
+}
+
+/// When the first sample of each track of sound that comes after `key` is heard, or
+/// `None` for one that has none before a second more of pictures.
+pub(super) fn heard_from(
+    reads: &Reads,
+    (key, chosen): (Key, &Chosen<'_>),
+) -> io::Result<Vec<Option<i64>>> {
+    let mut walk = Walk::new(reads, key.place);
+    let shown = time_of(&mut walk, (key, chosen.picture))?;
+    let until = shown + i64::from(chosen.picture.scale);
+    let mut first = vec![None; chosen.sounds.len()];
+    while let Some(step) = walk.next()? {
+        if step.track == chosen.picture.number && step.time > until {
+            break;
+        }
+        for (sound, first) in chosen.sounds.iter().zip(&mut first) {
+            if sound.number == step.track {
+                first.get_or_insert(step.time - sound.late);
+            }
+        }
+        if first.iter().all(Option::is_some) {
+            break;
+        }
+    }
+    Ok(first)
 }
 
 // When the picture of `key` is shown, with `walk` left right after it.

@@ -18,6 +18,8 @@ const PIECE_SECONDS: i64 = 2;
 pub struct Showing {
     film: Arc<Film>,
     spans: Vec<Span>,
+    /// Where its clock begins, on the one of the picture.
+    zero: i64,
     converters: Vec<Mutex<Converters>>,
     anywhere: OnceLock<bool>,
 }
@@ -30,8 +32,9 @@ struct Converters {
 }
 
 impl Showing {
-    pub(crate) fn new(film: &Arc<Film>, first: usize) -> Self {
+    pub(crate) fn new(film: &Arc<Film>, (first, zero): (usize, i64)) -> Self {
         Self {
+            zero,
             spans: film.spans(first, PIECE_SECONDS),
             converters: film.sounds().iter().map(|_| Mutex::default()).collect(),
             film: film.clone(),
@@ -47,6 +50,12 @@ impl Showing {
     /// The second of the film it begins with.
     pub fn start(&self) -> f64 {
         self.spans.first().map_or(0.0, |span| self.starts(span))
+    }
+
+    /// The second of the film its pieces count from. Where it begins midway, that is
+    /// when the first of their samples is decoded, a little before [`Self::start`].
+    pub fn clock(&self) -> f64 {
+        self.zero as f64 / f64::from(self.film.picture().scale)
     }
 
     /// How many pieces it is cut in.
@@ -110,7 +119,8 @@ impl Showing {
         let Some(span) = self.spans.get(index) else {
             return Ok(None);
         };
-        let piece = self.film.piece(*span)?;
+        let mut piece = self.film.piece(*span)?;
+        piece.count_from(self.zero, &self.film);
         let pictures = Share {
             sounds: Vec::new(),
             ..piece.all()
@@ -179,6 +189,7 @@ impl Showing {
         for sound in self.film.made() {
             self.convert(&mut piece, (index, sound))?;
         }
+        piece.count_from(self.zero, &self.film);
         Ok(Some(piece))
     }
 
