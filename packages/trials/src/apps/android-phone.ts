@@ -8,9 +8,10 @@ import { AndroidApp } from './android-app';
 import { AndroidDriver, type AndroidHands } from './android-driver';
 import { lettersHeld, thingsIn } from './android-things';
 import type { Versions } from './app';
-import { middleOf, type Phone, type Place, type Thing } from './phone';
+import { middleOf, type Phone, type Place, type Point, type Thing } from './phone';
 
 const TYPINGS = 3;
+const DRAG_MS = 200;
 const PICTURE = join(mkdtempSync(join(tmpdir(), 'kroma-trials-phone-')), 'screen.png');
 const ICON = /^\S{1,2} /;
 
@@ -41,10 +42,11 @@ export class AndroidPhone extends AndroidApp implements Phone {
 
   async scroll(): Promise<void> {
     const [across, high] = this.device.size();
-    const [middle, low, top] = [across / 2, high * 0.71, high * 0.29].map(
-      (at) => `${Math.round(at)}`,
-    );
-    this.device.shell('input', 'swipe', `${middle} ${low} ${middle} ${top} 400`);
+    this.swipe({ x: across / 2, y: high * 0.71 }, { x: across / 2, y: high * 0.29 }, 400);
+  }
+
+  async drag(from: Point, to: Point): Promise<void> {
+    this.swipe(from, to, DRAG_MS);
   }
 
   async erase(letters: number): Promise<void> {
@@ -92,6 +94,11 @@ export class AndroidPhone extends AndroidApp implements Phone {
   protected override openOver(apk: string): Promise<void> {
     this.isStuck = false;
     return super.openOver(apk);
+  }
+
+  private swipe(from: Point, to: Point, ms: number): void {
+    const points = [from.x, from.y, to.x, to.y].map((at) => String(Math.round(at)));
+    this.device.shell('input', 'swipe', ...points, String(ms));
   }
 
   private async source(): Promise<string | undefined> {

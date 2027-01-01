@@ -34,6 +34,7 @@ function unevenness({ place }: Thing): number {
 /** A person with a phone or a tablet in their hand. */
 export class PhoneViewer implements Viewer {
   readonly administration: Administration;
+  readonly finger: Viewer['finger'];
   private readonly sight: PhoneSight;
   private readonly player: PhonePlayer;
 
@@ -41,6 +42,7 @@ export class PhoneViewer implements Viewer {
     readonly app: Phone,
     readonly house: House,
   ) {
+    this.finger = app;
     this.sight = new PhoneSight(app);
     this.player = new PhonePlayer(this.sight);
     this.administration = {
