@@ -1,8 +1,9 @@
 import { moduleTint, tintRamp } from '@kromatv/core';
-import { Banner, Box, Img, ShelfTile } from '@kromatv/ui/kit';
+import { Banner, Box, ShelfTile } from '@kromatv/ui/kit';
 import { iconSvg } from '../../design/icon-svg';
 import { pictureUrl } from '../lib/picture';
 import { useIcon } from '../state/studio-context';
+import { LivePicture } from './live-picture.component';
 
 const SMALL = [48, 32, 24, 16];
 
@@ -10,15 +11,7 @@ function Small({ picture }: Readonly<{ picture: string }>) {
   return (
     <Box row align="center" gap={14}>
       {SMALL.map((side) => (
-        <Img
-          key={side}
-          src={picture}
-          alt=""
-          duration={0}
-          noCrossFade
-          radius={side / 4}
-          style={{ width: side, height: side }}
-        />
+        <LivePicture key={side} src={picture} side={side} />
       ))}
     </Box>
   );

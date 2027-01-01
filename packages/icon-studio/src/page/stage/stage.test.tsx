@@ -26,6 +26,21 @@ it('moves the glyph by as much as it is dragged, in one step to undo', async () 
   expect(await design()).toMatchObject({ x: 0, y: 40 });
 });
 
+const pictures = () => [...document.querySelectorAll<HTMLImageElement>('img[decoding="sync"]')];
+
+it('redraws the same pictures as it is dragged, so none goes blank between two', async () => {
+  await openStudio({ design: designOf() });
+  const before = pictures();
+  const drawn = before.map(({ src }) => src);
+
+  drag(parts().canvas, [30, -20]);
+
+  const after = pictures();
+  expect(after.map(({ style }) => style.width)).toEqual(['100%', '48px', '32px', '24px', '16px']);
+  expect(after.every((picture, at) => picture === before[at])).toBe(true);
+  expect(after.some(({ src }, at) => src === drawn[at])).toBe(false);
+});
+
 it('resizes it from a corner', async () => {
   const { design } = await openStudio({ design: designOf({ size: 0.5 }) });
 
