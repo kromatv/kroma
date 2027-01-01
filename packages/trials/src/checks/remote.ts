@@ -27,7 +27,8 @@ const SEEK_S = 25;
 const SEEK_MS = 15_000;
 const MOST_BACKS = 3;
 
-const shows = async (viewer: Viewer, words: RegExp) =>
+/** Whether a text on screen matches, right now. */
+export const shows = async (viewer: Viewer, words: RegExp) =>
   (await viewer.texts()).some((text) => words.test(text));
 
 /** What the frame is on, which must be somewhere. */
