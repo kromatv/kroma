@@ -3,6 +3,8 @@ import { FlagList } from '@kromatv/client/flags';
 import { inTurn } from '../in-turn';
 import { PLAIN_FILM } from '../server/library';
 import { untilFilmIsAt } from '../viewers/film-clock';
+import { until } from '../viewers/patience';
+import type { Viewer } from '../viewers/viewer';
 import type { Check } from './check';
 import { outOfPlace } from './places';
 import { switchTo } from './switches';
@@ -12,6 +14,11 @@ const UPDATED_MS = 90_000;
 const SETTLES_MS = 1500;
 const NEW_HOME = 'newLayouts';
 const PAUSES = /^(Pause|Resume) the slideshow$/;
+
+async function hasPause(viewer: Viewer): Promise<true | undefined> {
+  const layout = await viewer.layout?.();
+  return layout?.things.some(({ name }) => PAUSES.test(name)) || undefined;
+}
 
 /** The server gone and back, every new feature on, the update, and what the log holds. */
 export const TROUBLE: readonly Check[] = [
@@ -33,7 +40,7 @@ export const TROUBLE: readonly Check[] = [
     run: async (viewer) => {
       await switchTo(viewer.house, NEW_HOME, { to: 'everyone' });
       await viewer.app.reopen();
-      await viewer.see(PAUSES, 60_000);
+      await until('the button that pauses the slideshow', 60_000, () => hasPause(viewer));
       await setTimeout(SETTLES_MS);
       const wrong = await viewer.layout?.().then(outOfPlace);
       await switchTo(viewer.house, NEW_HOME, { to: 'nobody' });

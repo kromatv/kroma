@@ -29,6 +29,15 @@ it('looks further down the page for what is not on screen', async () => {
   expect(phone.done).toEqual(['scroll', 'scroll']);
 });
 
+it('stops at the end of the page', async () => {
+  const phone = new FakePhone(['Title']);
+  phone.below = ['Cast'];
+
+  await new PhoneSight(phone).scrollTo(/^Ada/);
+
+  expect(phone.done).toEqual(['scroll', 'scroll']);
+});
+
 it('scrolls to a button before it presses it', async () => {
   const phone = new FakePhone(['Title']);
   phone.below = ['Season 2'];

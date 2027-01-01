@@ -81,6 +81,20 @@ it('taps, types and slides on the size of its screen', async () => {
   ]);
 });
 
+it('sees on an iPad only what it can press, and goes down by short steps', async () => {
+  const pad = new AppleHandheld({ app: 'KROMA.app', driver }, 'ipad');
+  await pad.open();
+  const cut = { ...button('Subtitles', 0), rect: { x: 0, y: 760, width: 100, height: 60 } };
+  screen = screenWith(button('Audio track', 0), cut);
+
+  const names = (await pad.things()).map(({ name }) => name);
+  await pad.scroll();
+  await pad.close();
+
+  expect(names).toEqual(['KROMA', 'Audio track']);
+  expect(told.at(-1)).toContain('"fromY":600,"toX":500,"toY":440');
+});
+
 it('says yes when the system asks before it opens a link', async () => {
   const pad = new AppleHandheld({ app: 'KROMA.app', driver }, 'ipad');
   await pad.open();
