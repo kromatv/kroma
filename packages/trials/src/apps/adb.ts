@@ -5,7 +5,7 @@ export const APP = 'tv.kroma.app';
 const FAILED =
   /FATAL EXCEPTION|ReactNativeJS.*(TypeError|ReferenceError|RangeError|Invariant|Unhandled)/;
 
-const LOGS = ['main', 'system', 'crash'];
+const EMPTY_LOGS = 'logcat -b main -b system -b crash -c';
 const MOST_LINES = 40;
 const LOST = /device offline|no devices\/emulators found|device '[^']*' not found|ETIMEDOUT/;
 const LOST_MS = 60_000;
@@ -49,7 +49,7 @@ export class AndroidDevice {
     stillAnimations();
     uninstall();
     adb('install', '-g', apk);
-    adb('logcat', ...LOGS.flatMap((log) => ['-b', log]), '-c');
+    adb('shell', `${EMPTY_LOGS} || ${EMPTY_LOGS}`);
   }
 
   /** Puts another version of the app over the one there, which keeps what it holds. */
