@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::test_app;
+use crate::api::test_support::{seed_playable_item, test_app};
 
 #[tokio::test]
 async fn cache_clear_requires_settings_manage() {
@@ -34,6 +34,21 @@ async fn cache_clear_wipes_the_transcode_and_image_dirs() {
     assert!(!images.join("a.webp").exists());
     let held = t.state.image_cache.usage().unwrap();
     assert_eq!((held.files, held.bytes), (0, 0));
+}
+
+#[tokio::test]
+async fn cache_clear_leaves_a_film_being_watched_playing() {
+    let t = test_app();
+    let dir = kroma_testing::temp_dir("it-storage-film");
+    let film = std::fs::read(kroma_testing::film(dir.path())).unwrap();
+    let id = seed_playable_item(&t.state, "Heat", &film);
+    let playlist = format!("/api/items/{id}/hls/copy/0/0/index.m3u8");
+    let (opened, _) = t.owner().get(&playlist).await;
+
+    let (cleared, _) = t.owner().post("/api/admin/cache/clear", None).await;
+    let (played_on, _) = t.owner().get(&playlist).await;
+
+    assert_eq!([opened, cleared, played_on], [StatusCode::OK; 3]);
 }
 
 #[tokio::test]

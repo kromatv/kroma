@@ -145,6 +145,12 @@ impl HlsEngine {
         self.sessions.close().await;
     }
 
+    /// The folders, by name, that the films open now are written in. Whoever
+    /// empties the engine's root spares them: a film stops where its folder goes.
+    pub async fn folders(&self) -> Vec<String> {
+        self.sessions.folders().await
+    }
+
     pub fn cache_bytes(&self) -> u64 {
         self.sessions.bytes()
     }
