@@ -1,7 +1,8 @@
 $ErrorActionPreference = 'Stop'
-$app = 'kroma-desktop'
+$apps = 'kroma-desktop', 'KROMA'
 $welcome = 'wslsettings'
-$program = Join-Path $env:LOCALAPPDATA "KROMA\$app.exe"
+$programs = 'Programs\KROMA\KROMA.exe', 'KROMA\kroma-desktop.exe'
+$kept = 'tv.kroma.desktop', 'tv.kroma.app'
 $errors = Join-Path $PSScriptRoot 'app.log'
 $extended = 1
 $released = 2
@@ -23,7 +24,11 @@ public static class Desk {
 [void][Desk]::SetProcessDPIAware()
 
 function Find-Window {
-  Get-Process $app -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
+  Get-Process $apps -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
+}
+
+function Find-Program {
+  $programs | ForEach-Object { Join-Path $env:LOCALAPPDATA $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
 }
 
 function Clear-Desk {
@@ -38,7 +43,7 @@ function Show-Whole {
 
 function Open-App {
   Clear-Desk
-  Start-Process $program -RedirectStandardError $errors
+  Start-Process (Find-Program) -RedirectStandardError $errors
   for ($look = 0; $look -lt 120 -and -not (Find-Window); $look++) { Start-Sleep -Milliseconds 500 }
   Show-Whole
   Start-Sleep -Seconds 3
@@ -57,7 +62,7 @@ function Set-Shape([string] $shape) {
 }
 
 function Close-App {
-  Get-Process $app -ErrorAction SilentlyContinue | Stop-Process -Force
+  Get-Process $apps -ErrorAction SilentlyContinue | Stop-Process -Force
   Start-Sleep -Seconds 2
 }
 
@@ -69,7 +74,7 @@ function Install-App([string] $setup) {
 function Clear-App {
   Close-App
   foreach ($root in $env:LOCALAPPDATA, $env:APPDATA) {
-    Remove-Item (Join-Path $root 'tv.kroma.desktop') -Recurse -Force -ErrorAction SilentlyContinue
+    $kept | ForEach-Object { Remove-Item (Join-Path $root $_) -Recurse -Force -ErrorAction SilentlyContinue }
   }
 }
 
@@ -94,7 +99,7 @@ function Save-Screen([string] $file) {
 function Get-Crashes {
   $since = (Get-Process -Id $PID).StartTime
   $found = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2; StartTime = $since } -ErrorAction SilentlyContinue
-  @($found | Where-Object Message -match $app | ForEach-Object { $_.Message -replace '\s+', ' ' }) -join '; '
+  @($found | Where-Object Message -match ($apps -join '|') | ForEach-Object { $_.Message -replace '\s+', ' ' }) -join '; '
 }
 
 while ($null -ne ($line = [Console]::In.ReadLine())) {

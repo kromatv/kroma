@@ -1,3 +1,7 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { readLines } from '../read/words';
 import { tryUpTo } from '../viewers/patience';
 import { APP } from './adb';
 import { AndroidApp } from './android-app';
@@ -7,12 +11,15 @@ import type { Versions } from './app';
 import { middleOf, type Phone, type Place, type Thing } from './phone';
 
 const TYPINGS = 3;
+const PICTURE = join(mkdtempSync(join(tmpdir(), 'kroma-trials-phone-')), 'screen.png');
+const ICON = /^\S{1,2} /;
 
 /** The Android app, on the device plugged in, with the hands that read and press. */
 export class AndroidPhone extends AndroidApp implements Phone {
   readonly name = 'Android phone';
   readonly computer = 'localhost';
   private readonly driver: AndroidDriver;
+  private isStuck = false;
 
   constructor(versions: Versions, hands: AndroidHands) {
     super(versions, 'LAUNCHER');
@@ -20,7 +27,8 @@ export class AndroidPhone extends AndroidApp implements Phone {
   }
 
   async things(): Promise<Thing[]> {
-    return thingsIn(await this.driver.source(), APP);
+    const source = await this.source();
+    return source === undefined ? this.thingsInPicture() : thingsIn(source, APP);
   }
 
   async tap(place: Place): Promise<void> {
@@ -40,7 +48,7 @@ export class AndroidPhone extends AndroidApp implements Phone {
   async type(text: string): Promise<void> {
     await tryUpTo(TYPINGS, async () => {
       this.device.shell('input', 'text', text);
-      const held = lettersHeld(await this.driver.source()) ?? text.length;
+      const held = lettersHeld((await this.source()) ?? '') ?? text.length;
       if (held < text.length) {
         await this.erase(held);
       }
@@ -68,5 +76,23 @@ export class AndroidPhone extends AndroidApp implements Phone {
 
   protected async prepare(): Promise<void> {
     await this.driver.ready();
+  }
+
+  protected override openOver(apk: string): Promise<void> {
+    this.isStuck = false;
+    return super.openOver(apk);
+  }
+
+  private async source(): Promise<string | undefined> {
+    const source = this.isStuck ? undefined : await this.driver.source();
+    this.isStuck = source === undefined;
+    return source;
+  }
+
+  private async thingsInPicture(): Promise<Thing[]> {
+    await this.picture(PICTURE);
+    return readLines(PICTURE).flatMap(({ text, place }) =>
+      [...new Set([text, text.replace(ICON, '')])].map((name) => ({ name, place })),
+    );
   }
 }

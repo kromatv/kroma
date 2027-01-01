@@ -6,6 +6,7 @@ import { type Driver, driverAnswers, openSession } from './webdriver';
 
 const DRIVER = 'http://127.0.0.1:6790';
 const DRIVER_MS = 60_000;
+const SOURCE_MS = 15_000;
 const INSTRUMENT = 'io.appium.uiautomator2.server.test/androidx.test.runner.AndroidJUnitRunner';
 const SETTINGS = {
   waitForIdleTimeout: 0,
@@ -32,9 +33,18 @@ export class AndroidDriver {
 
   constructor(private readonly hands: AndroidHands) {}
 
-  /** What is on screen, as the XML of the driver. */
-  async source(): Promise<string> {
-    return z.string().parse(await (await this.ready()).ask('/source'));
+  /** What is on screen, as the XML of the driver, or nothing where it finds no still moment to
+   * look: a screen that always moves. */
+  async source(): Promise<string | undefined> {
+    const driver = await this.ready();
+    try {
+      return z.string().parse(await driver.ask('/source', SOURCE_MS));
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'TimeoutError') {
+        return undefined;
+      }
+      throw error;
+    }
   }
 
   async ready(): Promise<Driver> {
