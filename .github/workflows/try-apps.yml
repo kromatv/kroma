@@ -1,9 +1,9 @@
-name: Try every app
+name: Try Safari apart
 # The apps to try are the names after "Try:" in the message of the commit, and the checks the ones
 # after "Only:", all of them without that line.
 on:
   push:
-    branches: [test/try-every-app]
+    branches: [test/probe-safari]
 permissions:
   contents: read
   actions: read
@@ -160,9 +160,7 @@ jobs:
         env:
           APP: ${{ matrix.app }}
           ONLY: ${{ needs.library.outputs.only }}
-        run: >-
-          bun packages/trials/src/cli.ts "${APP%%+*}" --packages packages-under-trial
-          --released released --library library --out trials --port 4040 ${ONLY:+--only "$ONLY"}
+        run: bun packages/trials/src/probe-safari.ts "$APP" packages-under-trial library 3 2>&1 | tee probe-safari.log
       - name: What the device itself said
         if: ${{ !cancelled() && (matrix.phone || matrix.simulated) }}
         run: |
