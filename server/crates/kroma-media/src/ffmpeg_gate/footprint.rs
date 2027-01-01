@@ -88,6 +88,15 @@ mod tests {
     }
 
     #[test]
+    fn an_av1_encode_covers_the_peaks_measured_for_a_preview_at_1080p() {
+        let [full_hd, ultra_hd] = [(1920, 1080), (3840, 1608)]
+            .map(|(width, height)| Footprint::encoding_av1(Some(&stream(width, height, 10))));
+
+        assert!(mib(full_hd) >= 723, "{} MiB", mib(full_hd));
+        assert!(mib(ultra_hd) >= 768, "{} MiB", mib(ultra_hd));
+    }
+
+    #[test]
     fn a_ten_bit_picture_costs_more_than_an_eight_bit_one_of_the_same_size() {
         let eight = Footprint::decoding(Some(&stream(1920, 1080, 8)));
 
