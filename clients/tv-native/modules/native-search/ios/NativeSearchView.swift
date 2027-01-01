@@ -45,6 +45,7 @@ public final class NativeSearchView: ExpoView, UISearchResultsUpdating {
   private var wantedOwner: FocusOwner = .platform
   private var reportedOwner: FocusOwner?
   private var focusUpdates: NSObjectProtocol?
+  private var sharingSelect: [UIGestureRecognizer] = []
 
   public required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -159,6 +160,7 @@ public final class NativeSearchView: ExpoView, UISearchResultsUpdating {
     containerViewController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     addSubview(containerViewController.view)
     containerViewController.didMove(toParent: parent)
+    shareSelect()
     focusUpdates = NotificationCenter.default.addObserver(
       forName: UIFocusSystem.didUpdateNotification,
       object: nil,
@@ -167,9 +169,19 @@ public final class NativeSearchView: ExpoView, UISearchResultsUpdating {
     DispatchQueue.main.async { [weak self] in self?.claimFocusIfLoose() }
   }
 
+  private func shareSelect() {
+    let select = NSNumber(value: UIPress.PressType.select.rawValue)
+    sharingSelect = sequence(first: self as UIView, next: \.superview)
+      .flatMap { $0.gestureRecognizers ?? [] }
+      .filter { $0.cancelsTouchesInView && $0.allowedPressTypes.contains(select) }
+    sharingSelect.forEach { $0.cancelsTouchesInView = false }
+  }
+
   private func detach() {
     guard attached else { return }
     attached = false
+    sharingSelect.forEach { $0.cancelsTouchesInView = true }
+    sharingSelect = []
     if let focusUpdates {
       NotificationCenter.default.removeObserver(focusUpdates)
       self.focusUpdates = nil

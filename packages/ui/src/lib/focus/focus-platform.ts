@@ -29,15 +29,21 @@ const PlatformFocus = createContext<PlatformFocusHost | null>(null);
 /** Wrap a screen's children in this via <FocusScope>; never directly. */
 const PlatformFocusProvider = PlatformFocus.Provider;
 
-const PlatformHolds = createContext(false);
+const PlatformOwner = createContext<FocusOwner | null>(null);
 
-/** Set by <FocusScope> while a platform chrome holds the television's focus. */
-const PlatformHoldsProvider = PlatformHolds.Provider;
+/** Set by <FocusScope>: who holds the television's focus while a platform chrome is up. */
+const PlatformOwnerProvider = PlatformOwner.Provider;
 
 /** Whether the television's own focus engine holds the focus, so the
  * navigator's ring must not draw: two rings on screen read as two focuses. */
 function usePlatformHoldsFocus(): boolean {
-  return useContext(PlatformHolds);
+  return useContext(PlatformOwner) === 'platform';
+}
+
+/** Whether a platform chrome is up. The television's focus then stays on the chrome's own views,
+ *  even while the navigator holds the ring, so a control must not ask for it. */
+function useUnderPlatformChrome(): boolean {
+  return useContext(PlatformOwner) !== null;
 }
 
 /**
@@ -99,8 +105,9 @@ const ARROWS: Record<string, FocusDirection | undefined> = {
 export type { FocusDirection, FocusOwner };
 export {
   PlatformFocusProvider,
-  PlatformHoldsProvider,
+  PlatformOwnerProvider,
   usePlatformFocus,
   usePlatformFocusHost,
   usePlatformHoldsFocus,
+  useUnderPlatformChrome,
 };

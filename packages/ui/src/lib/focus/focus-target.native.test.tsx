@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import type { FocusOwner } from './focus-platform';
 
 const platform = vi.hoisted(() => ({ isTV: true, OS: 'ios' }));
 vi.mock('react-native', () => ({
@@ -17,14 +18,19 @@ async function load(os: string) {
   vi.resetModules();
   const target = await import('./focus-target');
   const native = await import('./native-focus');
-  return { target, native };
+  const chrome = await import('./focus-platform');
+  return { target, native, chrome };
 }
 
-async function focusOn(os: string, focused: boolean) {
-  const { target, native } = await load(os);
+async function focusOn(os: string, focused: boolean, owner: FocusOwner | null = null) {
+  const { target, native, chrome } = await load(os);
   const root = renderHook(() => native.useNativeFocusHost(false));
   const wrapper = ({ children }: { children: ReactNode }) =>
-    createElement(native.NativeFocusProvider, { value: root.result.current.host }, children);
+    createElement(
+      native.NativeFocusProvider,
+      { value: root.result.current.host },
+      createElement(chrome.PlatformOwnerProvider, { value: owner }, children),
+    );
   return renderHook(() => target.useFocusTarget(focused, 12, 'host'), { wrapper }).result.current;
 }
 
@@ -43,6 +49,13 @@ describe('the focus rule on Apple TV', () => {
     const target = await focusOn('ios', false);
 
     expect(target.hostProps).toMatchObject({ isTVSelectable: false, hasTVPreferredFocus: false });
+  });
+
+  it('asks tvOS for nothing under its own search, and still wears the focus card', async () => {
+    const target = await focusOn('ios', true, 'app');
+
+    expect(target.hostProps).toMatchObject({ isTVSelectable: false, hasTVPreferredFocus: false });
+    expect(target.overlay).toMatchObject({ props: { holdsFocus: true } });
   });
 
   it('lays the focus card over the control and leaves Select to the focus owner', async () => {
