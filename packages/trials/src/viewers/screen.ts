@@ -21,6 +21,11 @@ function inside(box: ScreenBox): boolean {
   return across && box.y + box.height > 0 && box.y < HEIGHT;
 }
 
+/** Whether a stop can be seen, if only a part of it. */
+export function isOnScreen({ box }: Stop): boolean {
+  return inside(box);
+}
+
 function labelOf(row: ScreenRow, under: readonly ScreenRow[]): string {
   const { label } = row.props;
   if (typeof label === 'string') {

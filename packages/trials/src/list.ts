@@ -22,6 +22,8 @@ export const SECTIONS = [
       search: 'A few letters find a film',
       letters:
         'On the letters the TV draws itself, a space and a correction work, and the frame goes down to the films and back',
+      'other-letters':
+        'With other letters, or after letters that find nothing, the frame goes down to a film on screen',
       remote:
         'A title held opens its menu, a held arrow runs along a row, and the remote answers after a visit to the TV’s own home',
       languages: 'In French, then in Arabic from right to left, then back in English',
