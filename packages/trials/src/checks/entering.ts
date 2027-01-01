@@ -40,6 +40,7 @@ export const ENTERING: readonly Check[] = [
       await viewer.signIn();
       await viewer.see(AT_HOME, OPENING_MS);
       await inTurn(Array.from({ length: 16 }), async (_, at) => {
+        await viewer.see(AT_HOME);
         await viewer.app.picture(`${process.env.PROBE_PICTURES}/${String(at).padStart(2, '0')}.png`);
         await setTimeout(1500);
       });
