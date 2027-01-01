@@ -13,10 +13,18 @@ export const HANDHELDS = {
 const QUICK_S = 0.05;
 const LETTERS_A_SECOND = 8;
 const ASKS_MS = 1500;
-const ASKS = /^Open in “/;
+const QUESTIONS = [
+  { asks: /^Open in “/, answer: 'Open' },
+  { asks: /^Save Password\?$/, answer: 'Not Now' },
+];
 const NO_SCREEN: Place = { x: 0, y: 0, width: 400, height: 800 };
 
 type Point = Pick<Place, 'x' | 'y'>;
+
+function answerIn(things: readonly Thing[]): Thing | undefined {
+  const question = QUESTIONS.find(({ asks }) => things.some(({ name }) => asks.test(name)));
+  return things.find(({ name }) => name === question?.answer);
+}
 
 /** The phone app, on a simulated iPhone or iPad. */
 export class AppleHandheld extends AppleApp implements Phone {
@@ -41,7 +49,14 @@ export class AppleHandheld extends AppleApp implements Phone {
   }
 
   async things(): Promise<Thing[]> {
-    return thingsSeen(await this.held().driver.ask('/source?format=json'));
+    const things = await this.look();
+    const answer = answerIn(things);
+    if (answer === undefined) {
+      return things;
+    }
+    await this.tap(answer.place);
+    await setTimeout(ASKS_MS);
+    return this.look();
   }
 
   tap(place: Place): Promise<void> {
@@ -68,7 +83,7 @@ export class AppleHandheld extends AppleApp implements Phone {
   async follow(link: string): Promise<void> {
     this.held().device.follow(link);
     await setTimeout(ASKS_MS);
-    await this.agree();
+    await this.things();
   }
 
   async back(): Promise<void> {
@@ -76,12 +91,8 @@ export class AppleHandheld extends AppleApp implements Phone {
     await this.drag({ x: 1, y: height / 2 }, { x: 300, y: height / 2 });
   }
 
-  private async agree(): Promise<void> {
-    const things = await this.things();
-    const yes = things.find(({ name }) => name === 'Open');
-    if (yes !== undefined && things.some(({ name }) => ASKS.test(name))) {
-      await this.tap(yes.place);
-    }
+  private async look(): Promise<Thing[]> {
+    return thingsSeen(await this.held().driver.ask('/source?format=json'));
   }
 
   private async tell(path: string, body: object): Promise<void> {
