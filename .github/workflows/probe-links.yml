@@ -157,14 +157,18 @@ jobs:
           path: phone-under-trial
       - name: Put the pages of the branch in the phone app
         if: needs.library.outputs.phone && matrix.phone
+        env:
+          KIND: ${{ matrix.phone }}
         run: |
           cd phone-under-trial
           bun install --frozen-lockfile
-          (cd clients/mobile && node node_modules/.bin/expo export --platform android --output-dir "$RUNNER_TEMP/pages")
+          client=clients/mobile; package=kroma-mobile-apk
+          if [[ "$KIND" == tv ]]; then client=clients/tv-native; package=kroma-androidtv-apk; export EXPO_TV=1; fi
+          (cd "$client" && node node_modules/.bin/expo export --platform android --output-dir "$RUNNER_TEMP/pages")
           tools=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -1)
           mkdir -p "$RUNNER_TEMP/patch/assets"
           cp "$RUNNER_TEMP"/pages/_expo/static/js/android/*.hbc "$RUNNER_TEMP/patch/assets/index.android.bundle"
-          apk=$(ls ../packages-under-trial/kroma-mobile-apk/*.apk)
+          apk=$(ls ../packages-under-trial/$package/*.apk)
           apk=$(realpath "$apk")
           unzip -v "$apk" assets/index.android.bundle
           (cd "$RUNNER_TEMP/patch" && zip -q -0 "$apk" assets/index.android.bundle)
@@ -175,7 +179,7 @@ jobs:
       - name: Look
         run: |
           if [[ -n "$PHONE" ]]; then
-            bun packages/trials/src/cli.ts android --packages packages-under-trial --released released --library library --out out --port 4040 ${ONLY:+--only "$ONLY"}
+            bun packages/trials/src/cli.ts ${{ matrix.app }} --packages packages-under-trial --released released --library library --out out --port 4040 ${ONLY:+--only "$ONLY"}
           elif [[ "$BROWSER" == firefox ]]; then bun probe/firefox.ts; else bun probe/safari.ts; fi
         env:
           BROWSER: ${{ matrix.browser }}
@@ -190,7 +194,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: probe-links
+          name: probe-${{ matrix.app }}
           path: |
             out
             !out/server
