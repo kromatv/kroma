@@ -11,6 +11,7 @@ env:
   BUILD_RUN: '53052389419'
   SERVER_RUN: '53048517656'
   SIMULATOR_RUN: '53034299840'
+  PHONE_RUN: '53057510478'
   MAC_SERVER_RUN: '53040472408'
 jobs:
   library:
@@ -82,7 +83,10 @@ jobs:
           bring "$SERVER_RUN" kroma-synology-spk
           [[ -z "$PACKAGE" ]] || bring "$BUILD_RUN" "$PACKAGE"
           if [[ -n "$SIMULATED" ]]; then
-            bring "$SIMULATOR_RUN" "$SIMULATED"
+            case "$SIMULATED" in
+              simulator-iphone) bring "$PHONE_RUN" "$SIMULATED" ;;
+              *) bring "$SIMULATOR_RUN" "$SIMULATED" ;;
+            esac
             bring "$SIMULATOR_RUN" simulator-driver
           fi
           [[ -z "$SERVER" ]] || bring "$MAC_SERVER_RUN" "$SERVER"
