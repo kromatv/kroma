@@ -9,7 +9,9 @@ set -euo pipefail
 sha=$(gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN" \
   --jq 'select(.path == ".github/workflows/release.yml") | .head_sha')
 [[ -n "$sha" ]] || { echo "::error::Run $BUILD_RUN is not a Build & Release run."; exit 1; }
-server_run=53064468359
+server_run=$(gh api "repos/$GH_REPO/actions/workflows/synology.yml/runs?head_sha=$sha&status=success" \
+  --jq '.workflow_runs[0].id // empty')
+[[ -n "$server_run" ]] || { echo "::error::No Synology run of $sha passed, so there is no server to try."; exit 1; }
 
 known=$(jq -c 'map(.app) + ["windows"]' packages/trials/apps.json)
 names=$(jq -Rc --argjson known "$known" 'split(", *"; null) | map(select(. != "")) | if . == [] then $known else . end' <<<"${WANTED:-}")

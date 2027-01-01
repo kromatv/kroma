@@ -7,7 +7,7 @@ import { middleOf, type Phone, type Place, type Thing } from './phone';
 /** The iPhone and the iPad the list is tried on, the iPad lying on its side. */
 export const HANDHELDS = {
   iphone: { name: 'iPhone', device: { system: 'iOS', model: /^iPhone \d+ Pro$/ }, turned: false },
-  ipad: { name: 'iPad', device: { system: 'iOS', model: /^iPad Pro 13/ }, turned: true },
+  ipad: { name: 'iPad', device: { system: 'iOS', model: /^iPad Pro 11/ }, turned: true },
 } as const satisfies Record<string, { name: string; device: AppleDevice; turned: boolean }>;
 
 const QUICK_S = 0.05;

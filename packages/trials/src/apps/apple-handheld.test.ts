@@ -25,7 +25,7 @@ const LISTED = {
       isAvailable: true,
       supportedDeviceTypes: [
         { identifier: 'phone', name: 'iPhone 17 Pro' },
-        { identifier: 'pad', name: 'iPad Pro 13-inch' },
+        { identifier: 'pad', name: 'iPad Pro 11-inch' },
       ],
     },
   ],

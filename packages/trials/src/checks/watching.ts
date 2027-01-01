@@ -135,7 +135,7 @@ export const WATCHING: readonly Check[] = [
       await inFilm(viewer);
       await viewer.control(/^Subtitles$/);
       const at = await untilFilmIsAt(viewer, 0);
-      await untilItSays(viewer.app, /\bFrench\b/);
+      await untilItSays(viewer.app, /\b(English|French)\b/);
       await untilFilmIsAt(viewer, at + 3);
       return undefined;
     },

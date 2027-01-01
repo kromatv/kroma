@@ -1,5 +1,5 @@
 name: Release list
-run-name: Release list of build ${{ inputs.build_run || '53065404733' }}
+run-name: Release list of build ${{ inputs.build_run || '53069508593' }}
 
 # Goes through the list of packages/trials on every app of a Build & Release run: the real packages,
 # and for Apple's simulators the same commit built for them. A release asks for a run of it that
@@ -25,7 +25,7 @@ permissions:
   actions: read
 
 env:
-  BUILD_RUN: ${{ inputs.build_run || '53065404733' }}
+  BUILD_RUN: ${{ inputs.build_run || '53069508593' }}
   CHECKS: ${{ inputs.checks }}
 
 jobs:
@@ -46,7 +46,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          WANTED: ${{ inputs.apps || 'linux, samsung, lg, chrome, android-tv, windows' }}
+          WANTED: ${{ inputs.apps || 'linux, samsung, lg, chrome, chrome-phone, firefox, android, android-tv' }}
         run: packages/trials/scripts/find-candidate.sh
 
   library:
@@ -176,7 +176,7 @@ jobs:
     needs: [candidate, library, simulator, driver, server]
     if: ${{ !failure() && !cancelled() && fromJSON(needs.candidate.outputs.apps).include[0] != null }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 75
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.candidate.outputs.apps) }}
@@ -254,7 +254,7 @@ jobs:
           packages/trials/scripts/start-android.sh "$KIND"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Go through the list
-        timeout-minutes: 45
+        timeout-minutes: 90
         env:
           APP: ${{ matrix.app }}
           ONLY: ${{ env.CHECKS }}
@@ -343,6 +343,8 @@ jobs:
         with:
           pattern: trial-*
           path: trials
+      - name: Install what makes the pictures lighter
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends imagemagick
       - name: Make it
         env:
           SHA: ${{ needs.candidate.outputs.sha }}

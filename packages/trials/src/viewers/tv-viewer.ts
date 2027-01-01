@@ -33,7 +33,7 @@ export class TvViewer extends SameWays implements Viewer {
 
   get sofa(): Sofa | undefined {
     const { more } = this.app;
-    return more === undefined ? undefined : { remote: this.remote, more };
+    return more && { remote: this.remote, more, drawsLetters: this.app.search !== undefined };
   }
 
   async arrive(): Promise<void> {
