@@ -17,9 +17,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        way: [see-through-next]
+        way: [final]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: fix/see-films-on-windows
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version
@@ -43,7 +45,7 @@ jobs:
           WAY: ${{ matrix.way }}
         run: |
           set -euo pipefail
-          sed -i 's|init.set_property("vo", "gpu")?;|init.set_property("vo", "gpu")?;\n        init.set_property("log-file", "C:/Users/Public/mpv.log")?;\n        init.set_property("msg-level", "all=v")?;|' src-tauri/src/libmpv_win.rs
+          sed -i 's|init.set_property("vo", "gpu-next,gpu")?;|init.set_property("vo", "gpu-next,gpu")?;\n        init.set_property("log-file", "C:/Users/Public/mpv.log")?;\n        init.set_property("msg-level", "all=v")?;|' src-tauri/src/libmpv_win.rs
           grep -n log-file src-tauri/src/libmpv_win.rs
           more=()
           case "$WAY" in
@@ -71,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        way: [see-through-next]
+        way: [final]
     defaults:
       run:
         shell: bash
