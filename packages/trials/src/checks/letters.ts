@@ -30,6 +30,7 @@ const FOUND_MS = 2000;
 const AFTER_SEARCH_MS = 600_000;
 const OTHER_FILM = /^Copper Moon$/;
 const FINDS_NOTHING = 'qqzzq';
+const ANY_FILM_PAGE = /^(Cast and crew|Request|Play)$/i;
 
 const WAYS_OUT = {
   Back: (viewer: Viewer) => viewer.back(),
@@ -71,15 +72,9 @@ async function openFound(viewer: Viewer, sofa: Sofa): Promise<void> {
   await viewer.see(FILM_PAGE);
 }
 
-/** Goes up until the television has the frame again, on its letters. */
-async function upToLetters({ remote }: Sofa): Promise<void> {
-  const isThere = await tryUpTo(ROWS_TO_FILMS + 1, async () => {
-    await remote.press('Up');
-    return !(await remote.stops()).some(({ focused }) => focused);
-  });
-  if (!isThere) {
-    throw new Error(`up from the films, the frame is still on ${(await frame(remote)).label}`);
-  }
+/** Goes up to the letters, where one Up more changes nothing. */
+function upToLetters({ remote }: Sofa): Promise<unknown> {
+  return inTurn(Array.from({ length: ROWS_TO_FILMS + 1 }), () => remote.press('Up'));
 }
 
 /** Goes down to the films and up again, and presses OK, which writes the letter it lands on. */
@@ -137,37 +132,26 @@ export const LETTERS: Check = {
   },
 };
 
-async function downTo({ remote }: Sofa, viewer: Viewer, title: RegExp): Promise<void> {
+/** Finds the film, goes to it and up to the letters again, and writes some more. */
+async function writeAfterALook(viewer: Viewer, sofa: Sofa, letters: string): Promise<void> {
+  await findFilm(viewer, sofa);
+  await toFilms(viewer, sofa);
+  await upToLetters(sofa);
+  await sofa.more.type(letters);
+}
+
+/** Goes down once from the letters, opens what the frame is on, and gives its name. */
+async function openBelow(viewer: Viewer, { remote }: Sofa, title: RegExp): Promise<string> {
   await viewer.see(title);
   await setTimeout(FOUND_MS);
   await remote.press('Down');
-}
-
-/** Types what takes away the title the frame was on, goes down, and says where that leads. */
-async function downAfterOtherLetters(viewer: Viewer, sofa: Sofa): Promise<string> {
-  await sofa.more.type('\b\b\bcopper');
-  await downTo(sofa, viewer, OTHER_FILM);
-  const held = await frame(sofa.remote);
+  const held = await frame(remote);
   if (!isOnScreen(held)) {
-    throw new Error(`after other letters, the frame is on ${held.label}, which nobody can see`);
+    throw new Error(`the frame is on ${held.label}, which nobody can see`);
   }
+  await remote.press('Enter');
+  await viewer.see(ANY_FILM_PAGE);
   return held.label;
-}
-
-/** Types what finds nothing, takes it away again, and goes down. */
-async function downAfterNothing(viewer: Viewer, sofa: Sofa): Promise<void> {
-  const { remote, more } = sofa;
-  await more.type(FINDS_NOTHING);
-  await until('the films gone', KEEPS_MS, async () =>
-    (await shows(viewer, OTHER_FILM)) ? undefined : true,
-  );
-  await more.type('\b'.repeat(FINDS_NOTHING.length));
-  await downTo(sofa, viewer, OTHER_FILM);
-  if (!(await isOnFirst(remote, OTHER_FILM))) {
-    throw new Error(
-      `after letters that find nothing, the frame is on ${(await frame(remote)).label}`,
-    );
-  }
 }
 
 /** Where the remote goes from the letters once other letters took away the title it was on. */
@@ -179,13 +163,16 @@ export const OTHER_LETTERS: Check = {
     if (sofa === undefined) {
       return undefined;
     }
-    await findFilm(viewer, sofa);
-    await toFilms(viewer, sofa);
-    await upToLetters(sofa);
-    const label = await downAfterOtherLetters(viewer, sofa);
-    await upToLetters(sofa);
-    await downAfterNothing(viewer, sofa);
-    return `after other letters, on ${label}`;
+    await writeAfterALook(viewer, sofa, '\b\b\bcopper');
+    const other = await openBelow(viewer, sofa, OTHER_FILM);
+    await writeAfterALook(viewer, sofa, FINDS_NOTHING);
+    await until('the films gone', KEEPS_MS, async () =>
+      (await shows(viewer, FILM)) ? undefined : true,
+    );
+    await sofa.more.type('\b'.repeat(FINDS_NOTHING.length));
+    const first = await openBelow(viewer, sofa, FILM);
+    await viewer.see(FILM_PAGE);
+    return `after other letters, on ${other}; after letters that find nothing, on ${first}`;
   },
 };
 
