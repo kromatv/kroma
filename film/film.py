@@ -118,6 +118,12 @@ if out.endswith('before'):
                 works = works or way
                 opened()
                 at = heading()
+CHOSEN = '/tmp/chosen-drag'
+ways = {way.__name__: way for way in (glided, stepped, wide, dragged, eased)}
+if works:
+    open(CHOSEN, 'w').write(works.__name__)
+elif os.path.exists(CHOSEN):
+    works = ways[open(CHOSEN).read()]
 works = works or glided
 print('the page is moved with', works.__name__, flush=True)
 for _ in range(20):
