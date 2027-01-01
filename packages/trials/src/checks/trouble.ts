@@ -3,6 +3,7 @@ import { type FlagAudience, FlagList } from '@kromatv/client/flags';
 import { inTurn } from '../in-turn';
 import { PLAIN_FILM } from '../server/library';
 import { untilFilmIsAt } from '../viewers/film-clock';
+import { until } from '../viewers/patience';
 import type { House } from '../viewers/viewer';
 import type { Check } from './check';
 import { outOfPlace } from './places';
@@ -38,9 +39,17 @@ export const TROUBLE: readonly Check[] = [
       await switchTo(viewer.house, NEW_HOME, { to: 'everyone' });
       await viewer.app.reopen();
       await viewer.see(PAUSES, 60_000);
-      await setTimeout(SETTLES_MS);
+      await until('a large title that ends below the line', 90_000, async () =>
+        (await viewer.layout?.())?.things.find(
+          ({ name, place }) =>
+            /^(The Long Way Home|Salt and Honey|The Last Gallery)$/.test(name) &&
+            place.height > 160 &&
+            place.height < 420 &&
+            place.x > 20 &&
+            place.y > 700,
+        ),
+      );
       const wrong = await viewer.layout?.().then(outOfPlace);
-      await switchTo(viewer.house, NEW_HOME, { to: 'nobody' });
       if (wrong !== undefined && wrong.length > 0) {
         throw new Error(wrong.join('\n'));
       }
