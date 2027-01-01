@@ -17,7 +17,7 @@ import { createFocusEntry, FocusEntryProvider } from './focus-entry';
 import { FocusLiftHost, GROUNDED, LIFTED } from './focus-lift';
 import {
   PlatformFocusProvider,
-  PlatformHoldsProvider,
+  PlatformOwnerProvider,
   usePlatformFocusHost,
 } from './focus-platform';
 import { FocusPresenceProvider, useInsideFocusScope } from './focus-presence';
@@ -95,9 +95,7 @@ function FocusScopeHost({
             keyHost={platform.owner === null}
             onEdge={platform.onEdge}
           >
-            <PlatformHoldsProvider value={platform.owner === 'platform'}>
-              {children}
-            </PlatformHoldsProvider>
+            <PlatformOwnerProvider value={platform.owner}>{children}</PlatformOwnerProvider>
           </FocusRoot>
         </PlatformFocusProvider>
       </FocusPresenceProvider>
