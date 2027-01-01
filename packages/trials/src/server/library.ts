@@ -35,7 +35,7 @@ export const SERIES: Title = {
 
 const OTHER_FILMS: readonly Title[] = [
   { name: 'Aurora Station', year: 2023, genre: 'Science Fiction', hue: '0x0f2027:0x2c7744' },
-  { name: 'The Long Way Home', year: 2018, genre: 'Drama', hue: '0x42275a:0x734b6d' },
+  { name: 'The Long Way Home of a Gypsy Polyglot Juggling on the Edge of Yesterday', year: 2018, genre: 'Drama', hue: '0x42275a:0x734b6d' },
   { name: 'Copper Moon', year: 2020, genre: 'Western', hue: '0x5a3f37:0x2c7744' },
   { name: 'Salt and Honey', year: 2024, genre: 'Romance', hue: '0x833ab4:0xfcb045' },
   { name: 'Seven Bridges', year: 2017, genre: 'Comedy', hue: '0x134e5e:0x71b280' },
