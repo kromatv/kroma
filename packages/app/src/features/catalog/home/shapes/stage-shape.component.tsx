@@ -35,7 +35,7 @@ const POSTER_MAX = 260;
 const BESIDE = { poster: 216, gap: 20, pitch: 380 } as const;
 const LOGO = { width: 340, height: 104 } as const;
 const LOGOS_AHEAD = 6;
-const LONGEST_WORDS = 104;
+const LONGEST_WORDS = { noted: 104, bare: 78 } as const;
 const WINGS = { opacity: 0.45, scale: 0.9 } as const;
 
 const s = styles({
@@ -119,6 +119,8 @@ function StageCopy({ row }: Readonly<{ row: RowEntry }>) {
   );
 }
 
+const isNoted = (entries: readonly RowEntry[]) => entries.some(({ note }) => Boolean(note));
+
 const eachOf =
   (entries: readonly RowEntry[], renderRow: (row: RowEntry) => ReactNode) => (index: number) => {
     const row = entries[index];
@@ -127,7 +129,7 @@ const eachOf =
 
 function Stage({ entries, room }: Readonly<{ entries: readonly RowEntry[]; room: Room }>) {
   const [page, setPage] = useState(0);
-  const tall = LONGEST_WORDS * useTextScale(growth.body);
+  const tall = LONGEST_WORDS[isNoted(entries) ? 'noted' : 'bare'] * useTextScale(growth.body);
   const poster = Math.min(POSTER_MAX, Math.round(room.width * POSTER_SHARE));
   const at = Math.min(page, entries.length - 1);
   const row = entries[at];
@@ -156,7 +158,7 @@ function Stage({ entries, room }: Readonly<{ entries: readonly RowEntry[]; room:
   );
 }
 
-function StagePitch({ row }: Readonly<{ row: RowEntry }>) {
+function StagePitch({ row, noted }: Readonly<{ row: RowEntry; noted: boolean }>) {
   const t = useT();
   const { entry, note } = row;
 
@@ -168,13 +170,15 @@ function StagePitch({ row }: Readonly<{ row: RowEntry }>) {
       <Text variant="label" color="textMuted" lines={1}>
         {entryMetaLine(t, entry)}
       </Text>
-      <Box style={s.why}>
-        {note ? (
-          <Text variant="subheading" lines={2}>
-            {note}
-          </Text>
-        ) : null}
-      </Box>
+      {noted ? (
+        <Box style={s.why}>
+          {note ? (
+            <Text variant="subheading" lines={2}>
+              {note}
+            </Text>
+          ) : null}
+        </Box>
+      ) : null}
     </>
   );
 }
@@ -188,12 +192,13 @@ function BesideWords({ entries, at }: Readonly<EntriesAt>) {
   const logoOf = useTitleLogo(LOGO.width);
   usePrefetchAhead(entries.slice(at + 1, at + 1 + LOGOS_AHEAD).map(({ entry }) => logoOf(entry)));
   const row = entries[at];
+  const noted = isNoted(entries);
 
   return (
     <Box style={s.pitch}>
       <FadeThrough value={at} style={s.said}>
         {eachOf(entries, (one) => (
-          <StagePitch row={one} />
+          <StagePitch row={one} noted={noted} />
         ))}
       </FadeThrough>
       {row ? <StageActions row={row} style={s.start} /> : null}

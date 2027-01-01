@@ -58,6 +58,9 @@ for _ in range(8):
     if at is not None and at < 200:
         break
     up(min(420, max(60, (at or 640) - 130)))
+else:
+    subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', out + '-row.png'])
+    sys.exit('the row was never found')
 subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', out + '-row.png'])
 film = subprocess.Popen(['xcrun', 'simctl', 'io', udid, 'recordVideo', '--codec', 'h264', '--force', out + '.mov'])
 time.sleep(3)

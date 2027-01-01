@@ -30,6 +30,14 @@ jobs:
           newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
           sudo xcode-select -s "$newest"
           xcodebuild -version
+      - name: Start the iPhone
+        run: |
+          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and (.name | startswith("iOS")))] | last')
+          kind=$(jq -r '[.supportedDeviceTypes[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .identifier' <<< "$runtime")
+          id=$(xcrun simctl create film "$kind" "$(jq -r .identifier <<< "$runtime")")
+          echo "$kind $id"
+          echo "PHONE=$id" >> "$GITHUB_ENV"
+          nohup xcrun simctl boot "$id" > /tmp/boot.log 2>&1 &
       - run: bun install --frozen-lockfile
       - name: Bring the app, its driver and the server
         env:
@@ -62,16 +70,11 @@ jobs:
           git checkout origin/main -- packages/ui packages/app
           git diff --stat HEAD -- packages | tail -3
           write before
-      - name: Start the iPhone
+      - name: Wait for the iPhone
         run: |
-          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and (.name | startswith("iOS")))] | last')
-          kind=$(jq -r '[.supportedDeviceTypes[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .identifier' <<< "$runtime")
-          id=$(xcrun simctl create film "$kind" "$(jq -r .identifier <<< "$runtime")")
-          echo "$kind $id"
-          echo "PHONE=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+          xcrun simctl bootstatus "$PHONE" -b
           plan=$(find /tmp/driver/Products -maxdepth 1 -name '*.xctestrun' | head -1)
-          nohup xcodebuild test-without-building -xctestrun "$plan" -destination "id=$id" > /tmp/driver.log 2>&1 &
+          nohup xcodebuild test-without-building -xctestrun "$plan" -destination "id=$PHONE" > /tmp/driver.log 2>&1 &
           for _ in $(seq 120); do curl -sf http://127.0.0.1:8100/status > /dev/null && break; sleep 2; done
       - name: Film
         run: |
@@ -84,7 +87,7 @@ jobs:
             xcrun simctl uninstall "$PHONE" tv.kroma.app || true
             mv /tmp/put /tmp/KROMA.app
             xcrun simctl install "$PHONE" /tmp/KROMA.app && rm -rf /tmp/KROMA.app
-            xcrun simctl launch "$PHONE" tv.kroma.app
+            xcrun simctl launch "$PHONE" tv.kroma.app -AppleLanguages "(fr-FR)" -AppleLocale fr_FR
             sleep 25
           }
           put before && python3 film/film.py "$PHONE" films/before
