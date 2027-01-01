@@ -1,6 +1,7 @@
 import { BROWSING } from './browsing';
 import type { Check } from './check';
 import { ENTERING } from './entering';
+import { AFTER_SEARCH, LETTERS } from './letters';
 import { FILM_REMOTE, REMOTE } from './remote';
 import { TROUBLE } from './trouble';
 import { WATCHING } from './watching';
@@ -9,8 +10,10 @@ import { WATCHING } from './watching';
 export const CHECKS: readonly Check[] = [
   ...ENTERING,
   ...BROWSING,
+  LETTERS,
   REMOTE,
   ...WATCHING,
   FILM_REMOTE,
+  AFTER_SEARCH,
   ...TROUBLE,
 ];

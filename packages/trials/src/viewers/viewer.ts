@@ -32,6 +32,8 @@ export interface Administration {
 export interface Sofa {
   readonly remote: Remote;
   readonly more: MoreHands;
+  /** Whether the television draws the letters of the search itself, in place of KROMA. */
+  readonly drawsLetters: boolean;
 }
 
 /** A person in front of an app: what they read, and what they press to get somewhere. The checks

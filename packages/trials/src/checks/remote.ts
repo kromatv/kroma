@@ -9,8 +9,9 @@ import type { Check } from './check';
 import { switchTo } from './switches';
 import { AT_HOME, play } from './titles';
 
-const FILM = new RegExp(`^${PLAIN_FILM.name}\\b`);
-const FILM_PAGE = new RegExp(`^${PLAIN_FILM.name} is a test title`);
+/** The film of these checks on a page, and the words of its own page. */
+export const FILM = new RegExp(`^${PLAIN_FILM.name}\\b`);
+export const FILM_PAGE = new RegExp(`^${PLAIN_FILM.name} is a test title`);
 const NEW_LOOK = 'newTv';
 const MENU = /^(Add to|Remove from|In) my list$/;
 const REOPENS_MS = 60_000;
@@ -29,7 +30,8 @@ const MOST_BACKS = 3;
 const shows = async (viewer: Viewer, words: RegExp) =>
   (await viewer.texts()).some((text) => words.test(text));
 
-async function frame(remote: Remote) {
+/** What the frame is on, which must be somewhere. */
+export async function frame(remote: Remote) {
   const held = (await remote.stops()).find(({ focused }) => focused);
   if (held === undefined) {
     throw new Error('the frame is nowhere on screen');
@@ -37,7 +39,8 @@ async function frame(remote: Remote) {
   return held;
 }
 
-async function holdTitle(viewer: Viewer, { remote, more }: Sofa): Promise<void> {
+/** Goes to a film with the arrows and holds OK on it: its menu opens, and Back closes it. */
+export async function holdTitle(viewer: Viewer, { remote, more }: Sofa): Promise<void> {
   await viewer.open('Movies');
   await remote.goTo(FILM);
   await more.hold('Enter', HELD_OK_MS);
@@ -91,7 +94,8 @@ async function typeInSearch(viewer: Viewer, { more }: Sofa): Promise<void> {
   await viewer.see(FILM);
 }
 
-async function pauseAndGoOn(viewer: Viewer, { remote }: Sofa): Promise<void> {
+/** Pauses the film on screen with the key of the remote, then goes on with it. */
+export async function pauseAndGoOn(viewer: Viewer, { remote }: Sofa): Promise<void> {
   await setTimeout(CONTROLS_HIDE_MS);
   await remote.press('PlayPause');
   await setTimeout(SETTLES_MS);
@@ -105,7 +109,8 @@ async function pauseAndGoOn(viewer: Viewer, { remote }: Sofa): Promise<void> {
   await untilFilmIsAt(viewer, stopped + 2);
 }
 
-async function seekWithArrows(viewer: Viewer, { remote }: Sofa): Promise<string> {
+/** Goes forward in the film on screen with the arrows alone. */
+export async function seekWithArrows(viewer: Viewer, { remote }: Sofa): Promise<string> {
   await setTimeout(CONTROLS_HIDE_MS);
   await remote.press('Right');
   await remote.goTo(/^Seek bar$/);
