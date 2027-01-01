@@ -28,6 +28,13 @@ export interface Administration {
   open(page: string): Promise<void>;
 }
 
+/** A move along the seek bar, in seconds of a film that lasts `of`. */
+export interface Slide {
+  readonly from: number;
+  readonly to: number;
+  readonly of: number;
+}
+
 /** The remote in a person's hand, and what else they do with their television. */
 export interface Sofa {
   readonly remote: Remote;
@@ -70,6 +77,9 @@ export interface Viewer {
   version(): Promise<string>;
   /** Presses a control of the player, which may be hidden. */
   control(name: RegExp, times?: number): Promise<void>;
+  /** Moves the film along its seek bar, and gives the second it should land on: nothing with a
+   * remote, which goes some steps that way. */
+  slide(way: Slide): Promise<number | undefined>;
   /** Chooses the sound or the subtitles of the film whose name matches, in the player. */
   track(kind: 'sound' | 'subtitles', name: RegExp): Promise<void>;
   /** What is on screen with its place, and the screen itself. Absent on a television. */

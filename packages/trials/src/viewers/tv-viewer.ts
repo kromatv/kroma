@@ -1,4 +1,4 @@
-import type { Television } from '../apps/app';
+import type { RemoteKey, Television } from '../apps/app';
 import { inTurn } from '../in-turn';
 import { untilItSays } from './eyes';
 import { tryUpTo } from './patience';
@@ -6,12 +6,13 @@ import { Remote, type Wanted } from './remote';
 import { SameWays } from './same-ways';
 import type { Stop } from './screen';
 import { FIRST_SCREEN, signInOnTv } from './tv-sign-in';
-import type { House, MenuPage, Sofa, Viewer } from './viewer';
+import type { House, MenuPage, Slide, Sofa, Viewer } from './viewer';
 
 const LANGUAGE_ROW = /^(Language|Langue|اللغة)$/;
 const PRESSES_HOME = 6;
 const HOME = /^(Home|Accueil|الرئيسية)$/;
 const HOME_IN_PICTURE = /\b(Movies|Series|For you)\b/;
+const SLIDE_PRESSES = 9;
 const MENU_ENDS_AT = 120;
 
 function inMenu({ box }: Stop): boolean {
@@ -99,6 +100,14 @@ export class TvViewer extends SameWays implements Viewer {
       await this.remote.goTo(name);
       await this.app.press('Enter');
     });
+  }
+
+  async slide({ from, to }: Slide): Promise<undefined> {
+    await this.putResumeCardAway();
+    await this.app.press('Up');
+    await this.remote.goTo(/^Seek bar$/);
+    const key: RemoteKey = to > from ? 'Right' : 'Left';
+    await this.app.press(...Array.from({ length: SLIDE_PRESSES }, () => key));
   }
 
   async watching(): Promise<boolean> {

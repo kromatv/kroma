@@ -5,7 +5,8 @@ import type { Viewer } from '../viewers/viewer';
 
 const PLAYER_MS = 20_000;
 const READING_MS = 1000;
-const PLAY = /^(Play|Resume)( S\d+E\d+| at [\d:]+)?$/;
+/** What starts a film on its page, or goes on with it. */
+export const PLAY = /^(Play|Resume)( S\d+E\d+| at [\d:]+)?$/;
 
 /** What the first page says once signed in, whether its menu shows or is behind a button. */
 export const AT_HOME = /^(Home|For you|Accueil|Pour vous|الرئيسية|لك)$/;

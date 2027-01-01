@@ -25,6 +25,15 @@ export const HARD_FILM: Title = {
   hue: '0x1b1b3a:0x693668',
 };
 
+/** A film whose picture most devices read and whose sound few do: H.264 with one whole picture every
+ * ten seconds, and DTS 5.1 that changes note every second, in a Matroska file. */
+export const CONVERTED_FILM: Title = {
+  name: 'Winter Radio',
+  year: 2016,
+  genre: 'Mystery',
+  hue: '0x141e30:0x243b55',
+};
+
 /** The series every app opens: two seasons, of three episodes and one. */
 export const SERIES: Title = {
   name: 'Lighthouse Keepers',
@@ -39,7 +48,6 @@ const OTHER_FILMS: readonly Title[] = [
   { name: 'Copper Moon', year: 2020, genre: 'Western', hue: '0x5a3f37:0x2c7744' },
   { name: 'Salt and Honey', year: 2024, genre: 'Romance', hue: '0x833ab4:0xfcb045' },
   { name: 'Seven Bridges', year: 2017, genre: 'Comedy', hue: '0x134e5e:0x71b280' },
-  { name: 'Winter Radio', year: 2016, genre: 'Mystery', hue: '0x141e30:0x243b55' },
   { name: 'Glass Orchard', year: 2015, genre: 'Fantasy', hue: '0x1f4037:0x99f2c8' },
   { name: 'The Quiet Engine', year: 2022, genre: 'Science Fiction', hue: '0x232526:0x6b7b8c' },
   { name: 'Every Second Sunday', year: 2014, genre: 'Comedy', hue: '0xb24592:0xf15f79' },
@@ -52,10 +60,11 @@ const OTHER_FILMS: readonly Title[] = [
 ];
 
 /** How many films and series the library holds. */
-export const TITLES = OTHER_FILMS.length + 3;
+export const TITLES = OTHER_FILMS.length + 4;
 
 const EPISODES = ['S01E01', 'S01E02', 'S01E03', 'S02E01'];
-const FILM_SECONDS = 600;
+/** How long the films that are moved through last, in seconds. */
+export const FILM_SECONDS = 600;
 const EPISODE_SECONDS = 90;
 const OTHER_SECONDS = '120';
 
@@ -76,6 +85,9 @@ const H264 = [
   '-pix_fmt',
   'yuv420p',
 ];
+const SPACED_H264 = '-c:v libx264 -preset veryfast -crf 30 -bf 3 -g 240 -keyint_min 240'.split(' ');
+const NOTE = '0.25*sin(2*PI*(400+40*mod(floor(t)\\,30))*t)';
+const NOTES = `aevalsrc=exprs=${[NOTE, NOTE, NOTE, 0, NOTE, NOTE].join('|')}:s=48000:c=5.1`;
 const H265 = ['-c:v', 'libx265', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p10le'];
 const TWO_SOUNDS = ['-map', '0:v', '-map', '1:a', '-map', '2:a'];
 const LANGUAGES = ['-metadata:s:a:0', 'language=eng', '-metadata:s:a:1', 'language=fra'];
@@ -145,6 +157,13 @@ function hardFile(file: string): void {
   ffmpeg(...PICTURE, ...LOW_SOUND, '-t', '300', ...H265, ...sound, file);
 }
 
+function convertedFile(file: string): void {
+  const picture = PICTURE.map((part) => part.replace('rate=12', 'rate=24'));
+  const length = ['-t', String(FILM_SECONDS)];
+  const made = [...SPACED_H264, '-pix_fmt', 'yuv420p', '-c:a', 'dca', '-strict', '-2'];
+  ffmpeg(...picture, '-f', 'lavfi', '-i', NOTES, ...length, ...made, '-b:a', '768k', file);
+}
+
 function addFilm(films: string, title: Title, make: (base: string) => void): string {
   const folder = folderOf(films, title);
   const base = join(folder, `${title.name} (${title.year})`);
@@ -174,6 +193,7 @@ export function makeLibrary(root: string): void {
   writeFileSync(`${base}.en.srt`, subtitles(FILM_SECONDS, 'The boat is at'));
   writeFileSync(`${base}.fr.srt`, subtitles(FILM_SECONDS, 'Le bateau est à'));
   addFilm(films, HARD_FILM, (to) => hardFile(`${to}.mkv`));
+  addFilm(films, CONVERTED_FILM, (to) => convertedFile(`${to}.mkv`));
   const copied = ['-t', OTHER_SECONDS, '-i', `${base}.mp4`, '-map', '0', '-c', 'copy'];
   for (const title of OTHER_FILMS) {
     const named = ['-metadata', `title=${title.name}`];

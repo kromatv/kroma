@@ -1,11 +1,13 @@
 import { setTimeout } from 'node:timers/promises';
 import type { Place } from '../apps/phone';
-import { tryUpTo } from './patience';
+import { tryUpTo, until } from './patience';
 import type { PhoneSight } from './phone-sight';
 
 const SHOWN_MS = 350;
+const BAR_MS = 5000;
 const PRESSES = 3;
 const MORE = /^Settings$/;
+const SEEK_BAR = /^Seek bar$/;
 const CLOSE = /^Close$/;
 const ROWS = { sound: /^Audio tracks?(:|$)/, subtitles: /^Subtitles(:|$)/ };
 const FILM_UPRIGHT = 0.4;
@@ -29,6 +31,14 @@ export class PhonePlayer {
     await this.wake();
     await this.sight.tap(MORE);
     await this.sight.tap(name);
+  }
+
+  /** Presses the seek bar at a share of its length. */
+  async slide(share: number): Promise<void> {
+    await this.wake();
+    const bar = await until('the seek bar', BAR_MS, () => this.sight.find(SEEK_BAR));
+    const { x, y, width, height } = bar.place;
+    await this.sight.phone.tap({ x: x + width * share, y, width: 0, height });
   }
 
   async track(kind: keyof typeof ROWS, name: RegExp): Promise<void> {

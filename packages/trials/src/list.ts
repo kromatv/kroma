@@ -44,6 +44,9 @@ export const SECTIONS = [
         'With the controls hidden, play, pause and the arrows answer, and OK right after Back starts the film again',
       'after-search':
         'After a search, whichever way it was left, OK, a held OK, play and the arrows answer as before',
+      moves:
+        'In a film the server converts, the seek bar, 10 seconds back or forward and a film gone on with land at the right place, and quickly',
+      'moves-kv1': 'The same with the KV1 engine on',
       resumes: 'Left and opened again, the film goes on where it was',
       'next-episode': 'At the end of an episode, the next one starts',
       'hard-film':
