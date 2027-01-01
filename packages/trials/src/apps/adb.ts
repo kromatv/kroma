@@ -64,6 +64,12 @@ export class AndroidDevice {
     adb('shell', 'am', 'force-stop', APP);
   }
 
+  /** How many points the screen has across and down. */
+  size(): readonly [number, number] {
+    const [, across, high] = /(\d{3,5})x(\d{3,5})/.exec(adb('shell', 'wm', 'size')) ?? [];
+    return [Number(across ?? 1080), Number(high ?? 2400)];
+  }
+
   picture(file: string): void {
     adb('shell', 'screencap', '-p', '/sdcard/trial.png');
     adb('pull', '/sdcard/trial.png', file);
