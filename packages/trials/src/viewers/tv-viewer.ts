@@ -11,6 +11,7 @@ import type { House, MenuPage, Sofa, Viewer } from './viewer';
 const LANGUAGE_ROW = /^(Language|Langue|اللغة)$/;
 const PRESSES_HOME = 6;
 const HOME = /^(Home|Accueil|الرئيسية)$/;
+const HOME_IN_PICTURE = /\b(Movies|Series|For you)\b/;
 const MENU_ENDS_AT = 120;
 
 function inMenu({ box }: Stop): boolean {
@@ -49,6 +50,10 @@ export class TvViewer extends SameWays implements Viewer {
 
   see(words: RegExp, longestMs?: number): Promise<string> {
     return this.remote.see(words, longestMs);
+  }
+
+  seeOlderHome(longestMs: number): Promise<string> {
+    return untilItSays(this.app, HOME_IN_PICTURE, longestMs);
   }
 
   choose(wanted: Wanted): Promise<void> {

@@ -1,7 +1,7 @@
 import { setTimeout } from 'node:timers/promises';
 import { HARD_FILM, PLAIN_FILM, SERIES } from '../server/library';
 import { playing } from '../server/owner';
-import { untilItSays } from '../viewers/eyes';
+import { read, readFoot, untilItSays } from '../viewers/eyes';
 import { filmClock, untilFilmIsAt } from '../viewers/film-clock';
 import { until } from '../viewers/patience';
 import type { Viewer } from '../viewers/viewer';
@@ -13,6 +13,11 @@ const SUBTITLE = /bateau est \S+ \d+/;
 const LATE_S = 12;
 const FRENCH = /^(French|fra?)\b/;
 const DOWNLOAD_MS = 90_000;
+
+async function subtitleOn({ app }: Viewer): Promise<string | undefined> {
+  const said = [await read(app), await readFoot(app)];
+  return said.flatMap((words) => SUBTITLE.exec(words)?.[0] ?? [])[0];
+}
 
 async function inFilm(viewer: Viewer): Promise<number> {
   if (!(await viewer.watching())) {
@@ -68,12 +73,11 @@ export const WATCHING: readonly Check[] = [
   {
     id: 'subtitles',
     run: async (viewer) => {
-      const { app } = viewer;
       await inFilm(viewer);
       await viewer.track('subtitles', /^French/);
       let said = '';
       await until('a French subtitle of this moment of the film', 45_000, async () => {
-        const line = await untilItSays(app, SUBTITLE, 30_000);
+        const line = await until('a French subtitle on the film', 30_000, () => subtitleOn(viewer));
         const at = await untilFilmIsAt(viewer, 0);
         said = `${line}, with the film at ${at} s`;
         return Math.abs(at - Number(line.split(' ').at(-1))) <= LATE_S || undefined;
@@ -122,6 +126,18 @@ export const WATCHING: readonly Check[] = [
         throw new Error(`left at ${left} s, it came back at ${at} s`);
       }
       return `left at ${left} s, back at ${at} s`;
+    },
+  },
+  {
+    id: 'panels',
+    suits: ({ app }) => app.shape !== undefined,
+    run: async (viewer) => {
+      await inFilm(viewer);
+      await viewer.control(/^Subtitles$/);
+      const at = await untilFilmIsAt(viewer, 0);
+      await untilItSays(viewer.app, /\bFrench\b/);
+      await untilFilmIsAt(viewer, at + 3);
+      return undefined;
     },
   },
   {

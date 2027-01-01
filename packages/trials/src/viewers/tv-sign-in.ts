@@ -2,13 +2,14 @@ import { setTimeout } from 'node:timers/promises';
 import type { Television } from '../apps/app';
 import type { Owner } from '../server/owner';
 import { addressKeys, connectKeys } from './address-keys';
-import { read, readLarge, untilItSays } from './eyes';
+import { read, readLarge, readSmall, untilItSays } from './eyes';
 import { tryUpTo, until } from './patience';
 import type { House } from './viewer';
 
 const CODE = /\b\d{4}\b(?= (?:\S+ )?Waiting)/;
 const CODE_MS = 30_000;
 const TYPED_MS = 800;
+const WRITTEN_MS = 20_000;
 const PRESSES = 3;
 const OPENING_MS = 60_000;
 const ANSWERS_MS = 8000;
@@ -37,7 +38,13 @@ async function typeAddress(tv: Television, address: string): Promise<void> {
     return;
   }
   await tv.press(...addressKeys(address));
-  await untilItSays(tv, new RegExp(address.slice(address.indexOf(':'))));
+  const port = address.slice(address.indexOf(':'));
+  await until(
+    `"${port}" in the address`,
+    WRITTEN_MS,
+    async () =>
+      [await read(tv), await readSmall(tv)].some((words) => words.includes(port)) || undefined,
+  );
   await tv.press(...connectKeys(address));
 }
 

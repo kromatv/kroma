@@ -1,8 +1,10 @@
 $ErrorActionPreference = 'Stop'
-$app = 'kroma-desktop'
+$apps = 'kroma-desktop', 'KROMA'
 $welcome = 'wslsettings'
-$program = Join-Path $env:LOCALAPPDATA "KROMA\$app.exe"
+$programs = 'Programs\KROMA\KROMA.exe', 'KROMA\kroma-desktop.exe'
+$kept = 'tv.kroma.desktop', 'tv.kroma.app'
 $errors = Join-Path $PSScriptRoot 'app.log'
+$arrows = 0x25..0x28
 $extended = 1
 $released = 2
 $maximized = 3
@@ -14,6 +16,7 @@ using System;
 using System.Runtime.InteropServices;
 public static class Desk {
   [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint key, uint how);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
   [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr window, int x, int y, int width, int height, bool draw);
@@ -23,7 +26,11 @@ public static class Desk {
 [void][Desk]::SetProcessDPIAware()
 
 function Find-Window {
-  Get-Process $app -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
+  Get-Process $apps -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
+}
+
+function Find-Program {
+  $programs | ForEach-Object { Join-Path $env:LOCALAPPDATA $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
 }
 
 function Clear-Desk {
@@ -38,7 +45,7 @@ function Show-Whole {
 
 function Open-App {
   Clear-Desk
-  Start-Process $program -RedirectStandardError $errors
+  Start-Process (Find-Program) -RedirectStandardError $errors
   for ($look = 0; $look -lt 120 -and -not (Find-Window); $look++) { Start-Sleep -Milliseconds 500 }
   Show-Whole
   Start-Sleep -Seconds 3
@@ -57,7 +64,7 @@ function Set-Shape([string] $shape) {
 }
 
 function Close-App {
-  Get-Process $app -ErrorAction SilentlyContinue | Stop-Process -Force
+  Get-Process $apps -ErrorAction SilentlyContinue | Stop-Process -Force
   Start-Sleep -Seconds 2
 }
 
@@ -69,14 +76,16 @@ function Install-App([string] $setup) {
 function Clear-App {
   Close-App
   foreach ($root in $env:LOCALAPPDATA, $env:APPDATA) {
-    Remove-Item (Join-Path $root 'tv.kroma.desktop') -Recurse -Force -ErrorAction SilentlyContinue
+    $kept | ForEach-Object { Remove-Item (Join-Path $root $_) -Recurse -Force -ErrorAction SilentlyContinue }
   }
 }
 
 function Press-Key([byte] $key) {
-  [Desk]::keybd_event($key, 0, $extended, [UIntPtr]::Zero)
+  $place = [byte] [Desk]::MapVirtualKey($key, 0)
+  $kind = if ($arrows -contains $key) { $extended } else { 0 }
+  [Desk]::keybd_event($key, $place, $kind, [UIntPtr]::Zero)
   Start-Sleep -Milliseconds 30
-  [Desk]::keybd_event($key, 0, $extended -bor $released, [UIntPtr]::Zero)
+  [Desk]::keybd_event($key, $place, $kind -bor $released, [UIntPtr]::Zero)
   Start-Sleep -Milliseconds 60
 }
 
@@ -94,7 +103,7 @@ function Save-Screen([string] $file) {
 function Get-Crashes {
   $since = (Get-Process -Id $PID).StartTime
   $found = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2; StartTime = $since } -ErrorAction SilentlyContinue
-  @($found | Where-Object Message -match $app | ForEach-Object { $_.Message -replace '\s+', ' ' }) -join '; '
+  @($found | Where-Object Message -match ($apps -join '|') | ForEach-Object { $_.Message -replace '\s+', ' ' }) -join '; '
 }
 
 while ($null -ne ($line = [Console]::In.ReadLine())) {

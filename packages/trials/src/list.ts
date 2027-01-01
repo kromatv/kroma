@@ -35,6 +35,7 @@ export const SECTIONS = [
       subtitles: 'French subtitles show, at the right moment',
       sound: 'The French sound can be chosen',
       window: 'Its window made smaller and moved, then large again, the film goes on in it',
+      panels: 'The panel of the subtitles shows over the film, which goes on behind it',
       'film-remote':
         'With the controls hidden, play, pause and the arrows answer, and OK right after Back starts the film again',
       resumes: 'Left and opened again, the film goes on where it was',

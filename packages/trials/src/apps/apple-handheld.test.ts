@@ -92,7 +92,17 @@ it('says yes when the system asks before it opens a link', async () => {
   await pad.follow('kroma://settings');
   await pad.close();
 
-  expect(told.at(-1)).toBe('/wda/tap {"x":250,"y":20}');
+  expect(told.at(-2)).toBe('/wda/tap {"x":250,"y":20}');
+});
+
+it('keeps no password when the system offers to', async () => {
+  const phone = new AppleHandheld({ app: 'KROMA.app', driver }, 'iphone');
+  await phone.open();
+  screen = screenWith(button('Save Password?', 0), button('Not Now', 200));
+  await phone.things();
+  await phone.close();
+
+  expect(told.at(-2)).toBe('/wda/tap {"x":250,"y":20}');
 });
 
 it('refuses a driver without a test plan', async () => {

@@ -66,7 +66,7 @@ export const TROUBLE: readonly Check[] = [
       await viewer.app.update?.(async () => {
         await viewer.arrive();
         await viewer.signIn();
-        await viewer.see(AT_HOME, UPDATED_MS);
+        await (viewer.seeOlderHome?.(UPDATED_MS) ?? viewer.see(AT_HOME, UPDATED_MS));
       });
       await viewer.see(AT_HOME, UPDATED_MS);
       return undefined;
