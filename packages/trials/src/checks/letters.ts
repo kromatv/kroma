@@ -5,6 +5,8 @@ import { isKept } from '../server/owner';
 import { untilTopSays } from '../viewers/eyes';
 import { untilFilmIsAt } from '../viewers/film-clock';
 import { tryUpTo, until } from '../viewers/patience';
+import type { Remote } from '../viewers/remote';
+import { isOnScreen } from '../viewers/screen';
 import type { Sofa, Viewer } from '../viewers/viewer';
 import type { Check } from './check';
 import {
@@ -17,6 +19,7 @@ import {
   openMenu,
   pauseAndGoOn,
   seekWithArrows,
+  shows,
 } from './remote';
 import { play } from './titles';
 
@@ -25,6 +28,8 @@ const KEEPS_MS = 10_000;
 const ROWS_TO_FILMS = 2;
 const FOUND_MS = 2000;
 const AFTER_SEARCH_MS = 600_000;
+const OTHER_FILM = /^Copper Moon$/;
+const FINDS_NOTHING = 'qqzzq';
 
 const WAYS_OUT = {
   Back: (viewer: Viewer) => viewer.back(),
@@ -39,21 +44,25 @@ async function findFilm(viewer: Viewer, { more }: Sofa): Promise<void> {
   await viewer.see(FILM);
 }
 
-/** Goes down from the letters to the film found, past the searches made before, and says how many
- * rows that took. */
-async function toFilms(viewer: Viewer, { remote }: Sofa): Promise<number> {
+/** Whether the frame is on the highest title of that name: the library comes before the titles to
+ * discover, which may have the same. */
+async function isOnFirst(remote: Remote, title: RegExp): Promise<boolean> {
+  const named = (await remote.stops()).filter(({ label }) => title.test(label));
+  const highest = Math.min(...named.map(({ box }) => box.y));
+  return named.some(({ box, focused }) => focused && box.y === highest);
+}
+
+/** Goes down from the letters to the film found, past the searches made before. */
+async function toFilms(viewer: Viewer, { remote }: Sofa): Promise<void> {
   await viewer.see(FILM);
   await setTimeout(FOUND_MS);
-  let rows = 0;
   const isReached = await tryUpTo(ROWS_TO_FILMS, async () => {
     await remote.press('Down');
-    rows += 1;
-    return FILM.test((await frame(remote)).label);
+    return isOnFirst(remote, FILM);
   });
   if (!isReached) {
     throw new Error(`down from the letters, the frame is on ${(await frame(remote)).label}`);
   }
-  return rows;
 }
 
 async function openFound(viewer: Viewer, sofa: Sofa): Promise<void> {
@@ -62,12 +71,22 @@ async function openFound(viewer: Viewer, sofa: Sofa): Promise<void> {
   await viewer.see(FILM_PAGE);
 }
 
-/** Goes down to the films and as many rows up again, and presses OK, which writes the letter it
- * lands on. */
+/** Goes up until the television has the frame again, on its letters. */
+async function upToLetters({ remote }: Sofa): Promise<void> {
+  const isThere = await tryUpTo(ROWS_TO_FILMS + 1, async () => {
+    await remote.press('Up');
+    return !(await remote.stops()).some(({ focused }) => focused);
+  });
+  if (!isThere) {
+    throw new Error(`up from the films, the frame is still on ${(await frame(remote)).label}`);
+  }
+}
+
+/** Goes down to the films and up again, and presses OK, which writes the letter it lands on. */
 async function backToLetters(viewer: Viewer, sofa: Sofa): Promise<void> {
   const { remote, more } = sofa;
-  const rows = await toFilms(viewer, sofa);
-  await inTurn(Array.from({ length: rows }), () => remote.press('Up'));
+  await toFilms(viewer, sofa);
+  await upToLetters(sofa);
   await remote.press('Enter');
   await untilTopSays(viewer.app, /\bpaper ?b[a-z]\b/);
   await more.type('\b');
@@ -115,6 +134,58 @@ export const LETTERS: Check = {
     await sofa.more.type('map');
     await untilTopSays(viewer.app, /map\b/);
     return undefined;
+  },
+};
+
+async function downTo({ remote }: Sofa, viewer: Viewer, title: RegExp): Promise<void> {
+  await viewer.see(title);
+  await setTimeout(FOUND_MS);
+  await remote.press('Down');
+}
+
+/** Types what takes away the title the frame was on, goes down, and says where that leads. */
+async function downAfterOtherLetters(viewer: Viewer, sofa: Sofa): Promise<string> {
+  await sofa.more.type('\b\b\bcopper');
+  await downTo(sofa, viewer, OTHER_FILM);
+  const held = await frame(sofa.remote);
+  if (!isOnScreen(held)) {
+    throw new Error(`after other letters, the frame is on ${held.label}, which nobody can see`);
+  }
+  return held.label;
+}
+
+/** Types what finds nothing, takes it away again, and goes down. */
+async function downAfterNothing(viewer: Viewer, sofa: Sofa): Promise<void> {
+  const { remote, more } = sofa;
+  await more.type(FINDS_NOTHING);
+  await until('the films gone', KEEPS_MS, async () =>
+    (await shows(viewer, OTHER_FILM)) ? undefined : true,
+  );
+  await more.type('\b'.repeat(FINDS_NOTHING.length));
+  await downTo(sofa, viewer, OTHER_FILM);
+  if (!(await isOnFirst(remote, OTHER_FILM))) {
+    throw new Error(
+      `after letters that find nothing, the frame is on ${(await frame(remote)).label}`,
+    );
+  }
+}
+
+/** Where the remote goes from the letters once other letters took away the title it was on. */
+export const OTHER_LETTERS: Check = {
+  id: 'other-letters',
+  suits: ({ sofa }) => sofa?.drawsLetters === true,
+  run: async (viewer) => {
+    const { sofa } = viewer;
+    if (sofa === undefined) {
+      return undefined;
+    }
+    await findFilm(viewer, sofa);
+    await toFilms(viewer, sofa);
+    await upToLetters(sofa);
+    const label = await downAfterOtherLetters(viewer, sofa);
+    await upToLetters(sofa);
+    await downAfterNothing(viewer, sofa);
+    return `after other letters, on ${label}`;
   },
 };
 
