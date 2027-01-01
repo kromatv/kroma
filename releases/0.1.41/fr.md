@@ -1,6 +1,7 @@
 ## À faire
 
 - Sur un téléphone Android, l'app 0.1.40 se ferme dès son ouverture. Mettez-la à jour depuis Google Play, ou installez le fichier de la 0.1.41 par-dessus. L'app Android TV n'est pas touchée.
+- L'app 0.1.40 d'un téléviseur Samsung ou LG peut ne pas s'ouvrir, selon le pays réglé sur le téléviseur. Depuis l'ordinateur qui l'a installée, lancez `npx @kromatv/installer update`.
 
 ## Nouveautés
 
@@ -26,14 +27,14 @@ Les textes sont plus grands sur chaque écran et dans le lecteur. Avec Retour, v
 
 - Sur Android, l'app ne se ferme plus dès l'ouverture, ni quand un son s'estompe.
 - Sur Windows, Linux et Steam Deck, l'app ne joue plus les films sans leur image.
+- Sur Samsung et LG, l'app s'ouvre quel que soit le pays réglé sur le téléviseur.
+- Sur Apple TV, la recherche répond à OK : une lettre s'écrit, un titre s'ouvre.
 - Un film laissé en cours ne repart plus du début, même téléchargé sur le téléphone.
 - Sur Google Cast, un film sous-titré s'affiche, et garde sa position téléphone en veille.
 - Un téléviseur ne déconnecte plus votre profil quand le serveur redémarre.
-- Sur un téléviseur Samsung ou LG, un film en DTS se lance au lieu d'afficher une erreur.
 - L'app mobile retient la piste audio et les sous-titres choisis, même après sa fermeture.
 - Sans réseau, l'app mobile mène à vos téléchargements au lieu d'afficher une erreur.
-- Sur iPhone, un téléchargement ne s'arrête plus en 5G, ni quand le téléphone se verrouille.
-- Sur Android TV, un film HDR n'apparaît plus presque noir.
+- Sur TV, un film DTS (Samsung, LG) se lance, et un film HDR (Android TV) n'est plus noir.
 
 ## Pour le propriétaire du serveur
 
