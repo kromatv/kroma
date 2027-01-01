@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import { inTurn } from '../in-turn';
 import type { RemoteKey, Television } from './app';
 import { AppleApp } from './apple-app';
@@ -34,7 +35,19 @@ export class AppleTv extends AppleApp implements Television {
     );
   }
 
-  search(letters: string): Promise<void> {
-    return this.press(...letterKeys(letters));
+  async search(letters: string): Promise<void> {
+    const at = Date.now();
+    for (const key of letterKeys(letters)) {
+      await this.press(key);
+      if (key === 'Enter') {
+        await setTimeout(1000);
+        await this.picture(`trials/apple-tv/letter-${at}-${Date.now() - at}.png`);
+      }
+    }
+    for (const duration of [0.1, 0.4]) {
+      await this.held().driver.tell('/wda/pressButton', { name: 'select', duration });
+      await setTimeout(1000);
+      await this.picture(`trials/apple-tv/letter-${at}-held-${duration}.png`);
+    }
   }
 }
