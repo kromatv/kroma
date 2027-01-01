@@ -19,7 +19,8 @@ is_up() {
 }
 
 [[ -w /dev/kvm ]] || sudo chmod 666 /dev/kvm
-(yes || true) | sdkmanager emulator platform-tools "$IMAGE" >"$LOG/sdk.log" 2>&1
+download() { (yes || true) | sdkmanager emulator platform-tools "$IMAGE" >>"$LOG/sdk.log" 2>&1; }
+download || download || download || { tail -20 "$LOG/sdk.log"; exit 1; }
 mkdir -p "$ANDROID_AVD_HOME"
 mkdir -p ~/.android
 [[ -f ~/.android/adbkey ]] || adb keygen ~/.android/adbkey

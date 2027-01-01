@@ -3,7 +3,7 @@ import { read } from './eyes';
 import { until } from './patience';
 import type { Viewer } from './viewer';
 
-const CLOCK = /(\d\d):(\d\d):(\d\d)[.,]\d/;
+const CLOCK = /(\d\d)[:.\s]+(\d\d)[:.\s]+(\d\d)[.,]\d/;
 const FILM_MS = 40_000;
 
 type Watcher = Pick<Viewer, 'app' | 'house'>;

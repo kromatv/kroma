@@ -1,21 +1,17 @@
 import { setTimeout } from 'node:timers/promises';
-import { type FlagAudience, FlagList } from '@kromatv/client/flags';
+import { FlagList } from '@kromatv/client/flags';
 import { inTurn } from '../in-turn';
 import { PLAIN_FILM } from '../server/library';
 import { untilFilmIsAt } from '../viewers/film-clock';
-import type { House } from '../viewers/viewer';
 import type { Check } from './check';
 import { outOfPlace } from './places';
+import { switchTo } from './switches';
 import { AT_HOME, openTitle, play } from './titles';
 
 const UPDATED_MS = 90_000;
 const SETTLES_MS = 1500;
 const NEW_HOME = 'newLayouts';
 const PAUSES = /^(Pause|Resume) the slideshow$/;
-
-async function switchTo({ owner }: House, key: string, audience: FlagAudience): Promise<void> {
-  await owner.tell(`/admin/flags/${key}`, { method: 'PUT', body: audience });
-}
 
 /** The server gone and back, every new feature on, the update, and what the log holds. */
 export const TROUBLE: readonly Check[] = [
@@ -70,7 +66,7 @@ export const TROUBLE: readonly Check[] = [
       await viewer.app.update?.(async () => {
         await viewer.arrive();
         await viewer.signIn();
-        await viewer.see(AT_HOME, UPDATED_MS);
+        await (viewer.seeOlderHome?.(UPDATED_MS) ?? viewer.see(AT_HOME, UPDATED_MS));
       });
       await viewer.see(AT_HOME, UPDATED_MS);
       return undefined;

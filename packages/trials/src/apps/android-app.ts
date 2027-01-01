@@ -47,7 +47,7 @@ export abstract class AndroidApp extends InstalledApp {
   /** What the app needs of the device before it starts for the first time. */
   protected abstract prepare(): Promise<void>;
 
-  private start(): void {
+  protected start(): void {
     this.device.launch(this.launcher);
   }
 }

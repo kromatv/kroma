@@ -125,6 +125,18 @@ export const WATCHING: readonly Check[] = [
     },
   },
   {
+    id: 'panels',
+    suits: ({ app }) => app.shape !== undefined,
+    run: async (viewer) => {
+      await inFilm(viewer);
+      await viewer.control(/^Subtitles$/);
+      const at = await untilFilmIsAt(viewer, 0);
+      await untilItSays(viewer.app, /\bFrench\b/);
+      await untilFilmIsAt(viewer, at + 3);
+      return undefined;
+    },
+  },
+  {
     id: 'next-episode',
     run: async (viewer) => {
       await play(viewer, SERIES.name);
