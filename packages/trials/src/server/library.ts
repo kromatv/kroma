@@ -11,7 +11,7 @@ interface Title {
 
 /** The film every app plays first: H.264 and AAC, two sounds, two subtitles. */
 export const PLAIN_FILM: Title = {
-  name: 'Paper Boats',
+  name: 'Paper Gypsy',
   year: 2019,
   genre: 'Adventure',
   hue: '0x0b3954:0x087e8b',
@@ -19,7 +19,7 @@ export const PLAIN_FILM: Title = {
 
 /** A film few devices read as it is: 10-bit H.265 with DTS sound, in a Matroska file. */
 export const HARD_FILM: Title = {
-  name: 'Night Harbour',
+  name: 'Night Gypsy',
   year: 2021,
   genre: 'Thriller',
   hue: '0x1b1b3a:0x693668',
@@ -27,28 +27,28 @@ export const HARD_FILM: Title = {
 
 /** The series every app opens: two seasons, of three episodes and one. */
 export const SERIES: Title = {
-  name: 'Lighthouse Keepers',
+  name: 'Lighthouse Gypsy',
   year: 2022,
   genre: 'Drama',
   hue: '0x3d2c2e:0xc26e4b',
 };
 
 const OTHER_FILMS: readonly Title[] = [
-  { name: 'Aurora Station', year: 2023, genre: 'Science Fiction', hue: '0x0f2027:0x2c7744' },
+  { name: 'Aurora Gypsy', year: 2023, genre: 'Science Fiction', hue: '0x0f2027:0x2c7744' },
   { name: 'The Long Way Home', year: 2018, genre: 'Drama', hue: '0x42275a:0x734b6d' },
-  { name: 'Copper Moon', year: 2020, genre: 'Western', hue: '0x5a3f37:0x2c7744' },
+  { name: 'Copper Gypsy', year: 2020, genre: 'Western', hue: '0x5a3f37:0x2c7744' },
   { name: 'Salt and Honey', year: 2024, genre: 'Romance', hue: '0x833ab4:0xfcb045' },
-  { name: 'Seven Bridges', year: 2017, genre: 'Comedy', hue: '0x134e5e:0x71b280' },
-  { name: 'Winter Radio', year: 2016, genre: 'Mystery', hue: '0x141e30:0x243b55' },
-  { name: 'Glass Orchard', year: 2015, genre: 'Fantasy', hue: '0x1f4037:0x99f2c8' },
+  { name: 'Seven Gypsy', year: 2017, genre: 'Comedy', hue: '0x134e5e:0x71b280' },
+  { name: 'Winter Gypsy', year: 2016, genre: 'Mystery', hue: '0x141e30:0x243b55' },
+  { name: 'Glass Gypsy', year: 2015, genre: 'Fantasy', hue: '0x1f4037:0x99f2c8' },
   { name: 'The Quiet Engine', year: 2022, genre: 'Science Fiction', hue: '0x232526:0x6b7b8c' },
   { name: 'Every Second Sunday', year: 2014, genre: 'Comedy', hue: '0xb24592:0xf15f79' },
-  { name: 'Marigold Street', year: 2023, genre: 'Romance', hue: '0xc04848:0x480048' },
-  { name: 'Low Tide', year: 2019, genre: 'Thriller', hue: '0x005c97:0x363795' },
+  { name: 'Marigold Gypsy', year: 2023, genre: 'Romance', hue: '0xc04848:0x480048' },
+  { name: 'Low Gypsy', year: 2019, genre: 'Thriller', hue: '0x005c97:0x363795' },
   { name: 'A Map of Rain', year: 2021, genre: 'Adventure', hue: '0x334d50:0xcbcaa5' },
-  { name: 'Kite Season', year: 2020, genre: 'Family', hue: '0xe65c00:0xf9d423' },
+  { name: 'Kite Gypsy', year: 2020, genre: 'Family', hue: '0xe65c00:0xf9d423' },
   { name: 'The Last Gallery', year: 2018, genre: 'Mystery', hue: '0x3a1c71:0xd76d77' },
-  { name: 'Yellow Ferry', year: 2017, genre: 'Drama', hue: '0x614385:0x516395' },
+  { name: 'Yellow Gypsy', year: 2017, genre: 'Drama', hue: '0x614385:0x516395' },
 ];
 
 /** How many films and series the library holds. */

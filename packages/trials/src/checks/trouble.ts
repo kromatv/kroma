@@ -36,7 +36,6 @@ export const TROUBLE: readonly Check[] = [
       await viewer.see(PAUSES, 60_000);
       await setTimeout(SETTLES_MS);
       const wrong = await viewer.layout?.().then(outOfPlace);
-      await switchTo(viewer.house, NEW_HOME, { to: 'nobody' });
       if (wrong !== undefined && wrong.length > 0) {
         throw new Error(wrong.join('\n'));
       }
