@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { fakePrograms } from '../programs.fixture';
-import { readLargeWords, readWords } from './words';
+import { readLargeWords, readSmallWords, readWords } from './words';
 
 function row(sure: number, text: string): string {
   return ['5', 1, 1, 1, 1, 1, 100, 40, 20, 10, sure, text].join('\\t');
@@ -20,7 +20,15 @@ it('reads large letters at half their size', () => {
   readLargeWords('screen.png');
 
   expect(asked()).toEqual([
-    'convert screen.png -colorspace Gray -negate -resize 50% screen.png.half.png',
-    'tesseract screen.png.half.png - --psm 11 tsv',
+    'convert screen.png -colorspace Gray -negate -resize 50% screen.png.resized.png',
+    'tesseract screen.png.resized.png - --psm 11 tsv',
   ]);
+});
+
+it('reads small letters at twice their size', () => {
+  const asked = fakePrograms({ convert: ':', tesseract: ':' });
+
+  readSmallWords('screen.png');
+
+  expect(asked()[0]).toContain('-resize 200%');
 });

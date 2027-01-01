@@ -16,9 +16,18 @@ export function readWords(picture: string): Word[] {
 
 /** `readWords` for a line of large letters, which are read better at half their size. */
 export function readLargeWords(picture: string): Word[] {
-  const small = `${picture}.half.png`;
-  run('convert', [picture, '-colorspace', 'Gray', '-negate', '-resize', '50%', small]);
-  return wordsIn(small);
+  return wordsIn(resized(picture, '50%'));
+}
+
+/** `readWords` for letters so small that they are read better at twice their size. */
+export function readSmallWords(picture: string): Word[] {
+  return wordsIn(resized(picture, '200%'));
+}
+
+function resized(picture: string, size: string): string {
+  const other = `${picture}.resized.png`;
+  run('convert', [picture, '-colorspace', 'Gray', '-negate', '-resize', size, other]);
+  return other;
 }
 
 function wordsIn(picture: string): Word[] {

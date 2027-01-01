@@ -13,6 +13,7 @@ const KEYS: Record<RemoteKey, string> = {
   PlayPause: 'KEYCODE_MEDIA_PLAY_PAUSE',
 };
 
+const SLOW_MS = 150;
 const AWAY_MS = 3000;
 const BACK_MS = 2000;
 
@@ -25,16 +26,20 @@ export class AndroidTv extends AndroidApp implements Television {
     type: async (text) => void this.device.shell('input', 'text', text),
   };
   private readonly port: number;
+  private readonly newest: string;
+  private isOlder = false;
 
   constructor(versions: Versions, port: number) {
     super(versions, 'LEANBACK_LAUNCHER');
     this.port = port;
+    this.newest = versions.now;
   }
 
   async press(...keys: readonly RemoteKey[]): Promise<void> {
     await this.agree();
+    const held = this.isOlder ? ['--duration', String(SLOW_MS)] : [];
     for (const key of keys) {
-      this.device.shell('input', 'keyevent', KEYS[key]);
+      this.device.shell('input', 'keyevent', ...held, KEYS[key]);
     }
   }
 
@@ -47,6 +52,16 @@ export class AndroidTv extends AndroidApp implements Television {
 
   protected async prepare(): Promise<void> {
     this.device.bringBack(this.port);
+  }
+
+  protected override openNew(apk: string): Promise<void> {
+    this.isOlder = apk !== this.newest;
+    return super.openNew(apk);
+  }
+
+  protected override openOver(apk: string): Promise<void> {
+    this.isOlder = apk !== this.newest;
+    return super.openOver(apk);
   }
 
   private async hold(key: RemoteKey, ms: number): Promise<void> {

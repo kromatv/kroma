@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { fakePictures } from '../programs.fixture';
 import { quickTime } from '../quick-time.fixture';
 import { fakeHouse } from './house.fixture';
 import { FakeTelevision } from './television.fixture';
@@ -51,6 +52,13 @@ it('leaves the letters to a television that draws its own', async () => {
   await viewerOf(tv).search('pap');
 
   expect([written, tv.done]).toEqual([['pap'], []]);
+});
+
+it('reads the home of an older version off its picture', async () => {
+  const picture = fakePictures(() => 'KROMA Home Movies Series');
+  const tv = Object.assign(new FakeTelevision({}), { picture });
+
+  await expect(viewerOf(tv).seeOlderHome(1000)).resolves.toBe('Movies');
 });
 
 it('reads the version on the page that says it', async () => {

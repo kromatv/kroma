@@ -49,6 +49,8 @@ export interface Viewer {
   texts(): Promise<string[]>;
   /** Waits until a text or a button on screen matches, and gives it whole. */
   see(words: RegExp, longestMs?: number): Promise<string>;
+  /** Waits for the home page of a released version, which may tell nothing of its screen. */
+  seeOlderHome?(longestMs: number): Promise<string>;
   /** Presses the button, the link or the row on screen whose name matches. */
   choose(name: RegExp): Promise<void>;
   back(): Promise<void>;
