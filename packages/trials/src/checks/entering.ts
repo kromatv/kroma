@@ -36,7 +36,7 @@ export const ENTERING: readonly Check[] = [
     longestMs: LONGEST_START_MS,
     run: async (viewer) => {
       await viewer.signIn();
-      await viewer.see(AT_HOME, OPENING_MS);
+      await (viewer.seeOlderHome?.(OPENING_MS) ?? viewer.see(AT_HOME, OPENING_MS));
       return undefined;
     },
   },

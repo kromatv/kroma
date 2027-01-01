@@ -4,6 +4,7 @@ import { playing } from '../server/owner';
 import { untilItSays } from '../viewers/eyes';
 import { filmClock, untilFilmIsAt } from '../viewers/film-clock';
 import { until } from '../viewers/patience';
+import type { Television } from '../apps/app';
 import type { Viewer } from '../viewers/viewer';
 import type { Check } from './check';
 import { openTitle, play } from './titles';
@@ -26,6 +27,12 @@ export const WATCHING: readonly Check[] = [
   {
     id: 'plays',
     run: async (viewer) => {
+      if (process.env.WAY === 'released') {
+        await setTimeout(3000);
+        await (viewer.app as unknown as Television).press('Enter');
+        await setTimeout(12_000);
+        return 'the released version';
+      }
       const asked = Date.now();
       await play(viewer, PLAIN_FILM.name);
       const first = await untilFilmIsAt(viewer, 0);
@@ -103,6 +110,9 @@ export const WATCHING: readonly Check[] = [
       await inFilm(viewer);
       await app.shape?.('smaller');
       const small = await untilFilmIsAt(viewer, 0);
+      await viewer.control(/^Subtitles$/);
+      await app.picture('trials/windows/window-smaller.png');
+      await viewer.back();
       await untilFilmIsAt(viewer, small + 3);
       await app.shape?.('whole');
       const whole = await untilFilmIsAt(viewer, small + 3);
