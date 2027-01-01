@@ -58,6 +58,27 @@
     "system": "24"
   },
   {
+    "app": "android-tv-7-1",
+    "runner": "ubuntu-24.04",
+    "package": "kroma-androidtv-apk",
+    "phone": "tv",
+    "system": "25"
+  },
+  {
+    "app": "android-tv-8",
+    "runner": "ubuntu-24.04",
+    "package": "kroma-androidtv-apk",
+    "phone": "tv",
+    "system": "26"
+  },
+  {
+    "app": "android-tv-8-1",
+    "runner": "ubuntu-24.04",
+    "package": "kroma-androidtv-apk",
+    "phone": "tv",
+    "system": "27"
+  },
+  {
     "app": "android-tv-9",
     "runner": "ubuntu-24.04",
     "package": "kroma-androidtv-apk",
