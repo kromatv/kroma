@@ -4,39 +4,44 @@
 
 ## New
 
-### A film starts fast, even far from home
-On the web, far from your server, a film gets ready as soon as you open its page. In tests, the picture came less than 2.5 seconds after **Play**, where it took 6.
+### KROMA opens and plays much faster
+The mobile app and the web show your home without waiting for the server, and pages open faster on TVs. On the web, far from your server, a film starts in under 2.5 seconds in tests, where it took 6.
 
-### Pick a Kromie as your picture
-**Choose an avatar** offers 72 portraits of the Kromies, KROMA's mascots. A new account wears one from the start, and you can still use a photo of your own.
+### Your next episodes, already on the phone
+**Automatic downloads**, in the mobile app's settings, takes your next episodes over Wi-Fi while the app is open. On iPhone, the lock screen and the Dynamic Island show the time left.
+
+### Send a film with a link
+On the web and in the mobile app, **More > Share** sends a link that opens the title in someone's KROMA app, if they have an account on your server. Invitations open there too.
+
+### After a film, the rest of its saga
+A film's page now offers the rest of its saga first, then films with the same themes and genres. When a film ends, KROMA offers the next part, if you haven't seen it.
+
+### A Kromie as your picture, and as the app's icon
+**Choose an avatar** offers 72 portraits of the Kromies, KROMA's mascots. On mobile, Apple TV and Android TV, **App icon**, in the settings, changes KROMA's icon too.
 
 ### On a TV, everything reads from the sofa
 Text is larger on every screen and in the player. Back returns to the poster you had just opened, not to the top of the page.
 
-### Shortcuts on the app's icon
-On iPhone, press and hold the KROMA icon to resume your last title, or to open **Search**, **My list** or **Downloads**.
-
-### Delete your own account
-On the web and in the mobile app, **Delete my account**, at the end of your profile, erases your profile, your list, your watch history and your devices. It can't be undone.
-
 ## Fixed
 
-- On Android phones, the app opens again. Version 0.1.40 closed at once.
-- On a Google Cast TV, a film with subtitles no longer stays on a black screen.
+- On Android, the app no longer closes at launch, or while a sound fades out.
+- On Windows, Linux and the Steam Deck, the app no longer plays films without their picture.
+- A film you left no longer starts over, even one downloaded to your phone.
+- On a Google Cast TV, a film with subtitles plays, and keeps its place when the phone sleeps.
 - A TV no longer signs your profile out when the server restarts.
-- On the web, a click on the seek bar no longer pauses the film.
-- With a mouse, **Play now** starts the next episode on the first click.
-- In the mobile app, a downloaded film resumes where you left it.
+- On a Samsung or LG TV, a film with DTS sound now plays instead of showing an error.
 - The mobile app keeps the audio track and subtitles you picked, even after you close it.
 - With no network, the mobile app leads to your downloads instead of showing an error.
-- On the web, the next film keeps the volume of the one before.
-- In the mobile app, switching between light and dark changes the whole screen at once.
+- On iPhone, a download no longer stops over 5G or when the phone locks.
+- On Android TV, an HDR film no longer comes out almost black.
 
 ## For the server owner
 
 - In **Admin > Storage**, **Clear now** no longer deletes profile pictures or the artwork you chose. The page also opens without a wait.
-- **Spare model**, in **Admin > AI**, takes over when your model does not answer. A free OpenRouter model gets one by itself.
-- With **KROMA+**, apps go straight to your server when your router allows it, with no HTTPS setting and no restart. Otherwise the relay takes over.
-- A module sees the first library added to a new server, without a restart.
-- A recycle bin inside a library's folder is refused, and a refused setting now says why.
-- In **Admin > Library**, a followed film with no file no longer shows as **Complete**.
+- **Admin > Features** lets you try what is not finished yet, such as the new home and the new film pages, for a few people or for everyone.
+- **Admin > Home page** hides the rows of the home you do not want and puts the others in order, for every account and on every device.
+- A library can have its own language. **Language of titles**, in **Admin > Sources**, sets the one its names, summaries and posters show in.
+- From the next update on, a version that does not start on Synology or in Docker gives its place back to the one before, with your data.
+- The server answers as soon as it starts, without waiting for its modules. In Docker, it can now convert films on an AMD graphics chip too.
+- **Admin > Modules** reads like an app store, with pictures and what changed in each module. You can also go back to an earlier version.
+- On the web, **Edit artwork** offers TMDB's posters, backdrops and logos. KROMA also reads a series' banners and its season names from Kodi.
