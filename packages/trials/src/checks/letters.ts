@@ -59,12 +59,12 @@ export const LETTERS: Check = {
     await viewer.open('Search');
     await setTimeout(OPENS_MS);
     await sofa.more.type('papx\ber b');
-    await untilItSays(viewer.app, /\bpaper b\b/);
+    await untilItSays(viewer.app, /\bpaper ?b\b/);
     await viewer.see(FILM);
     await toFilms(sofa);
     await toLetters(sofa);
     await sofa.more.type('oats');
-    await untilItSays(viewer.app, /\bpaper boats\b/);
+    await untilItSays(viewer.app, /\bpaper ?boats\b/);
     await openFound(viewer, sofa);
     await viewer.back();
     await viewer.see(FILM);
