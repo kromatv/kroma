@@ -45,7 +45,6 @@ export const TROUBLE: readonly Check[] = [
         ),
       );
       const wrong = await viewer.layout?.().then(outOfPlace);
-      await switchTo(viewer.house, NEW_HOME, { to: 'nobody' });
       if (wrong !== undefined && wrong.length > 0) {
         throw new Error(wrong.join('\n'));
       }
