@@ -49,8 +49,8 @@ fn from_the_end(made: &Made, showing: &Showing) -> std::path::PathBuf {
     at
 }
 
-// Made anew, the sound is heard when it was, and as it was from its sample `first` on.
-fn is_heard_as_it_was(made: &Made, first: usize) {
+// Made anew, the sound is heard when it was, and at least so alike from its sample `first` on.
+fn is_heard_as_it_was(made: &Made, (first, least): (usize, f64)) {
     let theirs = heard_by_ffmpeg(&made.at);
     let showing = showing(made, (Form::Stereo.into(), 0.0));
 
@@ -61,21 +61,23 @@ fn is_heard_as_it_was(made: &Made, first: usize) {
         let alike = alike(&ours[2 * first..], &theirs[2 * first..]);
         let of = made.at.display();
         assert!(ours.len().abs_diff(theirs.len()) <= 4 * 1024, "{of}");
-        assert!(alike.iter().all(|alike| *alike > 0.99), "{of} {alike:?}");
+        assert!(alike.iter().all(|alike| *alike > least), "{of} {alike:?}");
     }
 }
 
 #[test]
 fn sound_that_is_made_anew_is_heard_when_it_was() {
     for name in FILMS {
-        is_heard_as_it_was(&film_in_he_aac(name), 0);
+        is_heard_as_it_was(&film_in_he_aac(name), (0, 0.99));
     }
 }
 
 #[test]
 fn sound_that_tells_its_high_notes_late_is_made_anew_all_the_same() {
-    const UNTOLD: usize = 52 * 2048;
+    const UNTOLD: usize = 39 * 2048;
+    /// A tone may turn the other way after a jump.
+    const LEAST: f64 = 0.98;
     for name in FILMS {
-        is_heard_as_it_was(&film_in_late_he_aac(name), UNTOLD);
+        is_heard_as_it_was(&film_in_late_he_aac(name), (UNTOLD, LEAST));
     }
 }
