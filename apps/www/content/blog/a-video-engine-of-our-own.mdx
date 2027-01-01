@@ -1,0 +1,163 @@
+---
+title: "Playing 32 films in 4K on a third of a processor core"
+date: "2027-01-05"
+excerpt: "KROMA has always handed your films to ffmpeg. We wrote our own engine for the part a home server does all day, and learned that the fastest way to convert a film is to touch as little of it as possible."
+author: "KROMA"
+tags: ["Engineering", "Playback", "Open source"]
+---
+
+Every media server you can install at home has the same program at its heart.
+It is called ffmpeg, it reads every video format there is, and it is one of the
+great pieces of open source software. KROMA uses it too.
+
+It was not made for what we ask of it, though. You press play on a film, and the
+server starts a program. That program opens the film, looks for the right
+moment, and works through it from there, writing small files to a disk that
+the server reads back. You jump twenty minutes ahead, and all of it starts again.
+Four people watch four films, and four of those programs run side by side.
+
+So we wrote an engine that lives inside the server. We call it KV1. It ships in
+KROMA 0.1.41, turned off for now, and this is how it works.
+
+## We looked at what the server really does
+
+Our first idea was a new way of compressing pictures. Before writing any of it,
+we counted what one real server had done in five weeks. It is a small Synology
+NAS with an Intel Celeron J3455, a modest processor from 2016.
+
+It had started ffmpeg 746 times. In 734 of them, it did not convert the picture
+at all. The TV could play it as it was. What it could not read was the file
+around the picture, or the sound: a TV that knows nothing of DTS, a browser
+that knows nothing of Dolby.
+
+That changed the project. The best encoder in the world would have helped with
+12 films out of 746. The other 734 needed something that moves bytes from one
+kind of box to another, and does it without wasting anything.
+
+## A film is already cut in pieces
+
+A film file has an index, like a book. It says where in the file each scene
+begins. A TV that plays over the network asks for the film in pieces of a few
+seconds.
+
+KV1 reads the index and nothing else. From that alone, it can tell the TV about
+every piece of the film, down to the last one, before it has read any of them.
+When the TV asks for a piece, KV1 goes to that place in the file, reads those few
+megabytes, writes a new header, and answers. A piece from the middle of the film
+costs what the first one costs. Jumping ahead is no longer a special case.
+
+Nothing is written to the disk. No program is started. If nobody asks for the
+rest of the film, nobody reads it.
+
+## Dolby, DTS and TrueHD, without ffmpeg
+
+The sound is harder. Someone has to decode the Dolby track and make something
+the browser can play, and that is most of the work left.
+
+We wrote our own decoders for Dolby Digital, Dolby Digital Plus, DTS, TrueHD, FLAC,
+Opus and AAC, and our own coders for AAC and for Dolby Digital in six channels. They
+hold to one idea, which is to do each thing once.
+
+A film in 5.1 has six channels of sound. The simple way to give it to a laptop is
+to decode six channels and mix them down to two. But inside a Dolby file, sound
+is not stored as sound. It is stored as notes, how loud each frequency is at each
+moment, and turning the notes back into sound is the expensive step. Mixing
+works just as well on the notes. So we mix first, and do that step for two
+channels and not for six.
+
+On the same two minutes of film, by processor time. The ffmpeg is the one KROMA
+ships, set the way KROMA sets it:
+
+| Sound of the film, made stereo | KV1 | ffmpeg 8.1 |
+| --- | ---: | ---: |
+| Dolby Digital Plus | 0.44 s | 1.8 s |
+| DTS | 0.50 s | 2.1 s |
+| TrueHD | 0.65 s | 6.4 s |
+| Opus | 1.29 s | 2.3 s |
+
+Speed is easy to get by making the sound worse, so we checked. ViSQOL, a tool
+from Google that grades sound the way listeners would, gives our AAC 4.68. It
+gives 4.44 to ffmpeg's fast coder, at the same size.
+
+## What it changes on the sofa
+
+We timed what a viewer waits for, on a cloud machine with four cores and a 4K
+film of nine minutes. This is the server's share of the wait. Your network and
+your TV add their own.
+
+| Wait | ffmpeg | KV1 |
+| --- | ---: | ---: |
+| Play a film whose sound is converted | 0.29 s | 0.07 s |
+| Jump somewhere else in it | 0.29 s | 0.08 s |
+| Switch to another language | 0.29 s | 0.06 s |
+| The first byte of a download | 8.2 s | 0.01 s |
+
+The last line surprised us too. Before, the server prepared the whole file and
+then sent it. KV1 knows the size of the file before making it, so the download
+starts at once, and picks up where it left off if your train goes through a
+tunnel. Some films do not say how big their tracks are. KV1 then goes through the
+file to count, which took 5 seconds for this one.
+
+Then we looked for the limit. With 32 people watching 32 different films in 4K, on
+that same machine, the server used a third of one processor core and 190 MB of
+memory. With ffmpeg it took a whole core and 2.9 GB, and wrote 10 GB to the disk.
+
+On the little NAS, one minute of a 4K film with its sound converted takes
+0.9 seconds of processor time, against 2.8 with ffmpeg.
+
+## How we know it plays the right film
+
+An engine that is fast and wrong is worthless, and a two-hour film has 170,000
+pictures to get wrong.
+
+So ffmpeg became the judge. Our tests play the same films through both and
+compare them picture by picture and sample by sample. The same bytes have to
+come out, at the same moment. Other tests take good films and damage them, a few
+bytes here, half the file there, thousands of times, because the files people
+own are not all in good health.
+
+And when KV1 meets a file it does not know, it says so before the film starts,
+and ffmpeg plays it as it always has. So far we have taken the easy films off its
+hands, and it turns out that nearly all films are easy.
+
+## What it does not do yet
+
+KV1 does not make the picture smaller while you watch. When you ask for a 4K film in
+720p on a hotel connection, that is still ffmpeg, with the help of your graphics
+card. Our first trials reuse what the original encoder already knew about the film,
+and they give files 40 % smaller for a third less work. They are trials, on a few
+minutes of film.
+
+For a download it has begun. With light downloads turned on, KV1 rounds off the
+numbers a film is made of without drawing a single picture, and a small Synology
+took two and a half minutes to bring a film of 113 minutes from 4.2 to 3.4 GB.
+
+A few films have no index. KV1 makes one for them, but it has to go through the film
+first, so ffmpeg still plays such a film the first time. And the oldest formats,
+like an AVI file or the MPEG-2 of a DVD, stay with ffmpeg.
+
+And its six-channel sound has only played on simulated TVs so far. Nobody has heard
+it in a living room with a real home cinema. If you have one, tell us how it sounds.
+
+## Try it
+
+In KROMA 0.1.41, open Admin, then Features, and turn on the KV1 engine for
+yourself or for everyone. If something plays badly, turn it off and ffmpeg takes
+over again.
+
+The code is in [the KROMA repository](https://github.com/kromatv/kroma/tree/main/server/crates/kv1),
+as four Rust libraries with their tests, and a command that measures all of this
+on your own machine. If it is slower than we say on yours,
+[tell us](https://github.com/kromatv/kroma/issues).
+
+## What we have learned since
+
+We work on KV1 every day. When we find something worth telling, we add it here.
+
+**30 December 2026.** Silence took longer to convert than sound. When a sound
+stops in an Opus track, what is left of it shrinks by 15 % at every sample and
+never quite gets to zero. A hundredth of a second later the number is so small that
+the processor falls back to a very slow way of counting, and it stays there until
+somebody speaks again. Three silent minutes of film took 6 seconds of processor
+time. We now call it zero as soon as nobody could hear it, and they take half a
+second.

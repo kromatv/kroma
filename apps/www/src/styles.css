@@ -275,9 +275,34 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, bdi, pre *, code *)) {
   border-top: 1px solid var(--kroma-border);
   margin: 2.6em 0;
 }
+.prose-kroma table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+.prose-kroma th,
+.prose-kroma td {
+  border-bottom: 1px solid var(--kroma-border);
+  padding-block: 0.6em;
+  padding-inline: 0 0.9em;
+  text-align: start;
+  vertical-align: top;
+}
+.prose-kroma th {
+  color: var(--kroma-text);
+  font-weight: 700;
+  border-bottom-color: var(--kroma-border-strong);
+  white-space: nowrap;
+}
+.prose-kroma td {
+  color: color-mix(in srgb, var(--kroma-text) 82%, transparent);
+}
 
 
-/* The setup guides: steps that hold code blocks, tables and GitHub's alerts,
+/* The setup guides: steps that hold code blocks and GitHub's alerts,
    which vite/alerts.ts turns into `aside.callout`. */
 .prose-docs {
   font-size: 1rem;
@@ -298,31 +323,6 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, bdi, pre *, code *)) {
   font-size: 1.05rem;
   margin-top: 1.6em;
   scroll-margin-top: 6rem;
-}
-.prose-docs table {
-  display: block;
-  max-width: 100%;
-  overflow-x: auto;
-  border-collapse: collapse;
-  font-size: 0.92rem;
-  line-height: 1.55;
-}
-.prose-docs th,
-.prose-docs td {
-  border-bottom: 1px solid var(--kroma-border);
-  padding-block: 0.6em;
-  padding-inline: 0 0.9em;
-  text-align: start;
-  vertical-align: top;
-}
-.prose-docs th {
-  color: var(--kroma-text);
-  font-weight: 700;
-  border-bottom-color: var(--kroma-border-strong);
-  white-space: nowrap;
-}
-.prose-docs td {
-  color: color-mix(in srgb, var(--kroma-text) 82%, transparent);
 }
 .prose-docs .callout {
   border: 1px solid var(--kroma-border);
