@@ -268,6 +268,8 @@ Replace `192.168.1.62` with the address of your TV. It is in **Settings** >
 
 ### `Invalid certificate chain with certificate in signature`
 
+Some TVs say `Invalid format of certificate in signature` instead.
+
 The package is not signed with a certificate made for this TV. Ask Samsung
 for the certificate of this TV again, then install again:
 

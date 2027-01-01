@@ -1,4 +1,5 @@
 import type { InstallContext, PlatformOptions } from '../platform';
+import { keyFile } from './certificate/signing-key';
 import { duidAt } from './duid';
 import { OtherAuthor } from './install-failure';
 import { activeProfile, type SigningProfile } from './profiles';
@@ -40,11 +41,11 @@ export async function eitherAuthor(
 
 async function otherSigner(host: string, refused: SigningProfile): Promise<Signer | null> {
   const issued = readSamsungProfile();
-  if (issued && keyOf(issued) !== keyOf(refused) && (await listed(host))) {
+  if (issued && keyFile(issued.author) !== keyFile(refused.author) && (await listed(host))) {
     return { profile: issued, named: undefined };
   }
   const studio = await activeProfile();
-  return studio && keyOf(studio) !== keyOf(refused)
+  return studio && keyFile(studio.author) !== keyFile(refused.author)
     ? { profile: studio, named: studio.name }
     : null;
 }
@@ -52,8 +53,4 @@ async function otherSigner(host: string, refused: SigningProfile): Promise<Signe
 async function listed(host: string): Promise<boolean> {
   const duid = await duidAt(host).catch(() => null);
   return duid !== null && coversSet(duid);
-}
-
-function keyOf({ author }: SigningProfile): string {
-  return 'archive' in author ? author.archive : author.key;
 }

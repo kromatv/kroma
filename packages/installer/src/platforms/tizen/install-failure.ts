@@ -8,6 +8,16 @@ const INSTALL_FAILED = /install failed\[/i;
 /** The refusal of a set that already has a KROMA another author signed. */
 export class OtherAuthor extends Error {}
 
+/** The refusal of a set that wants Samsung's certificates for its own DUID. */
+export class RefusedChain extends Error {
+  constructor(
+    message: string,
+    readonly duid: string | null,
+  ) {
+    super(message);
+  }
+}
+
 /** Whether a set refused a package for want of Samsung's certificates for it. */
 export const refusedChain = (output: string): boolean =>
   output.includes('certificate') && !OTHER_AUTHOR.test(output);
@@ -30,8 +40,9 @@ export function installFailure(output: string, profile: string | null, duid: str
   }
   const rejected = profile ? `profile ${profile} signed it and the set refused that chain. ` : '';
   const set = duid ? ` The DUID of this set is ${duid}.` : '';
-  return new Error(
+  return new RefusedChain(
     `${rejected}A retail Samsung takes only certificates Samsung issued for its own DUID: the certificate command of this tool gets them, with the address of the set.${set}`,
+    duid,
   );
 }
 

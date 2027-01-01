@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { belowPackageFloor, installFailure, OtherAuthor } from './install-failure';
+import { belowPackageFloor, installFailure, OtherAuthor, RefusedChain } from './install-failure';
 import type { TizenPackage } from './package-manifest';
 
 const widget: TizenPackage = {
@@ -61,6 +61,19 @@ describe('installFailure', () => {
     expect(message).toContain('profile kroma signed it and the set refused that chain.');
     expect(message).toContain('certificates Samsung issued for its own DUID');
     expect(message).toContain('the certificate command of this tool gets them');
+  });
+
+  it("tells a refusal over Samsung's certificates apart, with the set it is about", () => {
+    const answer =
+      'install failed[118, -12], reason: Check certificate error : :Invalid format of certificate in signature.:<-2>';
+
+    const refusal = installFailure(answer, 'KROMA', '1900A2C4D6E8');
+
+    expect(refusal).toBeInstanceOf(RefusedChain);
+    expect(refusal).toMatchObject({ duid: '1900A2C4D6E8' });
+    expect(installFailure('no space left on device', 'KROMA', null)).not.toBeInstanceOf(
+      RefusedChain,
+    );
   });
 
   it('gives the DUID of the set when the set said which one it is', () => {

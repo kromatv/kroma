@@ -11,7 +11,7 @@ import { signWidget } from './certificate/widget';
 import { duidAt } from './duid';
 import { readTizenPackage, type TizenPackage } from './package-manifest';
 import { activeProfile, type SigningProfile } from './profiles';
-import { obtainCertificates } from './samsung/obtain';
+import { issuedOnTheSpot } from './samsung/issued-on-the-spot';
 import { coversSet, readSamsungProfile } from './samsung/profile';
 
 const SIGNATURES = ['author-signature.xml', 'signature1.xml', 'signature2.xml'];
@@ -47,15 +47,6 @@ export async function profileFor(host: string, log: LogLine): Promise<SigningPro
 
   const issued = await issuedOnTheSpot(duid, log);
   return issued ?? kept ?? generatedProfile(log);
-}
-
-async function issuedOnTheSpot(duid: string | null, log: LogLine): Promise<SigningProfile | null> {
-  if (!duid || !process.stdin.isTTY) {
-    return null;
-  }
-  log('this set has no certificate from Samsung yet');
-  await obtainCertificates({ duid, log });
-  return readSamsungProfile();
 }
 
 async function generatedProfile(log: LogLine): Promise<SigningProfile> {
