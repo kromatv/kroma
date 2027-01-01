@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest';
 import { fakePrograms } from '../programs.fixture';
-import { readFootWords, readLargeWords, readLines, readSmallWords, readWords } from './words';
+import {
+  readFootWords,
+  readLargeWords,
+  readLines,
+  readNumber,
+  readSmallWords,
+  readWords,
+} from './words';
 
 function row(sure: number, text: string): string {
   return ['5', 1, 1, 1, 1, 1, 100, 40, 20, 10, sure, text].join('\\t');
@@ -31,6 +38,24 @@ it('reads small letters at twice their size', () => {
   readSmallWords('screen.png');
 
   expect(asked()[0]).toContain('-resize 200%');
+});
+
+it('reads the largest number again, alone', () => {
+  const asked = fakePrograms({
+    convert: ':',
+    tesseract: `case "$*" in *whitelist*) echo 5816;; *) printf 'level\\n${row(96, '9816')}\\n';; esac`,
+  });
+
+  expect(readNumber('screen.png')).toBe('5816');
+  expect(asked()[1]).toBe(
+    'convert screen.png -crop 30x20+95+35 +repage -colorspace Gray -negate screen.png.changed.png',
+  );
+});
+
+it('reads no number where there is none', () => {
+  fakePrograms({ tesseract: `printf 'level\\n${row(96, 'Paper')}\\n'` });
+
+  expect(readNumber('screen.png')).toBe('');
 });
 
 it('reads the foot of a picture on its own', () => {
