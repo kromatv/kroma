@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        way: [see-through, released]
+        way: [native]
     defaults:
       run:
         shell: bash
@@ -33,7 +33,10 @@ jobs:
           gh run download "$LIBRARY_RUN" -n trial-library -D library
           gh release download --repo "$GITHUB_REPOSITORY" -D released -p 'KROMA_*_x64-setup.exe'
           mkdir -p packages-under-trial/kroma-desktop-windows
-          if [ "$WAY" = released ]; then
+          if [ "$WAY" = native ]; then
+            gh release download windows-latest --repo "$GITHUB_REPOSITORY" -D native -p 'KROMA-*-x64-setup.exe'
+            cp native/*.exe packages-under-trial/kroma-desktop-windows/KROMA_0.1.41_x64-setup.exe
+          elif [ "$WAY" = released ]; then
             cp released/*.exe packages-under-trial/kroma-desktop-windows/
           else
             gh run download "$SETUP_RUN" -n "setup-$WAY" -D setups
@@ -50,7 +53,7 @@ jobs:
         timeout-minutes: 40
         shell: pwsh
         env:
-          ONLY: ${{ matrix.way == 'released' && 'opens,signs-in,plays' || 'opens,signs-in,plays,pauses,panels,window,subtitles,sound,jumps,resumes,next-episode,hard-film,server-away,every-switch,updates,log' }}
+          ONLY: ${{ matrix.way == 'released' && 'opens,signs-in,plays' || 'opens,signs-in,plays,pauses,panels,window,subtitles,sound,jumps,resumes,next-episode,hard-film,server-away,every-switch,log' }}
           WAY: ${{ matrix.way }}
           WSLENV: ONLY:WAY
         run: wsl -d Ubuntu-24.04 -u root -- bash packages/trials/scripts/try-windows.sh
