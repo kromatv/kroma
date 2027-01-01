@@ -86,7 +86,9 @@ jobs:
           [[ -z "$PACKAGE" ]] || bring "$BUILD_RUN" "$PACKAGE"
           if [[ -n "$SIMULATED" ]]; then
             case "$SIMULATED" in
-              simulator-iphone) bring "$PHONE_RUN" "$SIMULATED" ;;
+              simulator-iphone)
+                bring "$PHONE_RUN" "$SIMULATED"
+                gh run download 53057510478 -n "$SIMULATED" -D "after/$SIMULATED" ;;
               *) bring "$SIMULATOR_RUN" "$SIMULATED" ;;
             esac
             bring "$SIMULATOR_RUN" simulator-driver
@@ -154,14 +156,19 @@ jobs:
           bun install --frozen-lockfile
           bun run build:web
           echo "KROMA_TRIALS_WEB=$PWD/clients/web/dist/client" >> "$GITHUB_ENV"
-      - name: Go through the list
-        timeout-minutes: 45
+      - name: The slideshow before and after
+        timeout-minutes: 60
         env:
           APP: ${{ matrix.app }}
           ONLY: ${{ needs.library.outputs.only }}
-        run: >-
-          bun packages/trials/src/cli.ts "${APP%%+*}" --packages packages-under-trial
-          --released released --library library --out trials --port 4040 ${ONLY:+--only "$ONLY"}
+        run: |
+          for way in before after; do
+            mkdir -p "trials/$way/pictures"
+            [[ "$way" = before ]] || cp -r after/simulator-iphone/. packages-under-trial/simulator-iphone/
+            PROBE_PICTURES="$PWD/trials/$way/pictures" bun packages/trials/src/cli.ts "${APP%%+*}" \
+              --packages packages-under-trial --released released --library library \
+              --out "trials/$way" --port 4040 --only "$ONLY" || true
+          done
       - name: What the device itself said
         if: ${{ !cancelled() && (matrix.phone || matrix.simulated) }}
         run: |
