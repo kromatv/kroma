@@ -1,7 +1,9 @@
+use kv1_sound::aac;
+
 use super::Unread;
 use crate::bytes::rescaled;
-use crate::source::{Chosen, Opening};
-use crate::track::{PICTURE, Sample, Track};
+use crate::source::{Chosen, Opening, Source};
+use crate::track::{Codec, PICTURE, Sample, Track};
 use crate::wanted::{Sound, Wanted};
 
 /// The first samples of a film, on a clock that begins with it.
@@ -36,11 +38,7 @@ impl<'a> First<'a> {
         all.filter_map(|sample| Some((sample.time, self.held.get(sample.range())?)))
     }
 
-    pub(super) fn sounds(
-        &self,
-        chosen: &Chosen<'_>,
-        asked: &[(usize, Wanted)],
-    ) -> Result<Vec<Sound>, Unread> {
+    fn sounds(&self, chosen: &Chosen<'_>, asked: &[(usize, Wanted)]) -> Result<Vec<Sound>, Unread> {
         let each = chosen.sounds.iter().zip(asked).zip(PICTURE + 1..);
         let sound = |((track, (_, wanted)), of): ((&&Track, &(usize, Wanted)), usize)| {
             let first: Vec<_> = self.of_track(of).collect();
@@ -51,6 +49,33 @@ impl<'a> First<'a> {
         };
         each.map(sound).collect()
     }
+}
+
+// The sounds `asked` for as the `first` samples of the film say they are read, or as more
+// of them do where those say too little.
+pub(super) fn sounds(
+    source: &Source,
+    (first, chosen): (&First<'_>, &Chosen<'_>),
+    asked: &[(usize, Wanted)],
+) -> Result<Vec<Sound>, Unread> {
+    const MORE: usize = 64;
+    let sounds = first.sounds(chosen, asked);
+    let mut each = chosen.sounds.iter().zip(asked);
+    let goes_on = each.any(|(track, (_, wanted))| is_told_later(track, *wanted));
+    if sounds.is_ok() || !goes_on {
+        return sounds;
+    }
+    let mut buf = Vec::new();
+    let opening = source.opening(chosen, (MORE, &mut buf))?;
+    First::of(opening, &buf, chosen).sounds(chosen, asked)
+}
+
+// Whether the samples of the track may have to say how it is read.
+fn is_told_later(track: &Track, wanted: Wanted) -> bool {
+    let is_unsure = |stream: aac::Stream| !stream.is_known();
+    wanted != Wanted::Kept
+        && track.codec == Codec::Aac
+        && aac::Stream::of(&track.config).is_some_and(is_unsure)
 }
 
 // `begins`, which is on the clock of the picture, on the one of the track at `of`.
@@ -81,8 +106,8 @@ pub(super) fn wait(opening: &[Sample]) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::track::Codec;
     use crate::track::testing::track;
+    use kv1_sound::Form;
 
     const SOUND: usize = PICTURE + 1;
 
@@ -130,6 +155,25 @@ mod tests {
         opening.push(at(PICTURE, 80));
 
         assert_eq!(wait(&opening), 0);
+    }
+
+    #[test]
+    fn only_aac_that_is_read_and_says_too_little_is_looked_at_further() {
+        const LOW_NOTES_ALONE: [u8; 2] = [0x13, 0x10];
+        const ALL: [u8; 2] = [0x11, 0x90];
+        let made = Wanted::from(Form::Stereo);
+        let goes_on = |codec, config: [u8; 2], wanted| {
+            let track = Track {
+                config: config.to_vec(),
+                ..track(codec)
+            };
+            is_told_later(&track, wanted)
+        };
+
+        assert!(goes_on(Codec::Aac, LOW_NOTES_ALONE, made));
+        assert!(!goes_on(Codec::Aac, LOW_NOTES_ALONE, Wanted::Kept));
+        assert!(!goes_on(Codec::Aac, ALL, made));
+        assert!(!goes_on(Codec::Opus, LOW_NOTES_ALONE, made));
     }
 
     #[test]

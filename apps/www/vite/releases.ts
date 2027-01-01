@@ -2,7 +2,12 @@ import { site } from '@kromatv/site-meta';
 import type { Plugin } from 'vite';
 import { type ChannelBuild, toCanaryBuilds } from '../src/lib/channels.ts';
 import { Feed } from '../src/lib/release-feed.ts';
-import { missingTargets, type SiteRelease, toSiteReleases } from '../src/lib/releases.ts';
+import {
+  missingTargets,
+  type SiteRelease,
+  toSiteReleases,
+  withoutWithdrawn,
+} from '../src/lib/releases.ts';
 import { publishedReleases } from './published.ts';
 import { siteDataPlugin } from './site-data.ts';
 
@@ -30,7 +35,7 @@ async function fetchReleases(count: number): Promise<Published> {
   if (missing.length > 0) {
     throw new Error(`${releases[0]?.tag} carries no file for ${missing.join(', ')}`);
   }
-  return { releases, canary: toCanaryBuilds(feed) };
+  return { releases: releases.map(withoutWithdrawn), canary: toCanaryBuilds(feed) };
 }
 
 /**

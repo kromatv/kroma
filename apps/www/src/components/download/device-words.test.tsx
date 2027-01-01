@@ -24,15 +24,16 @@ describe('DeviceWords', () => {
     expect(paragraphs()).toEqual(['Films on toast.', 'Two slots']);
   });
 
-  it('folds how to install it behind one line', () => {
+  it('shows how to install it, step by step', () => {
     show({ steps: ['Plug it in', 'Push the lever'], guide: '/docs/toaster' });
 
-    expect(screen.getByText(m.download_install_help())).toBeDefined();
+    expect(screen.getByRole('heading', { name: m.download_install_help() })).toBeDefined();
+    expect(document.querySelector('details')).toBeNull();
     expect(steps()).toEqual(['Plug it in', 'Push the lever']);
     expect(screen.getByRole('link').getAttribute('href')).toBe('/docs/toaster');
   });
 
-  it('has nothing to unfold for an app that needs no help', () => {
+  it('says nothing more about an app that needs no help', () => {
     show({});
 
     expect(paragraphs()).toEqual(['Films on toast.']);

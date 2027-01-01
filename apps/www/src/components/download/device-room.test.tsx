@@ -11,6 +11,7 @@ vi.mock('#site/components/download/channel', () => ({
   useDownloadRelease: () => null,
   useOffer: () => null,
 }));
+vi.mock('#site/lib/baked-stores', () => ({ isOnGooglePlay: false }));
 vi.mock('#site/components/download/stage/device-scene.component', () => ({
   DeviceScene: ({ stage }: Readonly<{ stage: StageId }>) => <p>{`on stage: ${stage}`}</p>,
 }));

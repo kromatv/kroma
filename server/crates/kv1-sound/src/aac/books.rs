@@ -3,8 +3,10 @@ use super::tables::{
 };
 use crate::writer::Writer;
 
+mod codes;
 mod read;
 
+pub(super) use codes::Codes;
 pub(super) use read::{read, read_change};
 
 /// How many books there are, the one for silence included.

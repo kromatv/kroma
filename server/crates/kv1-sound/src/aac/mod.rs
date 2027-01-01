@@ -7,6 +7,8 @@ mod books;
 mod channel;
 mod decoder;
 mod hearing;
+mod highs;
+mod lasting;
 mod layout;
 mod pace;
 mod sections;
@@ -14,6 +16,8 @@ mod silence;
 mod spectrum;
 mod stream;
 mod tables;
+#[cfg(test)]
+mod testing;
 mod window;
 
 use crate::writer::Writer;
@@ -21,6 +25,7 @@ use bands::{Bands, Layout};
 use channel::Channel;
 pub(crate) use decoder::Decoder;
 use hearing::{Heard, energies};
+pub use lasting::lasting;
 use pace::Pace;
 pub use silence::silent_aac;
 use spectrum::Spectrum;

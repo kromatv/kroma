@@ -1,6 +1,7 @@
 use std::ops::RangeInclusive;
 use std::sync::LazyLock;
 
+use super::ruler::Ruler;
 use super::shape::{Cell, Shape};
 use super::shaping::{Filter, filters};
 use crate::aac::{LINES, books};
@@ -33,18 +34,28 @@ pub(super) struct Channel {
 }
 
 impl Channel {
+    /// Undoes how its noise was shaped in time.
+    pub(super) fn filter(&mut self) {
+        let filters = self.filters.iter();
+        filters.for_each(|filter| filter.run(&mut self.lines));
+    }
+
     /// Reads one that is shared out by `shape`, or says so itself. `None` where it is
     /// damaged or holds what low complexity does not.
-    pub(super) fn read(bits: &mut Bits<'_>, shape: Option<&Shape>, highest: usize) -> Option<Self> {
+    pub(super) fn read(
+        bits: &mut Bits<'_>,
+        shape: Option<&Shape>,
+        ruler: &'static Ruler,
+    ) -> Option<Self> {
         let first = bits.take(8) as i32;
         let shape = match shape {
             Some(shape) => shape.clone(),
-            None => Shape::read(bits)?,
+            None => Shape::read(bits, ruler)?,
         };
         let told = sections(bits, &shape)?;
         let told = steps(bits, first, told)?;
         let pulses = some(bits, |bits| pulses(bits, &shape))?;
-        let filters = some(bits, |bits| filters(bits, &shape, highest))?;
+        let filters = some(bits, |bits| filters(bits, &shape))?;
         let has_gains = bits.flag();
         let numbers = numbers(bits, (&shape, &told), pulses)?;
         let lines = whole((&shape, &told), &numbers);

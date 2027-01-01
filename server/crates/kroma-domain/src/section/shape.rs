@@ -39,7 +39,7 @@ pub enum Layout {
     Lines,
     /// Each title with the time it would end.
     Ends,
-    /// Boxes on a shelf, seen from the side.
+    /// One title open, with what it is, and the next ones folded beside it.
     Shelf,
 }
 

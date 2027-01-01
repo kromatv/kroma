@@ -184,6 +184,12 @@ impl Made<'_> {
         self.stream.rate()
     }
 
+    /// How many samples a converter reads before it makes what it would have made from the
+    /// beginning of the film on.
+    pub(crate) fn warm(&self) -> u32 {
+        self.stream.warm()
+    }
+
     /// How many samples a block of the file lasts.
     pub(crate) fn block(&self) -> u32 {
         self.sound.step
@@ -218,11 +224,11 @@ fn read_by(wanted: Wanted, track: &Track, first: &[(i64, &[u8])]) -> Option<Stre
 
 // AAC may hold more in its samples than the track says.
 fn read_aac(track: &Track, first: &[(i64, &[u8])]) -> Option<Stream> {
-    const SURE: usize = 8;
     let stream = aac::Stream::of(&track.config)?;
-    let few = first.iter().take(SURE);
-    let few = few.map(|(_, held)| [&track.prefix, *held].concat());
-    stream.reads(few).then_some(Stream::Aac(stream))
+    let each = first
+        .iter()
+        .map(|(_, held)| [&track.prefix, *held].concat());
+    stream.told_by(each).map(Stream::Aac)
 }
 
 // What a sample of the track says of all of it, if it does.
@@ -269,9 +275,8 @@ fn later(opening: i64, step: i64) -> i64 {
 }
 
 fn step(track: &Track, stream: Option<&Stream>) -> Option<u32> {
-    const AAC: u32 = 1024;
     match track.codec {
-        Codec::Aac => (!track.config.is_empty()).then_some(AAC),
+        Codec::Aac => (!track.config.is_empty()).then(|| aac::lasting(&track.config, track.rate)),
         _ => stream.map(Stream::lasting).filter(|lasting| *lasting > 0),
     }
 }

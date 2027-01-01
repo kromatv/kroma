@@ -3,14 +3,24 @@ import { render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { HeroBackdrop } from './hero-backdrop.component';
 
-function artHeight() {
+function artFrame() {
   const { container } = render(<HeroBackdrop backdrop="/dune.jpg" gradient="black" />);
-  const frame = container.querySelector('img')?.closest('div')?.parentElement?.parentElement;
+  return container.querySelector('img')?.closest('div')?.parentElement?.parentElement;
+}
+
+function artHeight() {
+  const frame = artFrame();
   return frame ? getComputedStyle(frame).height : null;
 }
 
 it('stands the artwork in a band above the text on a phone', () => {
   expect(artHeight()).toBe('460px');
+});
+
+it('darkens past the end of the artwork on a phone, so a screen that rounds it shows no line', () => {
+  const fade = artFrame()?.lastElementChild;
+
+  expect(fade && getComputedStyle(fade).bottom).toBe('-1px');
 });
 
 it('lays the artwork under the whole hero from a tablet up', () => {

@@ -110,13 +110,17 @@ impl Mp4 {
         gather(&self.file, &wanted, buf)
     }
 
-    pub(crate) fn opening(&self, chosen: &Chosen<'_>, buf: &mut Vec<u8>) -> io::Result<Opening> {
+    pub(crate) fn opening(
+        &self,
+        chosen: &Chosen<'_>,
+        (least, buf): (usize, &mut Vec<u8>),
+    ) -> io::Result<Opening> {
         const FIRST_PICTURES: usize = 48;
         let first = |of: usize| {
             if of == PICTURE {
                 0..FIRST_PICTURES
             } else {
-                0..1
+                0..least
             }
         };
         let wanted: Vec<Wanted> = chosen

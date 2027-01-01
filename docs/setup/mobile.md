@@ -1,12 +1,12 @@
 # Install KROMA on a phone or tablet
 
 KROMA for iPhone, iPad and Android is a beta. iPhone and iPad install it with
-TestFlight, Apple's app for testing apps. Android installs it from Google Play
-as a tester, or from the `.apk` file.
+TestFlight, Apple's app for testing apps. Android installs it from the `.apk`
+file, or from Google Play.
 
 ## iPhone and iPad
 
-You need iOS or iPadOS 16 or later.
+You need iOS or iPadOS 16.4 or later.
 
 1. Install [TestFlight](https://apps.apple.com/app/testflight/id899247664) from
    the App Store.
@@ -36,25 +36,12 @@ If you join both, TestFlight offers the newest version of either.
 
 ## Android phone and tablet
 
-### From Google Play
-
-KROMA is in a closed test, so it does not appear in a search.
-
-1. Join the tester group with your Google account:
-   [groups.google.com/g/kroma-android-beta](https://groups.google.com/g/kroma-android-beta).
-2. Open the test page and select **Become a tester**:
-   [play.google.com/apps/testing/tv.kroma.app](https://play.google.com/apps/testing/tv.kroma.app).
-3. Install KROMA from Google Play:
-   [play.google.com/store/apps/details?id=tv.kroma.app](https://play.google.com/store/apps/details?id=tv.kroma.app).
-
-Google Play installs each new version. The test page can take a few hours to
-work after you join the group.
+You need Android 7 or later.
 
 ### From the `.apk` file
 
-1. On the phone, open the
-   [releases page](https://github.com/kromatv/kroma/releases/latest) and
-   download the file that starts with `KROMA-mobile` and ends with `.apk`.
+1. On the phone, open [kroma.tv/download](https://kroma.tv/download), select
+   **Android** and download the `.apk` file.
 2. Open the downloaded file.
 3. If Android asks, allow your browser to install apps, then go back and
    select **Install**.
@@ -62,6 +49,25 @@ work after you join the group.
 With the `.apk`, you install each update yourself. The Google Play version and
 the `.apk` cannot replace each other: uninstall one before you install the
 other.
+
+### From Google Play
+
+Google Play installs each new version by itself.
+
+1. Open KROMA on Google Play:
+   [play.google.com/store/apps/details?id=tv.kroma.app](https://play.google.com/store/apps/details?id=tv.kroma.app).
+2. Select **Install**.
+
+If Google Play does not find KROMA, it is not public there yet. Use the `.apk`
+file, or become a tester first:
+
+1. Join the tester group with your Google account:
+   [groups.google.com/g/kroma-android-beta](https://groups.google.com/g/kroma-android-beta).
+   Until you join, the page says that you have no access.
+2. Open the test page and select **Become a tester**:
+   [play.google.com/apps/testing/tv.kroma.app](https://play.google.com/apps/testing/tv.kroma.app).
+   It can take a few hours to work after you join the group.
+3. Open KROMA on Google Play again.
 
 ## Connect to your server
 

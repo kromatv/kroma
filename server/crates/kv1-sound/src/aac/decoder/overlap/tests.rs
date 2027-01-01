@@ -1,6 +1,7 @@
 use std::f64::consts::PI as TURN;
 
 use super::*;
+use crate::aac::decoder::ruler::Ruler;
 use crate::bits::Bits;
 use crate::bits::testing::written;
 
@@ -10,7 +11,8 @@ fn shape(window: Window, is_kaiser: bool) -> Shape {
         _ => &[(0, 6), (0, 1)],
     };
     let head = [(0, 1), (window as u32, 2), (is_kaiser.into(), 1)];
-    Shape::read(&mut Bits::at(&written(&[&head, bands].concat()), 0)).expect("a shape")
+    let told = written(&[&head, bands].concat());
+    Shape::read(&mut Bits::at(&told, 0), Ruler::of(48_000, false)).expect("a shape")
 }
 
 fn sound(at: usize) -> f32 {

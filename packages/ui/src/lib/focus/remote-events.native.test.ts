@@ -1,11 +1,7 @@
 import { Directions } from '@kromatv/spatial-nav';
 import type { HWEvent } from 'react-native';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { directionsOf, heldDirection } from './remote-events';
-
-const rn = vi.hoisted(() => ({ Platform: { OS: 'ios' } }));
-
-vi.mock('react-native', () => rn);
 
 const { UP, DOWN, LEFT, RIGHT, ENTER, RELEASE, HOLD } = Directions;
 
@@ -25,8 +21,6 @@ describe('what a remote event says to the navigator', () => {
     ['swipeLeft', LEFT],
     ['swipeRight', RIGHT],
   ])('%s is a step', (type, direction) => {
-    rn.Platform.OS = 'ios';
-
     expect(directionsOf(event(type, 1))).toEqual([direction]);
     expect(heldDirection(event(type))).toBeUndefined();
   });
@@ -41,14 +35,8 @@ describe('what a remote event says to the navigator', () => {
     expect(directionsOf(event(type))).toEqual([]);
   });
 
-  it('is a whole press for Select on Apple TV, and one half at a time on Android', () => {
-    rn.Platform.OS = 'ios';
-    const apple = directionsOf(event('select', 1));
-    rn.Platform.OS = 'android';
-    const android = [directionsOf(event('select', 0)), directionsOf(event('select', 1))];
-
-    expect(apple).toEqual([ENTER, RELEASE]);
-    expect(android).toEqual([[ENTER], [RELEASE]]);
+  it('is a whole press for Select', () => {
+    expect(directionsOf(event('select', 1))).toEqual([ENTER, RELEASE]);
   });
 
   it('is a hold, then its release, for a long Select', () => {
@@ -56,10 +44,7 @@ describe('what a remote event says to the navigator', () => {
     expect(directionsOf(event('longSelect', 1))).toEqual([RELEASE]);
   });
 
-  it('is nothing for the way up of an Android key, or a key with no direction', () => {
-    rn.Platform.OS = 'android';
-
-    expect(directionsOf(event('left', 1))).toEqual([]);
+  it('is nothing for a key with no direction', () => {
     expect(directionsOf(event('menu', 0))).toEqual([]);
   });
 });

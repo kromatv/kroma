@@ -176,6 +176,7 @@ export type { ImageBackend, ImageBackendProps } from './lib/image/image-backend.
 export { reactNativeImage, useImageBackend } from './lib/image/image-backend.hook';
 export { usePrefetchAhead } from './lib/image/use-prefetch-ahead.hook';
 export { usePrefetchAtRest } from './lib/image/use-prefetch-at-rest.hook';
+export { filmSurface } from './lib/player/film-surface';
 export { htmlVideoEngines } from './lib/player/html-video';
 export { useHeldRemote } from './lib/input/held-remote.hook';
 export { createInputGate, InputGateProvider, useInputGate } from './lib/input/input-gate';

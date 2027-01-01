@@ -1,17 +1,20 @@
 use kv1_sound::{Stream, aac, dolby, dts, flac, opus, truehd};
 
 /// Three tenths of a second of six tones, one in each channel of a room, or of
-/// two in TrueHD.
+/// two in TrueHD. In HE-AAC it is two seconds of tones and noise, in five channels or in
+/// one that is told to be two.
 pub struct Track {
     pub name: &'static str,
     pub blocks: Vec<Vec<u8>>,
     pub stream: Stream,
 }
 
-const COUNT: usize = 7;
+const COUNT: usize = 9;
 
 const FILES: [(&str, &[u8]); COUNT] = [
     ("AAC", include_bytes!("../sounds/aac.packets")),
+    ("HE-AAC", include_bytes!("../sounds/he-aac.packets")),
+    ("HE-AAC v2", include_bytes!("../sounds/he-aac-v2.packets")),
     ("AC-3", include_bytes!("../sounds/ac-3.packets")),
     ("E-AC-3", include_bytes!("../sounds/e-ac-3.packets")),
     ("DTS", include_bytes!("../sounds/dts.packets")),
@@ -38,6 +41,9 @@ fn track(name: &'static str, file: &[u8]) -> Track {
     let first = &blocks[0];
     let stream = match name {
         "AAC" => aac::Stream::of(&told).map(Stream::Aac),
+        "HE-AAC" | "HE-AAC v2" => aac::Stream::of(&told)
+            .and_then(|stream| stream.told_by(blocks.iter()))
+            .map(Stream::Aac),
         "DTS" => dts::Stream::of(first).map(Stream::Dts),
         "FLAC" => flac::Stream::of(&told).map(Stream::Flac),
         "Opus" => opus::Stream::of(&told, first).map(Stream::Opus),

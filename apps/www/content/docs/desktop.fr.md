@@ -7,9 +7,9 @@ Vous pouvez aussi vous passer de l'application : chaque serveur KROMA sert une
 version web à l'adresse `http://SERVER_IP:4040`.
 
 Téléchargez le programme d'installation de votre système sur
-[kroma.tv/download](https://kroma.tv/download). Les programmes d'installation
-ne sont pas encore signés par Apple ni par Microsoft : chaque système vous
-demande donc une confirmation la première fois.
+[kroma.tv/download](https://kroma.tv/download). Apple a vérifié l'application
+pour Mac. Celle pour Windows n'est pas encore signée : Windows vous demande donc
+une confirmation la première fois.
 
 ## macOS
 
@@ -25,22 +25,10 @@ pouvez aussi utiliser KROMA dans Safari ou un autre navigateur web : voir
 
 1. Ouvrez `KROMA_VERSION_aarch64.dmg` et faites glisser **KROMA** dans
    **Applications**.
-2. Ouvrez KROMA depuis **Applications**. La première fois, macOS refuse de
-   l'ouvrir.
-3. Ouvrez **Réglages Système** > **Confidentialité et sécurité**, faites
-   défiler jusqu'au message qui concerne KROMA, puis sélectionnez **Ouvrir
-   quand même**.
-4. Confirmez avec **Ouvrir**, puis saisissez votre mot de passe si macOS le
-   demande.
+2. Ouvrez KROMA depuis **Applications**. La première fois, macOS signale qu'il
+   vient d'Internet : sélectionnez **Ouvrir**.
 
-macOS retient ce choix. Les mises à jour s'installent sans nouvelle demande.
-
-Si vous préférez le Terminal, cette commande fait les étapes 2 à 4 en une
-fois :
-
-```bash
-xattr -dr com.apple.quarantine /Applications/KROMA.app
-```
+Les mises à jour s'installent sans nouvelle demande.
 
 ## Windows
 

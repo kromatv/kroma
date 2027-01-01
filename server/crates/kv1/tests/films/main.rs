@@ -4,6 +4,7 @@ mod anew;
 mod captions;
 mod damaged;
 mod faithful;
+mod high_notes;
 mod listening;
 mod loudness;
 mod opening;

@@ -6,7 +6,7 @@ a home cinema. No program is started, and it has no dependency.
 
 | Read here | Up to | Written from |
 | --- | --- | --- |
-| AAC-LC, at 44.1 and 48 kHz | 7.1, by its first six channels | ISO/IEC 14496-3 |
+| AAC-LC, HE-AAC and HE-AAC v2, heard at 44.1 or 48 kHz | 7.1, by its first six channels | ISO/IEC 14496-3 |
 | AC-3, E-AC-3 | 7.1, by its first six channels | ATSC A/52 |
 | DTS | 6.1, and what DTS-HD holds of it | ETSI TS 102 114 |
 | FLAC | 7.1 | RFC 9639 |
@@ -169,19 +169,27 @@ On one core of an Intel Xeon at 2.3 GHz, the kind a cloud rents, with
 
 | Sound | A minute made stereo AAC | A minute made AC-3 5.1 |
 | --- | ---: | ---: |
-| AAC | 207 ms, 290 times quicker than heard | 378 ms, 159 times quicker than heard |
-| AC-3 | 136 ms, 442 times quicker than heard | 293 ms, 204 times quicker than heard |
-| E-AC-3 | 134 ms, 449 times quicker than heard | 278 ms, 215 times quicker than heard |
-| DTS | 171 ms, 350 times quicker than heard | 349 ms, 172 times quicker than heard |
-| FLAC | 179 ms, 335 times quicker than heard | 273 ms, 220 times quicker than heard |
-| Opus | 436 ms, 138 times quicker than heard | 560 ms, 107 times quicker than heard |
-| TrueHD | 224 ms, 268 times quicker than heard | 310 ms, 194 times quicker than heard |
+| AAC | 167 ms, 359 times quicker than heard | 336 ms, 179 times quicker than heard |
+| HE-AAC | 292 ms, 206 times quicker than heard | 500 ms, 120 times quicker than heard |
+| HE-AAC v2 | 182 ms, 330 times quicker than heard | 292 ms, 205 times quicker than heard |
+| AC-3 | 133 ms, 453 times quicker than heard | 280 ms, 215 times quicker than heard |
+| E-AC-3 | 129 ms, 464 times quicker than heard | 267 ms, 224 times quicker than heard |
+| DTS | 167 ms, 359 times quicker than heard | 334 ms, 180 times quicker than heard |
+| FLAC | 170 ms, 353 times quicker than heard | 260 ms, 231 times quicker than heard |
+| Opus | 416 ms, 144 times quicker than heard | 535 ms, 112 times quicker than heard |
+| TrueHD | 212 ms, 283 times quicker than heard | 288 ms, 208 times quicker than heard |
 
 ## How it is checked
 
 - Each reader is held against a decoder made by others, sample by sample: Opus by
   the twelve test files of RFC 8251, the rest by what ffmpeg plays.
-- AAC was read from the test sounds of its standard too. A track that uses what is
-  not read here says so by its first samples, and [`aac::Stream::reads`] is false.
+- AAC was read from the test sounds of its standard too. HE-AAC tells its high notes
+  only in its samples, and some tracks say how to make them a second or more after they
+  begin. So [`aac::Stream::told_by`] is given the first of them, goes as far as it has
+  to and reads all of those again by what it found. It is `None` for a track that uses
+  what is not read here.
+- HE-AAC v2 tells how its one channel becomes two in 20 bands or in 34. Those 34 are
+  heard in 20, as in the simpler of the two decoders of the standard. ffmpeg splits
+  them finer, so the two differ there.
 - The tables of Opus come from the code that is part of RFC 6716.
   `third-party.json` names it and `LICENSE-opus.txt` is its license.

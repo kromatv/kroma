@@ -6,8 +6,8 @@ also skip the app: every KROMA server serves a web version at
 `http://SERVER_IP:4040`.
 
 Download the installer for your system from
-[kroma.tv/download](https://kroma.tv/download). The installers are not signed
-by Apple or Microsoft yet, so each system asks you to confirm the first time.
+[kroma.tv/download](https://kroma.tv/download). Apple has checked the Mac app.
+The Windows app is not signed yet, so Windows asks you to confirm the first time.
 
 ## macOS
 
@@ -21,18 +21,10 @@ update any more. On any Intel Mac, you can use KROMA in Safari or another web
 browser instead: see [Web browser](#web-browser).
 
 1. Open `KROMA_VERSION_aarch64.dmg` and drag **KROMA** into **Applications**.
-2. Open KROMA from **Applications**. macOS refuses to open it the first time.
-3. Open **System Settings** > **Privacy & Security**, scroll down to the
-   message about KROMA, and select **Open Anyway**.
-4. Confirm with **Open**, and enter your password if asked.
+2. Open KROMA from **Applications**. The first time, macOS says that it comes
+   from the internet: select **Open**.
 
-macOS remembers the choice. Updates install without asking again.
-
-If you prefer the terminal, this command does steps 2 to 4 at once:
-
-```bash
-xattr -dr com.apple.quarantine /Applications/KROMA.app
-```
+Updates install without asking again.
 
 ### Try the new Mac app
 
@@ -48,7 +40,7 @@ You need a Mac with Apple silicon and macOS 14 or later.
    `KROMA-VERSION-arm64.dmg`.
 3. Quit KROMA if it is open. Open the file, drag **KROMA** into
    **Applications**, and select **Replace**.
-4. Open it as in steps 2 to 4 above.
+4. Open KROMA from **Applications**.
 
 You stay signed in when the KROMA you had was a canary build or 0.1.41 and
 later. After an older one, sign in again: see

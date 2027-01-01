@@ -141,8 +141,8 @@ choisissez **Supprimer**.
 
 ## Facultatif : installer avec Tizen Studio
 
-Tizen Studio est l'outil de développement de Samsung. Utilisez-le sur Windows,
-où l'installeur de KROMA ne fonctionne pas. Il remplace
+Tizen Studio est l'outil de développement de Samsung. Utilisez-le si vous
+préférez vous passer de l'installeur de KROMA. Il remplace
 [Installer KROMA](#installer-kroma) et
 [Mettre à jour KROMA](#mettre-à-jour-kroma) ci-dessus. Il vous faut aussi le
 fichier KROMA de votre téléviseur, sur

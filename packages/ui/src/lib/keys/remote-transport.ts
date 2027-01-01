@@ -6,12 +6,10 @@ import { createTypists } from './typists';
 
 const HELD_OK_MS = 2000;
 
-type Transport = 'events' | 'host';
 export function createRemoteTransport({ enabled }: RemoteTransportOptions) {
   const handlers = new Set<(direction: Direction) => void>();
   const typists = createTypists();
   const remoteKeys = new Set<(key: RemoteKey) => void>();
-  let owner: Transport | null = null;
   let okDownAt: number | null = null;
   return {
     enabled,
@@ -38,11 +36,7 @@ export function createRemoteTransport({ enabled }: RemoteTransportOptions) {
         handlers.delete(handle);
       };
     },
-    stepRing(direction: Direction, from: Transport, perf?: PerfSampler | null) {
-      owner ??= from;
-      if (owner !== from) {
-        return;
-      }
+    stepRing(direction: Direction, perf?: PerfSampler | null) {
       perf?.markPress();
       if (typists.take(direction)) {
         return;

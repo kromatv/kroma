@@ -3,7 +3,8 @@ use crate::bits::testing::written;
 
 fn read(fields: &[(u32, u32)]) -> Option<Shape> {
     let head = [(0, 1)];
-    Shape::read(&mut Bits::at(&written(&[&head, fields].concat()), 0))
+    let told = written(&[&head, fields].concat());
+    Shape::read(&mut Bits::at(&told, 0), Ruler::of(48_000, false))
 }
 
 #[test]

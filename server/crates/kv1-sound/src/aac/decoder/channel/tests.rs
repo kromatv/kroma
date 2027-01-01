@@ -21,8 +21,8 @@ fn change(by: i32) -> (u32, u32) {
 }
 
 fn read(parts: &[&[(u32, u32)]]) -> Option<Channel> {
-    let highest = 40;
-    Channel::read(&mut Bits::at(&written(&parts.concat()), 0), None, highest)
+    let ruler = Ruler::of(48_000, false);
+    Channel::read(&mut Bits::at(&written(&parts.concat()), 0), None, ruler)
 }
 
 #[test]
@@ -62,7 +62,7 @@ fn a_line_past_the_last_book_is_told_in_full() {
     let sections = [(11, 4), (1, 5)];
     let both_open = [code(&BOOK11, 288), (1, 1), (0, 1)];
     let twenty = [(0, 1), (4, 4)];
-    let largest = [(0xFF, 8), (0xFFF, 12)];
+    let largest = [(0x1FE, 9), (0xFFF, 12)];
     let nothing = code(&BOOK11, 0);
     let lines = [&both_open[..], &twenty, &largest, &[nothing]].concat();
 

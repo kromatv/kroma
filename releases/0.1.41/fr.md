@@ -4,39 +4,44 @@
 
 ## Nouveautés
 
-### Un film démarre vite, même loin de chez vous
-Sur le web, loin de votre serveur, un film se prépare dès que vous ouvrez sa fiche. En test, l'image arrivait moins de 2,5 secondes après **Lecture**, au lieu de 6.
+### KROMA s'ouvre et démarre bien plus vite
+L'app mobile et le web montrent l'accueil sans attendre le serveur, et un téléviseur ouvre ses pages plus vite. Sur le web, loin du serveur, un film démarre en moins de 2,5 secondes en test, contre 6.
 
-### Choisissez un Kromie comme photo
-**Choisir un avatar** propose 72 portraits des Kromies, les mascottes de KROMA. Un nouveau compte en porte un dès le départ, et vous pouvez toujours utiliser votre propre photo.
+### Vos prochains épisodes, déjà sur le téléphone
+Dans les réglages de l'app mobile, **Téléchargements automatiques** prend vos prochains épisodes en Wi-Fi, app ouverte. Sur iPhone, l'écran verrouillé et la Dynamic Island affichent le temps restant.
+
+### Envoyez un film avec un simple lien
+Sur le web et dans l'app mobile, **Plus > Partager** envoie un lien qui ouvre le titre dans l'app KROMA d'un proche, s'il a un compte sur votre serveur. Les invitations s'y ouvrent aussi.
+
+### Après un film, la suite de sa saga
+La page d'un film propose d'abord le reste de sa saga, puis des films aux mêmes thèmes et du même genre. À la fin d'un film, KROMA vous propose la suite, si vous ne l'avez pas vue.
+
+### Un Kromie en photo, et sur l'icône de l'app
+**Choisir un avatar** propose 72 portraits des Kromies, les mascottes de KROMA. Sur mobile, Apple TV et Android TV, **Icône de l'app**, dans les réglages, change aussi l'icône de KROMA.
 
 ### Sur téléviseur, tout se lit depuis le canapé
 Les textes sont plus grands sur chaque écran et dans le lecteur. Avec Retour, vous retrouvez l'affiche que vous veniez d'ouvrir, et non plus le haut de la page.
 
-### Vos raccourcis sur l'icône de l'app
-Sur iPhone, un appui long sur l'icône de KROMA reprend votre dernier titre, ou ouvre **Rechercher**, **Ma liste** ou **Téléchargements**.
-
-### Supprimez vous-même votre compte
-Sur le web et dans l'app mobile, **Supprimer mon compte**, en bas de votre profil, efface votre profil, votre liste, votre historique et vos appareils. C'est définitif.
-
 ## Corrections
 
-- Sur un téléphone Android, l'app s'ouvre de nouveau. La 0.1.40 se fermait aussitôt.
-- Sur un téléviseur Google Cast, un film avec sous-titres ne reste plus sur un écran noir.
+- Sur Android, l'app ne se ferme plus dès l'ouverture, ni quand un son s'estompe.
+- Sur Windows, Linux et Steam Deck, l'app ne joue plus les films sans leur image.
+- Un film laissé en cours ne repart plus du début, même téléchargé sur le téléphone.
+- Sur Google Cast, un film sous-titré s'affiche, et garde sa position téléphone en veille.
 - Un téléviseur ne déconnecte plus votre profil quand le serveur redémarre.
-- Sur le web, un clic sur la barre de lecture ne met plus le film en pause.
-- À la souris, **Lire maintenant** lance l'épisode suivant dès le premier clic.
-- Dans l'app mobile, un film téléchargé reprend là où vous l'aviez laissé.
+- Sur un téléviseur Samsung ou LG, un film en DTS se lance au lieu d'afficher une erreur.
 - L'app mobile retient la piste audio et les sous-titres choisis, même après sa fermeture.
 - Sans réseau, l'app mobile mène à vos téléchargements au lieu d'afficher une erreur.
-- Sur le web, le film suivant garde le volume du précédent.
-- Dans l'app mobile, passer du thème clair au sombre change tout l'écran aussitôt.
+- Sur iPhone, un téléchargement ne s'arrête plus en 5G, ni quand le téléphone se verrouille.
+- Sur Android TV, un film HDR n'apparaît plus presque noir.
 
 ## Pour le propriétaire du serveur
 
 - Dans **Admin > Stockage**, **Vider maintenant** n'efface plus les photos de profil ni les images que vous avez choisies. La page s'ouvre aussi sans attendre.
-- **Modèle de secours**, dans **Admin > IA**, prend le relais quand votre modèle ne répond pas. Un modèle gratuit d'OpenRouter en a un d'office.
-- Avec **KROMA+**, les apps vont droit à votre serveur quand votre routeur le permet, sans activer HTTPS ni redémarrer. Sinon, le relais prend la suite.
-- Un module voit la première bibliothèque ajoutée à un nouveau serveur, sans redémarrage.
-- Une corbeille placée dans le dossier d'une bibliothèque est refusée, et un réglage refusé dit désormais pourquoi.
-- Dans **Admin > Bibliothèque**, un film suivi sans fichier ne s'affiche plus comme **Complet**.
+- **Admin > Fonctionnalités** permet d'essayer, à quelques-uns ou tous ensemble, ce qui n'est pas fini, comme le nouvel accueil et les nouvelles pages de film.
+- **Admin > Page d'accueil** masque les sections dont vous ne voulez pas et range les autres, pour tous les comptes et sur tous les appareils.
+- Une bibliothèque peut avoir sa langue : **Langue des fiches**, dans **Admin > Sources**, choisit celle de ses titres, de ses résumés et de ses affiches.
+- Dès la prochaine mise à jour, une version qui ne démarre pas sur Synology ou avec Docker rend sa place à la précédente, avec vos données.
+- Le serveur répond dès son démarrage, sans attendre ses modules. Avec Docker, il peut aussi convertir un film sur une puce graphique AMD.
+- **Admin > Modules** se parcourt comme un magasin d'apps, avec des images et les nouveautés de chaque module. Vous pouvez aussi revenir à une version antérieure.
+- Sur le web, **Modifier les visuels** propose les affiches, fonds et logos de TMDB. KROMA lit aussi les bannières d'une série et ses noms de saisons venus de Kodi.

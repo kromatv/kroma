@@ -8,10 +8,6 @@ use crate::source::Span;
 use crate::track::{Key, PICTURE};
 use crate::wanted::Made;
 
-// How many samples a converter reads before what it makes is what it would have
-// made from the beginning of the film on. DTS sound takes the longest.
-const WARM: u32 = 12_288;
-
 /// The end of a track of sound in a piece, for the next one to be made without
 /// a seam between them.
 pub(crate) struct Tail {
@@ -78,7 +74,7 @@ impl Piece {
     /// The end of what the file has of `sound`.
     pub(crate) fn tail(&self, sound: Made<'_>) -> Option<Tail> {
         let heard = self.sounds.get(sound.nth)?;
-        let warm = WARM.div_ceil(sound.block()) as usize;
+        let warm = sound.warm().div_ceil(sound.block()) as usize;
         let before = heard.places.len().saturating_sub(warm);
         let last = heard.places.get(before..).filter(|last| !last.is_empty())?;
         Some(Tail {

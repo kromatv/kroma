@@ -22,7 +22,7 @@ pub fn init(app: &AppHandle, hwnd: i64) -> bool {
     let mpv = match Mpv::with_initializer(|init| {
         init.set_property("wid", hwnd)?;
         // d3d11va for HEVC/H264, dav1d for AV1.
-        init.set_property("vo", "gpu")?;
+        init.set_property("vo", "gpu-next,gpu")?;
         init.set_property("hwdec", "auto-safe")?;
         libmpv_shared::apply_common_options(&init)
     }) {

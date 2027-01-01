@@ -62,6 +62,16 @@ describe('releasesPlugin', () => {
     });
   });
 
+  it('serves no app that closes as it opens', async () => {
+    publishedReleases.mockResolvedValue([
+      release('v0.1.40', 'KROMA_0.1.40_aarch64.dmg', 'KROMA-mobile-0.1.40.apk'),
+    ]);
+
+    const module = await served();
+
+    expect(module).toMatchObject({ release: { downloads: [{ target: 'macos' }] } });
+  });
+
   it('asks for a few versions in dev and for all of them in a build', async () => {
     await served();
     await built();

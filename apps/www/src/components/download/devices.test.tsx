@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { join } from '#site/components/download/links.component';
 import type { DownloadChannel } from '#site/lib/download-channel';
 import type { DeviceId } from '#site/lib/download-devices';
 import { leftToRight } from '#site/lib/left-to-right';
 import { TARGET_IDS, type TargetId } from '#site/lib/release-targets';
 import type { SiteRelease } from '#site/lib/releases';
+import { join } from '#site/lib/store-links';
 import { m } from '#site/paraglide/messages';
 import { DEVICE_FACES } from './devices';
 
@@ -16,6 +16,7 @@ interface Page {
 }
 
 const page = vi.hoisted((): Page => ({ channel: 'stable', stable: null, canary: null }));
+const stores = vi.hoisted(() => ({ isOnGooglePlay: false }));
 
 vi.mock('#site/components/download/channel', async () => {
   const { offerFor } = await import('#site/lib/download-channel');
@@ -25,6 +26,7 @@ vi.mock('#site/components/download/channel', async () => {
     useOffer: (target: TargetId) => offerFor(target, page, page.channel),
   };
 });
+vi.mock('#site/lib/baked-stores', () => stores);
 vi.mock('#site/components/localized-link', () => ({
   L: ({ to, children }: Readonly<{ to: string; children: string }>) => <a href={to}>{children}</a>,
 }));
@@ -47,7 +49,12 @@ const carrying = (...targets: readonly TargetId[]): SiteRelease => ({
 const files = (...targets: readonly TargetId[]) =>
   targets.map((target) => `https://files.example/${target}`);
 
+const NODE = 'https://nodejs.org/';
+
 const links = () => screen.queryAllByRole('link').map((link) => link.getAttribute('href'));
+
+const lineOf = (target: TargetId) =>
+  document.querySelector(`a[href="${files(target)[0]}"]`)?.parentElement?.textContent;
 
 const images = () => document.body.textContent.match(/kroma:(?:latest|[\d.]+)/g);
 
@@ -58,17 +65,18 @@ function show(device: DeviceId) {
 
 beforeEach(() => {
   Object.assign(page, { channel: 'stable', stable: carrying(...TARGET_IDS), canary: null });
+  stores.isOnGooglePlay = false;
 });
 
 describe('what a device is offered', () => {
   it.each<[DeviceId, string[]]>([
-    ['samsung', [...files('tizen', 'tizen-web'), '/docs/samsung-tv']],
-    ['lg', [...files('webos'), '/docs/lg-tv']],
-    ['android-tv', [join.playGroup, '/beta/android', ...files('androidtv'), '/docs/android-tv']],
+    ['samsung', [NODE, ...files('tizen', 'tizen-web'), '/docs/samsung-tv']],
+    ['lg', [NODE, ...files('webos'), '/docs/lg-tv']],
+    ['android-tv', [...files('androidtv'), '/beta/android', '/docs/android-tv']],
     ['apple-tv', [join.testflight, '/docs/apple-tv']],
     ['steam-deck', [...files('steamdeck'), '/docs/steam-deck']],
     ['iphone', [join.testflight, '/docs/mobile']],
-    ['android', [join.playGroup, '/beta/android', ...files('android'), '/docs/mobile']],
+    ['android', [...files('android'), '/beta/android', '/docs/mobile']],
     ['macos', [...files('macos', 'macos-native'), '/docs/desktop']],
     ['windows', [...files('windows-exe', 'windows-msi', 'windows-native'), '/docs/desktop']],
     [
@@ -87,7 +95,7 @@ describe('what a device is offered', () => {
   it.each<[DeviceId, string[]]>([
     ['iphone', [join.testflightCanary, '/docs/mobile']],
     ['apple-tv', [join.testflightCanary, '/docs/apple-tv']],
-    ['android', [...files('android'), '/docs/mobile']],
+    ['android', [...files('android'), '/beta/android', '/docs/mobile']],
   ])('comes from the canary channel once it is chosen: %s', (device, expected) => {
     Object.assign(page, { channel: 'canary', canary: carrying(...TARGET_IDS) });
 
@@ -100,6 +108,57 @@ describe('what a device is offered', () => {
     show('browser');
 
     expect(screen.getByRole('textbox')).toBeDefined();
+  });
+});
+
+describe('a television without a store to install from', () => {
+  it.each<DeviceId>(['samsung', 'lg'])('starts with the command that installs it: %s', (device) => {
+    show(device);
+
+    expect(document.body.textContent).toContain('npx @kromatv/installer');
+  });
+
+  it.each<[DownloadChannel, string]>([
+    ['stable', 'kroma.tv/tv.apk'],
+    ['canary', 'kroma.tv/tv-canary.apk'],
+  ])('is given the address to type, in the %s channel', (channel, address) => {
+    Object.assign(page, { channel, canary: carrying(...TARGET_IDS) });
+
+    show('android-tv');
+
+    expect(document.body.textContent).toContain(address);
+  });
+});
+
+describe('an Android device once KROMA is public on Google Play', () => {
+  beforeEach(() => {
+    stores.isOnGooglePlay = true;
+  });
+
+  it.each<[DeviceId, string[]]>([
+    ['android', [join.playStore, ...files('android'), '/docs/mobile']],
+    ['android-tv', [join.playStore, '/docs/android-tv']],
+  ])('installs it from there: %s', (device, expected) => {
+    show(device);
+
+    expect(links()).toEqual(expected);
+  });
+
+  it('keeps the short address for a television without Google Play', () => {
+    show('android-tv');
+
+    expect(document.body.textContent).toContain('kroma.tv/tv.apk');
+  });
+
+  it.each<[DeviceId, string[]]>([
+    ['android', [...files('android'), '/docs/mobile']],
+    ['android-tv', [...files('androidtv'), '/docs/android-tv']],
+  ])('still takes the canary from a file: %s', (device, expected) => {
+    Object.assign(page, { channel: 'canary', canary: carrying(...TARGET_IDS) });
+
+    show(device);
+
+    expect(links()).toEqual(expected);
   });
 });
 
@@ -122,6 +181,20 @@ describe('the image of the server', () => {
     show('source');
 
     expect(links()).toEqual([expect.stringContaining('/server/README.md')]);
+  });
+});
+
+describe('a second file for the same device', () => {
+  it('is called by its extension, said once', () => {
+    show('windows');
+
+    expect(lineOf('windows-msi')).toBe(`${m.download_ui_download()} ${leftToRight('.msi')}0.0 MB`);
+  });
+
+  it('keeps its extension beside a name of its own', () => {
+    show('samsung');
+
+    expect(lineOf('tizen-web')).toBe(`${m.download_tv_samsung_older()}.wgt · 0.0 MB`);
   });
 });
 

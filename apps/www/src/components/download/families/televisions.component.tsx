@@ -1,7 +1,7 @@
-import { AndroidWays } from '#site/components/download/android-ways.component';
 import { AppFile, OtherFile } from '#site/components/download/app-file.component';
 import { AppleWay } from '#site/components/download/apple-way.component';
 import { DeviceWords } from '#site/components/download/device-words.component';
+import { InstallerWay } from '#site/components/download/installer-way.component';
 import { m } from '#site/paraglide/messages';
 
 export function Samsung() {
@@ -9,7 +9,6 @@ export function Samsung() {
     <DeviceWords
       title={m.download_title_for({ name: m.download_tv_samsung_title() })}
       body={m.download_tv_samsung_body()}
-      needs="Tizen 6.0+"
       steps={[
         m.download_tv_samsung_step_1(),
         m.download_tv_samsung_step_2(),
@@ -17,8 +16,10 @@ export function Samsung() {
       ]}
       guide="/docs/samsung-tv"
     >
-      <AppFile target="tizen" label={m.download_for_chip({ chip: 'Samsung' })} />
-      <OtherFile target="tizen-web" label={m.download_tv_samsung_older()} />
+      <InstallerWay>
+        <OtherFile target="tizen" />
+        <OtherFile target="tizen-web" label={m.download_tv_samsung_older()} />
+      </InstallerWay>
     </DeviceWords>
   );
 }
@@ -28,29 +29,12 @@ export function Lg() {
     <DeviceWords
       title={m.download_title_for({ name: m.download_tv_lg_title() })}
       body={m.download_tv_lg_body()}
-      needs="webOS 4.0+"
       steps={[m.download_tv_lg_step_1(), m.download_tv_lg_step_2(), m.download_tv_lg_step_3()]}
       guide="/docs/lg-tv"
     >
-      <AppFile target="webos" label={m.download_for_chip({ chip: 'LG' })} />
-    </DeviceWords>
-  );
-}
-
-export function AndroidTv() {
-  return (
-    <DeviceWords
-      title={m.download_title_for({ name: 'Android TV' })}
-      body={m.download_tv_android_body()}
-      needs="Google TV · Android TV · Fire TV · Shield"
-      steps={[
-        m.download_tv_android_step_1(),
-        m.download_tv_android_step_2(),
-        m.download_tv_android_step_3(),
-      ]}
-      guide="/docs/android-tv"
-    >
-      <AndroidWays target="androidtv" name="Android TV" />
+      <InstallerWay>
+        <OtherFile target="webos" />
+      </InstallerWay>
     </DeviceWords>
   );
 }

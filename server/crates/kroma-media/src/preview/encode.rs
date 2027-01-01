@@ -40,7 +40,16 @@ impl Format {
         name: "av1",
         encoder: "libsvtav1",
         fits: (1920, 1080),
-        settings: &["-pix_fmt", "yuv420p10le", "-preset", "9", "-crf", "48"],
+        settings: &[
+            "-pix_fmt",
+            "yuv420p10le",
+            "-preset",
+            "9",
+            "-crf",
+            "48",
+            "-svtav1-params",
+            "lp=2",
+        ],
     };
 
     /// For the devices that cannot play AV1.
@@ -201,6 +210,13 @@ mod tests {
         assert!(av1.contains("-c:v libsvtav1 -pix_fmt yuv420p10le"), "{av1}");
         assert!(h264.contains("'min(1280,iw)':'min(720,ih)'"), "{h264}");
         assert!(h264.contains("-c:v libx264 -pix_fmt yuv420p "), "{h264}");
+    }
+
+    #[test]
+    fn av1_works_on_few_pictures_at_once_to_leave_the_server_its_memory() {
+        let args = spelled(Format::AV1, &film(None));
+
+        assert!(args.contains(" -svtav1-params lp=2 "), "{args}");
     }
 
     #[test]

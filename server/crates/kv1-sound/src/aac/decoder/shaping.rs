@@ -13,9 +13,9 @@ pub(super) struct Filter {
     weights: Vec<f32>,
 }
 
-/// The filters of all the blocks of a channel, which leave the bands from the one at
-/// `highest` on as they are. `None` where one is longer than there are.
-pub(super) fn filters(bits: &mut Bits<'_>, shape: &Shape, highest: usize) -> Option<Vec<Filter>> {
+/// The filters of all the blocks of a channel, which leave the highest bands as they
+/// are. `None` where one is longer than there are.
+pub(super) fn filters(bits: &mut Bits<'_>, shape: &Shape) -> Option<Vec<Filter>> {
     let (count, length, order) = if shape.is_short() {
         (1, 4, 3)
     } else {
@@ -23,7 +23,7 @@ pub(super) fn filters(bits: &mut Bits<'_>, shape: &Shape, highest: usize) -> Opt
     };
     let (blocks, lines) = shape.blocks();
     let edges = shape.edges();
-    let edge = |band: usize| usize::from(edges[band.min(highest).min(shape.bands)]);
+    let edge = |band: usize| usize::from(edges[band.min(shape.highest()).min(shape.bands)]);
     let mut filters = Vec::new();
     for block in 0..blocks {
         let count = bits.take(count);

@@ -25,6 +25,7 @@ import { useStyleScope } from '#ui/core/style-context';
 import type { StyleScope } from '#ui/core/style-scope';
 import { haloRoom } from '#ui/lib/host/halo-room';
 import { type HostPlace, useHostPlace } from '#ui/lib/host/host-place.hook';
+import { letterRoom } from '#ui/lib/host/letter-room';
 import { isStaticText, staticText } from '#ui/lib/host/static-text';
 import { followsGroup } from '#ui/lib/style/coat-of';
 import { useGroupCoats } from '#ui/lib/style/group-coats.hook';
@@ -109,7 +110,8 @@ function paintedText(paint: Readonly<TextPaint>, { step, scope, host }: TextPlac
   const spec = activeTheme(scope.theme).typeSpec[variant];
   const { rest } = split;
   const drawn = [typeStyle(paint, step, scope), style, sizeFix(variant, stated, scope)];
-  const painted = paint.onArt ? [...drawn, haloRoom(drawn)] : drawn;
+  const room = roomFor(paint, drawn, scope);
+  const painted = room ? [...drawn, room] : drawn;
   const growth = paint.grow ?? growthCap(spec, stated?.fontSize);
   if (isStaticText(rest, host, stated)) {
     return staticText({ ...rest, style: painted, lines, growth }, host);
@@ -127,16 +129,24 @@ function paintedText(paint: Readonly<TextPaint>, { step, scope, host }: TextPlac
 
 const LETTERS_TALL = 1.2;
 
+const isCutTight = ({ variant, lines }: Readonly<TextPaint>, scope: StyleScope) =>
+  (lines ?? 1) > 1 && activeTheme(scope.theme).typeSpec[variant].ratio < LETTERS_TALL;
+
+function roomFor(paint: Readonly<TextPaint>, drawn: StyleProp<TextStyle>, scope: StyleScope) {
+  const halo = paint.onArt ? haloRoom(drawn) : null;
+  return halo ?? (isCutTight(paint, scope) ? letterRoom(drawn) : null);
+}
+
 const haloUnder = (ink: string) =>
   ink.startsWith('white') ? artHalo : { ...artHalo, textShadowColor: 'bg/80' };
 
 function typeStyle(
-  { variant, color, font, lines, onArt, split }: Readonly<TextPaint>,
+  paint: Readonly<TextPaint>,
   step: number,
   scope: StyleScope,
 ): StyleProp<TextStyle> {
+  const { variant, color, font, lines, onArt, split } = paint;
   const wraps = (lines ?? 1) > 1;
-  const isTight = activeTheme(scope.theme).typeSpec[variant].ratio < LETTERS_TALL;
   const key = `txt:${variant}|${color}|${font}|${wraps}|${onArt}|${step}|${split.key}`;
   return sharedStyle(
     key,
@@ -147,7 +157,7 @@ function typeStyle(
       ...(onArt && haloUnder(color)),
       shrink: 1,
       ...(!wraps && { textAlign: 'start' }),
-      ...(wraps && isTight && { overflowClipMargin: '0.1em' }),
+      ...(isCutTight(paint, scope) && { overflowClipMargin: '0.1em' }),
       ...split.shorthand,
     },
     scope,
