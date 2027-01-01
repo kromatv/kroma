@@ -149,6 +149,10 @@ impl Sessions {
         super::reclaim::dir_bytes(&self.root)
     }
 
+    pub(super) async fn folders(&self) -> Vec<String> {
+        self.inner.lock().await.keys().map(|key| session_dir(key)).collect()
+    }
+
     /// Returns the media playlist plus the real stream start (s) for `baseSec`.
     pub async fn master(
         self: &Arc<Self>,
