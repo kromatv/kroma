@@ -6,7 +6,7 @@ a home cinema. No program is started, and it has no dependency.
 
 | Read here | Up to | Written from |
 | --- | --- | --- |
-| AAC-LC and HE-AAC, heard at 44.1 or 48 kHz | 7.1, by its first six channels | ISO/IEC 14496-3 |
+| AAC-LC, HE-AAC and HE-AAC v2, heard at 44.1 or 48 kHz | 7.1, by its first six channels | ISO/IEC 14496-3 |
 | AC-3, E-AC-3 | 7.1, by its first six channels | ATSC A/52 |
 | DTS | 6.1, and what DTS-HD holds of it | ETSI TS 102 114 |
 | FLAC | 7.1 | RFC 9639 |
@@ -171,6 +171,7 @@ On one core of an Intel Xeon at 2.3 GHz, the kind a cloud rents, with
 | --- | ---: | ---: |
 | AAC | 167 ms, 359 times quicker than heard | 336 ms, 179 times quicker than heard |
 | HE-AAC | 292 ms, 206 times quicker than heard | 500 ms, 120 times quicker than heard |
+| HE-AAC v2 | 182 ms, 330 times quicker than heard | 292 ms, 205 times quicker than heard |
 | AC-3 | 133 ms, 453 times quicker than heard | 280 ms, 215 times quicker than heard |
 | E-AC-3 | 129 ms, 464 times quicker than heard | 267 ms, 224 times quicker than heard |
 | DTS | 167 ms, 359 times quicker than heard | 334 ms, 180 times quicker than heard |
@@ -185,5 +186,8 @@ On one core of an Intel Xeon at 2.3 GHz, the kind a cloud rents, with
 - AAC was read from the test sounds of its standard too. HE-AAC tells its high notes
   only in its samples, so [`aac::Stream::told_by`] is given the first of them: it is
   `None` for a track that uses what is not read here.
+- HE-AAC v2 tells how its one channel becomes two in 20 bands or in 34. Those 34 are
+  heard in 20, as in the simpler of the two decoders of the standard. ffmpeg splits
+  them finer, so the two differ there.
 - The tables of Opus come from the code that is part of RFC 6716.
   `third-party.json` names it and `LICENSE-opus.txt` is its license.

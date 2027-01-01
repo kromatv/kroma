@@ -21,7 +21,8 @@ pub struct Stream {
 
 impl Stream {
     /// Reads what a decoder of the track is given first, or `None` where it is not low
-    /// complexity AAC or HE-AAC at 44.1 or 48 kHz in frames of 1024 samples.
+    /// complexity AAC or HE-AAC, in its second version too, at 44.1 or 48 kHz in frames
+    /// of 1024 samples.
     pub fn of(config: &[u8]) -> Option<Self> {
         let told = Config::of(config)?;
         let elements = elements(&mut Bits::at(config, 0))?;

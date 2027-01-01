@@ -1,8 +1,10 @@
 use crate::bits::Bits;
 
 const LOW_COMPLEXITY: u32 = 2;
-/// The kind that says first that there are high notes.
+/// The kinds that say first that there are high notes, the second that one channel may be
+/// told to be two.
 const WITH_HIGHS: u32 = 5;
+const WIDE: u32 = 29;
 
 /// What a decoder is given first of a track that is read here.
 pub(super) struct Config {
@@ -23,7 +25,8 @@ impl Config {
     pub(super) fn of(config: &[u8]) -> Option<Self> {
         let mut told = Bits::at(config, 0);
         let (first, number, channels) = (told.take(5), told.take(4), told.take(4));
-        let kind = if first == WITH_HIGHS {
+        let is_told = [WITH_HIGHS, WIDE].contains(&first);
+        let kind = if is_told {
             told.skip(4);
             told.take(5)
         } else {
@@ -31,7 +34,7 @@ impl Config {
         };
         let (rate, has_highs) = heard(number)?;
         let is_shorter = told.flag();
-        let is_right = first != WITH_HIGHS || (has_highs && channels != 0);
+        let is_right = !is_told || (has_highs && channels != 0);
         let is_read = kind == LOW_COMPLEXITY && !is_shorter && is_right;
         is_read.then_some(Self {
             rate,

@@ -2,6 +2,7 @@
 //! ones, as ISO/IEC 14496-3 tells it.
 
 mod bands;
+mod changes;
 mod fitted;
 mod grid;
 mod head;
@@ -14,9 +15,10 @@ mod split;
 mod tables;
 mod telling;
 mod told;
+mod wide;
 
 use crate::bits::Bits;
-use crate::room::Gain;
+use crate::room::{Gain, Place};
 pub(super) use head::Head;
 use joined::{Before, Joined};
 use side::Side;
@@ -24,6 +26,7 @@ use slot::{SLOTS, Slot};
 use split::Split;
 use telling::Telling;
 use told::Told;
+use wide::Wide;
 
 /// What makes the high notes of a track, and plays all of it for so many speakers.
 pub(super) struct Highs<const SPEAKERS: usize> {
@@ -34,6 +37,8 @@ pub(super) struct Highs<const SPEAKERS: usize> {
     told: Vec<Option<Told>>,
     /// None for one in which nothing is heard.
     sides: Vec<Option<Side>>,
+    /// What makes two of one, for those that are told to be two.
+    wides: Vec<Option<Wide>>,
     speakers: [Before; SPEAKERS],
 }
 
@@ -50,6 +55,7 @@ impl<const SPEAKERS: usize> Highs<SPEAKERS> {
             tellings: heads.iter().map(|head| Telling::of(rate, *head)).collect(),
             told: heads.iter().map(|_| None).collect(),
             sides: heads.iter().map(|_| None).collect(),
+            wides: heads.iter().map(|_| None).collect(),
             speakers: std::array::from_fn(|_| Before::default()),
         }
     }
@@ -87,6 +93,10 @@ impl<const SPEAKERS: usize> Highs<SPEAKERS> {
             let sides = self.sides[first..].iter_mut().take(count);
             sides.flatten().for_each(Side::begin);
         }
+        if !heard.parts.is_empty() {
+            let wide = self.wides[first].get_or_insert_default();
+            wide.follow(heard.parts);
+        }
         let told = heard.told.into_iter().map(Some);
         self.told[first..]
             .iter_mut()
@@ -105,12 +115,7 @@ impl<const SPEAKERS: usize> Highs<SPEAKERS> {
         }
         let is_used = |speaker: &usize| gains.iter().any(|gain| gain[*speaker] != 0.0);
         for speaker in (0..SPEAKERS).filter(is_used) {
-            let mut slots = vec![Slot::SILENT; SLOTS];
-            for (side, gain) in self.sides.iter().zip(gains) {
-                if let Some(side) = side.as_ref().filter(|_| gain[speaker] != 0.0) {
-                    side.add(gain[speaker], &mut slots);
-                }
-            }
+            let slots = self.slots(speaker, gains);
             let samples = self.joined.sound(&slots, &mut self.speakers[speaker]);
             let places = sound.iter_mut().skip(speaker).step_by(SPEAKERS);
             places
@@ -119,9 +124,25 @@ impl<const SPEAKERS: usize> Highs<SPEAKERS> {
         }
     }
 
+    // What is heard on one speaker.
+    fn slots(&self, speaker: usize, gains: &[Gain<SPEAKERS>]) -> Vec<Slot> {
+        let mut slots = vec![Slot::SILENT; SLOTS];
+        let both = [Place::Left, Place::Right].map(|place| place.gain::<SPEAKERS>()[speaker]);
+        for ((side, wide), gain) in self.sides.iter().zip(&self.wides).zip(gains) {
+            match (side, wide) {
+                (Some(_), Some(wide)) => wide.add(both, &mut slots),
+                (Some(side), None) if gain[speaker] != 0.0 => side.add(gain[speaker], &mut slots),
+                _ => {}
+            }
+        }
+        slots
+    }
+
     fn hear(&mut self, channel: usize, samples: &[f32]) {
+        let wide = &mut self.wides[channel];
         if samples.is_empty() {
             self.sides[channel] = None;
+            wide.iter_mut().for_each(Wide::begin);
             return;
         }
         let first = (0..=channel).rev().find_map(|at| {
@@ -129,9 +150,9 @@ impl<const SPEAKERS: usize> Highs<SPEAKERS> {
             telling.by()
         });
         let told = self.told[channel].as_ref().zip(first);
-        self.sides[channel]
-            .get_or_insert_default()
-            .hear(samples, told, &mut self.split);
+        let side = self.sides[channel].get_or_insert_default();
+        side.hear(samples, told, &mut self.split);
+        wide.iter_mut().for_each(|wide| wide.hear(side));
     }
 }
 

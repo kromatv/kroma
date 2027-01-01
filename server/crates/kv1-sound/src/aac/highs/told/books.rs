@@ -1,6 +1,4 @@
-use std::sync::LazyLock;
-
-use crate::aac::books::Codes;
+use crate::aac::highs::changes::{Changes, Shared};
 use crate::aac::highs::tables::{
     COARSE, COARSE_BY_TIME, COARSE_SIDE, COARSE_SIDE_BY_TIME, LOUD, LOUD_BY_TIME, NOISE_BY_TIME,
     NOISE_SIDE_BY_TIME, SIDE, SIDE_BY_TIME,
@@ -16,19 +14,17 @@ pub(super) enum Kind {
 
 /// The codes that the changes of a level are read by.
 pub(super) struct Steps {
-    by_time: &'static Changes,
-    by_band: &'static Changes,
+    by_time: &'static Shared,
+    by_band: &'static Shared,
     /// How many bits the first level takes where it is told whole.
     first: usize,
     /// How much each step is worth.
     worth: i32,
 }
 
-type Changes = LazyLock<(Codes, i32)>;
-
 macro_rules! changes {
     ($($name:ident = $table:ident),+ $(,)?) => {
-        $(static $name: Changes = LazyLock::new(|| changes(&$table));)+
+        $(static $name: Shared = Shared::new(|| Changes::of(&$table));)+
     };
 }
 
@@ -43,15 +39,6 @@ changes! {
     COARSE_SIDE_BY_BAND = COARSE_SIDE,
     NOISE_IN_TIME = NOISE_BY_TIME,
     NOISE_SIDE_IN_TIME = NOISE_SIDE_BY_TIME,
-}
-
-// The codes, and how many of them stand for a fall.
-fn changes(codes: &[(u8, u32)]) -> (Codes, i32) {
-    (Codes::of(codes), codes.len() as i32 / 2)
-}
-
-fn next((codes, falls): &(Codes, i32), bits: &mut Bits<'_>) -> i32 {
-    codes.next(bits) as i32 - falls
 }
 
 impl Steps {
@@ -86,7 +73,7 @@ impl Steps {
     /// Levels that are each told by what they were.
     pub(super) fn by_time(&self, bits: &mut Bits<'_>, before: &[i32]) -> Vec<i32> {
         let each = before.iter();
-        each.map(|level| level + self.worth * next(self.by_time, bits))
+        each.map(|level| level + self.worth * self.by_time.next(bits))
             .collect()
     }
 
@@ -95,7 +82,7 @@ impl Steps {
         let mut level = self.worth * bits.take(self.first) as i32;
         let mut levels = vec![level];
         for _ in 1..count {
-            level += self.worth * next(self.by_band, bits);
+            level += self.worth * self.by_band.next(bits);
             levels.push(level);
         }
         levels

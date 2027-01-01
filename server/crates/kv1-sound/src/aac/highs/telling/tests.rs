@@ -112,25 +112,47 @@ fn what_ends_too_soon_is_damage() {
 }
 
 #[test]
-fn a_channel_that_is_told_to_be_two_is_not_read() {
-    let more = |more: &[(u32, u32)]| {
-        let mut fields = headed(&HEAD, &frame(&By::Band));
-        fields.pop();
-        fields.push((1, 1));
-        fields.extend(more);
-        read(&mut Telling::of(RATE, None), &[fields])[0].is_some()
-    };
+fn one_channel_may_be_told_to_be_two_but_two_may_not() {
+    /// Two channels in the wide bands of one part, told together.
+    const PAIR: [(u32, u32); 9] = [
+        (0b01, 2),
+        (0, 2 + 2 + 1),
+        (0, 2 * 2),
+        (0, 2),
+        (30, 7),
+        (0, 4 * 2),
+        (10, 5),
+        (12, 6),
+        (0, 4 + 5 + 2),
+    ];
     const TWO: (u32, u32) = (2, 2);
     const OTHER: (u32, u32) = (0, 2);
-    let long = |kind| more(&[(15, 4), (1, 8), kind, (0, 32), (0, 32), (0, 32), (0, 30)]);
+    let mut alone = frame(&By::Band);
+    alone.pop();
+    let parts = |(count, told): (usize, &[(u32, u32)]), more: &[(u32, u32)]| {
+        let fields = headed(&HEAD, &[told, &[(1, 1)], more].concat());
+        let until = fields.iter().map(|(_, width)| *width as usize).sum();
+        let heard = Telling::of(RATE, None)
+            .read(&mut Bits::at(&written(&fields), 0), (count, until))
+            .expect("levels");
+        assert_eq!(heard.told.len(), count);
+        heard.parts.len()
+    };
+    let long = |kind| {
+        parts(
+            (1, &alone),
+            &[(15, 4), (1, 8), kind, (0, 32), (0, 32), (0, 32), (0, 30)],
+        )
+    };
 
     let other = [
-        more(&[(1, 4), OTHER, (0, 6)]),
+        parts((1, &alone), &[(1, 4), OTHER, (0, 6)]),
         long(OTHER),
-        more(&[(0, 4), TWO]),
+        parts((1, &alone), &[(0, 4), TWO]),
+        parts((2, &PAIR), &[(1, 4), TWO, (0, 6)]),
     ];
-    let two = [more(&[(1, 4), TWO, (0, 6)]), long(TWO)];
+    let two = [parts((1, &alone), &[(1, 4), TWO, (0, 6)]), long(TWO)];
 
-    assert_eq!(other, [true; 3]);
-    assert_eq!(two, [false; 2]);
+    assert_eq!(other, [0; 4]);
+    assert_eq!(two, [1; 2]);
 }

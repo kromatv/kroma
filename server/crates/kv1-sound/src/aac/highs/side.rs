@@ -87,6 +87,11 @@ impl Side {
         self.fitted.begin();
     }
 
+    /// The low notes that came last, which are heard some slots later.
+    pub(super) fn newest(&self) -> &[Slot] {
+        &self.low[KEPT..]
+    }
+
     /// Adds all its bands to `slots`, so many times as loud.
     pub(super) fn add(&self, loud: f32, slots: &mut [Slot]) {
         for (at, slot) in slots.iter_mut().enumerate() {

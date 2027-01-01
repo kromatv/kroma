@@ -22,7 +22,7 @@ fn what_is_not_low_complexity_in_whole_frames_is_not_read() {
         [2, 8, 2, 0],
         [2, 3, 2, SHORTER],
         [2, 3, 8, 0],
-        [29, 6, 2, 0],
+        [4, 6, 2, 0],
     ];
 
     let read = others.map(|other| Stream::of(&config(other)));
@@ -49,9 +49,10 @@ fn half_the_rate_is_that_of_low_notes_with_high_ones_to_add() {
 
 #[test]
 fn a_track_may_say_first_that_it_has_high_notes() {
-    let told = |[rate, channels, kind, shorter]: [u32; 4]| {
+    const WIDE: u32 = 29;
+    let said = |first: u32, [rate, channels, kind, shorter]: [u32; 4]| {
         let fields = [
-            (5, 5),
+            (first, 5),
             (rate, 4),
             (channels, 4),
             (rate - 3, 4),
@@ -60,12 +61,14 @@ fn a_track_may_say_first_that_it_has_high_notes() {
         ];
         Stream::of(&written(&fields))
     };
-    let plain = Stream::of(&config([2, 6, 2, 0]));
+    let told = |rest| said(5, rest);
+    let [plain, alone] = [2, 1].map(|channels| Stream::of(&config([2, 6, channels, 0])));
 
     let others = [[3, 2, 2, 0], [6, 2, 1, 0], [6, 2, 2, 0b100], [6, 0, 2, 0]].map(told);
 
-    assert!(plain.is_some());
+    assert!(plain.is_some() && alone.is_some());
     assert_eq!(told([6, 2, 2, 0]), plain);
+    assert_eq!(said(WIDE, [6, 1, 2, 0]), alone);
     assert_eq!(others, [const { None }; 4]);
 }
 
