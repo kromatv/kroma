@@ -4,6 +4,7 @@ $welcome = 'wslsettings'
 $programs = 'Programs\KROMA\KROMA.exe', 'KROMA\kroma-desktop.exe'
 $kept = 'tv.kroma.desktop', 'tv.kroma.app'
 $errors = Join-Path $PSScriptRoot 'app.log'
+$arrows = 0x25..0x28
 $extended = 1
 $released = 2
 $maximized = 3
@@ -15,6 +16,7 @@ using System;
 using System.Runtime.InteropServices;
 public static class Desk {
   [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint key, uint how);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
   [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr window, int x, int y, int width, int height, bool draw);
@@ -79,9 +81,11 @@ function Clear-App {
 }
 
 function Press-Key([byte] $key) {
-  [Desk]::keybd_event($key, 0, $extended, [UIntPtr]::Zero)
+  $place = [byte] [Desk]::MapVirtualKey($key, 0)
+  $kind = if ($arrows -contains $key) { $extended } else { 0 }
+  [Desk]::keybd_event($key, $place, $kind, [UIntPtr]::Zero)
   Start-Sleep -Milliseconds 30
-  [Desk]::keybd_event($key, 0, $extended -bor $released, [UIntPtr]::Zero)
+  [Desk]::keybd_event($key, $place, $kind -bor $released, [UIntPtr]::Zero)
   Start-Sleep -Milliseconds 60
 }
 
