@@ -1,5 +1,5 @@
 ---
-title: "32 films en 4K sur un seul cœur de processeur"
+title: "32 films en 4K sur un tiers de cœur de processeur"
 excerpt: "KROMA a toujours confié vos films à ffmpeg. Pour ce qu'un serveur à la maison fait toute la journée, on a écrit notre propre moteur, et on a compris que le plus rapide pour convertir un film, c'est d'y toucher le moins possible."
 tags: ["Technique", "Lecture", "Open source"]
 ---
@@ -67,14 +67,15 @@ rejouer la partition qui coûte cher. Or le mélange se fait tout aussi bien sur
 partition. On mélange donc d'abord, et on ne rejoue que deux canaux au lieu de
 six.
 
-Sur les deux mêmes minutes de film, en temps de processeur :
+Sur les deux mêmes minutes de film, en temps de processeur. Le ffmpeg est celui que
+KROMA livre, réglé comme KROMA le règle :
 
-| Son du film, passé en stéréo | KV1 | ffmpeg 6.1 |
+| Son du film, passé en stéréo | KV1 | ffmpeg 8.1 |
 | --- | ---: | ---: |
-| Dolby Digital Plus | 0,39 s | 2,7 s |
-| DTS | 0,44 s | 3,4 s |
-| TrueHD | 0,56 s | 9,3 s |
-| Opus | 0,92 s | 3,1 s |
+| Dolby Digital Plus | 0,44 s | 1,8 s |
+| DTS | 0,50 s | 2,1 s |
+| TrueHD | 0,65 s | 6,4 s |
+| Opus | 1,29 s | 2,3 s |
 
 Il est facile d'aller vite en abîmant le son, alors on a vérifié. ViSQOL, un outil
 de Google qui note un son comme le feraient des auditeurs, donne 4,68 à notre AAC.
@@ -88,18 +89,22 @@ et votre TV ajoutent la leur.
 
 | Attente | ffmpeg | KV1 |
 | --- | ---: | ---: |
-| Lancer un film dont le son est converti | 0,37 s | 0,10 s |
-| Sauter ailleurs dans le film | 0,43 s | 0,10 s |
-| Changer de langue | 0,46 s | 0,07 s |
-| Le premier octet d'un téléchargement | 15,7 s | 0,08 s |
+| Lancer un film dont le son est converti | 0,29 s | 0,07 s |
+| Sauter ailleurs dans le film | 0,29 s | 0,08 s |
+| Changer de langue | 0,29 s | 0,06 s |
+| Le premier octet d'un téléchargement | 8,2 s | 0,01 s |
 
 La dernière ligne nous a surpris aussi. Avant, le serveur préparait tout le
 fichier, puis l'envoyait. KV1 connaît la taille du fichier avant de le fabriquer.
 Le téléchargement part donc tout de suite, et reprend où il en était si votre
-train passe dans un tunnel.
+train passe dans un tunnel. Certains films ne disent pas combien pèsent leurs
+pistes. KV1 parcourt alors le fichier pour compter, ce qui a pris 5 secondes pour
+celui-ci.
 
 Ensuite, on a cherché la limite. Avec 32 personnes devant 32 films 4K différents,
-sur la même machine, le serveur a utilisé moins d'un cœur de processeur.
+sur la même machine, le serveur a utilisé un tiers de cœur de processeur et 190 Mo
+de mémoire. Avec ffmpeg, il lui a fallu un cœur entier et 2,9 Go, et il a écrit
+10 Go sur le disque.
 
 Sur le petit NAS, une minute d'un film 4K dont le son est converti prend 0,9
 seconde de processeur, contre 2,8 avec ffmpeg.
