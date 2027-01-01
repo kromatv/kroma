@@ -6,8 +6,9 @@ use notify::{ErrorKind, WatcherKind};
 use serde_json::json;
 
 use super::watched::{unless_full, Watched};
-use super::{is_taken, signature, trigger_if_changed, watch_interval, woken};
-use crate::services::jobs::TriggerError;
+use super::{signature, trigger_if_changed, watch_interval, woken};
+use crate::db::list_items;
+use crate::services::jobs::test_support::{finished_runs, wait_idle};
 use crate::services::scan::scan_all;
 use crate::services::settings::{library_defs, LibraryDef};
 use crate::test_support::{test_state, test_state_reading};
@@ -239,7 +240,7 @@ async fn a_library_list_that_cannot_be_read_is_no_change_of_the_files() {
 }
 
 #[tokio::test]
-async fn a_change_made_while_the_library_is_being_scanned_is_not_taken() {
+async fn the_changes_made_while_the_library_is_being_scanned_are_read_by_one_more_scan() {
     let root = kroma_testing::temp_dir("watch-busy");
     put(root.path(), "Film (2020).mkv", b"film");
     let state = test_state_reading(root.path());
@@ -247,29 +248,19 @@ async fn a_change_made_while_the_library_is_being_scanned_is_not_taken() {
     holds_the_scan_up.execute_batch("BEGIN IMMEDIATE").unwrap();
     let mut last = 0;
     trigger_if_changed(&state, &mut last);
-    let taken = last;
 
-    put(root.path(), "Film (2021).mkv", b"film");
+    std::fs::remove_file(root.path().join("Film (2020).mkv")).unwrap();
+    trigger_if_changed(&state, &mut last);
+    put(root.path(), "Another (2021).mkv", b"another");
     trigger_if_changed(&state, &mut last);
 
     holds_the_scan_up.execute_batch("ROLLBACK").unwrap();
-    assert_ne!(taken, 0);
-    assert_eq!(last, taken);
-}
-
-#[test]
-fn a_change_seen_while_its_jobs_run_waits_for_the_next_tick() {
-    let started = || Ok("run".to_string());
-    let (busy, unknown) = (
-        Err(TriggerError::AlreadyRunning),
-        Err(TriggerError::Unknown),
-    );
-
-    assert!(!is_taken(std::slice::from_ref(&busy)));
-    assert!(!is_taken(&[unknown.clone(), busy.clone()]));
-    assert!(is_taken(&[busy, started()]));
-    assert!(is_taken(&[unknown]));
-    assert!(is_taken(&[]));
+    finished_runs(&state, "library.scan", 2).await;
+    wait_idle(&state.jobs).await;
+    let kept = list_items(&state.db, None).unwrap();
+    assert_eq!(finished_runs(&state, "library.scan", 2).await, 2);
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].title, "Another");
 }
 
 #[test]

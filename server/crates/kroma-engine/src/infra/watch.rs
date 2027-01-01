@@ -9,7 +9,7 @@ use std::time::Duration;
 use tokio::runtime::Handle;
 use tracing::info;
 
-use crate::services::jobs::{Trigger, TriggerError};
+use crate::services::jobs::Trigger;
 use crate::services::scan::{self, ScanData};
 use crate::state::SharedState;
 
@@ -74,17 +74,10 @@ fn trigger_if_changed(state: &SharedState, last: &mut u64) {
         return;
     }
     info!("watcher: filesystem change detected triggering library-change jobs");
-    let asked = state.jobs.jobs_for_trigger(Trigger::LibraryChange);
-    let asked = asked.into_iter().map(|id| state.jobs.trigger(state.clone(), id, "watch"));
-    if is_taken(&asked.collect::<Vec<_>>()) {
-        *last = now;
+    for job in state.jobs.jobs_for_trigger(Trigger::LibraryChange) {
+        let _ = state.jobs.trigger_after(state.clone(), job, "watch");
     }
-}
-
-// A scan already running may have read the folder before the change, so the
-// change waits for the next tick.
-fn is_taken(asked: &[Result<String, TriggerError>]) -> bool {
-    asked.iter().any(Result::is_ok) || !asked.contains(&Err(TriggerError::AlreadyRunning))
+    *last = now;
 }
 
 /// A digest of every file's path, size and mtime, and of every picture and
