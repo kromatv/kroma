@@ -8,6 +8,7 @@ import {
   patchCore,
   patchPlayer,
   positionOf,
+  SETTLES_MS,
 } from './types';
 
 /** The absolute place, read from the native clock between two time updates, or
@@ -21,12 +22,13 @@ export function nativePositionSec(core: EngineCore, player: VideoPlayer): number
 }
 
 // A master seeks from its anchor to a little past the playhead: the server may not have written
-// more.
+// more. One that is about to give way to another has nothing left to seek in.
 function seeksNatively(core: EngineCore, absSec: number): boolean {
-  return (
-    core.mode === 'direct' ||
-    (absSec >= core.baseSec && absSec <= positionOf(core) + NATIVE_SEEK_AHEAD)
-  );
+  if (core.mode === 'direct') {
+    return true;
+  }
+  const isHeld = absSec >= core.baseSec && absSec <= positionOf(core) + NATIVE_SEEK_AHEAD;
+  return core.openingAt === null && isHeld;
 }
 
 /** Goes to `absSec`, kept inside a title of `durSec` seconds (0 when unknown). */
@@ -42,7 +44,7 @@ export function seekTo(rig: EngineRig, durSec: number, absSec: number): void {
   }
   const elSec = core.mode === 'direct' ? target : target - core.baseSec;
   patchPlayer(player, { currentTime: elSec });
-  patchCore(core, { elSec });
+  patchCore(core, { elSec, settlesBy: Date.now() + SETTLES_MS });
   show({ cur: target });
 }
 

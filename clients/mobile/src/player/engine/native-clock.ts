@@ -1,6 +1,7 @@
 import type { VideoPlayer } from 'expo-video';
 
-const SEEK_JUMP_SEC = 2;
+/** Further than this between two updates, the clock was moved, not played. */
+export const SEEK_JUMP_SEC = 2;
 const END_SLACK_SEC = 5;
 
 /** A source that reached this second has really played. */
