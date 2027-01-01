@@ -7,7 +7,7 @@ export const SECTIONS = [
       'wrong-password': 'A wrong password is refused, in words',
       'signs-in': 'The server is added, and the account signs in',
       reopens: 'Closed and opened again, it is still signed in',
-      updates: 'Updated from the released version, it is still signed in',
+      updates: 'Updated from the released version, it is still signed in and plays a film',
       version: 'It says which version it is',
     },
   },

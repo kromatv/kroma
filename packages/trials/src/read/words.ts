@@ -31,9 +31,19 @@ export function readSmallWords(picture: string): Word[] {
   return wordsIn(resized(picture, '200%'));
 }
 
+/** `readWords` for the foot of a picture alone, where large letters above would hide small ones. */
+export function readFootWords(picture: string): Word[] {
+  const foot = ['-gravity', 'south', '-crop', '100%x45%+0+0', '+repage'];
+  return wordsIn(changed(picture, foot));
+}
+
 function resized(picture: string, size: string): string {
-  const other = `${picture}.resized.png`;
-  run('convert', [picture, '-colorspace', 'Gray', '-negate', '-resize', size, other]);
+  return changed(picture, ['-colorspace', 'Gray', '-negate', '-resize', size]);
+}
+
+function changed(picture: string, how: readonly string[]): string {
+  const other = `${picture}.changed.png`;
+  run('convert', [picture, ...how, other]);
   return other;
 }
 

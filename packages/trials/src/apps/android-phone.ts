@@ -46,6 +46,10 @@ export class AndroidPhone extends AndroidApp implements Phone {
   }
 
   async type(text: string): Promise<void> {
+    if (this.isStuck) {
+      Array.from(text).forEach((letter) => this.device.shell('input', 'text', letter));
+      return;
+    }
     await tryUpTo(TYPINGS, async () => {
       this.device.shell('input', 'text', text);
       const held = lettersHeld((await this.source()) ?? '') ?? text.length;

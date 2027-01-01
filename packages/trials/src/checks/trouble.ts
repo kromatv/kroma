@@ -69,6 +69,9 @@ export const TROUBLE: readonly Check[] = [
         await (viewer.seeOlderHome?.(UPDATED_MS) ?? viewer.see(AT_HOME, UPDATED_MS));
       });
       await viewer.see(AT_HOME, UPDATED_MS);
+      await play(viewer, PLAIN_FILM.name);
+      const at = await untilFilmIsAt(viewer, 0);
+      await untilFilmIsAt(viewer, at + 3);
       return undefined;
     },
   },

@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { TrialApp } from '../apps/app';
-import { readLargeWords, readSmallWords, readWords, type Word } from '../read/words';
+import { readFootWords, readLargeWords, readSmallWords, readWords, type Word } from '../read/words';
 import { until } from './patience';
 
 const PICTURE = join(mkdtempSync(join(tmpdir(), 'kroma-trials-eyes-')), 'screen.png');
@@ -27,6 +27,11 @@ export function readLarge(app: TrialApp): Promise<string> {
 /** `read`, for a picture whose words that matter are very small. */
 export function readSmall(app: TrialApp): Promise<string> {
   return lookAt(app, readSmallWords);
+}
+
+/** `read`, for the line of a film's subtitles, under what the film itself shows. */
+export function readFoot(app: TrialApp): Promise<string> {
+  return lookAt(app, readFootWords);
 }
 
 /** Waits until the picture of the app says `words`, and gives all it says with the part they matched. */
