@@ -130,7 +130,6 @@ export const WATCHING: readonly Check[] = [
   },
   {
     id: 'panels',
-    suits: ({ app }) => app.shape !== undefined,
     run: async (viewer) => {
       await inFilm(viewer);
       await viewer.control(/^Subtitles$/);

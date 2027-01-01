@@ -3,7 +3,7 @@ name: Try every app
 # after "Only:", all of them without that line.
 on:
   push:
-    branches: [test/try-every-app]
+    branches: [test/probe-old-tv]
 permissions:
   contents: read
   actions: read
@@ -21,6 +21,8 @@ jobs:
     outputs:
       apps: ${{ steps.pick.outputs.apps }}
       only: ${{ steps.pick.outputs.only }}
+      phone: ${{ steps.pick.outputs.phone }}
+      older: ${{ steps.pick.outputs.older }}
       web: ${{ steps.pick.outputs.web }}
       names: ${{ steps.pick.outputs.names }}
     steps:
@@ -36,6 +38,8 @@ jobs:
             packages/trials/apps.json | sed 's/^/apps=/' >> "$GITHUB_OUTPUT"
           echo "names=$wanted" >> "$GITHUB_OUTPUT"
           echo "web=$(sed -n 's/^Web: *//p' <<< "$MESSAGE")" >> "$GITHUB_OUTPUT"
+          echo "phone=$(sed -n 's/^Phone: *//p' <<< "$MESSAGE")" >> "$GITHUB_OUTPUT"
+          echo "older=$(sed -n 's/^Older: *//p' <<< "$MESSAGE")" >> "$GITHUB_OUTPUT"
           echo "only=$(sed -n 's/^Only: *//p' <<< "$MESSAGE")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: library
@@ -146,6 +150,35 @@ jobs:
           cp driver/apks/appium-uiautomator2-server-debug-androidTest.apk packages-under-trial/android-driver/runner.apk
           packages/trials/scripts/start-android.sh "$KIND" ${SYSTEM:+"$SYSTEM"}
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.library.outputs.phone && matrix.phone
+        with:
+          ref: ${{ needs.library.outputs.phone }}
+          path: phone-under-trial
+      - name: Put the pages of the branch in the phone app
+        if: needs.library.outputs.phone && matrix.phone
+        env:
+          KIND: ${{ matrix.phone }}
+        run: |
+          cd phone-under-trial
+          bun install --frozen-lockfile
+          client=clients/mobile; package=kroma-mobile-apk
+          if [[ "$KIND" == tv ]]; then client=clients/tv-native; package=kroma-androidtv-apk; export EXPO_TV=1; fi
+          (cd "$client" && node node_modules/.bin/expo export --platform android --output-dir "$RUNNER_TEMP/pages")
+          tools=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -1)
+          mkdir -p "$RUNNER_TEMP/patch/assets"
+          cp "$RUNNER_TEMP"/pages/_expo/static/js/android/*.hbc "$RUNNER_TEMP/patch/assets/index.android.bundle"
+          apk=$(ls ../packages-under-trial/$package/*.apk)
+          apk=$(realpath "$apk")
+          unzip -v "$apk" assets/index.android.bundle
+          (cd "$RUNNER_TEMP/patch" && zip -q -0 "$apk" assets/index.android.bundle)
+          "$tools/zipalign" -f -p 4 "$apk" "$RUNNER_TEMP/aligned.apk"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/trial.jks" -storepass trial-key -keypass trial-key -alias trial -dname CN=trial -keyalg RSA -validity 30
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/trial.jks" --ks-pass pass:trial-key "$RUNNER_TEMP/aligned.apk"
+          mv "$RUNNER_TEMP/aligned.apk" "$apk"
+      - name: Put the published app in its place
+        if: needs.library.outputs.older && matrix.phone
+        run: cp released/KROMA-androidtv-*.apk "$(ls packages-under-trial/kroma-androidtv-apk/*.apk)"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.library.outputs.web && matrix.browser
         with:
