@@ -44,17 +44,10 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet ffmpeg
       - name: Start the iPhone
         run: |
-          for _ in $(seq 20); do
-            runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and (.name | startswith("iOS")))] | last')
-            kind=$(jq -r '[(.supportedDeviceTypes // [])[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .identifier // empty' <<< "$runtime")
-            [ -n "$kind" ] && break
-            xcrun simctl list runtimes
-            xcrun simctl runtime list || true
-            sudo killall -9 com.apple.CoreSimulator.CoreSimulatorService || true
-            sleep 10
-          done
-          id=$(xcrun simctl create film "$kind" "$(jq -r .identifier <<< "$runtime")")
-          echo "$kind $id"
+          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable) | .identifier | select(test("SimRuntime.iOS-[0-9]+-[0-9]+$"))] | sort | last')
+          kind=com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro
+          id=$(xcrun simctl create film "$kind" "$runtime")
+          echo "$kind $runtime $id"
           echo "PHONE=$id" >> "$GITHUB_ENV"
           nohup xcrun simctl boot "$id" > /tmp/boot.log 2>&1 &
       - name: Start a server with a few films

@@ -41,18 +41,25 @@ def places(node, name):
     return found + [place for child in node.get('children') or [] for place in places(child, name)]
 
 
-def heading():
+def place_of(name):
     try:
-        found = ask('POST', base + '/elements', {'using': 'predicate string', 'value': 'label == "Pour vous"'})['value']
+        found = ask('POST', base + '/elements', {'using': 'predicate string', 'value': f'label == "{name}"'})['value']
         if found:
-            return ask('GET', base + '/element/' + next(iter(found[0].values())) + '/rect')['value']['y']
+            return ask('GET', base + '/element/' + next(iter(found[0].values())) + '/rect')['value']
     except Exception as error:
         print('no quick answer:', error, flush=True)
+    return None
+
+
+def heading():
+    quick = place_of('Pour vous')
+    if quick:
+        return quick['y']
     seen = places(ask('GET', base + '/source?format=json')['value'], 'Pour vous')
     return seen[0]['y'] if seen else None
 
 
-TARGET = 112
+TARGET = 135
 
 
 def drag(x, y, by, ms):
@@ -65,7 +72,16 @@ def picture(name):
     subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', out + '-' + name + '.png'])
 
 
-STARTS = [('the play button', 40, 560, 800), ('the play button, quick', 90, 580, 250), ('the bars', 200, 640, 800), ('the picture', 330, 470, 800), ('the picture, quick', 330, 470, 250)]
+play = place_of('Lecture') or {'x': 16, 'y': 590, 'width': 210, 'height': 56}
+print('the play button is at', play, flush=True)
+on = round(play['y'] + play['height'] / 2)
+STARTS = [
+    ('the play button', 60, on, 800),
+    ('the play button, quick', 100, on, 250),
+    ('the bars', 200, on + 65, 800),
+    ('the picture', 330, on - 110, 800),
+    ('the picture, quick', 330, on - 110, 250),
+]
 picture('home')
 at = heading()
 print('heading at', at, flush=True)
