@@ -11,7 +11,7 @@ env:
   BUILD_RUN: '53069508593'
   SERVER_RUN: '53069508623'
   SIMULATOR_RUN: '53034299840'
-  PHONE_RUN: '53034299840'
+  PHONE_RUN: '53057510478'
   MAC_SERVER_RUN: '53040472408'
 jobs:
   library:
@@ -58,9 +58,33 @@ jobs:
           path: library
           retention-days: 3
           compression-level: 0
+  code:
+    name: The code of the branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: fix/whole-letters-on-phones
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - run: bun install --frozen-lockfile
+      - working-directory: clients/mobile
+        run: |
+          node node_modules/.bin/expo export --platform ios --output-dir "$RUNNER_TEMP/pages"
+          mkdir -p "$RUNNER_TEMP/code"
+          cp "$RUNNER_TEMP"/pages/_expo/static/js/ios/*.hbc "$RUNNER_TEMP/code/main.jsbundle"
+          ls -l "$RUNNER_TEMP/code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: code-ios
+          path: ${{ runner.temp }}/code
+          retention-days: 3
   app:
     name: ${{ matrix.app }}
-    needs: library
+    needs: [library, code]
     if: fromJSON(needs.library.outputs.apps).include[0] != null
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
@@ -86,9 +110,7 @@ jobs:
           [[ -z "$PACKAGE" ]] || bring "$BUILD_RUN" "$PACKAGE"
           if [[ -n "$SIMULATED" ]]; then
             case "$SIMULATED" in
-              simulator-iphone)
-                bring "$PHONE_RUN" "$SIMULATED"
-                gh run download 53057510478 -n "$SIMULATED" -D "after/$SIMULATED" ;;
+              simulator-iphone) bring "$PHONE_RUN" "$SIMULATED" ;;
               *) bring "$SIMULATOR_RUN" "$SIMULATED" ;;
             esac
             bring "$SIMULATOR_RUN" simulator-driver
@@ -156,19 +178,30 @@ jobs:
           bun install --frozen-lockfile
           bun run build:web
           echo "KROMA_TRIALS_WEB=$PWD/clients/web/dist/client" >> "$GITHUB_ENV"
-      - name: The slideshow before and after
-        timeout-minutes: 60
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: code-ios
+          path: code-ios
+      - name: Put the code of the branch in the app
+        run: |
+          packed="$PWD/packages-under-trial/simulator-iphone/KROMA.app.tgz"
+          app="$RUNNER_TEMP/app"
+          mkdir -p "$app" && tar -xzf "$packed" -C "$app"
+          ls -l "$app/KROMA.app/main.jsbundle"
+          cp code-ios/main.jsbundle "$app/KROMA.app/main.jsbundle"
+          codesign --force --sign - --preserve-metadata=entitlements,identifier,flags "$app/KROMA.app"
+          codesign --verify "$app/KROMA.app"
+          tar -czf "$packed" -C "$app" KROMA.app
+      - name: Go through the list
+        timeout-minutes: 100
         env:
           APP: ${{ matrix.app }}
           ONLY: ${{ needs.library.outputs.only }}
         run: |
-          for way in before after; do
-            mkdir -p "trials/$way/pictures"
-            [[ "$way" = before ]] || cp -r after/simulator-iphone/. packages-under-trial/simulator-iphone/
-            PROBE_PICTURES="$PWD/trials/$way/pictures" bun packages/trials/src/cli.ts "${APP%%+*}" \
-              --packages packages-under-trial --released released --library library \
-              --out "trials/$way" --port 4040 --only "$ONLY" || true
-          done
+          mkdir -p trials/pictures
+          PROBE_PICTURES="$PWD/trials/pictures" bun packages/trials/src/cli.ts "$APP" \
+            --packages packages-under-trial --released released --library library \
+            --out trials --port 4040 ${ONLY:+--only "$ONLY"}
       - name: What the device itself said
         if: ${{ !cancelled() && (matrix.phone || matrix.simulated) }}
         run: |
