@@ -11,6 +11,7 @@ env:
   BUILD_RUN: '53052389419'
   SERVER_RUN: '53048517656'
   SIMULATOR_RUN: '53034299840'
+  PHONE_RUN: '53057510478'
   MAC_SERVER_RUN: '53040472408'
 jobs:
   library:
@@ -29,6 +30,8 @@ jobs:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           wanted=$(sed -n 's/^Try: *//p' <<< "$MESSAGE" | jq -Rc 'split(", *"; null)')
+          unknown=$(jq -r --argjson wanted "${wanted:-[]}" '$wanted - map(.app) - ["windows"] | join(", ")' packages/trials/apps.json)
+          [[ -z "$unknown" ]] || { echo "::error::No app of the list is called $unknown"; exit 1; }
           jq -c --argjson wanted "$wanted" '{include: map(select(.app as $app | $wanted | index($app)))}' \
             packages/trials/apps.json | sed 's/^/apps=/' >> "$GITHUB_OUTPUT"
           echo "names=$wanted" >> "$GITHUB_OUTPUT"
@@ -82,7 +85,10 @@ jobs:
           bring "$SERVER_RUN" kroma-synology-spk
           [[ -z "$PACKAGE" ]] || bring "$BUILD_RUN" "$PACKAGE"
           if [[ -n "$SIMULATED" ]]; then
-            bring "$SIMULATOR_RUN" "$SIMULATED"
+            case "$SIMULATED" in
+              simulator-iphone) bring "$PHONE_RUN" "$SIMULATED" ;;
+              *) bring "$SIMULATOR_RUN" "$SIMULATED" ;;
+            esac
             bring "$SIMULATOR_RUN" simulator-driver
           fi
           [[ -z "$SERVER" ]] || bring "$MAC_SERVER_RUN" "$SERVER"

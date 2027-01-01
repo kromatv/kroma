@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import { APP, adb } from './adb';
+import { APP } from './adb';
 import { AndroidApp } from './android-app';
 import type { MoreHands, RemoteKey, Television, Versions } from './app';
 
@@ -13,7 +13,6 @@ const KEYS: Record<RemoteKey, string> = {
   PlayPause: 'KEYCODE_MEDIA_PLAY_PAUSE',
 };
 
-const ARROWS: Partial<Record<RemoteKey, number>> = { Up: 103, Down: 108, Left: 105, Right: 106 };
 const AWAY_MS = 3000;
 const BACK_MS = 2000;
 
@@ -52,14 +51,7 @@ export class AndroidTv extends AndroidApp implements Television {
 
   private async hold(key: RemoteKey, ms: number): Promise<void> {
     await this.agree();
-    const arrow = ARROWS[key];
-    if (arrow === undefined) {
-      this.device.shell('input', 'keyevent', '--duration', String(ms), KEYS[key]);
-      return;
-    }
-    adb('emu', 'event', 'send', `EV_KEY:${arrow}:1`);
-    await setTimeout(ms);
-    adb('emu', 'event', 'send', `EV_KEY:${arrow}:0`);
+    this.device.shell('input', 'keyevent', '--duration', String(ms), KEYS[key]);
   }
 
   private async leaveAndReturn(): Promise<void> {
