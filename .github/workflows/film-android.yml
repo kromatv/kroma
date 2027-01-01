@@ -85,8 +85,11 @@ jobs:
           adb shell wm size && adb shell wm density 210
           adb shell settings put system show_touches 1
           adb shell cmd uimode night yes
+          adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || true
+          sleep 5
           adb reverse tcp:4144 tcp:4144
-          for side in before after; do
+          for side in after before; do
+            adb shell cmd statusbar collapse
             adb uninstall tv.kroma.app || true
             adb install -g "/tmp/$side.apk"
             adb shell cmd locale set-app-locales tv.kroma.app --locales fr-FR || true

@@ -82,6 +82,8 @@ def home():
         shot(f'left-{time.time():.0f}')
         shell('input keyevent KEYCODE_BACK')
         time.sleep(2)
+        shell('monkey -p tv.kroma.app -c android.intent.category.LAUNCHER 1')
+        time.sleep(2)
 
 
 for _ in range(12):
@@ -106,7 +108,7 @@ film('quick-back', right)
 home()
 film('slow', (360, y, 190, y, 1.2))
 home()
-film('beside', (510, y, 340, y, 0.12))
+film('beside', (475, y, 305, y, 0.12))
 home()
 for wait in (0.02, 0.1, 0.2, 0.3):
     film(f'again-{wait}', left, wait, (225, y, 315, y, 1.4))
