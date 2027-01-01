@@ -1,7 +1,7 @@
 import { ArchiveLink } from '#site/components/download/archive-link.component';
 import { useDownloadChannel, useOffer } from '#site/components/download/channel';
+import { FileLine } from '#site/components/download/file-line.component';
 import { MainAction } from '#site/components/download/main-action.component';
-import { textLink } from '#site/components/text-link';
 import type { DownloadChannel, Offer } from '#site/lib/download-channel';
 import { leftToRight } from '#site/lib/left-to-right';
 import { TARGETS, type TargetId } from '#site/lib/release-targets';
@@ -20,10 +20,8 @@ const ONLY_THERE = {
 
 const factsOf = ({ file }: Offer) => [TARGETS[file.target].ext, megabytes(file.bytes)];
 
-function noteOf(offer: Offer, chosen: DownloadChannel): string {
-  const facts = leftToRight(factsOf(offer).join(' · '));
-  return offer.channel === chosen ? facts : `${CHANNEL_NAMES[offer.channel]()} · ${facts}`;
-}
+const withChannel = (facts: string, offer: Offer, chosen: DownloadChannel) =>
+  offer.channel === chosen ? facts : `${CHANNEL_NAMES[offer.channel]()} · ${facts}`;
 
 export interface AppFileProps {
   target: TargetId;
@@ -47,13 +45,34 @@ export function AppFile({ target, label }: Readonly<AppFileProps>) {
   }
   return (
     <>
-      <MainAction href={offer.file.url} kind="file" label={label} note={noteOf(offer, channel)} />
+      <MainAction
+        href={offer.file.url}
+        kind="file"
+        label={label}
+        note={withChannel(leftToRight(factsOf(offer).join(' · ')), offer, channel)}
+      />
       {offer.channel !== channel && (
         <p className="text-sm leading-relaxed text-muted">
           {ONLY_THERE[offer.channel]({ platform })}
         </p>
       )}
     </>
+  );
+}
+
+/** The file another tool installs, from whichever channel has the app. */
+export function InstalledFile({ target }: Readonly<Pick<AppFileProps, 'target'>>) {
+  const { channel } = useDownloadChannel();
+  const offer = useOffer(target);
+  if (!offer) {
+    return null;
+  }
+  return (
+    <FileLine
+      url={offer.file.url}
+      name={fileName(target)}
+      facts={withChannel(megabytes(offer.file.bytes), offer, channel)}
+    />
   );
 }
 
@@ -76,14 +95,5 @@ export function OtherFile({
   const [name, facts] = label
     ? [label, factsOf(offer).join(' · ')]
     : [fileName(target), megabytes(offer.file.bytes)];
-  return (
-    <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted">
-      <a href={offer.file.url} className={`text-text ${textLink}`}>
-        {name}
-      </a>
-      <bdi dir="ltr" className="tabular-nums">
-        {facts}
-      </bdi>
-    </p>
-  );
+  return <FileLine url={offer.file.url} name={name} facts={facts} />;
 }
