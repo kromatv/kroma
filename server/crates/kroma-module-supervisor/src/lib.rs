@@ -44,6 +44,7 @@ mod refusals;
 mod run_dir;
 mod shipped;
 mod sockets;
+mod sound;
 mod startup;
 #[cfg(test)]
 mod test_support;
@@ -65,6 +66,7 @@ pub use post_json::{post_json, JsonPost};
 pub use proxy::proxy_to;
 pub use shipped::Shipped;
 pub use sockets::{OwnPorts, SocketAsk, SocketRefused, SocketRules};
+pub use sound::SoundEngine;
 pub use registry::{sibling_url, Age, verify_sha256, FetchProgress, DESCRIPTOR_PATH, MAX_BUNDLE_BYTES};
 
 use lifecycle::{Proc, Turns};
@@ -133,6 +135,7 @@ pub struct Supervisor {
     sockets: std::sync::OnceLock<Arc<dyn SocketRules>>,
     own_ports: std::sync::OnceLock<OwnPorts>,
     enabled: std::sync::OnceLock<Enabled>,
+    sound_engine: std::sync::OnceLock<SoundEngine>,
     refusals: Refusals,
     replacing: RwLock<()>,
 }
@@ -171,6 +174,7 @@ impl Supervisor {
             sockets: std::sync::OnceLock::new(),
             own_ports: std::sync::OnceLock::new(),
             enabled: std::sync::OnceLock::new(),
+            sound_engine: std::sync::OnceLock::new(),
             refusals: Refusals::default(),
             replacing: RwLock::new(()),
         });

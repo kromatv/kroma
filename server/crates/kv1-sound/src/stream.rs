@@ -63,7 +63,7 @@ impl Stream {
         }
     }
 
-    fn read_for<const SPEAKERS: usize>(&self) -> Box<dyn Reader> {
+    pub(crate) fn read_for<const SPEAKERS: usize>(&self) -> Box<dyn Reader> {
         match self {
             Self::Aac(stream) => Box::new(aac::Decoder::<SPEAKERS>::new(stream)),
             Self::Dolby(_) => Box::new(dolby::Decoder::<SPEAKERS>::new()),

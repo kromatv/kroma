@@ -1,5 +1,5 @@
 use kv1_sound::{
-    Blend, Converter, Form, Listener, Making, Meter, Stream, aac, dolby, dts, flac, opus,
+    Blend, Converter, Form, Listener, Making, Meter, Mono, Stream, aac, dolby, dts, flac, opus,
     silent_aac, truehd,
 };
 
@@ -117,6 +117,11 @@ impl Sound {
         self.form().map_or(self.step, Form::step)
     }
 
+    /// How many a block of the file lasts.
+    pub(crate) fn lasting(&self) -> u64 {
+        u64::from(self.step)
+    }
+
     /// The sample a block at `time` begins on, or `None` for one heard before
     /// the film begins. A file that rounds its times is put right by the place of
     /// the block among the others.
@@ -141,6 +146,13 @@ impl Sound {
     /// What plays it for two speakers, under the same condition as [`Self::meter`].
     pub(crate) fn listener(&self) -> Option<Listener> {
         self.stream.as_ref().map(Listener::new)
+    }
+
+    /// What plays it for one speaker at `rate` samples a second, under the same
+    /// condition.
+    pub(crate) fn mono(&self, rate: u32) -> Option<Mono> {
+        let stream = self.stream.as_ref()?;
+        Some(Mono::new(stream, rate))
     }
 
     /// What a player is given of a sound that is kept where nothing is heard, for as

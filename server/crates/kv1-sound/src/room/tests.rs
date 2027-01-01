@@ -19,3 +19,14 @@ fn no_channel_is_no_sound() {
 
     assert_eq!(sound, []);
 }
+
+#[test]
+fn one_speaker_plays_what_is_in_the_middle_as_loud_as_it_is() {
+    use Place::{AroundLeft, Bass, Left, Middle, Right};
+
+    let gains = [Left, Middle, Right, AroundLeft, Bass].map(Place::gain::<MONO>);
+
+    for ([gain], wanted) in gains.into_iter().zip([LESS, 1.0, LESS, 0.5, 0.0]) {
+        assert!((gain - wanted).abs() < 1e-6, "{gain} {wanted}");
+    }
+}

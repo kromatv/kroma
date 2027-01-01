@@ -24,6 +24,7 @@ use super::https::{
 use super::seam::{SeamSocket, Served};
 use super::shutdown;
 use super::sockets::{own_ports_of, NetworkSockets};
+use super::sound::sound_engine_of;
 use super::warm::FirstPass;
 use super::wiring::enabled_in;
 use crate::api;
@@ -123,6 +124,7 @@ fn rule_module_traffic(state: &SharedState, supervisor: &Supervisor) {
     );
     supervisor.rule_sockets_with(Arc::new(NetworkSockets(state.network.clone())));
     supervisor.guard_own_ports(own_ports_of(state.network.clone()));
+    supervisor.decode_sound_with(sound_engine_of(state.clone()));
     supervisor.start_installs_when(enabled_in(&state.settings));
 }
 

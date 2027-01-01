@@ -1,5 +1,7 @@
 //! One audio track of an input, decoded to raw PCM.
 
+mod by_kv1;
+
 use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
@@ -7,9 +9,10 @@ use std::time::Duration;
 pub use kroma_primitives::pcm::{Pcm, SampleFormat};
 
 use crate::ffmpeg_gate::Footprint;
-use crate::ffmpeg_run::run_capturing_cancellable;
+use crate::ffmpeg_run::{run_capturing_cancellable, Cancel};
 use crate::subtitles::timeout_for;
 use crate::tmp_file::with_tmp;
+use crate::VideoEngine;
 
 const SHORTEST_BUDGET: Duration = Duration::from_secs(3600);
 
@@ -27,10 +30,45 @@ pub fn decode(
     pcm.problem().map_or(Ok(()), Err)?;
     let budget = timeout_for(&input.to_string_lossy()).max(SHORTEST_BUDGET);
     let _released = crate::page_cache::release_while_reading(input);
-    with_tmp(out, |tmp| {
+    land(out, |tmp| {
         let mut pass = Command::new("ffmpeg");
         pass.args(kroma_primitives::pcm::decode_args(input, track, pcm, tmp));
-        run_capturing_cancellable(pass, budget, Footprint::LIGHT, cancel)?;
+        run_capturing_cancellable(pass, budget, Footprint::LIGHT, cancel)
+    })
+}
+
+/// Who decodes a track, and what makes them stop.
+pub struct Decoding<'a> {
+    pub engine: VideoEngine,
+    pub cancel: Cancel<'a>,
+}
+
+impl Decoding<'_> {
+    /// [`decode`], but for a track asked for on one channel that [`kv1`] reads: what
+    /// is heard at a moment of the film is then at that moment of `out`, and silence
+    /// stands where the film has no sound.
+    pub fn write(
+        &self,
+        (input, track): (&Path, u32),
+        pcm: Pcm,
+        out: &Path,
+    ) -> Result<u64, String> {
+        pcm.problem().map_or(Ok(()), Err)?;
+        if self.engine == VideoEngine::Kv1 && pcm.channels == 1 {
+            let written = land(out, |tmp| by_kv1::write((input, track), (pcm, tmp), self.cancel));
+            match written {
+                Err(unread) => tracing::debug!(%unread, "left to ffmpeg"),
+                _ => return written,
+            }
+        }
+        decode(input, track, pcm, out, self.cancel)
+    }
+}
+
+// Has `write` fill a temp that then becomes `out`, and answers the bytes in it.
+fn land(out: &Path, write: impl FnOnce(&Path) -> Result<(), String>) -> Result<u64, String> {
+    with_tmp(out, |tmp| {
+        write(tmp)?;
         let written = std::fs::metadata(tmp);
         let written = written.map_err(|error| format!("the decoded track is missing: {error}"))?;
         std::fs::rename(tmp, out)

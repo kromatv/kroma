@@ -37,6 +37,16 @@ pub fn film(name: &str, sound: &[&str]) -> Made {
     card(name, (12, &[&CODED[..], sound].concat()))
 }
 
+/// The same in Dolby sound, with none of it between two of its seconds.
+pub fn film_with_a_hole(name: &str, (from, until): (u32, u32)) -> Made {
+    let whole = film("whole.mkv", &["-c:a", "ac3"]);
+    let hole = format!("noise=drop='between(pts*tb,{from},{until})'");
+    let whole_at = whole.at.to_str().expect("a path");
+    let at = whole.dir.path().join(name);
+    ffmpeg(&["-i", whole_at, "-c", "copy", "-bsf:a", &hole], &at);
+    Made { at, ..whole }
+}
+
 const TONES: &[u8] = include_bytes!("he-aac.aac");
 
 /// The same with HE-AAC that says so only in its samples.
@@ -150,6 +160,27 @@ pub fn heard_by_ffmpeg(at: &Path) -> Vec<i16> {
         .expect("run ffmpeg");
     let (samples, _) = ran.stdout.as_chunks();
     samples.iter().copied().map(i16::from_le_bytes).collect()
+}
+
+/// The same on one speaker, at `rate` samples a second.
+pub fn heard_on_one(at: &Path, rate: u32) -> Vec<f32> {
+    let ran = Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin", "-i"])
+        .arg(at)
+        .args([
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            &rate.to_string(),
+            "-f",
+            "f32le",
+            "-",
+        ])
+        .output()
+        .expect("run ffmpeg");
+    let (samples, _) = ran.stdout.as_chunks();
+    samples.iter().copied().map(f32::from_le_bytes).collect()
 }
 
 pub fn packets(at: &Path, stream: &str) -> Vec<Packet> {

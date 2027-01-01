@@ -10,6 +10,7 @@ mod loudness;
 mod opening;
 mod passages;
 mod smaller;
+mod speech;
 mod stills;
 mod support;
 mod unindexed;

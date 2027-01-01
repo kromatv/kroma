@@ -149,7 +149,10 @@ impl Start<'_> {
     fn media(&self, roots: &[Preopen]) -> Option<Arc<ModuleMedia>> {
         let permissions = self.manifest.permissions.as_ref()?;
         let decodes = permissions.media.contains(&MediaTool::Decode);
-        decodes.then(|| Arc::new(ModuleMedia::new(roots.to_vec())))
+        decodes.then(|| {
+            let engine = self.supervisor.sound_engine();
+            Arc::new(ModuleMedia::new(roots.to_vec(), engine))
+        })
     }
 
     fn own_log(&self) -> Arc<dyn Fn(&str) + Send + Sync> {

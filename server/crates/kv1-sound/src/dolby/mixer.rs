@@ -173,8 +173,9 @@ fn gains<const SPEAKERS: usize>(frame: &Frame) -> [Gain<SPEAKERS>; COUNT] {
     let mut gains = [[0.0; SPEAKERS]; COUNT];
     for (gain, place) in gains[1..].iter_mut().zip(places(frame.layout)) {
         *gain = place.gain();
-        if let Some(told) = told(frame, *place).filter(|_| SPEAKERS == STEREO) {
-            *gain = gain.map(|gain| if gain > 0.0 { told } else { 0.0 });
+        if let Some(told) = told(frame, *place).filter(|_| SPEAKERS <= STEREO) {
+            let [left, right] = place.gain::<STEREO>();
+            *gain = gain.map(|gain| gain / left.max(right) * told);
         }
     }
     gains[BASS] = Place::Bass.gain();

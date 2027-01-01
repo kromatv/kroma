@@ -239,6 +239,26 @@ fn loudest_of_a_minute(film: &std::path::Path, from: f64) -> Result<u16, Unread>
 }
 ```
 
+[`Film::speech`] gives it on one speaker, at any rate, for a program that writes down
+what is said. What is heard at a moment of the film is at that moment of the sound:
+where the film has no sound for a while, there is silence.
+
+```rust
+use kv1::{Film, Form, Unread};
+
+fn for_subtitles(film: &std::path::Path) -> Result<Vec<f32>, Unread> {
+    let film = Film::open(film, &[(0, Form::Stereo.into())])?;
+    let mut heard = Vec::new();
+    if let Some(speech) = film.speech(16_000) {
+        speech.tell(|sound| {
+            heard.extend_from_slice(sound);
+            true
+        })?;
+    }
+    Ok(heard)
+}
+```
+
 ## Damaged files
 
 A file that says something wrong of itself is refused, or read as far as it can

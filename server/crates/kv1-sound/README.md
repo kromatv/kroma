@@ -156,6 +156,25 @@ assert_eq!(samples, track.len() * stream.lasting() as usize);
 # Ok::<(), &str>(())
 ```
 
+A [`Mono`] gives it as one speaker plays it, at the rate that whoever listens wants:
+16 kHz for what writes down what is said.
+
+```rust
+use kv1_sound::{Mono, Stream, dolby};
+# let track: &[&[u8]] = &include_bytes!("src/dolby/decoder/six-tones.ac3").chunks(896).collect::<Vec<_>>();
+# let stream = dolby::Stream::of(track[0]).map(Stream::Dolby).ok_or("not Dolby sound")?;
+
+let mut mono = Mono::new(&stream, 16_000);
+let mut samples = 0;
+for block in track {
+    samples += mono.hear(block, 0).len();
+}
+samples += mono.finish().len();
+
+assert_eq!(samples, track.len() * stream.lasting() as usize / 3);
+# Ok::<(), &str>(())
+```
+
 ## Damaged files
 
 A block that cannot be read is heard as silence that lasts as long as the block

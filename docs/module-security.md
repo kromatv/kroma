@@ -138,7 +138,7 @@ what enforces it. See
 | `fs` | WASI preopens: only the declared roots, read-only where declared |
 | `run` | `process` starts only what `run` names, for a first-party module |
 | `env` | only the declared variables the server hands a module exist |
-| `media` | `media.decode-audio` checks both paths against the module's folders, then runs the core's ffmpeg |
+| `media` | `media.decode-audio` checks both paths against the module's folders, then has the core's ffmpeg decode it, or KV1 where that is on and the module asks for one channel |
 | `storage` | the host holds both databases, the module's own in a folder no module holds; the component has no SQLite |
 | `settings` | the host API answers only a declared key, and never one the core keeps |
 | `settings.write` of `remoteRelay` | `/_host/identity` answers only a module that declares it, and signs for the licence service and nothing else |

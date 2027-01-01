@@ -1,4 +1,5 @@
 use super::*;
+use crate::room::{LESS, MONO, STEREO};
 
 const TONES: &[u8] = include_bytes!("../dolby/decoder/six-tones.ac3");
 const SIZE: usize = 896;
@@ -135,5 +136,34 @@ fn every_kind_of_sound_is_heard_on_the_speaker_it_was_made_for() {
                 assert!(is_right, "{name}, {hertz} Hz on {speaker}: {heard}");
             }
         }
+    }
+}
+
+#[test]
+fn one_speaker_plays_what_two_do_together_of_every_kind_of_sound() {
+    const TRUEHD: &[u8] = include_bytes!("../../tests/sounds/truehd.packets");
+    let truehd = |first| truehd::Stream::of(first).map(Stream::TrueHd);
+
+    for (name, file) in IN_A_ROOM.into_iter().chain([("TrueHD", TRUEHD)]) {
+        let blocks = blocks(file);
+        let stream = stream(name, blocks[0], blocks[1]).or_else(|| truehd(blocks[1]));
+        let stream = stream.expect(name);
+        let (mut one, mut two) = (stream.read_for::<MONO>(), stream.read_for::<STEREO>());
+        let (mut alone, mut played) = (Vec::new(), Vec::new());
+
+        for block in &blocks[1..] {
+            one.read(block, &mut alone);
+            two.read(block, &mut played);
+        }
+
+        let (played, _) = played.as_chunks::<2>();
+        let together = played.iter().map(|[left, right]| (left + right) * LESS);
+        let apart = alone
+            .iter()
+            .zip(together)
+            .map(|(one, two)| (one - two).abs());
+        let furthest = apart.fold(0.0, f32::max);
+        assert_eq!(alone.len(), played.len(), "{name}");
+        assert!(furthest < 1.5, "{name} {furthest}");
     }
 }

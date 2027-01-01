@@ -23,6 +23,7 @@ pub mod serve;
 pub mod shutdown;
 #[cfg(unix)]
 pub mod sockets;
+pub mod sound;
 pub mod startup;
 pub mod state;
 pub mod tracing;

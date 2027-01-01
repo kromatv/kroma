@@ -33,6 +33,30 @@ impl Film {
         })
     }
 
+    /// Has `read` the blocks of its first sound, each with its time, from `picture` on
+    /// until it says no. Tells whether it read them all.
+    pub(crate) fn blocks(
+        &self,
+        picture: usize,
+        mut read: impl FnMut(i64, &[u8]) -> bool,
+    ) -> io::Result<bool> {
+        const FIRST: usize = PICTURE + 1;
+        let mut buf = Vec::new();
+        for span in self.spans(picture, self.seconds_of_a_part()) {
+            buf.clear();
+            let samples = self.read(span, &mut buf)?;
+            let mut heard = samples.iter().filter(|sample| sample.of == FIRST);
+            let is_read = heard.all(|at| {
+                let held = buf.get(at.range());
+                held.is_none_or(|held| read(at.time, held))
+            });
+            if !is_read {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
     // The sound that goes with a picture may be in the file before it.
     pub(crate) fn picture_well_before(&self, seconds: f64) -> usize {
         const BEFORE: usize = 2;
@@ -51,19 +75,10 @@ impl Listening<'_> {
     /// Gives `told` the sound a little at a time until it says no: a sample for the
     /// left and one for the right, one after the other.
     pub fn tell(mut self, mut told: impl FnMut(&[i16]) -> bool) -> io::Result<()> {
-        const FIRST: usize = PICTURE + 1;
-        let mut read = Vec::new();
         let film = self.film;
-        for span in film.spans(self.picture, film.seconds_of_a_part()) {
-            read.clear();
-            let samples = film.read(span, &mut read)?;
-            let heard = samples.iter().filter(|sample| sample.of == FIRST);
-            for (time, held) in heard.filter_map(|at| Some((at.time, read.get(at.range())?))) {
-                if self.hear(time, held).is_some_and(|sound| !told(sound)) {
-                    return Ok(());
-                }
-            }
-        }
+        film.blocks(self.picture, |time, held| {
+            self.hear(time, held).is_none_or(&mut told)
+        })?;
         Ok(())
     }
 

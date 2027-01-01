@@ -32,7 +32,7 @@ impl<const SPEAKERS: usize> Decoder<SPEAKERS> {
     pub(crate) fn new(stream: &Stream) -> Self {
         const DEPTH: f32 = 256.0;
         let lasting = stream.lasting() as usize;
-        let mix = stream.mix().filter(|_| SPEAKERS == STEREO);
+        let mix = stream.mix().filter(|_| SPEAKERS <= STEREO);
         Self {
             lasting,
             loudness: mix.unwrap_or(1.0) / DEPTH,

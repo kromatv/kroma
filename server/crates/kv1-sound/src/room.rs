@@ -1,6 +1,7 @@
 use std::f32::consts::FRAC_1_SQRT_2;
 
-/// How many there are for sound in stereo, and for that of a home cinema.
+/// How many speakers play all of a sound alone, in stereo, and in a home cinema.
+pub(crate) const MONO: usize = 1;
 pub(crate) const STEREO: usize = 2;
 pub(crate) const CINEMA: usize = 6;
 
@@ -24,7 +25,7 @@ pub(crate) enum Place {
     Bass,
 }
 
-const LESS: f32 = FRAC_1_SQRT_2;
+pub(crate) const LESS: f32 = FRAC_1_SQRT_2;
 
 // How loud each place is on two speakers and on six, in the order they are named.
 const GAINS: [(Gain<STEREO>, Gain<CINEMA>); 9] = [
@@ -40,10 +41,16 @@ const GAINS: [(Gain<STEREO>, Gain<CINEMA>); 9] = [
 ];
 
 impl Place {
-    /// Two speakers have no use for the bass a film has beside its channels.
+    /// Two speakers have no use for the bass a film has beside its channels, and one
+    /// plays what both of them do.
     pub(crate) fn gain<const SPEAKERS: usize>(self) -> Gain<SPEAKERS> {
         let (two, six) = &GAINS[self as usize];
-        let all: &[f32] = if SPEAKERS == STEREO { two } else { six };
+        let one = [two.iter().sum::<f32>() * LESS];
+        let all: &[f32] = match SPEAKERS {
+            MONO => &one,
+            STEREO => two,
+            _ => six,
+        };
         std::array::from_fn(|speaker| all.get(speaker).copied().unwrap_or(0.0))
     }
 }
