@@ -1,11 +1,11 @@
 import { type StyleProp, StyleSheet, type TextStyle } from 'react-native';
 import { roomInside } from './room-inside';
 
-const FOOT = 0.1;
+const HEAD = 0.1;
 
-/** The room under a title whose lines are shorter than its letters: iOS cuts a text at the box of
- *  its lines, and the foot of a "g" goes further down. */
+/** The room over a title whose lines are shorter than its letters: iOS cuts a text at the box of
+ *  its lines, and the dot of an "i" goes further up. */
 export function letterRoom(style: StyleProp<TextStyle>): TextStyle {
   const { fontSize = 0 } = { ...StyleSheet.flatten(style) };
-  return roomInside(style, Math.ceil(fontSize * FOOT), ['Bottom']);
+  return roomInside(style, Math.ceil(fontSize * HEAD), ['Top']);
 }
