@@ -115,6 +115,12 @@ jobs:
       # mode accept any author cert (re-installing over an app signed with a
       # DIFFERENT cert requires uninstalling it first).
       TIZEN_CERT_PASS: kromaci-2026
+      # Tizen Studio 6.0 installs a developer CA that ended on 2027-01-01. This
+      # package has the one that replaces it, valid until 2041. Its own
+      # `tizen certificate` still gives every certificate the old end date, so
+      # openssl issues the author certificate.
+      TIZEN_DEVELOPER_CA: >-
+        https://download.tizen.org/sdk/tizenstudio/official/binary/certificate-generator_0.1.6_ubuntu-64.zip=f7daac0c05abe9551b184ad9089f4de6eb92abd246a2d40dafa3e836d7f1fa44
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -157,9 +163,23 @@ jobs:
 
       - name: Create signing profile (throwaway author certificate)
         run: |
-          tizen certificate -a KROMA -p "$TIZEN_CERT_PASS" -f kroma-ci
-          tizen security-profiles add -n kroma-ci \
-            -a "$HOME/tizen-studio-data/keystore/author/kroma-ci.p12" -p "$TIZEN_CERT_PASS"
+          zip="$RUNNER_TEMP/certificate-generator.zip"
+          ca="$RUNNER_TEMP/tizen-developer-ca"
+          author="$RUNNER_TEMP/kroma-ci.p12"
+          wget -q --https-only --max-redirect=0 --tries=3 --waitretry=10 -O "$zip" "${TIZEN_DEVELOPER_CA%=*}"
+          echo "${TIZEN_DEVELOPER_CA##*=}  $zip" | sha256sum -c -
+          unzip -q -j "$zip" '*/certificates/developer/*' -d "$ca"
+          ca_pass="$(sed -n 's/^PASSWD_OF_ISSUER_FOR_DEV=//p' "$ca/conf.ini" | tr -d '\r')"
+          openssl genrsa -out "$ca/author.key" 2048
+          openssl req -x509 -key "$ca/author.key" -subj "/CN=KROMA" -days 365 \
+            -CA "$ca/tizen-developer-ca.cer" -CAkey "$ca/tizen-developer-ca-privatekey.pem" \
+            -passin "pass:$ca_pass" -addext "basicConstraints=critical,CA:FALSE" \
+            -addext "keyUsage=digitalSignature" -addext "extendedKeyUsage=codeSigning" \
+            -out "$ca/author.pem"
+          openssl pkcs12 -export -name KROMA -inkey "$ca/author.key" -in "$ca/author.pem" \
+            -certfile "$ca/tizen-developer-ca.cer" -passout "pass:$TIZEN_CERT_PASS" \
+            -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out "$author"
+          tizen security-profiles add -n kroma-ci -a "$author" -p "$TIZEN_CERT_PASS"
           # The CLI records password FILE references it cannot read back in a
           # headless run; inline the plaintext passwords (no-ops if not present).
           P="$HOME/tizen-studio-data/profile/profiles.xml"

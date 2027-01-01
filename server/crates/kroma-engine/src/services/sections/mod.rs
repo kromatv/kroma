@@ -29,6 +29,7 @@ mod themed;
 mod themes;
 mod warm;
 pub mod world;
+mod worn;
 
 pub use cache::VectorCache;
 pub use adapt::{adapt, Accepts};

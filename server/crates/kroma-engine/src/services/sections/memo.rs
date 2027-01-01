@@ -156,6 +156,7 @@ pub struct HomeMemo {
     pub(crate) world: super::world::WorldTrending,
     pub(super) phrases: Phrases,
     pub(super) noted: super::shown::Noted,
+    pub(super) worn: super::worn::Worn,
     /// The clock of each viewer, which their home follows.
     pub clocks: super::Clocks,
 }
@@ -177,6 +178,7 @@ impl HomeMemo {
             world: Default::default(),
             phrases: Phrases::default(),
             noted: Default::default(),
+            worn: Default::default(),
             clocks: Default::default(),
         }
     }

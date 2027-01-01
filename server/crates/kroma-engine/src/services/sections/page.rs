@@ -15,7 +15,7 @@ mod shapes;
 mod statement_tests;
 
 use hydrated::{hydrated, on_disk, Row};
-use shapes::draw_each_shape_once;
+use shapes::dress;
 
 const MAX_SECTIONS: usize = 18;
 
@@ -196,7 +196,11 @@ pub(super) fn compose(board: &Board, arranged: &ArrangedHome) -> Vec<Section> {
     }
     rows.truncate(MAX_SECTIONS);
     let mut sections = hydrated(board, rows);
-    draw_each_shape_once(&mut sections);
+    let viewer = board.viewer;
+    let day = board.state.home.clocks.day(&viewer.user_id, viewer.now);
+    let whose = (viewer.user_id.as_str(), day);
+    dress(&mut sections, whose, &board.state.home.worn.on(whose));
+    board.state.home.worn.keep(whose, &sections);
     sections.extend(arranged.left_bare());
     sections
 }

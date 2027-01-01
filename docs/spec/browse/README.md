@@ -43,13 +43,13 @@ is. A **rail** is a row of posters, and a **wide** rail a row of landscape cards
 line under each title. A **ranked** rail is numbered because its order is the point. A
 **spotlight** gives one title the width of the page, a **collection** gives it to several titles
 under one name with a line on what they share, and the **hero** is the few titles the page opens
-on, shown one at a time. Nine more each belong to one kind of section: **episodes** (shows that
-gained episodes, each with which one came and when, in words), **stage** (one poster at a time,
-with why it was picked), **because** (what a title the viewer watched leads to), **person**
-(somebody's titles, the earliest first), **mosaic** (a genre, as pictures of one size on two
-rows), **dense** (what was just added, on two rows), **lines** (each title's name in large type,
-its own line under it), **ends** (each title with the time it would end) and **shelf**
-(the viewer's list, one title open with what it is and the next ones beside it).
+on, shown one at a time. Four more each belong to one kind of section: **episodes** (shows that
+gained episodes, each with which one came and when, in words), **because** (what a title the
+viewer watched leads to), **person** (somebody's titles, the earliest first) and **ends** (each
+title with the time it would end). Five suit any titles (see BROWSE-165): **stage** (one poster
+at a time, with why it was picked), **mosaic** (pictures of one size on two rows), **dense**
+(small posters on two rows), **lines** (each title's name in large type, its own line under it)
+and **shelf** (one title open with what it is and the next ones beside it).
 
 **BROWSE-6** (SHIPPED) - A client is only sent the layouts it says it can draw. A layout it
 cannot draw arrives as a rail when the section still reads as one, new episodes as a wide rail
@@ -99,10 +99,25 @@ library, so that a library of thirty titles is not spent on its first screen.
 **BROWSE-10** (SHIPPED) - No recommendation repeats a title another recommendation on the same
 page already offers. The hero and the spotlight choose first, because they show a title large.
 
-**BROWSE-68** (SHIPPED) - A page draws each shape once, rails and wide rails aside: the first
-section that asks for a shape has it, and a later one that asks for the same is a rail. So a page
+**BROWSE-68** (SHIPPED) - A page draws each shape once, rails, wide rails and shelves aside. A
+shape that says what its section is goes to the first section that asks for it. So a page
 features at most one collection: the season's theme while it is in season, and otherwise a
 collection put together for everyone (a director's films, a saga) that says why.
+
+**BROWSE-165** (SHIPPED) - The home does not look the same every day. The viewer's list is always
+a shelf. The other sections whose shape says nothing of what they are go round the five shapes
+that suit any titles, one further with each day's home and not in the same order for every
+viewer. The first of them always has one, the others are a rail one day in three, and up to two
+are a shelf as well.
+
+**BROWSE-166** (SHIPPED) - A section keeps its shape until the home of the next day. Opening the
+home again changes nothing, and neither does a section that comes or goes because the viewer
+watched something.
+
+**BROWSE-167** (SHIPPED) - A section gets only a shape its titles can fill: a picture for each
+where the shape draws pictures, a line for each where it quotes one, eight titles for two rows of
+posters, and room for the line that says why the section or its titles are there. Two tall shapes
+never stand one under the other.
 
 **BROWSE-11** (SHIPPED) - A row that lists facts (what was added, what gained episodes, what
 is trending, what the viewer saved or loved) shows what it lists, whatever the other rows hold.

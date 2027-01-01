@@ -85,7 +85,7 @@ fn pictured(person: &LeadPerson, items: &[SectionItem]) -> LeadPerson {
     }
 }
 
-fn metadata_of(item: &SectionItem) -> Option<&Metadata> {
+pub(super) fn metadata_of(item: &SectionItem) -> Option<&Metadata> {
     match item {
         SectionItem::Movie { item } => item.metadata.as_ref(),
         SectionItem::Show { show } => show.metadata.as_ref(),
