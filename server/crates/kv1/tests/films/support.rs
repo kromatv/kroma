@@ -44,12 +44,12 @@ pub fn film_in_he_aac(name: &str) -> Made {
     film_of_tones(name, &TONES.repeat(13))
 }
 
-/// The same where it takes more than a second to say so.
+/// The same where it takes two seconds to say so.
 pub fn film_in_late_he_aac(name: &str) -> Made {
     const UNTOLD: [usize; 13] = [2, 3, 5, 7, 9, 11, 13, 14, 15, 17, 18, 19, 21];
     let samples = samples(TONES);
     let untold: Vec<_> = UNTOLD.iter().flat_map(|at| samples[*at]).copied().collect();
-    film_of_tones(name, &[untold.repeat(3), TONES.repeat(12)].concat())
+    film_of_tones(name, &[untold.repeat(4), TONES.repeat(12)].concat())
 }
 
 fn samples(mut tones: &[u8]) -> Vec<&[u8]> {

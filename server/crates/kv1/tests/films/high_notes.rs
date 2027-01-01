@@ -49,35 +49,33 @@ fn from_the_end(made: &Made, showing: &Showing) -> std::path::PathBuf {
     at
 }
 
+// Made anew, the sound is heard when it was, and as it was from its sample `first` on.
+fn is_heard_as_it_was(made: &Made, first: usize) {
+    let theirs = heard_by_ffmpeg(&made.at);
+    let showing = showing(made, (Form::Stereo.into(), 0.0));
+
+    let once = heard_by_ffmpeg(&written(made, &showing));
+    let again = heard_by_ffmpeg(&from_the_end(made, &showing));
+
+    for ours in [once, again] {
+        let alike = alike(&ours[2 * first..], &theirs[2 * first..]);
+        let of = made.at.display();
+        assert!(ours.len().abs_diff(theirs.len()) <= 4 * 1024, "{of}");
+        assert!(alike.iter().all(|alike| *alike > 0.99), "{of} {alike:?}");
+    }
+}
+
 #[test]
 fn sound_that_is_made_anew_is_heard_when_it_was() {
     for name in FILMS {
-        let made = film_in_he_aac(name);
-        let theirs = heard_by_ffmpeg(&made.at);
-        let showing = showing(&made, (Form::Stereo.into(), 0.0));
-
-        let once = heard_by_ffmpeg(&written(&made, &showing));
-        let again = heard_by_ffmpeg(&from_the_end(&made, &showing));
-
-        for ours in [once, again] {
-            let alike = alike(&ours, &theirs);
-            assert!(ours.len().abs_diff(theirs.len()) <= 4 * 1024, "{name}");
-            assert!(alike.iter().all(|alike| *alike > 0.99), "{name} {alike:?}");
-        }
+        is_heard_as_it_was(&film_in_he_aac(name), 0);
     }
 }
 
 #[test]
 fn sound_that_tells_its_high_notes_late_is_made_anew_all_the_same() {
-    const UNTOLD: usize = 39 * 2048 * 2;
+    const UNTOLD: usize = 52 * 2048;
     for name in FILMS {
-        let made = film_in_late_he_aac(name);
-        let theirs = heard_by_ffmpeg(&made.at);
-
-        let ours = heard_by_ffmpeg(&written(&made, &showing(&made, (Form::Stereo.into(), 0.0))));
-
-        let alike = alike(&ours[UNTOLD..], &theirs[UNTOLD..]);
-        assert!(ours.len().abs_diff(theirs.len()) <= 4 * 1024, "{name}");
-        assert!(alike.iter().all(|alike| *alike > 0.99), "{name} {alike:?}");
+        is_heard_as_it_was(&film_in_late_he_aac(name), UNTOLD);
     }
 }
