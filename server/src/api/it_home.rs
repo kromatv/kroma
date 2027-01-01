@@ -184,6 +184,30 @@ async fn home_serves_rails_only_to_a_client_that_names_no_layout() {
     );
 }
 
+fn as_rails(home: &Value) -> Value {
+    let mut sections = home.as_array().unwrap().clone();
+    sections.retain(|section| !matches!(section["layout"].as_str(), Some("hero" | "spotlight")));
+    for section in &mut sections {
+        let section = section.as_object_mut().unwrap();
+        section.insert("layout".into(), json!("rail"));
+        section.remove("lead");
+        section.remove("arrivals");
+    }
+    Value::Array(sections)
+}
+
+#[tokio::test]
+async fn a_client_that_names_no_layout_gets_the_same_titles_and_words_as_one_that_draws_them_all() {
+    let t = test_app();
+    let every = "hero,spotlight,collection,ranked,wide,episodes,stage,because,person,mosaic,dense,lines,ends,shelf";
+
+    let (_, shaped) = t.owner().get(&format!("/api/home?layouts={every}")).await;
+    let (_, plain) = t.owner().get("/api/home").await;
+
+    assert!(layouts(&shaped).iter().any(|layout| *layout != "rail"), "{:?}", layouts(&shaped));
+    assert_eq!(plain, as_rails(&shaped));
+}
+
 #[tokio::test]
 async fn home_opens_on_a_hero_for_a_client_that_draws_one() {
     let t = test_app();
