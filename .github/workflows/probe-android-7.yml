@@ -1,0 +1,55 @@
+name: Probe Android 7
+on:
+  push:
+    branches: [test/probe-android-7]
+permissions:
+  contents: read
+jobs:
+  boot:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: a-24-default-swiftshader, image: 'android-24;default', gpu: swiftshader_indirect, memory: 2048 }
+          - { name: b-24-apis-swiftshader, image: 'android-24;google_apis', gpu: swiftshader_indirect, memory: 2048 }
+          - { name: c-24-default-swangle, image: 'android-24;default', gpu: swangle_indirect, memory: 2048 }
+          - { name: d-24-default-off, image: 'android-24;default', gpu: 'off', memory: 2048 }
+          - { name: e-25-default-swiftshader, image: 'android-25;default', gpu: swiftshader_indirect, memory: 2048 }
+          - { name: f-26-default-swiftshader, image: 'android-26;default', gpu: swiftshader_indirect, memory: 2048 }
+          - { name: g-24-default-old, image: 'android-24;default', gpu: swiftshader_indirect, memory: 2048, emulator: 11237101 }
+          - { name: h-24-apis-old, image: 'android-24;google_apis', gpu: swiftshader_indirect, memory: 2048, emulator: 11237101 }
+    env:
+      IMAGE: system-images;${{ matrix.image }};x86_64
+      GPU: ${{ matrix.gpu }}
+      MEMORY: ${{ matrix.memory }}
+      EMULATOR: ${{ matrix.emulator }}
+    steps:
+      - name: Boot
+        run: |
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sudo chmod 666 /dev/kvm
+          (yes || true) | sdkmanager emulator platform-tools "$IMAGE" >/dev/null 2>&1
+          if [[ -n "$EMULATOR" ]]; then
+            curl -fsSL "https://redirector.gvt1.com/edgedl/android/repository/emulator-linux_x64-$EMULATOR.zip" -o old.zip
+            mv "$ANDROID_HOME/emulator" "$RUNNER_TEMP/emulator-of-today"
+            unzip -q old.zip -d "$ANDROID_HOME"
+          fi
+          emulator -version | head -2
+          mkdir -p "$ANDROID_AVD_HOME" ~/.android
+          adb keygen ~/.android/adbkey
+          echo no | avdmanager create avd --name phone --package "$IMAGE" --device pixel_2 >/dev/null
+          lscpu | grep 'Model name'
+          emulator -avd phone -no-window -no-snapshot -no-audio -no-boot-anim -show-kernel -gpu "$GPU" -memory "$MEMORY" > out.log 2>&1 &
+          began=$SECONDS
+          for _ in $(seq 60); do
+            [[ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break
+            timeout 10 adb reconnect offline >/dev/null 2>&1 || true
+            sleep 5
+          done
+          echo "booted: $(timeout 10 adb shell getprop sys.boot_completed) after $((SECONDS - began)) s, Android $(timeout 10 adb shell getprop ro.build.version.release)"
+          adb devices
+          [[ "$(timeout 10 adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] || { grep -v 'queryConfigs' out.log | tail -n 90; exit 1; }
