@@ -48,11 +48,11 @@ it('chooses a sound, and closes the panel when it stays', async () => {
 });
 
 it('leaves a panel alone that closed by itself', async () => {
-  const phone = new FakePhone(['Subtitles'], { Subtitles: ['French'] });
+  const phone = new FakePhone(['Subtitles: Off'], { 'Subtitles: Off': ['French'] });
 
   await playerOf(phone).track('subtitles', /^French/);
 
-  expect(phone.done).toEqual(['tap Subtitles', 'tap French']);
+  expect(phone.done).toEqual(['tap Subtitles: Off', 'tap French']);
 });
 
 it('knows an open player by its controls', async () => {

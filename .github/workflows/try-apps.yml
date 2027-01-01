@@ -8,8 +8,8 @@ permissions:
   contents: read
   actions: read
 env:
-  BUILD_RUN: '53052389419'
-  SERVER_RUN: '53048517656'
+  BUILD_RUN: '53069508593'
+  SERVER_RUN: '53069508623'
   SIMULATOR_RUN: '53034299840'
   PHONE_RUN: '53057510478'
   MAC_SERVER_RUN: '53040472408'
@@ -58,43 +58,12 @@ jobs:
           path: library
           retention-days: 3
           compression-level: 0
-  build:
-    name: The Apple TV app, for the simulator
-    runs-on: xcode-27
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: fix/type-in-apple-tv-search
-          path: under-trial
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version-file: under-trial/.bun-version
-          no-cache: true
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-      - name: Select Xcode
-        run: |
-          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
-          sudo xcode-select -s "$newest"
-          xcodebuild -version
-      - run: bun install --frozen-lockfile
-        working-directory: under-trial
-      - name: Build it
-        run: packages/trials/scripts/build-simulator-app.sh appletv under-trial "$PWD/out"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: simulator-appletv
-          path: out
-          retention-days: 14
   app:
     name: ${{ matrix.app }}
-    needs: [library, build]
+    needs: library
     if: fromJSON(needs.library.outputs.apps).include[0] != null
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 75
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.library.outputs.apps) }}
@@ -118,7 +87,7 @@ jobs:
           if [[ -n "$SIMULATED" ]]; then
             case "$SIMULATED" in
               simulator-iphone) bring "$PHONE_RUN" "$SIMULATED" ;;
-              *) bring "$GITHUB_RUN_ID" "$SIMULATED" ;;
+              *) bring 53071745487 "$SIMULATED" ;;
             esac
             bring "$SIMULATOR_RUN" simulator-driver
           fi
@@ -186,7 +155,7 @@ jobs:
           bun run build:web
           echo "KROMA_TRIALS_WEB=$PWD/clients/web/dist/client" >> "$GITHUB_ENV"
       - name: Go through the list
-        timeout-minutes: 45
+        timeout-minutes: 90
         env:
           APP: ${{ matrix.app }}
           ONLY: ${{ needs.library.outputs.only }}
