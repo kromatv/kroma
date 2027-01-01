@@ -5,10 +5,12 @@ mod channel;
 mod feed;
 mod install;
 mod package;
+mod published;
 mod restart;
 mod trial;
 pub use channel::channel;
 pub use install::{install, install_automatically, recover, Installer, Operation, Target};
+pub use published::Published;
 pub use restart::{
     restart, restart_requested, restartable, wait_for_restart, Refusal, RESTART_EXIT_CODE,
 };
@@ -142,7 +144,7 @@ pub fn check(state: &SharedState) -> Result<Status> {
     Ok(status(state))
 }
 
-fn package_of(state: &SharedState, target: &Target) -> Result<feed::Package> {
+fn package_of(state: &SharedState, target: &Target) -> Result<Published> {
     let tag = match target.channel {
         Channel::Stable => format!("tags/v{}", target.version),
         Channel::Canary => "tags/canary".to_owned(),

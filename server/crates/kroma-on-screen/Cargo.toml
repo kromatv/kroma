@@ -1,0 +1,12 @@
+[package]
+name = "kroma-on-screen"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "What is on screen at a moment of a film: the songs its sound holds and the cast its faces show. Rules only, with no file, database or model."
+license.workspace = true
+
+[dependencies]
+
+[lib]
+bench = false

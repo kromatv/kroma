@@ -3,7 +3,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Channel, Target};
+use super::{Channel, Published, Target};
 
 #[derive(Debug, Deserialize)]
 pub(super) struct Release {
@@ -47,10 +47,14 @@ impl fmt::Display for Latest {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Package {
-    pub url: String,
-    pub sha256: String,
+impl Release {
+    pub(super) fn file(&self, name: &str) -> Option<Published> {
+        let asset = self.assets.iter().find(|asset| asset.name == name)?;
+        Some(Published {
+            url: asset.browser_download_url.clone()?,
+            sha256: sha256_of(asset)?.to_owned(),
+        })
+    }
 }
 
 pub(super) fn stable(release: Release) -> Option<Latest> {
@@ -98,16 +102,11 @@ pub(super) fn ships(release: Release, version: &str, build: u64) -> bool {
     stable(release).is_some_and(|latest| latest.version == version && latest.build == Some(build))
 }
 
-pub(super) fn package(release: &Release, target: &Target, arch: &str) -> Option<Package> {
+pub(super) fn package(release: &Release, target: &Target, arch: &str) -> Option<Published> {
     if release.draft || target.channel == Channel::Stable && release.prerelease {
         return None;
     }
-    let name = format!("kroma-{}.{}-{arch}.spk", target.version, target.build);
-    let asset = release.assets.iter().find(|asset| asset.name == name)?;
-    Some(Package {
-        url: asset.browser_download_url.clone()?,
-        sha256: sha256_of(asset)?.to_owned(),
-    })
+    release.file(&format!("kroma-{}.{}-{arch}.spk", target.version, target.build))
 }
 
 fn sha256_of(asset: &Asset) -> Option<&str> {

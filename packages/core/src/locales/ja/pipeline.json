@@ -72,6 +72,7 @@
   "pipeline.t.metadata": "TMDB",
   "pipeline.t.preview": "プレビュー動画",
   "pipeline.t.probe": "メディア情報",
+  "pipeline.t.songs": "曲",
   "pipeline.t.storyboard": "シークプレビュー",
   "pipeline.t.subtitles": "字幕",
   "pipeline.toastPaused": "処理を一時停止しました",

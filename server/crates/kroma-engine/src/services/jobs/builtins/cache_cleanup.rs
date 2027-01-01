@@ -12,7 +12,7 @@ use super::prelude::*;
 use crate::infra::folder_usage::FolderUsage;
 use crate::infra::image::drop_copies;
 use crate::services::image_cache::uploaded_pictures;
-use crate::services::markers::kept;
+use crate::services::fingerprint::kept;
 use crate::services::settings::{image_cache_limit_bytes, transcode_cache_limit_bytes};
 
 pub(super) const SPEC: Builtin = Builtin {

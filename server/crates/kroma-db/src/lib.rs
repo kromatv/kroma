@@ -29,6 +29,7 @@ mod chunked;
 mod downloaded_subs;
 mod downloads;
 mod file_chapters;
+mod file_songs;
 mod hydrate;
 mod ingest;
 mod jobs;
@@ -71,6 +72,8 @@ pub mod metadata_core;
 pub mod people_found;
 mod scanned;
 mod schema;
+#[cfg(not(target_family = "wasm"))]
+pub mod soundtracks;
 #[cfg(test)]
 mod failed_reads;
 #[cfg(test)]
@@ -103,6 +106,7 @@ pub use curated::*;
 pub use downloaded_subs::*;
 pub use downloads::*;
 pub use file_chapters::*;
+pub use file_songs::*;
 pub use home::*;
 pub(crate) use hydrate::*;
 pub use ingest::*;

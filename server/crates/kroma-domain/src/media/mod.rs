@@ -13,6 +13,7 @@ mod edition;
 mod loudness;
 mod preference;
 mod show_languages;
+mod song_heard;
 mod splash;
 mod track_languages;
 mod trailer;
@@ -24,6 +25,7 @@ pub use kroma_module_wire::{AudioStream, ColorInfo, HdrFormat, SubtitleTrack, Vi
 pub use loudness::*;
 pub use preference::*;
 pub use show_languages::*;
+pub use song_heard::*;
 pub use splash::*;
 pub use track_languages::*;
 pub use trailer::*;

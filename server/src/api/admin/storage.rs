@@ -16,7 +16,7 @@ use crate::db::{self, Pool};
 use crate::infra::folder_usage::FolderUsage;
 use crate::infra::image::drop_copies;
 use crate::services::image_cache::uploaded_pictures;
-use crate::services::markers::kept;
+use crate::services::fingerprint::kept;
 use crate::state::{AppState, SharedState};
 use axum::routing::{get, post};
 use axum::Router;

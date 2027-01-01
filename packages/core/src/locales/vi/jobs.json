@@ -76,6 +76,8 @@
   "jobs.pipeline.preview.name": "Clip xem trước",
   "jobs.pipeline.probe.desc": "Đọc codec, thời lượng, các bản âm thanh, phụ đề và chương của tệp mới hoặc đã đổi.",
   "jobs.pipeline.probe.name": "Phân tích tệp",
+  "jobs.pipeline.songs.desc": "Nhận ra các bài hát trong phim và các tập chỉ qua âm thanh.",
+  "jobs.pipeline.songs.name": "Nhận diện bài hát",
   "jobs.pipeline.storyboard.desc": "Chuẩn bị ảnh xem trước hiện trên thanh tua.",
   "jobs.pipeline.storyboard.name": "Ảnh xem trước",
   "jobs.pipeline.subtitles.desc": "Tách trước phụ đề dạng văn bản để hiện ngay khi xem.",

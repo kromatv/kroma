@@ -4,6 +4,7 @@ import { artworkApi } from './artwork';
 import type { ItemId, LibraryId, ShowId } from './ids';
 import { chosenArtApi } from './chosen-art';
 import { clock, homeCardsQuery, type HomeOptions, homeQuery } from './home-query';
+import { OnScreen } from './on-screen';
 import {
   type DownloadChoice,
   type DownloadLane,
@@ -295,6 +296,10 @@ export default function mediaApi(ctx: RequestContext) {
       const list = await ctx.get('/items/:id/chapters', ChapterList, { params: { id } });
       return list.chapters;
     },
+
+    /** The songs heard in a title. The server answers 404 while the feature is off. */
+    onScreen: (id: ItemId): Promise<OnScreen> =>
+      ctx.get('/items/:id/on-screen', OnScreen, { params: { id } }),
 
     /** The short clip of a title, with its sound. The server answers 404 while
      * there is none. */

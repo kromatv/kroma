@@ -9,6 +9,8 @@
   "flags.newTitlePagesHint": "La página se abre con una imagen grande, las temporadas se suceden en una sola lista y los títulos similares forman una presentación.",
   "flags.newTv": "Nueva interfaz de TV",
   "flags.newTvHint": "Al mantener pulsado OK sobre un título, este se abre a pantalla completa, con movimiento entre las páginas.",
+  "flags.onScreen": "En pantalla",
+  "flags.onScreenHint": "Muestra quién aparece en la escena y qué canción suena mientras ves el título.",
   "flags.parallelDownloads": "Descargas más rápidas fuera de casa",
   "flags.parallelDownloadsHint": "Fuera de casa, un teléfono descarga una película por cuatro conexiones a la vez, así que llega antes.",
   "flags.previewClips": "Clips de los títulos",

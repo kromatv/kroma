@@ -71,6 +71,12 @@ describe('the media endpoints', () => {
       path: '/items/i%201/chapters',
     },
     {
+      name: 'onScreen',
+      call: (c) => c.media.onScreen(spaced),
+      method: 'GET',
+      path: '/items/i%201/on-screen',
+    },
+    {
       name: 'similar',
       call: (c) => c.media.similar(spaced),
       method: 'GET',
@@ -522,6 +528,18 @@ describe('chapters', () => {
     const { client } = recordingClient(() => ({ json: { chapters } }));
 
     await expect(client.media.chapters(item)).resolves.toEqual(chapters);
+  });
+});
+
+describe('onScreen', () => {
+  it('answers the songs the server sends, one with no artist included', async () => {
+    const songs = [
+      { title: 'Mean to Me', artist: 'Annette Hanshaw', startMs: 61_000, endMs: 92_000 },
+      { title: 'Main Title', startMs: 95_000, endMs: 120_000 },
+    ];
+    const { client } = recordingClient(() => ({ json: { songs } }));
+
+    await expect(client.media.onScreen(item)).resolves.toEqual({ songs });
   });
 });
 

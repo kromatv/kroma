@@ -72,6 +72,7 @@
   "pipeline.t.metadata": "TMDB",
   "pipeline.t.preview": "预览短片",
   "pipeline.t.probe": "文件分析",
+  "pipeline.t.songs": "歌曲",
   "pipeline.t.storyboard": "预览缩略图",
   "pipeline.t.subtitles": "字幕",
   "pipeline.toastPaused": "处理流程已暂停",

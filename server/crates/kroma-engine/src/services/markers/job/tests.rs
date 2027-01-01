@@ -4,11 +4,10 @@ use kroma_media::VideoEngine;
 
 use super::*;
 use crate::domain::flags::{Audience, Flag};
+use crate::services::fingerprint::test_support::{episode_wav, melody, with_a_picture};
 use crate::services::flags;
 use crate::services::jobs::RunHandle;
-use crate::services::markers::test_support::{
-    credits_clip, episode_wav, melody, with_a_picture,
-};
+use crate::services::markers::test_support::credits_clip;
 use crate::state::SharedState;
 use crate::test_support::{seed_show_episode, test_state};
 

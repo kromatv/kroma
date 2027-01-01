@@ -1,7 +1,7 @@
-//! Audio-fingerprint intro/credits detection (Jellyfin "Intro Skipper" style).
+//! The sound of a file as Chromaprint items: a window of an episode, which its season
+//! is compared by, or a whole film, in which songs are looked for.
 //!
-//! KV1 or `ffmpeg` decodes a window of PCM and `rusty-chromaprint` turns it into a
-//! Chromaprint fingerprint, which `season` aligns across a season's episodes.
+//! KV1 or `ffmpeg` decodes the sound and `rusty-chromaprint` turns it into items.
 
 use std::ffi::OsString;
 use std::path::Path;
@@ -10,13 +10,20 @@ use std::process::Command;
 use anyhow::{Context, Result, bail};
 use kroma_media::ffmpeg_gate::{behind_playback, Footprint};
 use kroma_media::ffmpeg_run::{run_read, Cancel, Terms};
-use kroma_media::{input, page_cache};
+use kroma_domain::AudioStream;
+use kroma_media::{input, page_cache, VideoEngine};
 use rusty_chromaprint::{Configuration, Fingerprinter};
 use tracing::debug;
 
 mod by_kv1;
+pub mod kept;
+#[cfg(test)]
+pub(crate) mod test_support;
+mod whole;
 
-/// Chromaprint config (preset_test1 ≈ standard fpcalc). Cheap to build.
+pub use whole::whole;
+
+/// The Chromaprint algorithm episodes are compared with. Cheap to build.
 pub fn config() -> Configuration {
     Configuration::preset_test1()
 }
@@ -42,6 +49,14 @@ pub struct WindowFp {
     pub data: Vec<u32>,
     pub window_start_s: f64,
     pub len_s: f64,
+}
+
+/// The sound KV1 listens to among `tracks`, the one ffmpeg would choose by itself, or
+/// `None` where `engine` leaves it to ffmpeg.
+pub fn track_for(engine: VideoEngine, tracks: &[AudioStream]) -> Option<usize> {
+    let last_to_first = tracks.iter().filter(|_| engine == VideoEngine::Kv1).rev();
+    let chosen = last_to_first.max_by_key(|track| (track.default, track.channels));
+    chosen.map(|track| track.index as usize)
 }
 
 /// Listens to `window` of `path` and fingerprints it: to its sound number `track`
@@ -182,6 +197,28 @@ mod tests {
 
     fn at(args: &[String], flag: &str) -> Option<usize> {
         args.iter().position(|a| a == flag)
+    }
+
+    #[test]
+    fn kv1_is_given_the_default_track_or_else_the_one_with_the_most_channels() {
+        let track = |index, channels, default| AudioStream {
+            index,
+            channels,
+            default,
+            ..AudioStream::default()
+        };
+        let several = [
+            track(0, Some(2), false),
+            track(1, Some(6), false),
+            track(2, Some(6), false),
+            track(3, None, false),
+        ];
+        let one_by_default = [track(0, Some(6), false), track(1, Some(2), true)];
+
+        assert_eq!(track_for(VideoEngine::Kv1, &several), Some(1));
+        assert_eq!(track_for(VideoEngine::Kv1, &one_by_default), Some(1));
+        assert_eq!(track_for(VideoEngine::Kv1, &[]), None);
+        assert_eq!(track_for(VideoEngine::Ffmpeg, &several), None);
     }
 
     #[test]

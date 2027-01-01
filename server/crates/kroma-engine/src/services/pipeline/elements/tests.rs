@@ -133,6 +133,7 @@ fn a_film_reads_each_stage_from_its_own_ledger() {
     test_support::seed_task(&state, "credits", "item", "m1", "pending", None);
     test_support::seed_task(&state, "embed", "item", "m1", "done", None);
     test_support::seed_task(&state, "preview", "item", "m1", "running", None);
+    test_support::seed_task(&state, "songs", "item", "m1", "failed", Some("no sound"));
 
     let page = list(&state, &all_filter()).unwrap();
 
@@ -146,6 +147,7 @@ fn a_film_reads_each_stage_from_its_own_ledger() {
             ("credits", "pending"),
             ("embed", "done"),
             ("preview", "running"),
+            ("songs", "failed"),
         ])
     );
 }

@@ -38,7 +38,8 @@ mod metadata;
 mod modules;
 mod monitoring;
 mod notifications;
-pub mod online_subs;
+mod on_screen;
+mod online_subs;
 mod opening;
 mod origin;
 mod passkeys;
@@ -159,6 +160,8 @@ mod it_kids;
 mod it_maturity;
 #[cfg(test)]
 mod it_chapters;
+#[cfg(test)]
+mod it_on_screen;
 #[cfg(test)]
 mod it_media;
 #[cfg(test)]

@@ -72,6 +72,7 @@
   "pipeline.t.metadata": "TMDB",
   "pipeline.t.preview": "Clips",
   "pipeline.t.probe": "Datei",
+  "pipeline.t.songs": "Lieder",
   "pipeline.t.storyboard": "Vorschaubilder",
   "pipeline.t.subtitles": "Untertitel",
   "pipeline.toastPaused": "Verarbeitung pausiert",

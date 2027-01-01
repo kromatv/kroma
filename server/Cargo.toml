@@ -147,6 +147,8 @@ kroma-module-wire = { path = "crates/kroma-module-wire" }
 kroma-sqlite = { path = "crates/kroma-sqlite" }
 kroma-sqlite-guest = { path = "crates/kroma-sqlite-guest" }
 kroma-i18n = { path = "crates/kroma-i18n" }
+# What is on screen in a film, from its sound and its faces. Rules only.
+kroma-on-screen = { path = "crates/kroma-on-screen" }
 # Reading and re-encoding one media input, below the engine. No database, so a
 # module links it without the core's forty tables.
 kroma-media = { path = "crates/kroma-media" }

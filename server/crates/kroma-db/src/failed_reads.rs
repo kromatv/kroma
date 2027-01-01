@@ -4,7 +4,7 @@ use crate::notifications::{StoredNotification, TypeDefault};
 use crate::testing::{temp_pool, TempPool};
 use crate::{
     add_to_list, consume_invite, continue_watching, continue_watching_ids, file_chapters,
-    following_episodes, get_shows_by_ids, get_suggestion, history_since, hydratable_ids, imports,
+    file_songs, following_episodes, get_shows_by_ids, get_suggestion, history_since, hydratable_ids, imports,
     is_kids_profile, item_libraries, items_by_ids, mark_finished, markers_for_item,
     notifications, people_found, phrase_vector, pipeline, previous_run_failed,
     profile_maturity, prune_wanted, reactions, session_device_id,
@@ -43,6 +43,7 @@ const READS: &[(&str, &str, Read)] = &[
     ("a file's chapters", "file_chapters", |p| {
         file_chapters(p, "f1").map(drop)
     }),
+    ("a file's songs", "file_songs", |p| file_songs(p, "f1").map(drop)),
     ("an item's file", "files", |p| {
         items_by_ids(p, &["e1"]).map(drop)
     }),

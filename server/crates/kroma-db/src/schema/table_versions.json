@@ -60,6 +60,10 @@
       "broke": 1,
       "changed": 1
     },
+    "file_songs": {
+      "broke": 74,
+      "changed": 74
+    },
     "files": {
       "broke": 1,
       "changed": 53
@@ -354,5 +358,5 @@
       "changed": 1
     }
   },
-  "version": 73
+  "version": 74
 }

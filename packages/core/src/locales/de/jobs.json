@@ -76,6 +76,8 @@
   "jobs.pipeline.preview.name": "Vorschauclips",
   "jobs.pipeline.probe.desc": "Liest Codecs, Dauer, Spuren und Kapitel neuer und geänderter Dateien.",
   "jobs.pipeline.probe.name": "Dateianalyse",
+  "jobs.pipeline.songs.desc": "Erkennt die Lieder in Filmen und Folgen allein an ihrem Ton.",
+  "jobs.pipeline.songs.name": "Liederkennung",
   "jobs.pipeline.storyboard.desc": "Bereitet die Vorschaubilder der Zeitleiste vor.",
   "jobs.pipeline.storyboard.name": "Vorschaubilder",
   "jobs.pipeline.subtitles.desc": "Extrahiert Textuntertitel im Voraus, damit sie sofort erscheinen.",

@@ -40,7 +40,7 @@ impl Stage<'_> {
 /// `GET /api/admin/pipeline/item/:id` → the treatments applied to one movie or
 /// episode. Movies get probe/metadata/storyboard/embed; episodes get
 /// probe/storyboard/markers (their metadata/embedding live on the show). A
-/// preview clip is listed for the titles that were asked for one.
+/// preview clip and the songs are listed for the titles that were asked for them.
 pub async fn item_processing(
     State(state): State<SharedState>,
     _: AnyAdmin,
@@ -48,7 +48,7 @@ pub async fn item_processing(
 ) -> Result<Response, Response> {
     let treatments = query(&state.db, move |pool| {
         let item = db::get_item(&pool, &id)?;
-        item.map(|item| with_clip(&pool, item_treatments(&pool, &item)?, &[item.id]))
+        item.map(|item| with_those_asked_for(&pool, item_treatments(&pool, &item)?, &[item.id]))
             .transpose()
     })
     .await?;
@@ -71,13 +71,15 @@ fn item_treatments(pool: &db::Pool, item: &MediaItem) -> anyhow::Result<Vec<Trea
     treatments(pool, &[probe, metadata, storyboard, subtitles, embed])
 }
 
-fn with_clip(
+fn with_those_asked_for(
     pool: &db::Pool,
     mut treatments: Vec<Treatment>,
     subjects: &[String],
 ) -> anyhow::Result<Vec<Treatment>> {
-    if db::pipeline::worst_status(pool, "preview", subjects)?.is_some() {
-        treatments.push(stage("preview", subjects, ASSUMED_DONE).treatment(pool)?);
+    for optional in ["preview", "songs"] {
+        if db::pipeline::worst_status(pool, optional, subjects)?.is_some() {
+            treatments.push(stage(optional, subjects, ASSUMED_DONE).treatment(pool)?);
+        }
     }
     Ok(treatments)
 }
@@ -127,7 +129,7 @@ fn show_treatments(pool: &db::Pool, detail: &ShowDetail) -> anyhow::Result<Vec<T
         stage("markers", &seasons, ASSUMED_DONE),
         stage("embed", itself, db::has_vector(pool, &show.id)?),
     ];
-    with_clip(pool, treatments(pool, &stages)?, &episodes)
+    with_those_asked_for(pool, treatments(pool, &stages)?, &episodes)
 }
 
 fn probed_files(episodes: &[&MediaItem]) -> (Vec<String>, bool) {

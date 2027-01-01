@@ -2395,6 +2395,7 @@ dependencies = [
  "kroma-module-host",
  "kroma-module-manifest",
  "kroma-module-wire",
+ "kroma-on-screen",
  "kroma-pass",
  "kroma-perf",
  "kroma-primitives",
@@ -2672,6 +2673,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "kroma-on-screen"
+version = "0.1.0"
 
 [[package]]
 name = "kroma-pass"

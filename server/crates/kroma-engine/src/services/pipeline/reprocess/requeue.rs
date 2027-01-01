@@ -4,7 +4,7 @@ use super::element::Element;
 use crate::db;
 use crate::infra::subtitles;
 use crate::services::jobs::now_ms;
-use crate::services::pipeline::stages::preview;
+use crate::services::pipeline::stages::{preview, songs};
 use crate::model::flags::Flag;
 use crate::services::flags::is_offered;
 use crate::state::SharedState;
@@ -22,11 +22,12 @@ pub(super) struct Requeue<'a> {
 }
 
 impl<'a> Requeue<'a> {
-    const STAGES: [(&'static str, StageRequeue<'a>); 8] = [
+    const STAGES: [(&'static str, StageRequeue<'a>); 9] = [
         ("probe", Self::probe),
         ("metadata", Self::metadata),
         ("storyboard", Self::storyboard),
         ("preview", Self::preview),
+        ("songs", Self::songs),
         ("subtitles", Self::subtitles),
         ("markers", Self::markers),
         ("credits", Self::credits),
@@ -83,6 +84,19 @@ impl<'a> Requeue<'a> {
             if subjects.iter().any(|item| item.id == id) {
                 self.state.previews().invalidate(id);
                 self.enqueue("preview", "item", id)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn songs(&mut self) -> Result<()> {
+        if !is_offered(self.state, Flag::OnScreen) {
+            return Ok(());
+        }
+        let subjects = songs::subjects(self.state)?;
+        for (id, _) in self.element.videos() {
+            if subjects.iter().any(|(subject, _)| subject == id) {
+                self.enqueue("songs", "item", id)?;
             }
         }
         Ok(())

@@ -13,12 +13,12 @@ use kroma_media::machine;
 
 use super::decode::{EpData, Plan, Pool, parallel_decode};
 use super::episode::{self, Decision};
-use super::fingerprint::{self, WindowFp};
 use super::fmt_ms;
 use super::picture::picture_credits;
 use super::season::{self, Pick, Rules};
 use crate::db;
 use crate::model::{MarkerKind, MediaItem, Season};
+use crate::services::fingerprint::{self, WindowFp};
 use crate::services::jobs::JobContext;
 use crate::services::video_engine::offered;
 

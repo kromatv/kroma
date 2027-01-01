@@ -1,5 +1,6 @@
 use super::*;
-use crate::services::markers::test_support::{print, spliced};
+use crate::services::fingerprint::test_support::print;
+use crate::services::markers::test_support::spliced;
 
 #[test]
 fn a_segment_two_windows_share_is_found_at_its_place_in_each() {

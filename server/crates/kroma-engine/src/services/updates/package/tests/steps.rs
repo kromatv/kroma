@@ -1,10 +1,16 @@
 use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
 
-use sha2::{Digest, Sha256};
 
 use super::super::*;
 use super::support::*;
 use crate::test_support::serve_bytes;
+
+fn package_at(base: &str) -> Published {
+    Published {
+        url: format!("{base}/kroma.spk"),
+        sha256: String::new(),
+    }
+}
 
 #[test]
 fn a_package_unpacks_its_payload_with_the_server_executable() {
@@ -40,18 +46,6 @@ fn a_package_with_no_payload_is_refused() {
 }
 
 #[test]
-fn a_package_is_checked_against_its_published_digest() {
-    let bytes = server_package();
-    let (_dir, spk) = written("kroma.spk", &bytes);
-
-    let good = verify(&spk, &hex::encode(Sha256::digest(&bytes)));
-    let bad = verify(&spk, &"0".repeat(64));
-
-    assert!(good.is_ok());
-    assert!(bad.unwrap_err().to_string().contains("checksum"));
-}
-
-#[test]
 fn a_payload_left_by_an_earlier_attempt_is_replaced() {
     let (dir, spk) = written("kroma.spk", &server_package());
     let into = dir.path().join("payload");
@@ -69,7 +63,7 @@ fn a_package_the_host_never_serves_fails_the_download_with_its_reason() {
     let dir = kroma_testing::temp_dir("server-package");
     let to = dir.path().join("kroma.spk");
 
-    let fetched = download(&format!("{base}/kroma.spk"), &to, &[Duration::ZERO; 2]);
+    let fetched = download(&package_at(&base), &to, &[Duration::ZERO; 2]);
 
     let reason = format!("{:#}", fetched.unwrap_err());
     assert!(reason.contains("the download failed: HTTP 404"), "{reason}");
@@ -87,21 +81,8 @@ fn a_package_the_host_serves_the_second_time_is_downloaded() {
     let dir = kroma_testing::temp_dir("server-package");
     let to = dir.path().join("kroma.spk");
 
-    download(&format!("{base}/kroma.spk"), &to, &[Duration::ZERO; 2]).unwrap();
+    download(&package_at(&base), &to, &[Duration::ZERO; 2]).unwrap();
 
     assert_eq!(std::fs::read(&to).unwrap(), b"package");
     assert_eq!(asked.lock().unwrap().len(), 2);
-}
-
-#[test]
-fn only_the_official_releases_host_a_package_from_the_official_feed() {
-    let release = format!("{OFFICIAL_DOWNLOADS}v0.1.39/kroma-0.1.39.3592000-x86_64.spk");
-
-    let elsewhere = official(None, "https://example.com/kroma.spk");
-    let published = official(None, &release);
-    let own_feed = official(Some("http://127.0.0.1:9"), "http://127.0.0.1:9/kroma.spk");
-
-    assert!(elsewhere.unwrap_err().to_string().contains("official"));
-    assert!(published.is_ok());
-    assert!(own_feed.is_ok());
 }

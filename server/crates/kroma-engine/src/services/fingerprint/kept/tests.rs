@@ -168,3 +168,21 @@ fn a_folder_that_is_not_there_has_nothing_to_forget() {
 
     assert_eq!(forget_idle(&episode.kept(), SystemTime::now()), 0);
 }
+
+#[test]
+fn a_whole_film_is_kept_beside_its_windows() {
+    let film = Episode::new();
+    let sound = || WindowFp {
+        data: vec![5, 6],
+        window_start_s: 0.0,
+        len_s: 1_440.0,
+    };
+    film.heard(OPENING);
+
+    let first = heard(&film.kept(), (&film.path, Part::Whole), || Ok(sound())).unwrap();
+    let again = heard(&film.kept(), (&film.path, Part::Whole), || bail!("heard twice")).unwrap();
+
+    assert_eq!((first, again), (sound(), sound()));
+    assert_eq!(film.heard(OPENING), sound_of(OPENING));
+    assert_eq!(film.listened.get(), 1);
+}

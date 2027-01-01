@@ -25,7 +25,7 @@ pub(super) fn of_film(film: &RawItem, ledgers: &Ledgers) -> Vec<Treatment> {
         treatment("credits", ledgers.credits.get(id), true),
         embedding(id, ledgers),
     ];
-    stages.into_iter().chain(clip(id, ledgers)).collect()
+    stages.into_iter().chain(asked_for(id, ledgers)).collect()
 }
 
 pub(super) fn of_episode(episode: &RawItem, ledgers: &Ledgers) -> Vec<Treatment> {
@@ -38,7 +38,7 @@ pub(super) fn of_episode(episode: &RawItem, ledgers: &Ledgers) -> Vec<Treatment>
         treatment("subtitles", ledgers.subtitles.get(id), true),
         treatment("markers", markers, true),
     ];
-    stages.into_iter().chain(clip(id, ledgers)).collect()
+    stages.into_iter().chain(asked_for(id, ledgers)).collect()
 }
 
 pub(super) fn of_show(show: &RawShow, ledgers: &Ledgers) -> Vec<Treatment> {
@@ -48,9 +48,12 @@ pub(super) fn of_show(show: &RawShow, ledgers: &Ledgers) -> Vec<Treatment> {
     ]
 }
 
-fn clip(id: &str, ledgers: &Ledgers) -> Option<Treatment> {
-    let recorded = ledgers.preview.get(id)?;
-    Some(treatment("preview", Some(recorded), true))
+// What only some titles go through is listed for those alone.
+fn asked_for(id: &str, ledgers: &Ledgers) -> Vec<Treatment> {
+    [("preview", &ledgers.preview), ("songs", &ledgers.songs)]
+        .into_iter()
+        .filter_map(|(stage, ledger)| Some(treatment(stage, Some(ledger.get(id)?), true)))
+        .collect()
 }
 
 fn embedding(id: &str, ledgers: &Ledgers) -> Treatment {

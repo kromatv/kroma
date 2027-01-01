@@ -1,6 +1,7 @@
 use super::*;
 use crate::model::flags::{Audience, Flag};
 use crate::services::flags;
+use crate::services::on_screen::test_support::{seed_film_with_a_song, soundtracks_at};
 
 #[test]
 fn a_stage_retried_twice_waits_once() {
@@ -138,4 +139,20 @@ fn a_show_makes_the_clip_of_its_opening_episode_again_and_a_short_film_makes_non
 
     assert_eq!(queued(&state, "preview"), [subject("item", "ep1")]);
     assert!(!made.exists());
+}
+
+#[test]
+fn the_songs_of_a_film_are_looked_for_again_only_where_its_soundtrack_is_known() {
+    let state = test_state();
+    soundtracks_at(&state.config.data_dir.join("soundtracks.db"));
+    seed_film_with_a_song(&state, "known");
+    seed_movie(&state, "unknown");
+
+    requeue_stage(&state, ("item", "known"), "songs").unwrap();
+    assert_eq!(pending(&state, "songs"), 0, "it is off");
+    flags::choose(&state, Flag::OnScreen, &Audience::Everyone);
+    requeue_stage(&state, ("item", "known"), "songs").unwrap();
+    requeue_stage(&state, ("item", "unknown"), "songs").unwrap();
+
+    assert_eq!(queued(&state, "songs"), [subject("item", "known")]);
 }

@@ -8,7 +8,7 @@
 
 use std::fmt;
 use std::io::Read;
-use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
+use std::process::{Child, ChildStdin, ChildStdout, Command, ExitStatus, Stdio};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -187,6 +187,25 @@ pub fn run_fed(
     feed: impl FnOnce(ChildStdin) + Send,
 ) -> Result<Duration, Broken> {
     fed(cmd, Turn::kept(terms), feed)
+}
+
+/// [`run_read`] for an output too long to be held: `hear` reads it as it comes, and
+/// what it makes of it is the result of the pass.
+pub fn run_heard<T: Send>(
+    mut cmd: Command,
+    terms: &Terms,
+    hear: impl FnOnce(ChildStdout) -> T + Send,
+) -> Result<T, Broken> {
+    cmd.stdin(Stdio::null()).stdout(Stdio::piped());
+    std::thread::scope(|threads| {
+        let mut heard = None;
+        run(cmd, Turn::kept(terms), |child| {
+            let stdout = child.stdout.take();
+            heard = stdout.map(|stdout| threads.spawn(move || hear(stdout)));
+        })?;
+        let heard = heard.and_then(|heard| heard.join().ok());
+        heard.ok_or_else(|| Broken::Failed("its output could not be read".to_owned()))
+    })
 }
 
 /// [`run_fed`] for a pass whose result is what it writes on its output, as with

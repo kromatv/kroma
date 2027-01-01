@@ -76,6 +76,8 @@
   "jobs.pipeline.preview.name": "Clips de los títulos",
   "jobs.pipeline.probe.desc": "Lee los códecs, la duración, las pistas y los capítulos de los archivos nuevos o cambiados.",
   "jobs.pipeline.probe.name": "Análisis de archivos",
+  "jobs.pipeline.songs.desc": "Identifica las canciones de las películas y los episodios solo por su sonido.",
+  "jobs.pipeline.songs.name": "Reconocimiento de canciones",
   "jobs.pipeline.storyboard.desc": "Prepara las miniaturas que aparecen sobre la barra de progreso.",
   "jobs.pipeline.storyboard.name": "Miniaturas de vista previa",
   "jobs.pipeline.subtitles.desc": "Extrae por adelantado los subtítulos de texto para que aparezcan al instante.",

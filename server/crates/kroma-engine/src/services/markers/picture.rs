@@ -8,9 +8,9 @@ use kroma_media::ffmpeg_run::Terms;
 
 use super::decode::Pool;
 use super::episode;
-use super::fingerprint::abs_ms;
 use super::video::{self, FrameStats};
 use crate::model::MediaItem;
+use crate::services::fingerprint::abs_ms;
 use crate::services::video_engine::offered;
 
 const MIN_TEXT_S: usize = 20;

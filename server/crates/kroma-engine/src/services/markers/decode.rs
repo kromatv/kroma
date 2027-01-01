@@ -8,15 +8,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
-use kroma_domain::AudioStream;
 use kroma_media::VideoEngine;
 
 use super::episode;
-use super::fingerprint::{self, WindowFp};
-use super::kept;
 use crate::infra::probe::{markers_from_chapters, probe_file};
 use crate::infra::workers::share_out;
 use crate::model::{MarkerKind, MediaItem};
+use crate::services::fingerprint::{self, kept, track_for, WindowFp};
 use crate::services::jobs::{now_ms, JobContext};
 use crate::services::presence::anyone_there;
 
@@ -115,7 +113,7 @@ fn decode_one(pool: &Pool, plan: Plan, e: &MediaItem) -> EpData {
             ..EpData::default()
         };
     }
-    let track = given_to_kv1(plan.engine, &probed.audio_tracks);
+    let track = track_for(plan.engine, &probed.audio_tracks);
     match both_ends(pool, (path, track), duration_ms as f64 / 1000.0) {
         (Ok(start), Ok(end)) => EpData {
             chapters,
@@ -129,13 +127,6 @@ fn decode_one(pool: &Pool, plan: Plan, e: &MediaItem) -> EpData {
             ..EpData::default()
         },
     }
-}
-
-// The one ffmpeg chooses by itself.
-fn given_to_kv1(engine: VideoEngine, tracks: &[AudioStream]) -> Option<usize> {
-    let last_to_first = tracks.iter().filter(|_| engine == VideoEngine::Kv1).rev();
-    let chosen = last_to_first.max_by_key(|track| (track.default, track.channels));
-    chosen.map(|track| track.index as usize)
 }
 
 fn both_ends(
@@ -171,28 +162,6 @@ mod tests {
             .filter_map(|env| serde_json::from_str::<serde_json::Value>(env.payload_unrouted()).ok())
             .filter_map(|event| event["message"].as_str().map(str::to_string))
             .collect()
-    }
-
-    #[test]
-    fn kv1_is_given_the_default_track_or_else_the_one_with_the_most_channels() {
-        let track = |index, channels, default| AudioStream {
-            index,
-            channels,
-            default,
-            ..AudioStream::default()
-        };
-        let several = [
-            track(0, Some(2), false),
-            track(1, Some(6), false),
-            track(2, Some(6), false),
-            track(3, None, false),
-        ];
-        let one_by_default = [track(0, Some(6), false), track(1, Some(2), true)];
-
-        assert_eq!(given_to_kv1(VideoEngine::Kv1, &several), Some(1));
-        assert_eq!(given_to_kv1(VideoEngine::Kv1, &one_by_default), Some(1));
-        assert_eq!(given_to_kv1(VideoEngine::Kv1, &[]), None);
-        assert_eq!(given_to_kv1(VideoEngine::Ffmpeg, &several), None);
     }
 
     #[test]

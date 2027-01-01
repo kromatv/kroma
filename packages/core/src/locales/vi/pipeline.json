@@ -72,6 +72,7 @@
   "pipeline.t.metadata": "TMDB",
   "pipeline.t.preview": "Clip xem trước",
   "pipeline.t.probe": "Phân tích tệp",
+  "pipeline.t.songs": "Bài hát",
   "pipeline.t.storyboard": "Ảnh xem trước",
   "pipeline.t.subtitles": "Phụ đề",
   "pipeline.toastPaused": "Đã tạm dừng quy trình xử lý",

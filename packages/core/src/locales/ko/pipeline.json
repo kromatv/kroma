@@ -72,6 +72,7 @@
   "pipeline.t.metadata": "TMDB",
   "pipeline.t.preview": "미리보기 영상",
   "pipeline.t.probe": "미디어",
+  "pipeline.t.songs": "곡",
   "pipeline.t.storyboard": "미리보기",
   "pipeline.t.subtitles": "자막",
   "pipeline.toastPaused": "파이프라인 일시정지됨",

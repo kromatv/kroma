@@ -9,6 +9,8 @@
   "flags.newTitlePagesHint": "Die Seite beginnt mit einem großen Bild, die Staffeln folgen in einer einzigen Liste aufeinander, und ähnliche Titel erscheinen als Diashow.",
   "flags.newTv": "Neue TV-Oberfläche",
   "flags.newTvHint": "OK auf einem Titel gedrückt halten öffnet ihn über den ganzen Bildschirm, und die Seiten gehen mit Bewegung ineinander über.",
+  "flags.onScreen": "Auf dem Bildschirm",
+  "flags.onScreenHint": "Zeigt beim Schauen, wer in der Szene zu sehen ist und welches Lied gerade läuft.",
   "flags.parallelDownloads": "Schnellere Downloads unterwegs",
   "flags.parallelDownloadsHint": "Unterwegs lädt ein Telefon einen Film über vier Verbindungen gleichzeitig. So ist er früher da.",
   "flags.previewClips": "Vorschauclips",

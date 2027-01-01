@@ -9,6 +9,8 @@
   "flags.newTitlePagesHint": "Trang mở đầu bằng một hình ảnh lớn, các phần nối tiếp nhau trong một danh sách, và các phim tương tự hiện dưới dạng trình chiếu.",
   "flags.newTv": "Giao diện TV mới",
   "flags.newTvHint": "Giữ nút OK trên một phim để mở phim đó trên toàn màn hình, với hiệu ứng chuyển động giữa các trang.",
+  "flags.onScreen": "Trên màn hình",
+  "flags.onScreenHint": "Cho biết ai đang có mặt trong cảnh và bài hát nào đang phát khi bạn xem.",
   "flags.parallelDownloads": "Tải xuống nhanh hơn khi xa nhà",
   "flags.parallelDownloadsHint": "Khi xa nhà, điện thoại tải một bộ phim qua bốn kết nối cùng lúc nên phim về máy sớm hơn.",
   "flags.previewClips": "Clip xem trước",

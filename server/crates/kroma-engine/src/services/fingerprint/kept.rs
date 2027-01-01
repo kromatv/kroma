@@ -1,5 +1,5 @@
-//! The fingerprints of episodes that were listened to, written down so that a
-//! season listens only to the episode it just got.
+//! The fingerprints of files that were listened to, written down so that a season
+//! listens only to the episode it just got, and a film is listened to once.
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -9,7 +9,7 @@ use anyhow::Result;
 use kroma_media::tmp_file::publish;
 use kroma_primitives::{file_stamp, short_hash};
 
-use super::fingerprint::{Window, WindowFp};
+use super::{Window, WindowFp};
 
 /// Where they are, in the server's data folder.
 pub const FOLDER: &str = "fingerprints";
@@ -18,14 +18,27 @@ pub const FOLDER: &str = "fingerprints";
 const VERSION: u32 = 1;
 const KEPT_FOR: Duration = Duration::from_hours(90 * 24);
 
-/// The fingerprint of `window` of the file at `path`: the one that is in `dir`
+/// What of a file a fingerprint is of.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Part {
+    Window(Window),
+    Whole,
+}
+
+impl From<Window> for Part {
+    fn from(window: Window) -> Self {
+        Self::Window(window)
+    }
+}
+
+/// The fingerprint of `part` of the file at `path`: the one that is in `dir`
 /// for the file as it is, or else what `listen` gives.
-pub(super) fn heard(
+pub(crate) fn heard(
     dir: &Path,
-    (path, window): (&Path, Window),
+    (path, part): (&Path, impl Into<Part>),
     listen: impl FnOnce() -> Result<WindowFp>,
 ) -> Result<WindowFp> {
-    let Some(place) = Place::of(dir, path, window) else {
+    let Some(place) = Place::of(dir, path, part.into()) else {
         return listen();
     };
     if let Some(known) = place.read() {
@@ -55,15 +68,18 @@ struct Place {
 }
 
 impl Place {
-    fn of(dir: &Path, path: &Path, window: Window) -> Option<Self> {
+    fn of(dir: &Path, path: &Path, part: Part) -> Option<Self> {
         let stamp = file_stamp(path)?;
-        let side = if window.from_end { "end" } else { "start" };
-        let Window {
-            secs, duration_s, ..
-        } = window;
+        let (side, length) = match part {
+            Part::Window(Window { secs, from_end, duration_s }) => {
+                let side = if from_end { "end" } else { "start" };
+                (side, format!("{secs}|{duration_s}"))
+            }
+            Part::Whole => ("whole", String::new()),
+        };
         Some(Self {
             at: dir.join(format!("{}.{side}", short_hash(&path.to_string_lossy()))),
-            head: format!("{VERSION}|{secs}|{duration_s}|{stamp}\n"),
+            head: format!("{VERSION}|{length}|{stamp}\n"),
         })
     }
 

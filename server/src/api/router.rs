@@ -20,7 +20,7 @@ use super::spa::{accepts_html, earlier_part, spa_cache_headers};
 use super::{
     accounts, admin, avatars, cast, chapters, chosen_art, diagnostics, direct, discover, handoff, home,
     images, inbound, invites, mail, media, metadata, modules, monitoring, notifications,
-    online_subs, opening, origin, passkeys, people, pin, playback, plugin, presence, profiling, recommend,
+    on_screen, online_subs, opening, origin, passkeys, people, pin, playback, plugin, presence, profiling, recommend,
     releases, rematch, remote_art, reports, requests, search, sent, server_status, splash, sso, stream, suggest,
     themes, title_edits, together, trailers, ui_actions, ws,
 };
@@ -175,6 +175,7 @@ fn content_routes(state: &SharedState) -> Router<SharedState> {
         .merge(cast::routes())
         .merge(handoff::routes())
         .merge(flags::behind(state, Flag::WatchTogether, together::routes()))
+        .merge(flags::behind(state, Flag::OnScreen, on_screen::routes()))
         .merge(trailers::routes())
         .merge(rematch::routes())
         .merge(chosen_art::routes())

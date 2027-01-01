@@ -2,9 +2,9 @@
 //! from, the shape each segment may have, and how the segment its season shares
 //! and its chapter titles become one marker of each kind.
 
-use super::fingerprint::{Window, WindowFp, abs_ms};
 use super::season::{Pick, Rules};
 use crate::model::MarkerKind;
+use crate::services::fingerprint::{Window, WindowFp, abs_ms};
 
 const INTRO_SHARE: f64 = 1.0 / 3.0;
 const INTRO_CAP_S: f64 = 900.0;

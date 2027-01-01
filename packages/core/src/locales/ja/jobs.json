@@ -76,6 +76,8 @@
   "jobs.pipeline.preview.name": "プレビュー動画",
   "jobs.pipeline.probe.desc": "新しいファイルと変更されたファイルのコーデック、長さ、トラック、チャプターを読み取ります。",
   "jobs.pipeline.probe.name": "ファイルの解析",
+  "jobs.pipeline.songs.desc": "映画やエピソードで流れる曲を、音だけで見分けます。",
+  "jobs.pipeline.songs.name": "曲の認識",
   "jobs.pipeline.storyboard.desc": "シークバーの上に表示するサムネイルを用意します。",
   "jobs.pipeline.storyboard.name": "シークプレビュー",
   "jobs.pipeline.subtitles.desc": "テキスト字幕を前もって取り出し、すぐに表示できるようにします。",

@@ -4,7 +4,7 @@ use kroma_testing::{TempDir, temp_dir};
 
 use super::super::{by_ffmpeg, fingerprint_window};
 use super::*;
-use crate::services::markers::test_support::{episode_wav, melody, with_a_picture};
+use crate::services::fingerprint::test_support::{episode_wav, melody, with_a_picture};
 
 const LASTING_S: f64 = 60.0;
 
@@ -110,7 +110,7 @@ fn one_called_off_halfway_is_not_kept_as_if_it_was_whole() {
 
 #[test]
 fn an_ear_has_enough_at_the_last_sample_it_is_to_hear() {
-    let mut ear = Ear::new(8000, 1).unwrap();
+    let mut ear = Ear::new(&config(), 8000, 1).unwrap();
 
     let wants_more = [10_000, 5998, 2, 6].map(|len| ear.hear(&vec![0; len]));
 

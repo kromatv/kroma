@@ -76,6 +76,8 @@
   "jobs.pipeline.preview.name": "Preview clips",
   "jobs.pipeline.probe.desc": "Reads the codecs, length, tracks and chapters of new and changed files.",
   "jobs.pipeline.probe.name": "Media probing",
+  "jobs.pipeline.songs.desc": "Names the songs heard in films and episodes, from their sound alone.",
+  "jobs.pipeline.songs.name": "Song recognition",
   "jobs.pipeline.storyboard.desc": "Prepares the thumbnails shown over the seek bar.",
   "jobs.pipeline.storyboard.name": "Storyboard previews",
   "jobs.pipeline.subtitles.desc": "Extracts text subtitles ahead of time, so they show at once.",

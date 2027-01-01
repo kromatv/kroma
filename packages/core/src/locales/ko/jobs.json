@@ -76,6 +76,8 @@
   "jobs.pipeline.preview.name": "미리보기 영상",
   "jobs.pipeline.probe.desc": "새 파일과 변경된 파일의 코덱, 길이, 트랙, 챕터를 읽습니다.",
   "jobs.pipeline.probe.name": "미디어 프로빙",
+  "jobs.pipeline.songs.desc": "영화와 에피소드에 나오는 곡을 소리만으로 알아냅니다.",
+  "jobs.pipeline.songs.name": "곡 인식",
   "jobs.pipeline.storyboard.desc": "재생 바 위에 표시할 미리보기 이미지를 준비합니다.",
   "jobs.pipeline.storyboard.name": "스토리보드 미리보기",
   "jobs.pipeline.subtitles.desc": "텍스트 자막을 미리 추출해 바로 표시되도록 합니다.",

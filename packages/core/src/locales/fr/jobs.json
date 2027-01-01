@@ -76,6 +76,8 @@
   "jobs.pipeline.preview.name": "Extraits des titres",
   "jobs.pipeline.probe.desc": "Lit les codecs, la durée, les pistes et les chapitres des fichiers nouveaux ou modifiés.",
   "jobs.pipeline.probe.name": "Analyse des fichiers",
+  "jobs.pipeline.songs.desc": "Nomme les chansons entendues dans les films et les épisodes, rien qu'à leur son.",
+  "jobs.pipeline.songs.name": "Reconnaissance des chansons",
   "jobs.pipeline.storyboard.desc": "Prépare les vignettes affichées au survol de la barre de lecture.",
   "jobs.pipeline.storyboard.name": "Aperçus de la barre de lecture",
   "jobs.pipeline.subtitles.desc": "Extrait à l'avance les sous-titres texte, pour qu'ils s'affichent sans attendre.",

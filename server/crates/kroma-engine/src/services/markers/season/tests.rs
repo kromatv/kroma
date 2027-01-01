@@ -1,5 +1,6 @@
 use super::*;
-use crate::services::markers::test_support::{print, spliced};
+use crate::services::fingerprint::test_support::print;
+use crate::services::markers::test_support::spliced;
 
 const ITEM_S: f32 = 0.125;
 const INTRO: Rules = Rules {

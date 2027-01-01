@@ -76,6 +76,8 @@
   "jobs.pipeline.preview.name": "مقاطع المعاينة",
   "jobs.pipeline.probe.desc": "يقرأ الترميز والمدة والمسارات والفصول في الملفات الجديدة أو المعدّلة.",
   "jobs.pipeline.probe.name": "تحليل الملفات",
+  "jobs.pipeline.songs.desc": "يتعرّف على أغاني الأفلام والحلقات من صوتها وحده.",
+  "jobs.pipeline.songs.name": "التعرّف على الأغاني",
   "jobs.pipeline.storyboard.desc": "يجهّز الصور المصغرة التي تظهر فوق شريط التقدم.",
   "jobs.pipeline.storyboard.name": "المعاينات",
   "jobs.pipeline.subtitles.desc": "يستخرج الترجمات النصية مسبقًا لتظهر فورًا.",

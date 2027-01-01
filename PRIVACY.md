@@ -75,11 +75,14 @@ diagnostics off. In Chrome and the browsers built on it, the web client loads
 Google's casting script from `www.gstatic.com`, so Google sees that request the
 way any request is seen.
 
-Two things your **server** reaches, which are its connections and not the app's.
+Three things your **server** reaches, which are its connections and not the app's.
 It fetches the official module catalog from `modules.kroma.tv` at every start, so
 an installed module can be kept up to date; an operator can turn that off in
-Admin → Modules. And, unless the switch above has been turned off, it posts the
-anonymous statistics described above to `stats.kroma.tv`.
+Admin → Modules. Unless the switch above has been turned off, it posts the
+anonymous statistics described above to `stats.kroma.tv`. And while the feature
+"On screen" is on, it fetches a list of film music from GitHub, at most once a
+week. That list is one file, the same for every server, and the songs are
+recognised on your server, so nothing says which films you have.
 
 The typefaces are bundled inside the app rather than fetched from a font CDN, so
 a television with no route to the internet runs KROMA normally against a server

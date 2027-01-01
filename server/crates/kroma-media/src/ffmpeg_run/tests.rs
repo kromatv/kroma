@@ -85,3 +85,21 @@ fn a_pass_that_is_fed_and_read_hands_over_what_it_makes_of_it() {
     assert_eq!((&made.output[..], &made.said[..]), (&b"FILM"[..], "done\n"));
     assert_eq!(deaf.unwrap_err().to_string(), "exit 3");
 }
+
+#[test]
+fn an_output_too_long_to_be_held_is_heard_as_it_comes() {
+    let terms = Terms::unhurried(Footprint::LIGHT, &|| false);
+    let count = |mut heard: ChildStdout| std::io::copy(&mut heard, &mut std::io::sink()).unwrap();
+
+    let heard = run_heard(shell("head -c 300000 /dev/zero"), &terms, count);
+    let failed = run_heard(shell("printf film; exit 3"), &terms, count);
+    let called_off = run_heard(
+        shell("exec sleep 60"),
+        &Terms::unhurried(Footprint::LIGHT, &|| true),
+        count,
+    );
+
+    assert_eq!(heard.unwrap(), 300_000);
+    assert_eq!(failed.unwrap_err().to_string(), "exit 3");
+    assert_eq!(called_off.unwrap_err(), Broken::Cancelled);
+}

@@ -76,6 +76,8 @@
   "jobs.pipeline.preview.name": "预览短片",
   "jobs.pipeline.probe.desc": "读取新增和有变化的文件的编码、时长、轨道和章节。",
   "jobs.pipeline.probe.name": "文件分析",
+  "jobs.pipeline.songs.desc": "仅凭声音识别电影和分集中的歌曲。",
+  "jobs.pipeline.songs.name": "歌曲识别",
   "jobs.pipeline.storyboard.desc": "准备进度条上方显示的缩略图。",
   "jobs.pipeline.storyboard.name": "预览缩略图",
   "jobs.pipeline.subtitles.desc": "预先提取文本字幕，让字幕立即显示。",
