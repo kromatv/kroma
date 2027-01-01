@@ -85,8 +85,9 @@ def settle():
         at = heading()
         if at is not None and 200 < at < 340:
             return at
-        far = 220 if at is None else at - 270
-        finger(60, 700 + far // 2, 60, 700 - far // 2, 0.9)
+        print('the row stands at', at, flush=True)
+        far = 220 if at is None else max(-450, min(450, at - 270))
+        finger(60, 650 + far // 2, 60, 650 - far // 2, 0.9)
         time.sleep(1.2)
     shot('lost')
     sys.exit('the row was not found')
