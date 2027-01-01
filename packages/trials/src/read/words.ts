@@ -2,6 +2,7 @@ import type { Place } from '../apps/phone';
 import { run } from '../run';
 
 const SURE = 40;
+const SURE_OF_ONE_LINE = 15;
 const ONLY_DIGITS = ['-c', 'tessedit_char_whitelist=0123456789'];
 
 /** A word read in a picture, and where its middle is. */
@@ -40,7 +41,8 @@ export function readFootWords(picture: string): Word[] {
 
 /** `readWords` for the top of a picture alone, where a search shows what was typed. */
 export function readTopWords(picture: string): Word[] {
-  return wordsIn(changed(picture, ['-gravity', 'north', '-crop', '100%x12%+0+0', '+repage']));
+  const top = ['-gravity', 'north', '-crop', '100%x12%+0+0', '+repage'];
+  return wordsIn(changed(picture, top), SURE_OF_ONE_LINE);
 }
 
 /** The largest number in a picture, read on its own: in the whole of a page a "5" can look like a
@@ -67,7 +69,7 @@ function resized(picture: string, size: string): string {
 
 function changed(picture: string, how: readonly string[]): string {
   const other = `${picture}.changed.png`;
-  run('convert', [picture, ...how, other]);
+  run('convert', [picture, '-alpha', 'off', ...how, other]);
   return other;
 }
 
@@ -89,16 +91,16 @@ export function readLines(picture: string): Line[] {
   });
 }
 
-function rowsOf(picture: string): string[][] {
+function rowsOf(picture: string, sure = SURE): string[][] {
   return run('tesseract', [picture, '-', '--psm', '11', 'tsv'])
     .split('\n')
     .slice(1)
     .map((line) => line.split('\t'))
-    .filter((cells) => Number(cells[10]) > SURE && (cells[11] ?? '').trim() !== '');
+    .filter((cells) => Number(cells[10]) > sure && (cells[11] ?? '').trim() !== '');
 }
 
-function wordsIn(picture: string): Word[] {
-  return rowsOf(picture).map(([, , , , , , left, top, width, height, , text = '']) => ({
+function wordsIn(picture: string, sure?: number): Word[] {
+  return rowsOf(picture, sure).map(([, , , , , , left, top, width, height, , text = '']) => ({
     text: text.trim(),
     x: Number(left) + Number(width) / 2,
     y: Number(top) + Number(height) / 2,
