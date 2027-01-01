@@ -1,4 +1,5 @@
 use super::channel::{ALIKE, Channel, NOISE, TURNED};
+use super::ruler::Ruler;
 use super::shape::Shape;
 use crate::bits::Bits;
 
@@ -18,8 +19,8 @@ enum Middle {
 
 impl Common {
     /// `None` where it is damaged.
-    pub(super) fn read(bits: &mut Bits<'_>) -> Option<Self> {
-        let shape = Shape::read(bits)?;
+    pub(super) fn read(bits: &mut Bits<'_>, ruler: &'static Ruler) -> Option<Self> {
+        let shape = Shape::read(bits, ruler)?;
         let is_middle = match bits.take(2) {
             0 => Middle::None,
             1 => Middle::Some(shape.cells().map(|_| bits.flag()).collect()),

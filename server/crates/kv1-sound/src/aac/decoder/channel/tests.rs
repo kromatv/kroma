@@ -21,8 +21,8 @@ fn change(by: i32) -> (u32, u32) {
 }
 
 fn read(parts: &[&[(u32, u32)]]) -> Option<Channel> {
-    let highest = 40;
-    Channel::read(&mut Bits::at(&written(&parts.concat()), 0), None, highest)
+    let ruler = Ruler::of(48_000, false);
+    Channel::read(&mut Bits::at(&written(&parts.concat()), 0), None, ruler)
 }
 
 #[test]

@@ -8,7 +8,8 @@ const NONE: u8 = 0;
 // What a pair of two bands says it has in common.
 fn common(middle: &[(u32, u32)]) -> Option<Common> {
     let shape = [(0, 1), (0, 2), (0, 1), (2, 6), (0, 1)];
-    Common::read(&mut Bits::at(&written(&[&shape, middle].concat()), 0))
+    let told = written(&[&shape, middle].concat());
+    Common::read(&mut Bits::at(&told, 0), Ruler::of(48_000, false))
 }
 
 fn channel(common: &Common, told: [(u8, i32); 2], loud: f32) -> Channel {

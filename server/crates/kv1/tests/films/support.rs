@@ -115,6 +115,18 @@ pub fn spoken(name: &str) -> Made {
     Made { dir, at }
 }
 
+/// The sound as ffmpeg plays it for two speakers.
+pub fn heard_by_ffmpeg(at: &Path) -> Vec<i16> {
+    let ran = Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin", "-i"])
+        .arg(at)
+        .args(["-vn", "-ac", "2", "-f", "s16le", "-"])
+        .output()
+        .expect("run ffmpeg");
+    let (samples, _) = ran.stdout.as_chunks();
+    samples.iter().copied().map(i16::from_le_bytes).collect()
+}
+
 pub fn packets(at: &Path, stream: &str) -> Vec<Packet> {
     let told = Command::new("ffprobe")
         .args([

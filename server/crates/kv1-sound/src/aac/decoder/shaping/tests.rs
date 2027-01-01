@@ -1,15 +1,18 @@
 use super::*;
+use crate::aac::decoder::ruler::Ruler;
 use crate::bits::testing::written;
 
-const HIGHEST: usize = 40;
+fn short_or_long(told: &[(u32, u32)]) -> Shape {
+    let told = written(told);
+    Shape::read(&mut Bits::at(&told, 0), Ruler::of(48_000, false)).expect("a shape")
+}
 
 fn long(bands: u32) -> Shape {
-    let told = written(&[(0, 1), (0, 2), (0, 1), (bands, 6), (0, 1)]);
-    Shape::read(&mut Bits::at(&told, 0)).expect("a shape")
+    short_or_long(&[(0, 1), (0, 2), (0, 1), (bands, 6), (0, 1)])
 }
 
 fn read(fields: &[(u32, u32)], shape: &Shape) -> Option<Vec<Filter>> {
-    filters(&mut Bits::at(&written(fields), 0), shape, HIGHEST)
+    filters(&mut Bits::at(&written(fields), 0), shape)
 }
 
 #[test]
@@ -80,8 +83,7 @@ fn a_filter_longer_than_there_are_is_damage_and_one_of_no_length_is_none() {
 
 #[test]
 fn each_short_block_has_a_filter_of_its_own() {
-    let told = written(&[(0, 1), (2, 2), (0, 1), (14, 4), (0, 7)]);
-    let shape = Shape::read(&mut Bits::at(&told, 0)).expect("a shape");
+    let shape = short_or_long(&[(0, 1), (2, 2), (0, 1), (14, 4), (0, 7)]);
     let none = (0, 1);
     let one = [(1, 1), (1, 1), (4, 4), (1, 3), (0, 1), (1, 1), (0b111, 3)];
     let fields = [&[none; 3][..], &one, &[none; 4]].concat();

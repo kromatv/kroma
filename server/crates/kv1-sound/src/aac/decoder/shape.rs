@@ -1,7 +1,7 @@
 use std::iter::once;
 use std::ops::Range;
 
-use crate::aac::tables::{LONG_BANDS, SHORT_BANDS};
+use super::ruler::Ruler;
 use crate::aac::window::Window;
 use crate::aac::{LINES, SHORT};
 use crate::bits::Bits;
@@ -18,6 +18,7 @@ pub(super) struct Shape {
     /// How many bands of each group are told. Nothing is heard in the others.
     pub(super) bands: usize,
     groups: Vec<Range<usize>>,
+    ruler: &'static Ruler,
 }
 
 /// One band of one group: the blocks it is in, and its lines in each.
@@ -36,7 +37,7 @@ fn window(bits: &mut Bits<'_>) -> Window {
 }
 
 impl Shape {
-    pub(super) fn read(bits: &mut Bits<'_>) -> Option<Self> {
+    pub(super) fn read(bits: &mut Bits<'_>, ruler: &'static Ruler) -> Option<Self> {
         bits.skip(1);
         let window = window(bits);
         let is_kaiser = bits.flag();
@@ -51,6 +52,7 @@ impl Shape {
             is_kaiser,
             bands,
             groups,
+            ruler,
         };
         let is_predicted = !is_short && bits.flag();
         (!is_predicted && bands < shape.edges().len()).then_some(shape)
@@ -72,10 +74,15 @@ impl Shape {
     /// Where the bands of a block begin, and where the last ends.
     pub(super) fn edges(&self) -> &'static [u16] {
         if self.is_short() {
-            &SHORT_BANDS
+            self.ruler.short
         } else {
-            &LONG_BANDS
+            self.ruler.long
         }
+    }
+
+    /// The band from which on no noise is shaped.
+    pub(super) fn highest(&self) -> usize {
+        self.ruler.highest
     }
 
     pub(super) fn groups(&self) -> usize {

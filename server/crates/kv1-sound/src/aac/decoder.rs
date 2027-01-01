@@ -2,12 +2,14 @@ mod channel;
 mod overlap;
 mod pair;
 mod parts;
+mod ruler;
 mod shape;
 mod shaping;
 
-use super::LINES;
+use super::highs::{Channels, Head, Highs};
 use super::layout::{ALONE, LOW, PAIR, listed};
 use super::stream::Stream;
+use super::{END, LINES};
 use crate::bits::Bits;
 use crate::reader::Reader;
 use crate::room::{Gain, Place, add};
@@ -15,8 +17,8 @@ use channel::{Channel, NOISE};
 use overlap::{Before, Overlap};
 use pair::Common;
 use parts::Parts;
+use ruler::Ruler;
 
-const COUPLED: u32 = 2;
 const DATA: u32 = 4;
 const LISTED: u32 = 5;
 const FILL: u32 = 6;
@@ -28,22 +30,34 @@ pub(crate) struct Decoder<const SPEAKERS: usize> {
     before: Vec<Before>,
     overlap: Overlap,
     noise: Noise,
-    /// The band from which on no noise is shaped.
-    highest: usize,
+    ruler: &'static Ruler,
+    /// None where the track tells all it has as it is.
+    highs: Option<Highs<SPEAKERS>>,
 }
 
 impl<const SPEAKERS: usize> Decoder<SPEAKERS> {
     pub(crate) fn new(stream: &Stream) -> Self {
         let (parts, places) = Parts::of(stream);
         let gains: Vec<_> = places.into_iter().map(Place::gain::<SPEAKERS>).collect();
+        let highs = stream.heads().map(|heads| {
+            let each = (0..gains.len()).map(|at| heads.get(at).copied().flatten());
+            Highs::new(stream.rate(), &each.collect::<Vec<_>>())
+        });
         Self {
             parts,
             before: gains.iter().map(|_| Before::default()).collect(),
             gains,
             overlap: Overlap::new(),
             noise: Noise(1),
-            highest: if stream.rate() == 44_100 { 42 } else { 40 },
+            ruler: Ruler::of(stream.rate(), highs.is_some()),
+            highs,
         }
+    }
+
+    /// How each channel tells its high notes, as far as was read. None where there are none
+    /// to be.
+    pub(in crate::aac) fn heads(&self) -> Option<Vec<Option<Head>>> {
+        self.highs.as_ref().map(Highs::heads)
     }
 
     /// Whether a frame is read to its end.
@@ -56,37 +70,43 @@ impl<const SPEAKERS: usize> Decoder<SPEAKERS> {
         let mut channels: Vec<Option<Channel>> = self.gains.iter().map(|_| None).collect();
         let mut parts = self.parts.clone();
         let mut bits = Bits::at(frame, 0);
+        let mut last = None;
+        self.highs.iter_mut().for_each(Highs::begin);
         while bits.passed() < 8 * frame.len() {
             match bits.take(3) {
                 kind @ (ALONE | PAIR | LOW) => {
-                    let first = parts.take((kind, bits.take(4)))?;
-                    let read = self.element(&mut bits, kind)?;
+                    let (first, read) = self.element(&mut bits, (kind, &mut parts))?;
+                    last = Some((first, read.len()));
                     channels[first..]
                         .iter_mut()
                         .zip(read)
                         .for_each(|(at, read)| *at = Some(read));
                 }
-                COUPLED => return None,
-                other => {
-                    if !pass(&mut bits, other) {
-                        return Some(channels);
-                    }
-                }
+                FILL => self.fill(&mut bits, last.take())?,
+                kind @ (DATA | LISTED) => pass(&mut bits, kind),
+                END => return Some(channels),
+                _ => return None,
             }
         }
         None
     }
 
-    fn element(&mut self, bits: &mut Bits<'_>, kind: u32) -> Option<Vec<Channel>> {
+    // The next element of that kind, and the first of its channels.
+    fn element(
+        &mut self,
+        bits: &mut Bits<'_>,
+        (kind, parts): (u32, &mut Parts),
+    ) -> Option<(usize, Vec<Channel>)> {
+        let first = parts.take((kind, bits.take(4)))?;
         let common = if kind == PAIR && bits.flag() {
-            Some(Common::read(bits)?)
+            Some(Common::read(bits, self.ruler)?)
         } else {
             None
         };
         let shape = common.as_ref().map(|common| &common.shape);
         let count = if kind == PAIR { 2 } else { 1 };
         let read = (0..count).map(|_| {
-            let mut channel = Channel::read(bits, shape, self.highest)?;
+            let mut channel = Channel::read(bits, shape, self.ruler)?;
             self.noise.fill(&mut channel);
             Some(channel)
         });
@@ -94,22 +114,15 @@ impl<const SPEAKERS: usize> Decoder<SPEAKERS> {
         if let (Some(common), [left, right]) = (&common, &mut channels[..]) {
             common.set_apart([left, right]);
         }
-        for channel in &mut channels {
-            let filters = std::mem::take(&mut channel.filters);
-            filters
-                .iter()
-                .for_each(|filter| filter.run(&mut channel.lines));
-        }
-        Some(channels)
+        channels.iter_mut().for_each(Channel::filter);
+        Some((first, channels))
     }
-}
 
-impl<const SPEAKERS: usize> Reader for Decoder<SPEAKERS> {
-    fn read(&mut self, sample: &[u8], sound: &mut Vec<f32>) {
-        let from = sound.len();
-        sound.resize(from + SPEAKERS * LINES, 0.0);
-        let Some(channels) = self.channels(sample) else {
-            return self.before.fill_with(Before::default);
+    // The samples of each channel, none at all for a silent one.
+    fn heard(&mut self, frame: &[u8]) -> Vec<Vec<f32>> {
+        let Some(channels) = self.channels(frame) else {
+            self.before.fill_with(Before::default);
+            return vec![Vec::new(); self.before.len()];
         };
         let overlap = &mut self.overlap;
         let each = channels
@@ -119,40 +132,63 @@ impl<const SPEAKERS: usize> Reader for Decoder<SPEAKERS> {
                 Some(Channel { shape, lines, .. }) => overlap.heard((shape, lines), before),
                 None => std::mem::take(before).left(),
             });
-        let heard: Vec<Vec<f32>> = each.collect();
-        add(&heard, (&self.gains, 1.0), &mut sound[from..]);
+        each.collect()
+    }
+
+    // Goes past what a frame is filled up with, which may be the high notes of the element
+    // it comes after.
+    fn fill(&mut self, bits: &mut Bits<'_>, after: Option<Channels>) -> Option<()> {
+        const MOST: u32 = 15;
+        let bytes = match bits.take(4) {
+            MOST => MOST - 1 + bits.take(8),
+            count => count,
+        };
+        let from = bits.clone();
+        bits.skip(8 * bytes as usize);
+        match (&mut self.highs, after) {
+            (Some(highs), Some(after)) if bytes > 0 => {
+                highs.read(&mut from.clone(), after, bytes as usize)
+            }
+            _ => Some(()),
+        }
     }
 }
 
-// Goes past what is no sound. Says whether there was any, and not the end.
-fn pass(bits: &mut Bits<'_>, kind: u32) -> bool {
+impl<const SPEAKERS: usize> Reader for Decoder<SPEAKERS> {
+    fn read(&mut self, sample: &[u8], sound: &mut Vec<f32>) {
+        let from = sound.len();
+        let lasting = if self.highs.is_some() {
+            2 * LINES
+        } else {
+            LINES
+        };
+        sound.resize(from + SPEAKERS * lasting, 0.0);
+        let heard = self.heard(sample);
+        match &mut self.highs {
+            Some(highs) => highs.play(&heard, &self.gains, &mut sound[from..]),
+            None => add(&heard, (&self.gains, 1.0), &mut sound[from..]),
+        }
+    }
+}
+
+// Goes past what is no sound: data of any other use, or the channels listed once more.
+fn pass(bits: &mut Bits<'_>, kind: u32) {
     const MOST: u32 = 255;
-    let bytes = match kind {
-        FILL => match bits.take(4) {
-            15 => 14 + bits.take(8),
+    let bytes = if kind == DATA {
+        bits.skip(4);
+        let is_aligned = bits.flag();
+        let count = match bits.take(8) {
+            MOST => MOST + bits.take(8),
             count => count,
-        },
-        DATA => {
-            bits.skip(4);
-            let is_aligned = bits.flag();
-            let count = bits.take(8);
-            let count = if count == MOST {
-                MOST + bits.take(8)
-            } else {
-                count
-            };
-            align(bits, is_aligned);
-            count
-        }
-        LISTED => {
-            listed(bits);
-            align(bits, true);
-            bits.take(8)
-        }
-        _ => return false,
+        };
+        align(bits, is_aligned);
+        count
+    } else {
+        listed(bits);
+        align(bits, true);
+        bits.take(8)
     };
     bits.skip(8 * bytes as usize);
-    true
 }
 
 fn align(bits: &mut Bits<'_>, is_aligned: bool) {
