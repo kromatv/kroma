@@ -41,20 +41,18 @@ def places(node, name):
     return found + [place for child in node.get('children') or [] for place in places(child, name)]
 
 
-def place_of(name):
-    try:
-        found = ask('POST', base + '/elements', {'using': 'predicate string', 'value': f'label == "{name}"'})['value']
-        if found:
-            return ask('GET', base + '/element/' + next(iter(found[0].values())) + '/rect')['value']
-    except Exception as error:
-        print('no quick answer:', error, flush=True)
-    return None
+def places_of(name):
+    found = ask('POST', base + '/elements', {'using': 'predicate string', 'value': f'label == "{name}"'})['value']
+    return [ask('GET', base + '/element/' + next(iter(one.values())) + '/rect')['value'] for one in found]
 
 
 def heading():
-    quick = place_of('Pour vous')
-    if quick:
-        return quick['y']
+    try:
+        quick = places_of('Pour vous')
+        if quick:
+            return quick[0]['y']
+    except Exception as error:
+        print('no quick answer:', error, flush=True)
     seen = places(ask('GET', base + '/source?format=json')['value'], 'Pour vous')
     return seen[0]['y'] if seen else None
 
@@ -72,8 +70,9 @@ def picture(name):
     subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', out + '-' + name + '.png'])
 
 
-play = place_of('Lecture') or {'x': 16, 'y': 590, 'width': 210, 'height': 56}
-print('the play button is at', play, flush=True)
+ready = [place for place in places_of('Lecture') if 300 < place['y'] < 760]
+play = ready[0] if ready else {'x': 16, 'y': 600, 'width': 238, 'height': 56}
+print('the play buttons in view are at', ready, flush=True)
 on = round(play['y'] + play['height'] / 2)
 STARTS = [
     ('the play button', 60, on, 800),
@@ -87,8 +86,12 @@ at = heading()
 print('heading at', at, flush=True)
 for tried in range(30):
     if at is None:
-        picture('row')
-        sys.exit('the row was never found')
+        picture(f'lost-{tried}')
+        subprocess.run(['xcrun', 'simctl', 'launch', '--terminate-running-process', udid, 'tv.kroma.app', '-AppleLanguages', '(fr-FR)', '-AppleLocale', 'fr_FR'])
+        time.sleep(15)
+        at = heading()
+        print('opened again, heading at', at, flush=True)
+        continue
     if abs(at - TARGET) <= 25:
         break
     name, x, y, ms = STARTS[tried % len(STARTS)]
