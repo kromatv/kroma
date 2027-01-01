@@ -1,5 +1,7 @@
 import { setTimeout } from 'node:timers/promises';
+import { inTurn } from '../in-turn';
 import { tryUpTo } from '../viewers/patience';
+import { adb } from './adb';
 import { AndroidApp } from './android-app';
 import type { MoreHands, RemoteKey, Television, Versions } from './app';
 
@@ -17,6 +19,14 @@ const QUESTION = 'AddChannelActivity';
 const ANSWERS = 3;
 const ANSWERED_MS = 1500;
 const SLOW_MS = 150;
+const SCAN: Record<string, string> = {
+  Up: 'KEY_UP',
+  Down: 'KEY_DOWN',
+  Left: 'KEY_LEFT',
+  Right: 'KEY_RIGHT',
+  Enter: 'KEY_ENTER',
+  Back: 'KEY_BACK',
+};
 const AWAY_MS = 3000;
 const BACK_MS = 2000;
 
@@ -43,10 +53,12 @@ export class AndroidTv extends AndroidApp implements Television {
 
   async press(...keys: readonly RemoteKey[]): Promise<void> {
     await this.agree();
-    const held = this.isOlder ? ['--duration', String(SLOW_MS)] : [];
-    for (const key of keys) {
-      this.device.shell('input', 'keyevent', ...held, KEYS[key]);
-    }
+    await inTurn(keys, async (key) => {
+      adb('emu', 'event', 'send', `EV_KEY:${SCAN[key]}:1`);
+      await setTimeout(120);
+      adb('emu', 'event', 'send', `EV_KEY:${SCAN[key]}:0`);
+      await setTimeout(150);
+    });
   }
 
   /** Answers the question the television lays over the app, once: an OK too many is the app's. */
