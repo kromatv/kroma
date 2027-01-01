@@ -37,6 +37,20 @@ it('adds the server, then signs in', async () => {
   ]);
 });
 
+it('types again what a slow phone lost a letter of', async () => {
+  const phone = new FakePhone(['Add a server'], TO_THE_FORM);
+  phone.letters = (typed) => typed.replace('oc', '');
+
+  await viewerOf(phone).signIn();
+
+  expect(phone.done.slice(2, 6)).toEqual([
+    'type localhost:4040',
+    'erase 14',
+    'type localhost:4040',
+    'enter',
+  ]);
+});
+
 it('gives the words of a refusal, and signs in after it without adding the server again', async () => {
   const phone = new FakePhone(['Add a server'], TO_THE_FORM);
   const viewer = viewerOf(phone);

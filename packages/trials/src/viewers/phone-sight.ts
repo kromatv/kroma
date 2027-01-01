@@ -5,6 +5,7 @@ import { tryUpTo, until } from './patience';
 const LOOK_MS = 20_000;
 const SETTLE_MS = 700;
 const MOST_SCROLLS = 6;
+const MOST_CORRECTIONS = 2;
 const BAR_ENDS = ['Home', 'Account'];
 
 function isWhereItWas(before: Thing | undefined, now: Thing | undefined): boolean {
@@ -58,6 +59,20 @@ export class PhoneSight {
     const isHere = until(`${String(name)} to press`, SETTLE_MS * 3, () => this.within(name));
     await isHere.catch(() => this.scrollTo(name));
     await this.tap(name);
+  }
+
+  /** Types `text` in the field just pressed, and again when the phone was too slow for a letter. */
+  async write(text: string): Promise<void> {
+    await this.phone.type(text);
+    await tryUpTo(MOST_CORRECTIONS, async () => {
+      await setTimeout(SETTLE_MS);
+      if ((await this.texts()).includes(text)) {
+        return true;
+      }
+      await this.phone.erase(text.length);
+      await this.phone.type(text);
+      return false;
+    });
   }
 
   async scrollTo(name: RegExp): Promise<void> {
