@@ -18,7 +18,7 @@ export function run(program: string, args: readonly string[], terms: Terms = {})
     timeout: terms.longestMs ?? LONGEST_MS,
   });
   if (error !== undefined) {
-    throw new Error(`${program}: ${error.message}`);
+    throw new Error(`${[program, ...args].join(' ')}: ${error.message}`);
   }
   if (status !== 0) {
     throw new Error(`${program} ${args.join(' ')} ended with ${status}\n${stderr.trim()}`);

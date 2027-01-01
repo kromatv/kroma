@@ -7,20 +7,22 @@ const FAILED =
 
 const LOGS = ['main', 'system', 'crash'];
 const MOST_LINES = 40;
-const LOST = /device offline|no devices\/emulators found|device '[^']*' not found/;
+const LOST = /device offline|no devices\/emulators found|device '[^']*' not found|ETIMEDOUT/;
 const LOST_MS = 60_000;
+const ANSWERS_MS = 120_000;
 
-/** Runs `adb`, and waits once for a device that went away and comes back. */
+/** Runs `adb`, and waits once for a device that went away or stopped to answer. */
 export function adb(...args: readonly string[]): string {
   try {
-    return run('adb', args);
+    return run('adb', args, { longestMs: ANSWERS_MS });
   } catch (problem) {
     if (!LOST.test(String(problem))) {
       throw problem;
     }
-    run('adb', ['reconnect', 'offline']);
+    process.stderr.write(`    asked again: ${String(problem)}\n`);
+    run('adb', /ETIMEDOUT/.test(String(problem)) ? ['reconnect'] : ['reconnect', 'offline']);
     run('adb', ['wait-for-device'], { longestMs: LOST_MS });
-    return run('adb', args);
+    return run('adb', args, { longestMs: ANSWERS_MS });
   }
 }
 
