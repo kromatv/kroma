@@ -7,38 +7,60 @@ permissions:
   actions: read
 jobs:
   probe:
-    name: ${{ matrix.kind }}
+    name: ${{ matrix.app }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { kind: tv, package: kroma-androidtv-apk, old: 'KROMA-androidtv-*.apk' }
+        app: [as-is, repaired, released]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Bring the packages
+      - name: Bring the package
         env:
           GH_TOKEN: ${{ github.token }}
-          PACKAGE: ${{ matrix.package }}
-          OLD: ${{ matrix.old }}
+          APP: ${{ matrix.app }}
         run: |
-          gh run download 53048517636 -n "$PACKAGE" -D apk
-          gh release download v0.1.40 --repo "$GITHUB_REPOSITORY" -D old -p "$OLD"
+          if [[ "$APP" == released ]]; then
+            gh release download v0.1.40 --repo "$GITHUB_REPOSITORY" -D apk -p 'KROMA-androidtv-*.apk'
+          else
+            gh run download 53052389419 -n kroma-androidtv-apk -D apk
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: matrix.app == 'repaired'
+        with:
+          ref: fix/hear-the-first-ok
+          path: repaired
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: matrix.app == 'repaired'
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Put the repair in the app
+        if: matrix.app == 'repaired'
+        run: |
+          cd repaired
+          bun install --frozen-lockfile
+          (cd clients/tv-native && EXPO_TV=1 node node_modules/.bin/expo export --platform android --output-dir "$RUNNER_TEMP/pages")
+          tools=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -1)
+          mkdir -p "$RUNNER_TEMP/patch/assets"
+          cp "$RUNNER_TEMP"/pages/_expo/static/js/android/*.hbc "$RUNNER_TEMP/patch/assets/index.android.bundle"
+          apk=$(realpath ../apk/*.apk)
+          unzip -v "$apk" assets/index.android.bundle
+          (cd "$RUNNER_TEMP/patch" && zip -q -0 "$apk" assets/index.android.bundle)
+          "$tools/zipalign" -f -p 4 "$apk" "$RUNNER_TEMP/aligned.apk"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/trial.jks" -storepass trial-key -keypass trial-key -alias trial -dname CN=trial -keyalg RSA -validity 30
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/trial.jks" --ks-pass pass:trial-key "$RUNNER_TEMP/aligned.apk"
+          mv "$RUNNER_TEMP/aligned.apk" "$apk"
       - name: Start
-        env:
-          KIND: ${{ matrix.kind }}
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2>/dev/null | grep -iE 'system-images.*tv' | head -40 || true
-          bash probe/start-android.sh "$KIND"
+          bash probe/start-android.sh tv
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Look
-        env:
-          KIND: ${{ matrix.kind }}
-        run: bash "probe/$KIND.sh"
+        run: bash probe/tv.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: probe-${{ matrix.kind }}
+          name: probe-${{ matrix.app }}
           path: out
           retention-days: 3
