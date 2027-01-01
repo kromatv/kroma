@@ -67,6 +67,11 @@ function askForPlace({ player, core }: EngineRig): void {
   }
 }
 
+function headFor({ core, show }: EngineRig, absSec: number): void {
+  patchCore(core, { openingAt: absSec, settlesBy: 0 });
+  show({ waiting: true, ready: false, failed: false, failure: null, cur: absSec });
+}
+
 /** Opens the title at `absSec` in the mode the core holds. A master starts at
  * its real keyframe, resolved first, so the absolute clock stays honest. One the
  * server got ready opens while its start is resolved, which is known before its
@@ -78,7 +83,7 @@ export async function load(rig: EngineRig, absSec: number): Promise<void> {
   }
   const id = nextLoadId(core);
   const resume = resumeOnLoad(core, player);
-  show({ waiting: true, ready: false, failed: false, failure: null });
+  headFor(rig, absSec);
   const { mode } = core;
   const direct = mode === 'direct';
   const uri = chooseSource(rig, absSec);
@@ -89,6 +94,7 @@ export async function load(rig: EngineRig, absSec: number): Promise<void> {
   patchCore(core, {
     baseSec,
     pendingSeek: direct && absSec > 0 ? absSec : null,
+    openingAt: null,
     elSec: 0,
     bufSec: 0,
     started: false,

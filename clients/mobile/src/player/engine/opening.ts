@@ -31,6 +31,8 @@ export function openingCore(opening: Opening): EngineCore {
     forceAac: false,
     resumeOnLoad: true,
     pendingSeek: asFile && startSec > 0 ? startSec : null,
+    openingAt: null,
+    settlesBy: 0,
     audioIndex,
     filter: 'off',
     quality: 'auto',

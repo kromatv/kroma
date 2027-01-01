@@ -1,8 +1,16 @@
 import type { AudioTrack, StatusChangeEventPayload, TimeUpdateEventPayload } from 'expo-video';
 import { fallBack } from './fallback';
 import { listenToPlayback, removeAll, whileLive } from './listeners';
-import { isAtEnd, playedOn, STARTED_AFTER_SEC } from './native-clock';
-import { clockOf, type EngineRig, isLive, nativeTrackKey, patchCore, patchPlayer } from './types';
+import { isAtEnd, playedOn, SEEK_JUMP_SEC, STARTED_AFTER_SEC } from './native-clock';
+import {
+  clockOf,
+  type EngineCore,
+  type EngineRig,
+  isLive,
+  nativeTrackKey,
+  patchCore,
+  patchPlayer,
+} from './types';
 
 function settlePendingSeek({ player, core }: EngineRig): void {
   if (core.pendingSeek === null) {
@@ -45,10 +53,19 @@ function onStatus(rig: EngineRig, { status, error }: StatusChangeEventPayload): 
   }
 }
 
+// An iPhone goes on telling the place it left until its seek is done.
+function isPlaceBefore({ openingAt, settlesBy, elSec }: EngineCore, currentTime: number): boolean {
+  const isElsewhere = Math.abs(currentTime - elSec) > SEEK_JUMP_SEC;
+  return openingAt !== null || (isElsewhere && Date.now() < settlesBy);
+}
+
 function onTime(
   { player, core, show }: EngineRig,
   { currentTime, bufferedPosition }: TimeUpdateEventPayload,
 ): void {
+  if (isPlaceBefore(core, currentTime)) {
+    return;
+  }
   if (playedOn(player, core.elSec, currentTime)) {
     show({ waiting: false });
   }
