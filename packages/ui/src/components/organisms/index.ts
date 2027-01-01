@@ -13,6 +13,12 @@ export type {
 } from './calendar';
 export { Calendar } from './calendar';
 export type {
+  CenterRailItemsProps,
+  CenterRailRootProps,
+  CenterRailWordsProps,
+} from './center-rail';
+export { CenterRail } from './center-rail';
+export type {
   ChartAxisProps,
   ChartBarProps,
   ChartCurve,

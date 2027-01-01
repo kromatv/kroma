@@ -1,5 +1,6 @@
 import {
   entryBackdrop,
+  entryId,
   entryMetadata,
   entryMetaLine,
   entryPoster,
@@ -78,7 +79,12 @@ function FoldedArt({ entry, tile }: Readonly<ArtProps>) {
   );
 }
 
-function OpenWords({ entry }: Readonly<{ entry: SectionTitle }>) {
+interface OpenWordsProps {
+  entry: SectionTitle;
+  note: string | undefined;
+}
+
+function OpenWords({ entry, note }: Readonly<OpenWordsProps>) {
   const story = synopsisLead(entryMetadata(entry)?.overview, STORY);
 
   return (
@@ -90,6 +96,11 @@ function OpenWords({ entry }: Readonly<{ entry: SectionTitle }>) {
         <TitleName entry={entry} variant="bannerTv" {...LOGO} />
         <Box style={s.under}>
           <EntryLine entry={entry} />
+          {note ? (
+            <Text variant="labelTv" color="white" lines={1} onArt>
+              {note}
+            </Text>
+          ) : null}
           {story ? (
             <Text variant="captionTv" color="white/85" lines={2} onArt>
               {story}
@@ -101,8 +112,7 @@ function OpenWords({ entry }: Readonly<{ entry: SectionTitle }>) {
   );
 }
 
-interface ShelfTitleProps {
-  entry: SectionTitle;
+interface ShelfTitleProps extends OpenWordsProps {
   index: number;
   /** Whether it is the open title or next to it, so its large picture is about to show. */
   near: boolean;
@@ -110,14 +120,14 @@ interface ShelfTitleProps {
   onOpen: (index: number) => void;
 }
 
-function ShelfTitle({ entry, index, near, tileOf, onOpen }: Readonly<ShelfTitleProps>) {
+function ShelfTitle({ entry, note, index, near, tileOf, onOpen }: Readonly<ShelfTitleProps>) {
   const t = useT();
   const tile = tileOf(entry);
 
   return (
     <FoldRail.Item index={index}>
       <Focusable
-        label={[tile.title, entryMetaLine(t, entry)].filter(Boolean).join(', ')}
+        label={[tile.title, entryMetaLine(t, entry), note].filter(Boolean).join(', ')}
         onPress={tile.onPress}
         onLongPress={tile.onLongPress}
         onFocus={() => {
@@ -130,14 +140,14 @@ function ShelfTitle({ entry, index, near, tileOf, onOpen }: Readonly<ShelfTitleP
         <FoldRail.Frame>
           {near ? <OpenArt entry={entry} tile={tile} /> : null}
           <FoldedArt entry={entry} tile={tile} />
-          {near ? <OpenWords entry={entry} /> : null}
+          {near ? <OpenWords entry={entry} note={note} /> : null}
         </FoldRail.Frame>
       </Focusable>
     </FoldRail.Item>
   );
 }
 
-/** The viewer's list as one open title with its facts and story, the others whole posters beside it. */
+/** A section as one open title with its facts, why it is there and its story, the others whole posters beside it. */
 export function ShelfShape({ section, onHold }: Readonly<ShapeProps>) {
   const tileOf = useHomeTile(onHold);
   const [open, setOpen] = useState(0);
@@ -156,6 +166,7 @@ export function ShelfShape({ section, onHold }: Readonly<ShapeProps>) {
               // oxlint-disable-next-line react/no-array-index-key -- the index IS the identity here - it is the slot in the row.
               key={index}
               entry={entry}
+              note={section.notes[entryId(entry)]}
               index={index}
               near={Math.abs(index - page) <= 1}
               tileOf={tileOf}
