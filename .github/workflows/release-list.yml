@@ -1,10 +1,12 @@
 name: Release list
-run-name: Release list of build ${{ inputs.build_run }}
+run-name: Release list of build ${{ inputs.build_run || '53065404733' }}
 
 # Goes through the list of packages/trials on every app of a Build & Release run: the real packages,
 # and for Apple's simulators the same commit built for them. A release asks for a run of it that
 # passed (.github/scripts/verify-candidate.sh), on every app and with every check.
 on:
+  push:
+    branches: [test/release-list]
   workflow_dispatch:
     inputs:
       build_run:
@@ -23,7 +25,7 @@ permissions:
   actions: read
 
 env:
-  BUILD_RUN: ${{ inputs.build_run }}
+  BUILD_RUN: ${{ inputs.build_run || '53065404733' }}
   CHECKS: ${{ inputs.checks }}
 
 jobs:
@@ -44,7 +46,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          WANTED: ${{ inputs.apps }}
+          WANTED: ${{ inputs.apps || 'linux, samsung, lg, chrome, android-tv, windows' }}
         run: packages/trials/scripts/find-candidate.sh
 
   library:
