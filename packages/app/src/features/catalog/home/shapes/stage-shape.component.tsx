@@ -2,16 +2,21 @@ import { entryId, entryMetaLine, entryTitle } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import {
   Box,
+  CenterRail,
   ease,
+  FadeThrough,
   GlideView,
+  growth,
   motion,
+  RING_ROOM,
   styles,
   Text,
   useDeliberateHover,
   usePrefetchAhead,
   useReducedMotion,
+  useTextScale,
 } from '@kromatv/ui/kit';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { ListToggle, PlayButton } from '../billboard-actions.component';
 import { ListIcon } from '../list-icon.component';
@@ -30,23 +35,43 @@ const POSTER_MAX = 260;
 const BESIDE = { poster: 216, gap: 20, pitch: 380 } as const;
 const LOGO = { width: 340, height: 104 } as const;
 const LOGOS_AHEAD = 6;
+const LONGEST_WORDS = { noted: 104, bare: 78 } as const;
 const WINGS = { opacity: 0.45, scale: 0.9 } as const;
 
 const s = styles({
+  one: { py: RING_ROOM },
   poster: { w: '100%', aspect: 2 / 3, radius: 'mobileLarge' },
-  copy: { align: 'center', gap: 4, px: 24, mt: 4 },
-  actions: { row: true, justify: 'center', align: 'center', gap: 12, mt: 16 },
+  words: { mt: RING_ROOM + 4 },
+  copy: { align: 'center', gap: 4, px: 24 },
+  actions: { row: true, justify: 'center', align: 'center', gap: 12, mt: 8 },
   beside: { row: true, align: 'center', gap: 48 },
   pitch: { w: BESIDE.pitch, gap: 14 },
+  said: { gap: 14 },
   name: { minH: LOGO.height, justify: 'flex-end' },
   why: { minH: 64 },
   rail: { flex: true },
   start: { justify: 'flex-start', mt: 10 },
 });
 
-function StagePoster({ row, width, up }: Readonly<{ row: RowEntry; width: number; up: boolean }>) {
-  const still = useReducedMotion();
+interface StagePosterProps {
+  row: RowEntry;
+  width: number;
+}
+
+function StagePoster({ row, width }: Readonly<StagePosterProps>) {
   const spoken = [entryTitle(row.entry), row.note].filter(Boolean).join(', ');
+
+  return (
+    <TitleTile row={row} label={spoken}>
+      {(hovered) => (
+        <TileArt row={row} art="poster" width={width} hovered={hovered} style={s.poster} />
+      )}
+    </TitleTile>
+  );
+}
+
+function BesidePoster({ up, ...poster }: Readonly<StagePosterProps & { up: boolean }>) {
+  const still = useReducedMotion();
 
   return (
     <GlideView
@@ -56,11 +81,7 @@ function StagePoster({ row, width, up }: Readonly<{ row: RowEntry; width: number
       easing={ease.out}
       still={still}
     >
-      <TitleTile row={row} label={spoken}>
-        {(hovered) => (
-          <TileArt row={row} art="poster" width={width} hovered={hovered} style={s.poster} />
-        )}
-      </TitleTile>
+      <StagePoster {...poster} />
     </GlideView>
   );
 }
@@ -94,75 +115,106 @@ function StageCopy({ row }: Readonly<{ row: RowEntry }>) {
           {note}
         </Text>
       ) : null}
-      <StageActions row={row} />
     </Box>
   );
 }
 
-function StagePitch({ row }: Readonly<{ row: RowEntry }>) {
+const isNoted = (entries: readonly RowEntry[]) => entries.some(({ note }) => Boolean(note));
+
+const eachOf =
+  (entries: readonly RowEntry[], renderRow: (row: RowEntry) => ReactNode) => (index: number) => {
+    const row = entries[index];
+    return row ? renderRow(row) : null;
+  };
+
+function Stage({ entries, room }: Readonly<{ entries: readonly RowEntry[]; room: Room }>) {
+  const [page, setPage] = useState(0);
+  const tall = LONGEST_WORDS[isNoted(entries) ? 'noted' : 'bare'] * useTextScale(growth.body);
+  const poster = Math.min(POSTER_MAX, Math.round(room.width * POSTER_SHARE));
+  const at = Math.min(page, entries.length - 1);
+  const row = entries[at];
+
+  return (
+    <CenterRail.Root
+      count={entries.length}
+      page={at}
+      onPageChange={setPage}
+      width={poster}
+      gap={GAP}
+      style={[s.one, room.across.margin]}
+    >
+      <CenterRail.Items>
+        {eachOf(entries, (one) => (
+          <StagePoster row={one} width={poster} />
+        ))}
+      </CenterRail.Items>
+      <CenterRail.Words style={[s.words, { minHeight: tall }]}>
+        {eachOf(entries, (one) => (
+          <StageCopy row={one} />
+        ))}
+      </CenterRail.Words>
+      {row ? <StageActions row={row} /> : null}
+    </CenterRail.Root>
+  );
+}
+
+function StagePitch({ row, noted }: Readonly<{ row: RowEntry; noted: boolean }>) {
   const t = useT();
   const { entry, note } = row;
 
   return (
-    <Box style={s.pitch}>
+    <>
       <Box style={s.name}>
         <TitleName entry={entry} variant="h1" {...LOGO} />
       </Box>
       <Text variant="label" color="textMuted" lines={1}>
         {entryMetaLine(t, entry)}
       </Text>
-      <Box style={s.why}>
-        {note ? (
-          <Text variant="subheading" lines={2}>
-            {note}
-          </Text>
-        ) : null}
-      </Box>
-      <StageActions row={row} style={s.start} />
-    </Box>
+      {noted ? (
+        <Box style={s.why}>
+          {note ? (
+            <Text variant="subheading" lines={2}>
+              {note}
+            </Text>
+          ) : null}
+        </Box>
+      ) : null}
+    </>
   );
 }
 
-const centred = ({ width, across: { gutters } }: Room, poster: number) => {
-  const beside = (width - poster) / 2;
-  return {
-    paddingStart: gutters.paddingStart + beside,
-    paddingEnd: gutters.paddingEnd + beside,
-  };
-};
+interface EntriesAt {
+  entries: readonly RowEntry[];
+  at: number;
+}
 
-function Stage({ entries, room }: Readonly<{ entries: readonly RowEntry[]; room: Room }>) {
-  const [at, setAt] = useState(0);
-  const poster = Math.min(POSTER_MAX, Math.round(room.width * POSTER_SHARE));
-  const row = entries[at] ?? entries[0];
+function BesideWords({ entries, at }: Readonly<EntriesAt>) {
+  const logoOf = useTitleLogo(LOGO.width);
+  usePrefetchAhead(entries.slice(at + 1, at + 1 + LOGOS_AHEAD).map(({ entry }) => logoOf(entry)));
+  const row = entries[at];
+  const noted = isNoted(entries);
 
   return (
-    <Box style={room.across.margin}>
-      <ShapeRail
-        data={entries}
-        tileWidth={poster}
-        gap={GAP}
-        edges={{ gutters: centred(room, poster) }}
-        onIndexChange={setAt}
-        oneByOne
-        renderItem={(one, index) => <StagePoster row={one} width={poster} up={index === at} />}
-      />
-      {row ? <StageCopy row={row} /> : null}
+    <Box style={s.pitch}>
+      <FadeThrough value={at} style={s.said}>
+        {eachOf(entries, (one) => (
+          <StagePitch row={one} noted={noted} />
+        ))}
+      </FadeThrough>
+      {row ? <StageActions row={row} style={s.start} /> : null}
     </Box>
   );
 }
 
 function StageBeside({ entries, room }: Readonly<{ entries: readonly RowEntry[]; room: Room }>) {
-  const [at, setAt] = useState(0);
-  const point = useDeliberateHover(setAt);
-  const logoOf = useTitleLogo(LOGO.width);
-  usePrefetchAhead(entries.slice(at + 1, at + 1 + LOGOS_AHEAD).map(({ entry }) => logoOf(entry)));
-  const row = entries[at] ?? entries[0];
+  const [pointed, setPointed] = useState(0);
+  const at = Math.min(pointed, entries.length - 1);
+  const point = useDeliberateHover(setPointed);
   const { paddingStart } = room.gutters;
 
   return (
     <Box style={[s.beside, { paddingStart }]}>
-      {row ? <StagePitch row={row} /> : null}
+      <BesideWords entries={entries} at={at} />
       <Box style={s.rail}>
         <ShapeRail
           data={entries}
@@ -170,8 +222,8 @@ function StageBeside({ entries, room }: Readonly<{ entries: readonly RowEntry[];
           gap={BESIDE.gap}
           edges={room.beside}
           renderItem={(one, index) => (
-            <Box onPointerEnter={() => point(index)} onFocus={() => setAt(index)}>
-              <StagePoster row={one} width={BESIDE.poster} up={index === at} />
+            <Box onPointerEnter={() => point(index)} onFocus={() => setPointed(index)}>
+              <BesidePoster row={one} width={BESIDE.poster} up={index === at} />
             </Box>
           )}
         />

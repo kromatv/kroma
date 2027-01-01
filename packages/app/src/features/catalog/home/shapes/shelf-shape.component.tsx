@@ -63,7 +63,7 @@ function OpenArt({ row: { entry }, size }: Readonly<OpenProps>) {
   );
 }
 
-function OpenWords({ row: { entry }, size }: Readonly<OpenProps>) {
+function OpenWords({ row: { entry, note }, size }: Readonly<OpenProps>) {
   const story = synopsisLead(entryMetadata(entry)?.overview, STORY.budget);
 
   return (
@@ -76,6 +76,11 @@ function OpenWords({ row: { entry }, size }: Readonly<OpenProps>) {
       />
       <Box style={s.under}>
         <EntryFacts entry={entry} />
+        {note ? (
+          <Text variant="label" color="white" lines={1} onArt>
+            {note}
+          </Text>
+        ) : null}
         {story ? (
           <Text variant="body" color="white/85" lines={2} onArt>
             {story}
@@ -109,7 +114,8 @@ interface ShelfTitleProps extends OpenProps {
 
 function ShelfTitle({ row, size, near }: Readonly<ShelfTitleProps>) {
   const t = useT();
-  const spoken = [entryTitle(row.entry), entryMetaLine(t, row.entry)].filter(Boolean).join(', ');
+  const { entry, note } = row;
+  const spoken = [entryTitle(entry), entryMetaLine(t, entry), note].filter(Boolean).join(', ');
 
   return (
     <TitleTile row={row} label={spoken} style={s.fill} hitStyle={s.fill}>
@@ -165,7 +171,7 @@ function Shelf({ entries, room }: Readonly<ShelfProps>) {
   );
 }
 
-/** The viewer's list as one open title with its facts and story, the others whole posters beside it. */
+/** A section as one open title with its facts, why it is there and its story, the others whole posters beside it. */
 export function ShelfShape({ renderHeading, entries }: Readonly<ShapeProps>) {
   return (
     <SectionRoom>

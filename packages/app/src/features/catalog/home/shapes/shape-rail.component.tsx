@@ -9,9 +9,6 @@ interface ShapeRailProps<T> {
   gap: number;
   /** How far it runs, and where its two ends stop. */
   edges: RowEdges;
-  onIndexChange?: (index: number) => void;
-  /** A swipe goes to the next tile and no further. */
-  oneByOne?: boolean;
   renderItem: (item: T, index: number) => ReactElement;
 }
 

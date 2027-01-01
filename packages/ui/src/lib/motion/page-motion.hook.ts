@@ -94,14 +94,24 @@ function useFinger(finger: Finger) {
   return panHandlers(pan);
 }
 
+function glidingFrom(from: number, to: number, { ms, easing }: PageGlide): () => number {
+  const since = Date.now();
+  return () => {
+    const gone = Date.now() - since;
+    return gone < ms ? from + (to - from) * easing.native(gone / ms) : to;
+  };
+}
+
 function useGlide(at: Animated.Value, { page, glide, onRest }: Readonly<PageMotionOptions>) {
   const bound = useRef<number | null>(page);
   const rest = useRef<number | null>(page);
+  const stands = useRef(() => page);
   const settling = glide.ms === 0 ? glide : LET_GO;
   const arrived = useStableCallback(() => onRest?.());
   const go = (to: number, how: PageGlide) => {
     if (bound.current !== to) {
       bound.current = to;
+      stands.current = glidingFrom(stands.current(), to, how);
       settle(at, rest, { to, ...how, onRest: arrived });
     }
   };
@@ -109,9 +119,15 @@ function useGlide(at: Animated.Value, { page, glide, onRest }: Readonly<PageMoti
   useEffect(() => follow(page), [page]);
 
   return {
-    held: () => {
+    take: () => {
       bound.current = null;
       rest.current = null;
+      at.stopAnimation();
+      return stands.current();
+    },
+    putAt: (place: number) => {
+      stands.current = () => place;
+      at.setValue(place);
     },
     letGoAt: (next: number) => go(next, settling),
   };
@@ -124,26 +140,18 @@ function useTravel({ stride, reach }: Readonly<PageMotionOptions>) {
 
 function usePulledRow(at: Animated.Value, options: Readonly<PageMotionOptions>) {
   const { page, reach, onLetGo, onGrab } = options;
-  const from = useRef<number | null>(page);
-  const { held, letGoAt } = useGlide(at, options);
+  const from = useRef(page);
+  const { take, putAt, letGoAt } = useGlide(at, options);
   const under = useTravel(options);
 
   return useFinger({
     grab: () => {
-      held();
-      from.current = null;
-      at.stopAnimation((stood) => {
-        from.current = stood;
-      });
+      from.current = take();
       onGrab?.();
     },
-    drag: ({ dx }) => {
-      if (from.current !== null) {
-        at.setValue(under(from.current, dx));
-      }
-    },
+    drag: ({ dx }) => putAt(under(from.current, dx)),
     drop: ({ dx, vx }) => {
-      const pulledTo = under(from.current ?? page, dx + vx * CARRIED_MS);
+      const pulledTo = under(from.current, dx + vx * CARRIED_MS);
       const next = within(landing(page, pulledTo), reach);
       letGoAt(next);
       if (next !== page) {

@@ -25,6 +25,13 @@ describe('Rich', () => {
     expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
+  it('keeps an option of a command on one line', () => {
+    const { container } = render(<Rich>{'Run `npx installer update --source stable`.'}</Rich>);
+
+    expect(container.textContent).toBe('Run npx installer update --source stable.');
+    expect(screen.getByText('--source').className).toBe('whitespace-nowrap');
+  });
+
   it('leads to a place on the same page', () => {
     render(<Rich to="#steam-deck">On a Steam Deck? [Take its app.]</Rich>);
 

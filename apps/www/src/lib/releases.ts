@@ -80,13 +80,17 @@ export function toSiteReleases(feed: readonly Release[]): SiteRelease[] {
     .sort((a, b) => compareVersions(b.version, a.version));
 }
 
-const CLOSES_AT_LAUNCH: ReadonlySet<string> = new Set(['KROMA-mobile-0.1.40.apk']);
+const WITHDRAWN: ReadonlySet<string> = new Set([
+  'KROMA-mobile-0.1.40.apk',
+  'KROMA-tizen-0.1.40.tpk',
+  'KROMA-webos-0.1.40.ipk',
+]);
 
-/** A release without the apps that close as soon as they open. */
+/** A release without the apps that close or stop as soon as they open. */
 export function withoutWithdrawn(release: SiteRelease): SiteRelease {
   return {
     ...release,
-    downloads: release.downloads.filter(({ name }) => !CLOSES_AT_LAUNCH.has(name)),
+    downloads: release.downloads.filter(({ name }) => !WITHDRAWN.has(name)),
   };
 }
 

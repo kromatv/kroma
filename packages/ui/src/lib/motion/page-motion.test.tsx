@@ -10,6 +10,7 @@ const STRIDE = 1000;
 const FROM = 500;
 const AT_ONCE = { ms: 0, easing: ease.out };
 const GLIDING = { ms: 520, easing: ease.out };
+const LEFT_AT = 1.59;
 
 type Direction = 'ltr' | 'rtl';
 
@@ -166,25 +167,32 @@ describe('a row of pages', () => {
     expect(timing).toHaveBeenCalledOnce();
   });
 
-  it('is taken up where it is by a finger that comes back in the middle of a glide', () => {
+  it.each([
+    ['at once', 0, LEFT_AT],
+    ['half way through the glide', 260, LEFT_AT + (2 - LEFT_AT) * ease.out.native(0.5)],
+    ['once it has arrived', 520, 2],
+    ['long after', 5000, 2],
+  ])('is taken up where it is by a finger that comes back %s', (_when, after, stood) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
     neverThere();
     const { show, standsAt } = row(1, 'ltr', glides);
     pull(-600, 4000);
     letGo(-600, 6000);
     show(2);
 
+    vi.advanceTimersByTime(after);
     pull(-100, 4000);
 
-    expect(standsAt()).toBeCloseTo(1.7, 1);
+    expect(standsAt()).toBeCloseTo(stood + 0.09, 3);
   });
 
-  it('waits for the row to say where it stands before it follows a finger', () => {
+  it('follows a finger at once, without waiting for the device to say where it stands', () => {
     const { standsAt } = row(1);
     vi.spyOn(Animated.Value.prototype, 'stopAnimation').mockReturnValue(undefined);
 
     pull(-300);
 
-    expect(standsAt()).toBeUndefined();
+    expect(standsAt()).toBeCloseTo(1.3, 1);
   });
 
   it('says when a finger takes hold of it, and when it is at rest again', () => {
