@@ -161,15 +161,6 @@ describe('the TV remote', () => {
     expect(nav1.moves).toEqual(['enter', 'release']);
   });
 
-  it('turns the two halves of an Android Select into a press and a release', async () => {
-    const { remote } = await load('android');
-    const nav1 = navigator();
-    renderHook(() => remote.useRemoteBridge());
-    press('select', 0);
-    press('select', 1);
-    expect(nav1.moves).toEqual(['enter', 'release']);
-  });
-
   it('turns a held Select into a hold, and its end into a release', async () => {
     const { remote } = await load();
     const nav1 = navigator();
@@ -246,13 +237,14 @@ describe('the TV remote', () => {
     expect(nav1.moves).toEqual(['up']);
   });
 
-  it('drops the trailing half of an Android press', async () => {
+  it('leaves the remote of an Android television to the key host', async () => {
     const { remote } = await load('android');
     const nav1 = navigator();
     renderHook(() => remote.useRemoteBridge());
-    press('up', 0);
-    press('up', 1);
-    expect(nav1.moves).toEqual(['up']);
+    for (const event of ['select', 'up', 'longRight', 'longSelect']) {
+      press(event, 1);
+    }
+    expect(nav1.moves).toEqual([]);
   });
 
   it('goes inert while something full-screen owns the remote', async () => {
@@ -555,6 +547,21 @@ describe('one physical press', () => {
     press('right');
     keyDown(host.result.current, { code: 'ArrowRight' });
     expect(ring.moves).toEqual(['right']);
+  });
+
+  it('is heard whose way up is told before its way down, and so are the next ones', async () => {
+    const { remote } = await load('android');
+    const ring = navigator();
+    renderHook(() => remote.useRemoteBridge());
+    const host = renderHook(() => remote.useRemoteHostProps());
+
+    press('select', 1);
+    keyDown(host.result.current, { code: 'Enter' });
+    keyUp(host.result.current, { code: 'Enter' });
+    press('down', 1);
+    keyDown(host.result.current, { code: 'ArrowDown' });
+
+    expect(ring.moves).toEqual(['enter', 'release', 'down']);
   });
 
   it('moves the ring once when a nested scope draws a second key host', async () => {

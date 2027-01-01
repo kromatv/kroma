@@ -1,6 +1,5 @@
 import { type Direction, Directions } from '@kromatv/spatial-nav';
-import { type HWEvent, Platform } from 'react-native';
-import { isRemoteKeyUp } from '../keys/tv-remote';
+import type { HWEvent } from 'react-native';
 
 // Clickpad and touch-surface swipes: they never fire for the same gesture.
 const REMOTE: Record<string, Direction> = {
@@ -27,21 +26,14 @@ const NONE: readonly Direction[] = [];
 /** The direction a remote event starts or ends holding, if it is one of a hold. */
 export const heldDirection = ({ eventType }: HWEvent): Direction | undefined => HELD[eventType];
 
-function okDirections(event: HWEvent): readonly Direction[] {
-  if (Platform.OS !== 'android') {
-    return TAP;
-  }
-  return [isRemoteKeyUp(event) ? Directions.RELEASE : Directions.ENTER];
-}
-
 /** What a remote event that holds no direction says to the navigator. */
 export function directionsOf(event: HWEvent): readonly Direction[] {
   if (event.eventType === 'longSelect') {
     return [event.eventKeyAction === 1 ? Directions.RELEASE : Directions.HOLD];
   }
   if (event.eventType === 'select') {
-    return okDirections(event);
+    return TAP;
   }
-  const direction = isRemoteKeyUp(event) ? undefined : REMOTE[event.eventType];
+  const direction = REMOTE[event.eventType];
   return direction ? [direction] : NONE;
 }

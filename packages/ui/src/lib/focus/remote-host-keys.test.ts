@@ -42,7 +42,7 @@ describe('a key going down on the Android host', () => {
 
     hostKeyDown(to, key(code), null);
 
-    expect(to.stepRing.mock.calls).toEqual([[direction, 'host', null]]);
+    expect(to.stepRing.mock.calls).toEqual([[direction, null]]);
     expect(to.pressed.mock.calls).toEqual([[word]]);
     expect(to.typed).not.toHaveBeenCalled();
   });
@@ -53,7 +53,7 @@ describe('a key going down on the Android host', () => {
     hostKeyDown(to, key('Enter'), null);
     hostKeyDown(to, key('ArrowDown'), null);
 
-    expect(to.stepRing.mock.calls).toEqual([[Directions.DOWN, 'host', null]]);
+    expect(to.stepRing.mock.calls).toEqual([[Directions.DOWN, null]]);
     expect(to.pressed.mock.calls).toEqual([['Enter'], ['Down']]);
   });
 
@@ -87,7 +87,7 @@ describe('a key coming up on the Android host', () => {
     hostKeyUp(to, key('Enter'), null);
 
     expect(to.okReleased).toHaveBeenCalledTimes(1);
-    expect(to.stepRing.mock.calls).toEqual([[Directions.RELEASE, 'host', null]]);
+    expect(to.stepRing.mock.calls).toEqual([[Directions.RELEASE, null]]);
   });
 
   it.each(['ArrowUp', 'KeyA'])('says nothing for %s', (code) => {

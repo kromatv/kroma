@@ -32,7 +32,7 @@ export function hostKeyDown(remote: Remote, event: TVKeyEvent, perf: PerfSampler
   }
   // A held direction repeats, which scrolls a long rail; a held OK is one press.
   if (pad.direction !== Directions.ENTER || !remote.okRepeats()) {
-    remote.stepRing(pad.direction, 'host', perf);
+    remote.stepRing(pad.direction, perf);
   }
   // Sent whatever `stepRing` decided: the player counts its own presses
   // (player/hooks/use-player-keys), and holding these back would leave it deaf.
@@ -47,5 +47,5 @@ export function hostKeyUp(remote: Remote, { code }: TVKeyEvent, perf: PerfSample
     return;
   }
   remote.okReleased();
-  remote.stepRing(Directions.RELEASE, 'host', perf);
+  remote.stepRing(Directions.RELEASE, perf);
 }

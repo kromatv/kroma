@@ -25,15 +25,15 @@ function useRepeat() {
   return { start, stop };
 }
 
-/** Mounted by <FocusScope>. `on` lets a scope nested inside another opt out:
- * this posts to EVERY registered navigator, so two live bridges would deliver
- * each press twice. See <FocusScope>'s `bridge` prop. */
+/** Mounted by <FocusScope>. Deaf on Android, whose keys come through the host below. `on` lets a
+ * scope nested inside another opt out: this posts to EVERY registered navigator, so two live
+ * bridges would deliver each press twice. See <FocusScope>'s `bridge` prop. */
 export function useRemoteBridge(on = true): void {
   const { remote } = useFocusServices();
   const { inputHeld } = useInputGate();
   const perf = usePerfSampler();
   const { start, stop } = useRepeat();
-  const step = (direction: Direction) => remote.stepRing(direction, 'events', perf);
+  const step = (direction: Direction) => remote.stepRing(direction, perf);
   const hold = (direction: Direction) => {
     step(direction);
     start(() => (inputHeld() ? stop() : step(direction)));
@@ -41,7 +41,7 @@ export function useRemoteBridge(on = true): void {
   useRemoteEvents((event: HWEvent) => {
     stop();
     // A full-screen overlay (the brand intro) owns the remote while it is up.
-    if (!on || inputHeld()) {
+    if (IS_ANDROID || !on || inputHeld()) {
       return;
     }
     if (event.eventType === 'keyPress' && event.key) {
@@ -57,9 +57,9 @@ export function useRemoteBridge(on = true): void {
   });
 }
 
-// Android TV's new architecture sends keys to each view's `onKeyDown`, so `useTVEventHandler`
-// never fires. It also needs the native `enableKeyEvents` flag
-// (clients/tv-native/plugins/with-tv-key-events.js).
+// Android TV's new architecture sends keys to each view's `onKeyDown`, and tells `useTVEventHandler`
+// only that one came back up, at times before its `onKeyDown`. It also needs the native
+// `enableKeyEvents` flag (clients/tv-native/plugins/with-tv-key-events.ts).
 
 /** Empty off Android, where `useTVEventHandler` above is the whole story. */
 export interface RemoteHostProps {
