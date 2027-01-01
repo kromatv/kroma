@@ -83,7 +83,7 @@ async fn looked_for<T>(look: impl Fn() -> Option<T>) -> Option<T> {
     None
 }
 
-pub(super) async fn wait_idle(mgr: &Arc<JobManager>) {
+pub(crate) async fn wait_idle(mgr: &Arc<JobManager>) {
     looked_for(|| (mgr.running_count() == 0).then_some(()))
         .await
         .expect("job run did not finish within the timeout");
@@ -96,7 +96,7 @@ pub(super) async fn listed_once(
     looked_for(|| state.jobs.list(state).into_iter().find(&ready)).await
 }
 
-pub(super) async fn finished_runs(state: &SharedState, key: &str, wanted: usize) -> usize {
+pub(crate) async fn finished_runs(state: &SharedState, key: &str, wanted: usize) -> usize {
     let enough = || {
         let runs = crate::db::list_job_runs(&state.db, key, 10).unwrap();
         let finished = runs.iter().filter(|run| run.finished_at.is_some()).count();
