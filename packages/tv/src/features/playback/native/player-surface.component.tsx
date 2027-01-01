@@ -1,5 +1,5 @@
 import { type SurfaceRadius, useSurfaceRadius } from '@kromatv/ui';
-import { style } from '@kromatv/ui/kit';
+import { filmSurface, style } from '@kromatv/ui/kit';
 import { VideoView } from 'expo-video';
 import { type ReactNode, useState } from 'react';
 import { Animated, StyleSheet } from 'react-native';
@@ -35,7 +35,7 @@ export function PlayerSurface({ pb, title, pip }: Readonly<SurfaceProps>): React
         // Android: SurfaceView keeps 10-bit HDR passthrough; TextureView drops the HDR dataspace
         // and crushes HDR10 to near-black. StageCornerMask rounds the settings card without an
         // offscreen borderRadius clip.
-        surfaceType="surfaceView"
+        surfaceType={filmSurface()}
         // The platform's controls would answer the remote before the chrome.
         nativeControls={false}
         accessibilityLabel={title}
