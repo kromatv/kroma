@@ -76,6 +76,7 @@ const JOBS: &[Builtin] = &[
     crate::services::pipeline::stages::storyboard::SPEC,
     crate::services::pipeline::stages::preview::SPEC,
     crate::services::pipeline::stages::songs::SPEC,
+    crate::services::pipeline::stages::faces::SPEC,
     crate::services::pipeline::stages::subtitles::SPEC,
     crate::services::pipeline::stages::markers::SPEC,
     crate::services::pipeline::stages::credits::SPEC,

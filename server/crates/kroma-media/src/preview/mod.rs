@@ -25,6 +25,7 @@ use crate::storyboard::Plan;
 
 use scene::{apart, Found};
 
+pub(crate) use encode::TO_SDR;
 pub use encode::Format;
 pub use joined::joined;
 pub use live::{Heard, Live};

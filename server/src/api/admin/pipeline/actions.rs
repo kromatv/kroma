@@ -25,7 +25,7 @@ pub struct RetryStageBody {
     // `"item"` (movie/episode) or `"show"`.
     pub kind: String,
     pub id: String,
-    // Short stage key: `probe|metadata|storyboard|preview|subtitles|markers|credits|embed|songs`.
+    // Short stage key: `probe|metadata|storyboard|preview|subtitles|markers|credits|embed|songs|faces`.
     pub stage: String,
 }
 

@@ -6,6 +6,8 @@
   "admin.moduleStore.doAcquisitionHint": "When someone asks for a film or a show.",
   "admin.moduleStore.doEmbedder": "Search by meaning",
   "admin.moduleStore.doEmbedderHint": "Find a film by what it is about, and get closer suggestions.",
+  "admin.moduleStore.doFaces": "Say who is on screen",
+  "admin.moduleStore.doFacesHint": "Recognizes the cast of a title, without a picture leaving the server.",
   "admin.moduleStore.doHomeRow": "Add rows to the home page",
   "admin.moduleStore.doHomeRowHint": "Titles a module picks, beside those of KROMA.",
   "admin.moduleStore.doImporter": "Move from another server",

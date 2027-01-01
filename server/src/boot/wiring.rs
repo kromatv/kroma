@@ -13,6 +13,7 @@ use kroma_engine::services::home_rows::{self, HomeRows};
 use kroma_engine::services::importers::{self, Importers};
 use kroma_engine::services::network::{DeclaredPermissions, NetworkProviders};
 use kroma_engine::services::notify::types::DeclaredTypes;
+use kroma_engine::services::on_screen::faces::{self, Faces};
 use kroma_engine::services::settings::Settings;
 use kroma_engine::services::trailers::Trailers;
 use kroma_engine::state::{Contributions, ModuleWiring, OfficialModules};
@@ -87,9 +88,11 @@ fn core_services(
     ]
 }
 
-fn point_services(supervisor: &Arc<Supervisor>, contributions: &Contributions) -> [Service; 2] {
+fn point_services(supervisor: &Arc<Supervisor>, contributions: &Contributions) -> [Service; 3] {
     let point = |name| Point::new(name, contributions.clone());
-    services_answering(supervisor, point(importers::POINT), point(home_rows::POINT))
+    let [importers, rows] =
+        services_answering(supervisor, point(importers::POINT), point(home_rows::POINT));
+    [importers, rows, held(Faces::new(point(faces::POINT)))]
 }
 
 fn declared_types(supervisor: &Arc<Supervisor>) -> DeclaredTypes {

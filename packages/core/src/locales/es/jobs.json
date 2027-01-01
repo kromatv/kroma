@@ -64,6 +64,8 @@
   "jobs.pipeline.credits.name": "Detección de créditos de películas",
   "jobs.pipeline.embed.desc": "Prepara las sugerencias de “Para ti” y los títulos similares.",
   "jobs.pipeline.embed.name": "Vectores de contenido",
+  "jobs.pipeline.faces.desc": "Detecta cuándo aparece en pantalla cada miembro del reparto, a partir de su foto.",
+  "jobs.pipeline.faces.name": "Reparto en pantalla",
   "jobs.pipeline.loudness.desc": "Mide el volumen de cada archivo para detectar diálogos demasiado bajos.",
   "jobs.pipeline.loudness.name": "Análisis de volumen",
   "jobs.pipeline.markers.desc": "Detecta las intros y los créditos de los episodios por su sonido.",

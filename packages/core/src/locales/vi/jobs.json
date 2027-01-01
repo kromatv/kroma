@@ -64,6 +64,8 @@
   "jobs.pipeline.credits.name": "Nhận diện danh đề phim lẻ",
   "jobs.pipeline.embed.desc": "Chuẩn bị các gợi ý cho hàng “Dành cho bạn” và các phim tương tự.",
   "jobs.pipeline.embed.name": "Vector nhúng nội dung",
+  "jobs.pipeline.faces.desc": "Tìm những lúc từng diễn viên có mặt trên màn hình, dựa vào ảnh của họ.",
+  "jobs.pipeline.faces.name": "Diễn viên trên màn hình",
   "jobs.pipeline.loudness.desc": "Đo độ to của từng tệp để tìm những đoạn thoại quá nhỏ.",
   "jobs.pipeline.loudness.name": "Phân tích độ to",
   "jobs.pipeline.markers.desc": "Nhận diện đoạn mở đầu và danh đề của các tập qua âm thanh.",

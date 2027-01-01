@@ -50,7 +50,8 @@ pub(super) fn of_show(show: &RawShow, ledgers: &Ledgers) -> Vec<Treatment> {
 
 // What only some titles go through is listed for those alone.
 fn asked_for(id: &str, ledgers: &Ledgers) -> Vec<Treatment> {
-    [("preview", &ledgers.preview), ("songs", &ledgers.songs)]
+    let optional = [("preview", &ledgers.preview), ("songs", &ledgers.songs), ("faces", &ledgers.faces)];
+    optional
         .into_iter()
         .filter_map(|(stage, ledger)| Some(treatment(stage, Some(ledger.get(id)?), true)))
         .collect()

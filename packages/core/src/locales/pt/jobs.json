@@ -64,6 +64,8 @@
   "jobs.pipeline.credits.name": "Detecção de créditos dos filmes",
   "jobs.pipeline.embed.desc": "Prepara as sugestões de “Para você” e os títulos semelhantes.",
   "jobs.pipeline.embed.name": "Embeddings de conteúdo",
+  "jobs.pipeline.faces.desc": "Descobre quando cada pessoa do elenco aparece na tela, a partir da foto.",
+  "jobs.pipeline.faces.name": "Elenco na tela",
   "jobs.pipeline.loudness.desc": "Mede o volume de cada arquivo para encontrar diálogos baixos demais.",
   "jobs.pipeline.loudness.name": "Análise de volume",
   "jobs.pipeline.markers.desc": "Encontra as aberturas e os créditos dos episódios pelo som.",

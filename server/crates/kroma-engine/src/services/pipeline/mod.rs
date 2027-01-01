@@ -59,6 +59,11 @@ pub const STAGE_KEYS: &[(&str, &str, &str)] = &[
         stages::songs::STAGE.subject_kind,
     ),
     (
+        stages::faces::STAGE.short,
+        stages::faces::STAGE.key,
+        stages::faces::STAGE.subject_kind,
+    ),
+    (
         stages::subtitles::STAGE.short,
         stages::subtitles::STAGE.key,
         stages::subtitles::STAGE.subject_kind,

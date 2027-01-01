@@ -6,6 +6,8 @@
   "admin.moduleStore.doAcquisitionHint": "映画やシリーズがリクエストされたときに働きます。",
   "admin.moduleStore.doEmbedder": "意味で検索",
   "admin.moduleStore.doEmbedderHint": "内容から映画を探せて、おすすめの精度も上がります。",
+  "admin.moduleStore.doFaces": "画面に映る人を表示",
+  "admin.moduleStore.doFacesHint": "作品の出演者を見分けます。画像がサーバーの外に出ることはありません。",
   "admin.moduleStore.doHomeRow": "ホームに列を追加",
   "admin.moduleStore.doHomeRowHint": "モジュールが選んだ作品を、KROMAの列と並べて表示します。",
   "admin.moduleStore.doImporter": "別のサーバーから移行",

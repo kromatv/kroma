@@ -22,6 +22,8 @@ const LEAST_CHANGE: u32 = 2 * BLOCK as u32;
 const UNLIKE: u32 = 16 * KEPT as u32;
 const MOST_ERRORS_AT_AN_END: u32 = 47;
 const LEAST_BLOCKS: usize = 4;
+// How many wrong bits a song may have at its nearest, by how many blocks were heard.
+const SURE_FROM: [(usize, u32); 3] = [(LEAST_BLOCKS, 100), (7, 150), (10, 160)];
 const PAUSE_BLOCKS: usize = 8;
 const MOST_UNHEARD: usize = 15;
 
@@ -150,25 +152,36 @@ impl<'f> Listening<'f> {
         for run in long {
             match runs.last_mut() {
                 Some(last) if last.goes_on_in(&run) => {
+                    last.heard += run.heard;
+                    last.errors = last.errors.min(run.errors);
                     last.blocks.end = run.blocks.end;
                     last.unheard = run.unheard;
                 }
                 _ => runs.push(run),
             }
         }
+        runs.retain(Run::is_sure);
         let next = runs.iter().skip(1).map(|run| run.blocks.start);
         let ends = next.chain([self.best.len()]);
         runs.iter().zip(ends).map(|(run, next)| run.found(next)).collect()
     }
 }
 
+// `heard` is how many of its blocks were found, `errors` those of the nearest.
 struct Run {
     number: usize,
     blocks: Range<usize>,
     unheard: usize,
+    heard: usize,
+    errors: u32,
 }
 
 impl Run {
+    // A drone or a beat is alike in many songs for a few seconds.
+    fn is_sure(&self) -> bool {
+        SURE_FROM.iter().any(|&(heard, most)| self.heard >= heard && self.errors <= most)
+    }
+
     fn goes_on_in(&self, next: &Run) -> bool {
         self.number == next.number
             && next.blocks.start - self.blocks.end <= PAUSE_BLOCKS.max(self.unheard)
@@ -194,11 +207,15 @@ fn runs(best: &[Option<Hit>]) -> Vec<Run> {
             Some(last) if last.number == hit.number && last.blocks.end == at => {
                 last.blocks.end = at + 1;
                 last.unheard = hit.unheard;
+                last.heard += 1;
+                last.errors = last.errors.min(hit.errors);
             }
             _ => out.push(Run {
                 number: hit.number,
                 blocks: at..at + 1,
                 unheard: hit.unheard,
+                heard: 1,
+                errors: hit.errors,
             }),
         }
     }

@@ -68,6 +68,7 @@
   "pipeline.subject.show": "Serien",
   "pipeline.t.credits": "Abspann",
   "pipeline.t.embed": "Embedding",
+  "pipeline.t.faces": "Besetzung",
   "pipeline.t.markers": "Intro/Abspann",
   "pipeline.t.metadata": "TMDB",
   "pipeline.t.preview": "Clips",

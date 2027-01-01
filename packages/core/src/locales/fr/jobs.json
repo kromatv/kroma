@@ -64,6 +64,8 @@
   "jobs.pipeline.credits.name": "Détection du générique des films",
   "jobs.pipeline.embed.desc": "Prépare les suggestions de « Pour vous » et les titres similaires.",
   "jobs.pipeline.embed.name": "Vecteurs de contenu",
+  "jobs.pipeline.faces.desc": "Repère les moments où chaque acteur est à l'écran, d'après sa photo.",
+  "jobs.pipeline.faces.name": "Acteurs à l'écran",
   "jobs.pipeline.loudness.desc": "Mesure le volume de chaque fichier pour repérer les dialogues trop faibles.",
   "jobs.pipeline.loudness.name": "Analyse du volume sonore",
   "jobs.pipeline.markers.desc": "Repère, d'après le son des épisodes, les génériques de début et de fin.",

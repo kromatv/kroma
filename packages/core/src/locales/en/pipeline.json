@@ -68,6 +68,7 @@
   "pipeline.subject.show": "shows",
   "pipeline.t.credits": "Credits",
   "pipeline.t.embed": "Embedding",
+  "pipeline.t.faces": "Cast",
   "pipeline.t.markers": "Markers",
   "pipeline.t.metadata": "TMDB",
   "pipeline.t.preview": "Clips",

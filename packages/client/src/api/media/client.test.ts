@@ -541,6 +541,22 @@ describe('onScreen', () => {
 
     await expect(client.media.onScreen(item)).resolves.toEqual({ songs });
   });
+
+  it('answers the cast with when each one is seen, someone with no photo included', async () => {
+    const cast = [
+      {
+        name: 'Cary Grant',
+        tmdbId: 2638,
+        character: 'Peter Joshua',
+        profileUrl: '/p/1.jpg',
+        seen: [{ startMs: 6_000, endMs: 48_000 }],
+      },
+      { name: 'Extra', seen: [] },
+    ];
+    const { client } = recordingClient(() => ({ json: { cast } }));
+
+    await expect(client.media.onScreen(item)).resolves.toEqual({ cast });
+  });
 });
 
 describe('the long lists', () => {

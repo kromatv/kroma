@@ -64,6 +64,8 @@
   "jobs.pipeline.credits.name": "영화 크레딧 감지",
   "jobs.pipeline.embed.desc": "'회원님을 위한 추천'과 비슷한 작품의 추천을 준비합니다.",
   "jobs.pipeline.embed.name": "콘텐츠 임베딩",
+  "jobs.pipeline.faces.desc": "출연진의 사진을 바탕으로 화면에 나오는 순간을 찾습니다.",
+  "jobs.pipeline.faces.name": "화면 속 출연진",
   "jobs.pipeline.loudness.desc": "각 파일의 음량을 측정해 대사가 너무 작은 파일을 찾습니다.",
   "jobs.pipeline.loudness.name": "음량 분석",
   "jobs.pipeline.markers.desc": "에피소드의 소리로 인트로와 크레딧을 찾습니다.",

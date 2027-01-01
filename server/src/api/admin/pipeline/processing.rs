@@ -40,7 +40,7 @@ impl Stage<'_> {
 /// `GET /api/admin/pipeline/item/:id` → the treatments applied to one movie or
 /// episode. Movies get probe/metadata/storyboard/embed; episodes get
 /// probe/storyboard/markers (their metadata/embedding live on the show). A
-/// preview clip and the songs are listed for the titles that were asked for them.
+/// preview clip, the songs and the faces are listed for the titles that were asked for them.
 pub async fn item_processing(
     State(state): State<SharedState>,
     _: AnyAdmin,
@@ -76,7 +76,7 @@ fn with_those_asked_for(
     mut treatments: Vec<Treatment>,
     subjects: &[String],
 ) -> anyhow::Result<Vec<Treatment>> {
-    for optional in ["preview", "songs"] {
+    for optional in ["preview", "songs", "faces"] {
         if db::pipeline::worst_status(pool, optional, subjects)?.is_some() {
             treatments.push(stage(optional, subjects, ASSUMED_DONE).treatment(pool)?);
         }

@@ -68,6 +68,7 @@
   "pipeline.subject.show": "剧集",
   "pipeline.t.credits": "片尾",
   "pipeline.t.embed": "向量",
+  "pipeline.t.faces": "演员",
   "pipeline.t.markers": "片头片尾",
   "pipeline.t.metadata": "TMDB",
   "pipeline.t.preview": "预览短片",

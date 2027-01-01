@@ -1,13 +1,15 @@
 use super::*;
+use crate::storyboard::Plan;
 
 fn grab(input: &Path, scratch: &Path, cancel: Cancel) -> Result<(), String> {
     let grabber = Grabber {
         input: input.to_str().unwrap(),
         decode: Decode::Keyframes,
+        drawing: Drawing::Tile,
         need: Footprint::LIGHT,
         cancel,
     };
-    grabber.grab(&Plan::for_duration(5.0), scratch)
+    grabber.grab(&Plan::for_duration(5.0).seconds(), scratch)
 }
 
 #[test]
@@ -54,10 +56,10 @@ fn a_decode_path_states_its_own_input_flags() {
 
 #[test]
 fn a_cell_is_named_by_its_position_so_the_montage_reads_them_in_order() {
-    assert_eq!(name_of(0), "px_0000.png");
-    assert_eq!(name_of(239), "px_0239.png");
-    assert_eq!(name_of(0), TILE_PATTERN.replace("%04d", "0000"));
-    assert_eq!(name_of(239), TILE_PATTERN.replace("%04d", "0239"));
+    assert_eq!(Drawing::Tile.name_of(0), "px_0000.png");
+    assert_eq!(Drawing::Tile.name_of(239), "px_0239.png");
+    assert_eq!(Drawing::Tile.name_of(0), Drawing::Tile.pattern().replace("%04d", "0000"));
+    assert_eq!(Drawing::Tile.name_of(239), Drawing::Tile.pattern().replace("%04d", "0239"));
 }
 
 #[test]
@@ -67,7 +69,7 @@ fn every_tile_of_the_plan_lands() {
 
     grab(&input, scratch.path(), &|| false).unwrap();
 
-    let landed = |tile| scratch.path().join(name_of(tile)).exists();
+    let landed = |tile| scratch.path().join(Drawing::Tile.name_of(tile)).exists();
     assert!((0..Plan::for_duration(5.0).count).all(landed));
 }
 
@@ -85,14 +87,14 @@ fn a_pass_cancelled_before_it_starts_grabs_nothing_and_says_so() {
 fn a_sheet_with_no_gap_in_it_is_left_exactly_as_it_was() {
     let scratch = kroma_testing::temp_dir("tile-nogap");
     for index in 0..3 {
-        std::fs::write(scratch.path().join(name_of(index)), b"tile").unwrap();
+        std::fs::write(scratch.path().join(Drawing::Tile.name_of(index)), b"tile").unwrap();
     }
 
     fill_gaps(scratch.path(), 3);
 
     for index in 0..3 {
         assert_eq!(
-            std::fs::read(scratch.path().join(name_of(index))).unwrap(),
+            std::fs::read(scratch.path().join(Drawing::Tile.name_of(index))).unwrap(),
             b"tile"
         );
     }
@@ -101,14 +103,14 @@ fn a_sheet_with_no_gap_in_it_is_left_exactly_as_it_was() {
 #[test]
 fn a_seek_that_produced_nothing_is_backfilled_so_the_cells_after_it_hold() {
     let scratch = kroma_testing::temp_dir("tile-gap");
-    std::fs::write(scratch.path().join(name_of(1)), b"tile").unwrap();
+    std::fs::write(scratch.path().join(Drawing::Tile.name_of(1)), b"tile").unwrap();
 
     fill_gaps(scratch.path(), 3);
 
-    assert!(scratch.path().join(name_of(0)).exists());
-    assert!(scratch.path().join(name_of(2)).exists());
+    assert!(scratch.path().join(Drawing::Tile.name_of(0)).exists());
+    assert!(scratch.path().join(Drawing::Tile.name_of(2)).exists());
     assert_eq!(
-        std::fs::read(scratch.path().join(name_of(1))).unwrap(),
+        std::fs::read(scratch.path().join(Drawing::Tile.name_of(1))).unwrap(),
         b"tile"
     );
 }

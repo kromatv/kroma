@@ -8,12 +8,13 @@ use crate::infra::subtitles::cache_path;
 use crate::state::SharedState;
 use crate::test_support::{seed_movie, seed_show_episode, test_state};
 
-const FILM_STAGES: [&str; 8] = [
+const FILM_STAGES: [&str; 9] = [
     "pipeline.probe",
     "pipeline.metadata",
     "pipeline.storyboard",
     "pipeline.preview",
     "pipeline.songs",
+    "pipeline.faces",
     "pipeline.subtitles",
     "pipeline.credits",
     "pipeline.embed",
@@ -107,6 +108,7 @@ fn an_episode_queues_its_season_and_leaves_the_metadata_to_its_show() {
             "pipeline.storyboard",
             "pipeline.preview",
             "pipeline.songs",
+            "pipeline.faces",
             "pipeline.subtitles",
             "pipeline.markers"
         ]
@@ -147,6 +149,7 @@ fn a_show_queues_itself_its_seasons_and_every_episode() {
             "pipeline.storyboard",
             "pipeline.preview",
             "pipeline.songs",
+            "pipeline.faces",
             "pipeline.subtitles",
             "pipeline.markers",
             "pipeline.embed"

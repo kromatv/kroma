@@ -64,6 +64,8 @@
   "jobs.pipeline.credits.name": "Film credits detection",
   "jobs.pipeline.embed.desc": "Prepares the suggestions of \"For You\" and the similar titles.",
   "jobs.pipeline.embed.name": "Content embeddings",
+  "jobs.pipeline.faces.desc": "Finds when each member of the cast is on screen, from their photo.",
+  "jobs.pipeline.faces.name": "Cast on screen",
   "jobs.pipeline.loudness.desc": "Measures the loudness of each file to find dialogue that is too quiet.",
   "jobs.pipeline.loudness.name": "Loudness analysis",
   "jobs.pipeline.markers.desc": "Finds the intros and credits of episodes from their sound.",

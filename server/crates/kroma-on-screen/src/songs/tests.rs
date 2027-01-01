@@ -14,11 +14,9 @@ fn sound(seed: u32, items: usize) -> Vec<u32> {
 }
 
 fn blurred(items: &[u32], bits: u32) -> Vec<u32> {
+    let wrong = (1_u32 << bits) - 1;
     let noise = sound(99, items.len());
-    let blur = |(item, noise): (&u32, u32)| {
-        (0..bits).fold(*item, |item, bit| item ^ 1 << (noise >> (bit * 5) & 31))
-    };
-    items.iter().zip(noise).map(blur).collect()
+    items.iter().zip(noise).map(|(item, noise)| item ^ wrong.rotate_left(noise & 31)).collect()
 }
 
 fn film(parts: &[&[u32]]) -> Vec<u32> {
@@ -109,6 +107,28 @@ fn a_few_seconds_alike_are_not_a_song() {
     let heard = found(&film, &[song(&played)]);
 
     assert_eq!(heard, vec![]);
+}
+
+#[test]
+fn a_rough_likeness_is_a_song_only_when_it_lasts() {
+    let played = sound(1, TWO_MINUTES);
+    let rough = blurred(&played, 8);
+    let brief = film(&[&sound(2, 800), &rough[..80], &sound(3, 800)]);
+    let long = film(&[&sound(2, 800), &rough[..240], &sound(3, 800)]);
+
+    let heard = [brief, long].map(|film| found(&film, &[song(&played)]).len());
+
+    assert_eq!(heard, [0, 1]);
+}
+
+#[test]
+fn a_brief_passage_heard_clearly_is_a_song() {
+    let played = sound(1, TWO_MINUTES);
+    let film = film(&[&sound(2, 800), &played[..80], &sound(3, 800)]);
+
+    let heard = found(&film, &[song(&played)]);
+
+    assert_eq!(heard, vec![at(0, 800..880)]);
 }
 
 #[test]

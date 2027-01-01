@@ -6,6 +6,8 @@
   "admin.moduleStore.doAcquisitionHint": "Khi có người yêu cầu một bộ phim.",
   "admin.moduleStore.doEmbedder": "Tìm theo ý nghĩa",
   "admin.moduleStore.doEmbedderHint": "Tìm phim theo nội dung và nhận đề xuất sát hơn.",
+  "admin.moduleStore.doFaces": "Cho biết ai đang trên màn hình",
+  "admin.moduleStore.doFacesHint": "Nhận ra diễn viên của phim mà không hình ảnh nào rời khỏi máy chủ.",
   "admin.moduleStore.doHomeRow": "Thêm hàng phim vào trang chủ",
   "admin.moduleStore.doHomeRowHint": "Phim do mô-đun chọn, nằm cạnh các hàng của KROMA.",
   "admin.moduleStore.doImporter": "Chuyển từ máy chủ khác",

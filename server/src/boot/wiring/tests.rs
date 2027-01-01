@@ -47,14 +47,15 @@ async fn a_module_is_turned_on_until_its_setting_turns_it_off() {
 }
 
 #[test]
-fn the_importers_and_the_home_rows_are_asked_through_their_points() {
+fn the_importers_the_home_rows_and_the_faces_are_asked_through_their_points() {
     let t = test_app();
     let nobody: Contributions = Arc::new(|_| Vec::new());
 
     let services = point_services(&t.supervisor, &nobody);
 
     let ids: Vec<_> = services.iter().map(|(id, _)| *id).collect();
-    assert_eq!(ids, [TypeId::of::<Importers>(), TypeId::of::<HomeRows>()]);
+    let expected = [TypeId::of::<Importers>(), TypeId::of::<HomeRows>(), TypeId::of::<Faces>()];
+    assert_eq!(ids, expected);
 }
 
 #[tokio::test]

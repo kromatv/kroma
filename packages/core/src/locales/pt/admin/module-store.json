@@ -6,6 +6,8 @@
   "admin.moduleStore.doAcquisitionHint": "Quando alguém pede um filme ou uma série.",
   "admin.moduleStore.doEmbedder": "Buscar pelo significado",
   "admin.moduleStore.doEmbedderHint": "Encontre um filme pelo que ele conta e receba sugestões mais certeiras.",
+  "admin.moduleStore.doFaces": "Dizer quem está na tela",
+  "admin.moduleStore.doFacesHint": "Reconhece o elenco de um título sem que nenhuma imagem saia do servidor.",
   "admin.moduleStore.doHomeRow": "Adicionar fileiras ao início",
   "admin.moduleStore.doHomeRowHint": "Títulos escolhidos por um módulo, ao lado dos títulos do KROMA.",
   "admin.moduleStore.doImporter": "Vir de outro servidor",

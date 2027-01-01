@@ -107,6 +107,37 @@
         }
       }
     },
+    "faces": {
+      "version": 1,
+      "revision": 1,
+      "answers": "one",
+      "doc": "Finds the faces in pictures and describes each as a vector, for the core to say which of a title's cast is on screen. It is given pictures alone: no title and no name.",
+      "methods": {
+        "read": {
+          "ask": "FacesAsk",
+          "answer": "[[Face]]",
+          "envelope": "bare",
+          "limits": { "askBytes": 16777216, "seconds": 300 },
+          "doc": "The faces of each picture, one list per picture in the order sent, empty where there is none or the picture cannot be read.",
+          "examples": [
+            {
+              "ask": { "pictures": ["/9j/4AAQ", "/9j/4AAR"] },
+              "answer": [
+                [{ "x": 0.25, "y": 0.1, "width": 0.2, "height": 0.4, "sure": 0.93, "vector": [0.6, 0.8] }],
+                []
+              ]
+            },
+            { "ask": { "pictures": [] }, "answer": [] }
+          ]
+        },
+        "meta": {
+          "answer": "FacesMeta",
+          "envelope": "bare",
+          "doc": "The model the vectors come from, and how near two of one person are.",
+          "examples": [{ "answer": { "model": "sface-2021dec", "alike": 0.363 } }]
+        }
+      }
+    },
     "network": {
       "version": 1,
       "revision": 1,
@@ -605,6 +636,28 @@
           "omit": "none",
           "doc": "Minimum cosine for a themed hit. The core reads it absent as 1.0, never 0."
         }
+      }
+    },
+    "FacesAsk": {
+      "fields": {
+        "pictures": { "type": "[string]", "doc": "Each a JPEG in base64. The core sends at most 16 at once." }
+      }
+    },
+    "Face": {
+      "doc": "One face. Its place and size are fractions of the picture, from its top left corner.",
+      "fields": {
+        "x": "f32",
+        "y": "f32",
+        "width": "f32",
+        "height": "f32",
+        "sure": { "type": "f32", "doc": "How sure the provider is that it is a face, 0 to 1." },
+        "vector": { "type": "[f32]", "doc": "Two vectors are compared by the cosine of their angle." }
+      }
+    },
+    "FacesMeta": {
+      "fields": {
+        "model": { "type": "string", "doc": "Changes whenever the same picture may give another vector. The core then reads every title again." },
+        "alike": { "type": "f32", "doc": "The cosine above which two faces are one person." }
       }
     },
     "NetworkOffer": {

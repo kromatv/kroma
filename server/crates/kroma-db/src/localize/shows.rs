@@ -150,7 +150,7 @@ fn overlay_listed(conn: &Connection, detail: &mut ShowDetail, languages: &[&str]
     Ok(())
 }
 
-fn texts_of(
+pub(super) fn texts_of(
     conn: &Connection,
     (kind, ids): (&str, &[String]),
     languages: &[&str],

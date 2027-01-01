@@ -23,6 +23,7 @@ use kroma_domain::{CastMember, Metadata, Show};
 
 use layer::Ask;
 
+mod cast;
 mod chosen;
 mod items;
 mod layer;
@@ -32,6 +33,7 @@ mod splash;
 #[cfg(test)]
 mod test_support;
 
+pub use cast::*;
 pub use items::*;
 pub use shows::*;
 pub use splash::*;

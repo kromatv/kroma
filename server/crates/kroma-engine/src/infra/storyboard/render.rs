@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use kroma_media::VideoEngine;
 use kroma_media::ffmpeg_run::Cancel;
-use kroma_media::storyboard::{self, Plan, TILE_H, TILE_W};
+use kroma_media::storyboard::{self, Drawing, Plan, TILE_H, TILE_W};
 use kroma_media::tmp_file::with_tmp;
 
 use crate::infra::image::{encode_webp, Picture, Webp};
@@ -95,14 +95,16 @@ fn mosaic(source: &Source, scratch: &Path, cancel: Cancel) -> Result<PathBuf, St
     let grabber = storyboard::Grabber {
         input: &source.path,
         decode: storyboard::probe(&source.path, source.duration_s, source.footprint),
+        drawing: Drawing::Tile,
         need: source.footprint,
         cancel,
     };
+    let seconds = plan.seconds();
     match source.engine {
         VideoEngine::Kv1 => grabber
-            .grab_found(&plan, scratch)
-            .or_else(|_| grabber.grab(&plan, scratch))?,
-        VideoEngine::Ffmpeg => grabber.grab(&plan, scratch)?,
+            .grab_found(&seconds, scratch)
+            .or_else(|_| grabber.grab(&seconds, scratch))?,
+        VideoEngine::Ffmpeg => grabber.grab(&seconds, scratch)?,
     }
     // Bail before the montage so a half-sampled sheet is never published.
     if cancel() {

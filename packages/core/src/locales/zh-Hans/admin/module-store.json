@@ -6,6 +6,8 @@
   "admin.moduleStore.doAcquisitionHint": "有人请求电影或剧集时使用。",
   "admin.moduleStore.doEmbedder": "按含义搜索",
   "admin.moduleStore.doEmbedderHint": "根据内容查找电影，推荐也更贴切。",
+  "admin.moduleStore.doFaces": "显示谁在画面中",
+  "admin.moduleStore.doFacesHint": "识别作品的演员，画面不会离开服务器。",
   "admin.moduleStore.doHomeRow": "在首页添加栏目",
   "admin.moduleStore.doHomeRowHint": "由模块挑选的作品，与 KROMA 的栏目一同显示。",
   "admin.moduleStore.doImporter": "从其他服务器迁移",

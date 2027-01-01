@@ -35,6 +35,7 @@ const SAID = [
   { point: 'trailer', name: 'Trailer', icon: 'movie' },
   { point: 'transcriber', name: 'Transcriber', icon: 'badge-cc' },
   { point: 'embedder', name: 'Embedder', icon: 'sparkles' },
+  { point: 'faces', name: 'Faces', icon: 'users' },
   { point: 'home-row', name: 'HomeRow', icon: 'layout-list' },
   { point: 'acquisition', name: 'Acquisition', icon: 'download' },
   { point: 'network', name: 'Network', icon: 'shield-lock' },

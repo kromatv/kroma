@@ -22,7 +22,8 @@ const PICTURE_ALONE: [&str; 6] = [
     "-write_tmcd",
     "0",
 ];
-const TO_SDR: &str = ":out_primaries=bt709:out_transfer=bt709:out_color_matrix=bt709:out_range=tv";
+/// Added to a `scale` of a film in high dynamic range, which it makes ordinary.
+pub(crate) const TO_SDR: &str = ":out_primaries=bt709:out_transfer=bt709:out_color_matrix=bt709:out_range=tv";
 
 /// What a preview is encoded in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

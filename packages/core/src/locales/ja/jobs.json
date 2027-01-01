@@ -64,6 +64,8 @@
   "jobs.pipeline.credits.name": "映画のクレジット検出",
   "jobs.pipeline.embed.desc": "「おすすめ」と似ている作品の候補を用意します。",
   "jobs.pipeline.embed.name": "コンテンツの埋め込み",
+  "jobs.pipeline.faces.desc": "出演者の写真をもとに、画面に映っている場面を見つけます。",
+  "jobs.pipeline.faces.name": "画面に映る出演者",
   "jobs.pipeline.loudness.desc": "各ファイルの音量を測り、セリフが小さすぎるものを見つけます。",
   "jobs.pipeline.loudness.name": "ラウドネス解析",
   "jobs.pipeline.markers.desc": "エピソードの音声から、イントロとクレジットを見つけます。",

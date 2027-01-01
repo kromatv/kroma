@@ -64,6 +64,8 @@
   "jobs.pipeline.credits.name": "اكتشاف شارة النهاية في الأفلام",
   "jobs.pipeline.embed.desc": "يجهّز اقتراحات «لك» والأعمال المشابهة.",
   "jobs.pipeline.embed.name": "تضمينات المحتوى",
+  "jobs.pipeline.faces.desc": "يحدد متى يظهر كل ممثل على الشاشة انطلاقًا من صورته.",
+  "jobs.pipeline.faces.name": "الممثلون على الشاشة",
   "jobs.pipeline.loudness.desc": "يقيس شدة صوت كل ملف لرصد الحوارات الخافتة.",
   "jobs.pipeline.loudness.name": "تحليل شدة الصوت",
   "jobs.pipeline.markers.desc": "يكتشف مقدمات الحلقات وشارات نهايتها من صوتها.",

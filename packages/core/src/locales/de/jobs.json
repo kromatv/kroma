@@ -64,6 +64,8 @@
   "jobs.pipeline.credits.name": "Abspannerkennung bei Filmen",
   "jobs.pipeline.embed.desc": "Bereitet die Vorschläge für „Für dich“ und ähnliche Titel vor.",
   "jobs.pipeline.embed.name": "Inhalts-Embeddings",
+  "jobs.pipeline.faces.desc": "Erkennt anhand der Fotos, wann wer aus der Besetzung zu sehen ist.",
+  "jobs.pipeline.faces.name": "Besetzung im Bild",
   "jobs.pipeline.loudness.desc": "Misst die Lautstärke jeder Datei, um zu leise Dialoge zu finden.",
   "jobs.pipeline.loudness.name": "Lautheitsanalyse",
   "jobs.pipeline.markers.desc": "Erkennt Intro und Abspann der Folgen an ihrem Ton.",

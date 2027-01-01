@@ -6,6 +6,8 @@
   "admin.moduleStore.doAcquisitionHint": "عندما يطلب أحد فيلمًا أو مسلسلًا.",
   "admin.moduleStore.doEmbedder": "البحث بالمعنى",
   "admin.moduleStore.doEmbedderHint": "اعثر على فيلم من خلال قصته، واحصل على توصيات أدق.",
+  "admin.moduleStore.doFaces": "معرفة من يظهر على الشاشة",
+  "admin.moduleStore.doFacesHint": "يتعرّف على ممثلي العمل دون أن تغادر أي صورة الخادم.",
   "admin.moduleStore.doHomeRow": "إضافة صفوف إلى الرئيسية",
   "admin.moduleStore.doHomeRowHint": "أعمال تختارها وحدة، إلى جانب أعمال KROMA.",
   "admin.moduleStore.doImporter": "الانتقال من خادم آخر",

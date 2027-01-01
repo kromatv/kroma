@@ -18,6 +18,7 @@ pub mod metadata;
 pub mod preview;
 pub mod probe;
 pub mod ratings;
+pub mod faces;
 pub mod songs;
 pub mod storyboard;
 pub mod subtitles;

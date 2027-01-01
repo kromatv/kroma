@@ -8,8 +8,8 @@ copy of another module's contract.
 ## How points are named
 
 The module that defines a point names it `<its id>/<local name>`, such as
-`tv.kroma.torrents/vpn`, so two authors cannot collide. The eight points the
-core calls are bare: `acquisition`, `transcriber`, `embedder`, `network`,
+`tv.kroma.torrents/vpn`, so two authors cannot collide. The nine points the
+core calls are bare: `acquisition`, `transcriber`, `embedder`, `faces`, `network`,
 `network-policy`, `trailer`, `importer` and `home-row`. Only the core defines a bare
 point, and their contract is
 [`server/crates/kroma/points/core.json`](../../server/crates/kroma/points/core.json).
@@ -295,7 +295,7 @@ copy changes only when its author refreshes it.
    and the [conformance suite](testing.md#check-a-point-against-its-contract)
    show what the new revision changed.
 
-The core's eight points are in `server/crates/kroma/points/core.json` and need
+The core's nine points are in `server/crates/kroma/points/core.json` and need
 no pin. A `.kmod` carries the contract its own module defines, for other
 authors to pin, and none of its copies. The server never reads it, so a contract
 changes nothing an installed module does.

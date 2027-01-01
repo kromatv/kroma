@@ -6,6 +6,8 @@
   "admin.moduleStore.doAcquisitionHint": "누군가 영화나 시리즈를 요청하면 작동합니다.",
   "admin.moduleStore.doEmbedder": "의미로 검색",
   "admin.moduleStore.doEmbedderHint": "내용으로 영화를 찾고, 더 잘 맞는 추천을 받습니다.",
+  "admin.moduleStore.doFaces": "화면에 누가 나오는지 알려 주기",
+  "admin.moduleStore.doFacesHint": "작품의 출연진을 알아봅니다. 이미지는 서버 밖으로 나가지 않습니다.",
   "admin.moduleStore.doHomeRow": "홈에 새 목록 추가",
   "admin.moduleStore.doHomeRowHint": "모듈이 고른 작품을 KROMA의 추천과 함께 보여 줍니다.",
   "admin.moduleStore.doImporter": "다른 서버에서 옮겨 오기",

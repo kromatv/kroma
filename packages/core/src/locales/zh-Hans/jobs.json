@@ -64,6 +64,8 @@
   "jobs.pipeline.credits.name": "电影片尾检测",
   "jobs.pipeline.embed.desc": "为“为你推荐”和相似作品准备推荐内容。",
   "jobs.pipeline.embed.name": "内容向量",
+  "jobs.pipeline.faces.desc": "根据照片找出每位演员出镜的时刻。",
+  "jobs.pipeline.faces.name": "出镜演员",
   "jobs.pipeline.loudness.desc": "测量每个文件的音量，找出对白过轻的文件。",
   "jobs.pipeline.loudness.name": "响度分析",
   "jobs.pipeline.markers.desc": "根据声音找出分集的片头和片尾。",

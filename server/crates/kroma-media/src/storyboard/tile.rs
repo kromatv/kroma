@@ -10,7 +10,7 @@ use crate::ffmpeg_gate::Footprint;
 use crate::ffmpeg_run::{run_capturing, run_capturing_cancellable, Cancel};
 use crate::{input, machine};
 
-use super::{Plan, TILE_H, TILE_W};
+use super::{Drawing, TILE_H, TILE_W};
 
 const TILE_TIMEOUT: Duration = Duration::from_secs(120);
 const MAX_WORKERS: usize = 8;
@@ -64,6 +64,7 @@ fn race(input: &str, dur_s: f64, need: Footprint) -> Option<Decode> {
         let grabber = Grabber {
             input,
             decode,
+            drawing: Drawing::Tile,
             need,
             cancel: &|| false,
         };
@@ -101,20 +102,24 @@ fn quicker(mut timed: impl FnMut(Decode) -> Option<Duration>) -> Decode {
 pub struct Grabber<'a> {
     pub input: &'a str,
     pub decode: Decode,
+    pub drawing: Drawing,
     /// What each pass draws from the budget.
     pub need: Footprint,
     pub cancel: Cancel<'a>,
 }
 
 impl Grabber<'_> {
-    /// Grab every tile of `plan` with a fast keyframe seek, several in parallel
-    /// as far as the budget admits passes, writing `px_<NNNN>.png` into
-    /// `scratch`. One failed seek is tolerated (it becomes black padding through
-    /// [`fill_gaps`]), and nothing landing at all is an error carrying the first
+    /// Grab the picture at each of `seconds` with a fast keyframe seek, several in
+    /// parallel as far as the budget admits passes, writing each into `scratch` under
+    /// the [`Drawing::name_of`] its place. One failed seek is tolerated (a sheet pads it
+    /// through [`fill_gaps`]), and nothing landing at all is an error carrying the first
     /// cause captured. Blocking; run it on a blocking thread.
-    pub fn grab(&self, plan: &Plan, scratch: &Path) -> Result<(), String> {
-        let tile = |tile| self.tile(plan.at(tile), &scratch.join(name_of(tile)));
-        match self.share_out(plan.count, tile) {
+    pub fn grab(&self, seconds: &[u32], scratch: &Path) -> Result<(), String> {
+        let tile = |place: u32| {
+            let to = scratch.join(self.drawing.name_of(place));
+            self.tile(seconds[place as usize], &to)
+        };
+        match self.share_out(seconds.len() as u32, tile) {
             (0, failed) => Err(failed.unwrap_or_else(|| "no tiles produced".to_string())),
             _ => Ok(()),
         }
@@ -156,7 +161,7 @@ impl Grabber<'_> {
             .arg("-noaccurate_seek")
             .args(input::file(self.input))
             .args(["-an", "-sn", "-dn", "-frames:v", "1"])
-            .args(drawn())
+            .args(self.drawing.args())
             .arg(out);
         run_capturing_cancellable(cmd, TILE_TIMEOUT, self.need, self.cancel)?;
         match out.exists() {
@@ -166,21 +171,12 @@ impl Grabber<'_> {
     }
 }
 
-/// How a picture is made a tile and written.
-pub(super) fn drawn() -> [String; 5] {
-    let fill = format!(
-        "scale={TILE_W}:{TILE_H}:force_original_aspect_ratio=increase,crop={TILE_W}:{TILE_H}"
-    );
-    // A ten bit source writes 16 bits a channel, and ffmpeg 8.1 laid a grid of
-    // those out as a black sheet.
-    ["-vf", &fill, "-pix_fmt", "rgb24", "-y"].map(str::to_owned)
-}
-
 /// Backfill every `px_<NNNN>.png` a seek did not produce with a black tile, so
 /// the cells after it are not shifted.
 pub fn fill_gaps(scratch: &Path, count: u32) {
+    let place = |index| scratch.join(Drawing::Tile.name_of(index));
     let missing: Vec<u32> = (0..count)
-        .filter(|index| !scratch.join(name_of(*index)).exists())
+        .filter(|index| !place(*index).exists())
         .collect();
     if missing.is_empty() {
         return;
@@ -195,14 +191,8 @@ pub fn fill_gaps(scratch: &Path, count: u32) {
         .arg(&black);
     let _ = run_capturing(cmd, TILE_TIMEOUT);
     for index in missing {
-        let _ = std::fs::copy(&black, scratch.join(name_of(index)));
+        let _ = std::fs::copy(&black, place(index));
     }
-}
-
-pub(super) const TILE_PATTERN: &str = "px_%04d.png";
-
-pub(super) fn name_of(index: u32) -> String {
-    format!("px_{index:04}.png")
 }
 
 // One per core, clamped to a sane band: seeks are IO- and decode-bound, so a

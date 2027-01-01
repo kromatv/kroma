@@ -2,16 +2,11 @@ use std::path::PathBuf;
 
 use crate::ffmpeg_gate::Footprint;
 use crate::input;
-use crate::storyboard::Decode;
+use crate::storyboard::{Decode, Drawing};
 
 use super::*;
 
-const PLAN: Plan = Plan {
-    interval: 3,
-    cols: 2,
-    rows: 2,
-    count: 4,
-};
+const SECONDS: [u32; 4] = [0, 3, 6, 9];
 const AT_SIX_SECONDS: Range<usize> = 8_850..9_950;
 const LEANING_BACK: &str = "open-gop=1:bframes=2:keyint=12:min-keyint=12:scenecut=0";
 const ON_THEIR_OWN: &str = "bframes=0:keyint=12:min-keyint=12:scenecut=0";
@@ -40,22 +35,23 @@ fn reading<'a>(film: &'a Path, cancel: &'a (dyn Fn() -> bool + Sync)) -> Grabber
     Grabber {
         input: film.to_str().unwrap(),
         decode: Decode::Keyframes,
+        drawing: Drawing::Tile,
         need: Footprint::LIGHT,
         cancel,
     }
 }
 
-fn tiles(film: &Path, by: fn(&Grabber, &Plan, &Path) -> Result<(), String>) -> Vec<Vec<u8>> {
+fn tiles(film: &Path, by: fn(&Grabber, &[u32], &Path) -> Result<(), String>) -> Vec<Vec<u8>> {
     let scratch = kroma_testing::temp_dir("stills-tiles");
     let grabber = reading(film, &|| false);
-    by(&grabber, &PLAN, scratch.path()).unwrap();
-    let read = |tile| std::fs::read(scratch.path().join(name_of(tile))).unwrap();
-    (0..PLAN.count).map(read).collect()
+    by(&grabber, &SECONDS, scratch.path()).unwrap();
+    let read = |tile| std::fs::read(scratch.path().join(Drawing::Tile.name_of(tile))).unwrap();
+    (0..4).map(read).collect()
 }
 
 fn are_the_same(film: &Path) -> Vec<bool> {
-    let ours = tiles(film, |by, plan, to| by.grab_found(plan, to));
-    let theirs = tiles(film, |by, plan, to| by.grab(plan, to));
+    let ours = tiles(film, |by, at, to| by.grab_found(at, to));
+    let theirs = tiles(film, |by, at, to| by.grab(at, to));
     ours.iter().zip(&theirs).map(|(ours, theirs)| ours == theirs).collect()
 }
 
@@ -78,7 +74,7 @@ fn a_film_with_no_index_has_the_tiles_it_would_have_with_one() {
     let film = h264(dir.path(), ON_THEIR_OWN);
     let without = crate::test_support::unindexed(&film);
 
-    let ours = [&film, &without].map(|film| tiles(film, |by, plan, to| by.grab_found(plan, to)));
+    let ours = [&film, &without].map(|film| tiles(film, |by, at, to| by.grab_found(at, to)));
 
     assert!(ours[0] == ours[1]);
 }
@@ -90,7 +86,7 @@ fn what_kv1_does_not_read_is_left_to_ffmpeg() {
     std::fs::write(&film, b"RIFF").unwrap();
     let grabber = reading(&film, &|| false);
 
-    let refused = grabber.grab_found(&PLAN, dir.path());
+    let refused = grabber.grab_found(&SECONDS, dir.path());
 
     assert!(refused.unwrap_err().contains("not repackaged here"));
 }
@@ -104,7 +100,7 @@ fn a_sheet_with_a_picture_missing_is_refused() {
     std::fs::write(&film, broken).unwrap();
     let grabber = reading(&film, &|| false);
 
-    let refused = grabber.grab_found(&PLAN, dir.path());
+    let refused = grabber.grab_found(&SECONDS, dir.path());
 
     assert_eq!(refused, Err("tile 3 was not drawn".to_string()));
 }
@@ -115,7 +111,7 @@ fn a_drawing_called_off_says_so() {
     let film = kroma_testing::clip(dir.path());
     let grabber = reading(&film, &|| true);
 
-    let refused = grabber.grab_found(&PLAN, dir.path());
+    let refused = grabber.grab_found(&SECONDS, dir.path());
 
     assert_eq!(refused, Err("cancelled".to_string()));
 }

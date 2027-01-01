@@ -5,8 +5,7 @@ use std::time::Duration;
 use crate::ffmpeg_run::run_capturing;
 use crate::input;
 
-use super::tile::TILE_PATTERN;
-use super::Plan;
+use super::{Drawing, Plan};
 
 const TIMEOUT: Duration = Duration::from_secs(600);
 const JPEG_QUALITY: &str = "12";
@@ -25,7 +24,7 @@ pub fn montage(scratch: &Path, plan: &Plan, out: &Path) -> Result<(), String> {
         "-start_number",
         "0",
     ])
-    .args(input::file(scratch.join(TILE_PATTERN)))
+    .args(input::file(scratch.join(Drawing::Tile.pattern())))
     .args([
         "-frames:v",
         "1",
@@ -57,8 +56,6 @@ mod tests {
 
     use crate::ffmpeg_gate::Footprint;
     use crate::storyboard::{Decode, Grabber};
-
-    use super::super::tile::name_of;
 
     fn ten_bit_clip(dir: &Path) -> Option<PathBuf> {
         let clip = dir.join("clip.mp4");
@@ -108,12 +105,13 @@ mod tests {
         let grabber = Grabber {
             input: &clip.to_string_lossy(),
             decode: Decode::Keyframes,
+            drawing: Drawing::Tile,
             need: Footprint::LIGHT,
             cancel: &|| false,
         };
-        grabber.tile(0, &tiles.join(name_of(0))).unwrap();
+        grabber.tile(0, &tiles.join(Drawing::Tile.name_of(0))).unwrap();
         for cell in 1..plan.count {
-            std::fs::copy(tiles.join(name_of(0)), tiles.join(name_of(cell))).unwrap();
+            std::fs::copy(tiles.join(Drawing::Tile.name_of(0)), tiles.join(Drawing::Tile.name_of(cell))).unwrap();
         }
         let mosaic = dir.path().join("mosaic.png");
         let sheet = dir.path().join("sheet.jpg");
@@ -121,8 +119,8 @@ mod tests {
         montage(&tiles, &plan, &mosaic).unwrap();
         encode_jpeg(&mosaic, &sheet).unwrap();
 
-        assert_eq!(depth_of(&tiles.join(name_of(0))), "rgb24");
-        assert!(brightest(&tiles.join(name_of(0))) > 16, "the tile is black");
+        assert_eq!(depth_of(&tiles.join(Drawing::Tile.name_of(0))), "rgb24");
+        assert!(brightest(&tiles.join(Drawing::Tile.name_of(0))) > 16, "the tile is black");
         assert!(brightest(&sheet) > 16, "the sheet is black");
     }
 }

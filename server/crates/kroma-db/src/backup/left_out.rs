@@ -20,6 +20,7 @@ const REBUILT_FROM_THE_MEDIA_AND_ITS_PROVIDERS: &[&str] = &[
     "episode_guide",
     "file_chapters",
     "file_segments",
+    "file_cast",
     "file_songs",
     "item_suggestions",
     "item_vectors",

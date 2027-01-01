@@ -59,7 +59,7 @@ tv.kroma.indexer/engine
 ```
 
 The handful the CORE calls are bare: `acquisition`, `transcriber`, `embedder`,
-`network`, `network-policy`, `trailer`, `importer` and `home-row`. The core has no manifest to define one in
+`faces`, `network`, `network-policy`, `trailer`, `importer` and `home-row`. The core has no manifest to define one in
 and nothing else may define one. A bare name is the core's; a name with a `/`
 belongs to the module before it.
 
@@ -162,7 +162,8 @@ and the word names neither the site it comes from nor the module that fetches
 it. `importer` passes: the core needs another media server's household
 described in neutral terms, and the word names neither a vendor nor a module.
 `home-row` passes: the home page takes rows from outside the core, and the
-word says where they go, not who fills them.
+word says where they go, not who fills them. `faces` passes: the player needs to
+know who is on screen, and the word names neither a model nor who runs it.
 `pipeline-stage` passes. `metadata-provider` passes. `search-ranker` passes.
 
 An earlier draft of this rule failed `embedder` and `transcriber` too, on the
@@ -257,7 +258,7 @@ The rules every reader and writer keeps, for every point at every version:
 
   Bare today: `tv.kroma.torrents/client` `status`, `tv.kroma.torrents/grab`
   `gate-open` and `held`, all of `tv.kroma.torrents/vpn`, and the `embedder`,
-  `transcriber`, `network` and `network-policy` points. Bytes:
+  `faces`, `transcriber`, `network` and `network-policy` points. Bytes:
   `trailer` `read`. Every other method uses `result`.
 - **W3 Unknown fields** are ignored by every reader, at every depth.
 - **W4 Missing fields** read as `0`, `""`, `false`, empty or none, and `null`
@@ -585,7 +586,7 @@ under a new id is picked up by the download module at runtime, and neither the
 core nor the download module is edited to accept it.
 
 Mechanically, today: `server/Cargo.toml` deps no module; no crate
-under `server/` names a module's domain in a type, trait or function; the eight
-point names the core holds, `acquisition`, `transcriber`, `embedder`, `network`,
-`network-policy`, `trailer`, `importer` and `home-row`, are bare capability names in its own route table and composition root. The remaining
+under `server/` names a module's domain in a type, trait or function; the nine
+point names the core holds, `acquisition`, `transcriber`, `embedder`, `faces`,
+`network`, `network-policy`, `trailer`, `importer` and `home-row`, are bare capability names in its own route table and composition root. The remaining
 `tv.kroma.*` and point-name hits under `server/` are test fixtures and prose.
