@@ -7,6 +7,7 @@ mod books;
 mod channel;
 mod decoder;
 mod hearing;
+mod highs;
 mod lasting;
 mod layout;
 mod pace;
@@ -15,6 +16,8 @@ mod silence;
 mod spectrum;
 mod stream;
 mod tables;
+#[cfg(test)]
+mod testing;
 mod window;
 
 use crate::writer::Writer;

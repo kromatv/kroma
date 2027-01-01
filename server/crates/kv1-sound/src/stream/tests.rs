@@ -34,6 +34,16 @@ fn a_track_says_how_long_and_at_what_rate_whatever_it_is_coded_as() {
 }
 
 #[test]
+fn a_track_with_high_notes_is_read_from_furthest_before_a_moment() {
+    let with_high_notes = aac::Stream::of(&[0x13, 0x10]).map(Stream::Aac);
+
+    let warm = every().map(|stream| stream.warm());
+
+    assert_eq!(warm, [12_288; 6]);
+    assert_eq!(with_high_notes.map(|stream| stream.warm()), Some(49_152));
+}
+
+#[test]
 fn a_sample_that_says_nothing_is_silent_and_as_long_as_the_track_says() {
     let heard = every().map(|stream| {
         let mut sound = vec![1.0; 6];

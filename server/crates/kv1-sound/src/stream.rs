@@ -45,6 +45,17 @@ impl Stream {
         }
     }
 
+    /// How many samples before a moment have to be read for it to sound as it does to
+    /// one who reads the track from its beginning.
+    pub fn warm(&self) -> u32 {
+        /// What DTS takes, the longest of the others.
+        const USUAL: u32 = 12_288;
+        match self {
+            Self::Aac(stream) => stream.warm().max(USUAL),
+            _ => USUAL,
+        }
+    }
+
     pub(crate) fn reader(&self, form: Form) -> Box<dyn Reader> {
         match form {
             Form::Stereo => self.read_for::<STEREO>(),

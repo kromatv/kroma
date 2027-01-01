@@ -1,27 +1,21 @@
 use super::*;
+use crate::aac::testing::{Fields, Sound, hisses};
 use crate::bits::testing::written;
 
 /// Half a second of tones and of bursts of noise in stereo: long blocks and short ones,
 /// middle and sides, bands told by those of the left, noise shaped in time.
-const EVERY: &[u8] = include_bytes!("every.packets");
-/// Each thirteenth of the samples ffmpeg makes of it, in 16 bits.
-const BY_FFMPEG: &[u8] = include_bytes!("every.sound");
-const APART: usize = 13;
+const EVERY: Sound = Sound {
+    packets: include_bytes!("every.packets"),
+    by_ffmpeg: include_bytes!("every.sound"),
+    apart: 13,
+};
 
 const ONE: [u8; 2] = [0x11, 0x88];
 const TWO: [u8; 2] = [0x11, 0x90];
 
-type Fields = Vec<(u32, u32)>;
-
+// What a reader is told before the first of them is left out.
 fn blocks() -> Vec<&'static [u8]> {
-    let mut blocks = Vec::new();
-    let mut rest = EVERY;
-    while let Some((length, more)) = rest.split_first_chunk::<2>() {
-        let (block, more) = more.split_at(u16::from_be_bytes(*length).into());
-        blocks.push(block);
-        rest = more;
-    }
-    blocks.split_off(1)
+    EVERY.blocks().split_off(1)
 }
 
 fn decoder(config: [u8; 2]) -> Decoder<2> {
@@ -38,13 +32,6 @@ fn power(sound: &[[f32; 2]]) -> f32 {
     sound.iter().map(|[left, _]| left * left).sum()
 }
 
-// A channel of noise so loud in its first two bands, and of nothing above.
-fn hisses(loud: u32) -> Fields {
-    let shape = [(0, 1), (0, 2), (0, 1), (2, 6), (0, 1)];
-    let bands = [(13, 4), (2, 5), (256 + loud, 9), (0, 1), (0, 3)];
-    [&[(0, 3), (0, 4), (90, 8)], &shape[..], &bands].concat()
-}
-
 fn frame(elements: &[Fields]) -> Vec<u8> {
     written(&[elements.concat(), vec![(7, 3)]].concat())
 }
@@ -58,20 +45,7 @@ fn every_way_to_tell_a_sound_is_heard_as_ffmpeg_plays_it() {
         .flat_map(|block| heard(&mut decoder, block))
         .collect();
 
-    let (expected, _) = BY_FFMPEG.as_chunks::<4>();
-    assert_eq!(sound.len().div_ceil(APART), expected.len());
-    for (nth, (heard, [a, b, c, d])) in sound.iter().step_by(APART).zip(expected).enumerate() {
-        let expected = [i16::from_le_bytes([*a, *b]), i16::from_le_bytes([*c, *d])];
-        let is_near = heard
-            .iter()
-            .zip(expected)
-            .all(|(one, by)| (one - f32::from(by)).abs() < 1.2);
-        assert!(
-            is_near,
-            "sample {}: {heard:?}, not {expected:?}",
-            nth * APART
-        );
-    }
+    EVERY.assert_heard(&sound);
 }
 
 #[test]

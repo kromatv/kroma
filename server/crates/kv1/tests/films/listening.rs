@@ -1,9 +1,8 @@
 //! What a film sounds like, as KV1 and ffmpeg each play it for two speakers.
 
 use std::path::Path;
-use std::process::Command;
 
-use crate::support::film;
+use crate::support::{film, heard_by_ffmpeg};
 use kv1::{Film, Form, Wanted};
 
 const RATE: usize = 48_000;
@@ -23,17 +22,6 @@ fn heard(at: &Path, from: f64) -> Vec<i16> {
     });
     told.expect("go through the film");
     heard
-}
-
-fn heard_by_ffmpeg(at: &Path) -> Vec<i16> {
-    let ran = Command::new("ffmpeg")
-        .args(["-v", "error", "-nostdin", "-i"])
-        .arg(at)
-        .args(["-vn", "-ac", "2", "-f", "s16le", "-"])
-        .output()
-        .expect("run ffmpeg");
-    let (samples, _) = ran.stdout.as_chunks();
-    samples.iter().copied().map(i16::from_le_bytes).collect()
 }
 
 #[test]
