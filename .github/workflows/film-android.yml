@@ -33,7 +33,7 @@ jobs:
           gh run download "$BUILD_RUN" -n kroma-mobile-apk -D /tmp/apk
           tar -xf "$(find /tmp/spk -name '*-x86_64.spk' | head -1)" -C /tmp/spk
           tar -xf /tmp/spk/package.tgz -C /tmp/server
-          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg tesseract-ocr
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg tesseract-ocr python3-pil
       - name: Start a server with a few films
         run: |
           python3 film/setup.py /tmp/films "$PWD" media
@@ -88,14 +88,14 @@ jobs:
           adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || true
           sleep 5
           adb reverse tcp:4144 tcp:4144
-          for side in after before; do
+          for side in before after; do
             adb shell cmd statusbar collapse
             adb uninstall tv.kroma.app || true
             adb install -g "/tmp/$side.apk"
             adb shell cmd locale set-app-locales tv.kroma.app --locales fr-FR || true
             adb shell monkey -p tv.kroma.app -c android.intent.category.LAUNCHER 1
             sleep 45
-            python3 film/android.py "films/$side" || echo "::error::$side was not filmed to its end"
+            python3 film/count.py "films/$side" || echo "::error::$side was not filmed to its end"
           done
       - name: What they said
         if: ${{ !cancelled() }}
