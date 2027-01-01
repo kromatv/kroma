@@ -164,6 +164,9 @@ export class PhoneViewer implements Viewer {
     await this.sight.tap(/^Email or username$/);
     await this.app.erase(LONGEST_NAME);
     await this.sight.write(OWNER.username);
+    if ((await this.sight.find(/^Password$/)) === undefined) {
+      await this.app.enter();
+    }
     await this.sight.tap(/^Password$/);
     await this.app.erase(LONGEST_NAME);
     await this.app.type(password);

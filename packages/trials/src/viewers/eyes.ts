@@ -52,7 +52,7 @@ export function untilItSays(app: TrialApp, words: RegExp, longestMs = 20_000): P
   let last = '';
   const look = async () => {
     last = await read(app);
-    return words.exec(last)?.[0];
+    return words.exec(last)?.[0] ?? words.exec(await readLarge(app))?.[0];
   };
   return until(`"${words.source}" on screen`, longestMs, look).catch((error: unknown) => {
     throw new Error(`${String(error)}. It says: ${last.slice(0, 300)}`);

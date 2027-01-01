@@ -4,7 +4,7 @@ import { PLAIN_FILM } from '../server/library';
 import { isKept } from '../server/owner';
 import { untilItSays } from '../viewers/eyes';
 import { untilFilmIsAt } from '../viewers/film-clock';
-import { until } from '../viewers/patience';
+import { tryUpTo, until } from '../viewers/patience';
 import type { Sofa, Viewer } from '../viewers/viewer';
 import type { Check } from './check';
 import {
@@ -22,6 +22,7 @@ import { play } from './titles';
 
 const OPENS_MS = 1000;
 const KEEPS_MS = 10_000;
+const ROWS_TO_FILMS = 2;
 const AFTER_SEARCH_MS = 600_000;
 
 const WAYS_OUT = {
@@ -37,11 +38,14 @@ async function findFilm(viewer: Viewer, { more }: Sofa): Promise<void> {
   await viewer.see(FILM);
 }
 
+/** Goes down from the letters to the film found, past the searches made before. */
 async function toFilms({ remote }: Sofa): Promise<void> {
-  await remote.press('Down');
-  const { label } = await frame(remote);
-  if (!FILM.test(label)) {
-    throw new Error(`down from the letters, the frame is on ${label}`);
+  const isReached = await tryUpTo(ROWS_TO_FILMS, async () => {
+    await remote.press('Down');
+    return FILM.test((await frame(remote)).label);
+  });
+  if (!isReached) {
+    throw new Error(`down from the letters, the frame is on ${(await frame(remote)).label}`);
   }
 }
 

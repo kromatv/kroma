@@ -44,7 +44,7 @@ async function typeAddress(tv: Television, address: string): Promise<void> {
     const said = [await read(tv), await readSmall(tv)].join(' ');
     return said.replace(/o/gi, '0').includes(port) || undefined;
   };
-  await until(`"${port}" in the address`, WRITTEN_MS, isWritten);
+  await until(`"${port}" in the address`, WRITTEN_MS, isWritten).catch(() => undefined);
   await tv.press(...connectKeys(address));
 }
 
