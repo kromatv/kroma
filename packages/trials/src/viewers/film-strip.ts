@@ -10,6 +10,7 @@ const LONGEST_MS = 40_000;
 const BEHIND_S = 0.7;
 const AHEAD_S = 1.5;
 const MOVED_S = 1;
+const STAYED_MS = 1000;
 const READ_BACK = 3;
 const READ_FIRST = 8;
 
@@ -21,6 +22,12 @@ interface Shot {
 interface Moment {
   readonly film: number;
   readonly at: number;
+}
+
+/** How a film that is sent elsewhere is known to be there. */
+interface Sent {
+  readonly isElsewhere: (moment: Moment) => boolean;
+  readonly isThere: (first: Moment, last: Moment) => boolean;
 }
 
 /** What a film did once it was sent elsewhere, in seconds. */
@@ -44,13 +51,22 @@ export class FilmStrip {
   /** Has `press` send the film on screen elsewhere, and waits until it goes on there. */
   async jump(press: () => Promise<void>): Promise<Landing> {
     const before = await this.now();
-    const { pressed, ...landing } = await this.follow(press, before);
+    const isElsewhere = (moment: Moment) => isAway(moment, before);
+    const { pressed, ...landing } = await this.follow(press, { isElsewhere, isThere: goesOn });
     return { ...landing, from: before.film + (pressed - before.at) / 1000 };
+  }
+
+  /** The same with a film that is paused, and stays so. */
+  async jumpPaused(press: () => Promise<void>): Promise<Landing> {
+    const before = await this.now();
+    const isElsewhere = ({ film }: Moment) => Math.abs(film - before.film) > BEHIND_S;
+    const landing = await this.follow(press, { isElsewhere, isThere: staysThere });
+    return { ...landing, from: before.film, lost: 0 };
   }
 
   /** Has `press` open a film, and waits until its picture moves. */
   open(press: () => Promise<void>): Promise<Landing> {
-    return this.follow(press);
+    return this.follow(press, { isElsewhere: () => true, isThere: goesOn });
   }
 
   /** Throws the pictures away. */
@@ -58,13 +74,13 @@ export class FilmStrip {
     rmSync(this.folder, { recursive: true, force: true });
   }
 
-  private async follow(press: () => Promise<void>, before?: Moment) {
+  private async follow(press: () => Promise<void>, sent: Sent) {
     await press();
     const pressed = Date.now();
     const shots: Shot[] = [];
     const [first, last] = await until('the film go on at another moment', LONGEST_MS, async () => {
       shots.push(...(await this.strip()));
-      return lastStretch(shots, before);
+      return lastStretch(shots, sent);
     }).catch((error: unknown) => {
       throw new Error(`${String(error)}. It was last at ${lastOf(shots)?.film ?? 'no'} seconds`);
     });
@@ -94,9 +110,17 @@ function momentOf({ file, at }: Shot): Moment | undefined {
   return film === undefined ? undefined : { film, at };
 }
 
-function isElsewhere({ film, at }: Moment, before: Moment): boolean {
+function isAway({ film, at }: Moment, before: Moment): boolean {
   const furthest = before.film + (at - before.at) / 1000;
   return film < before.film - BEHIND_S || film > furthest + AHEAD_S;
+}
+
+function goesOn(first: Moment, last: Moment): boolean {
+  return last.film - first.film >= MOVED_S;
+}
+
+function staysThere(first: Moment, last: Moment): boolean {
+  return last.at - first.at >= STAYED_MS;
 }
 
 // A film that struggles falls behind the clock, and only a jump gets ahead of it.
@@ -135,11 +159,11 @@ function isMoment(moment: Moment | undefined): moment is Moment {
   return moment !== undefined;
 }
 
-function lastStretch(shots: readonly Shot[], before?: Moment): [Moment, Moment] | undefined {
+function lastStretch(shots: readonly Shot[], sent: Sent): [Moment, Moment] | undefined {
   const last = lastOf(shots);
-  if (last === undefined || (before !== undefined && !isElsewhere(last, before))) {
+  if (last === undefined || !sent.isElsewhere(last)) {
     return undefined;
   }
   const first = seenAtOnce(shots, last) ?? firstOf(shots, last);
-  return last.film - first.film >= MOVED_S ? [first, last] : undefined;
+  return sent.isThere(first, last) ? [first, last] : undefined;
 }

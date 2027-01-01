@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import { LiveTranscode } from '@kromatv/client/admin';
 import { z } from 'zod';
 import { inTurn } from '../in-turn';
@@ -13,9 +14,10 @@ import { openTitle, PLAY, play } from './titles';
 const LONGEST_MS = 900_000;
 const EARLIEST_S = 11;
 const LATEST_S = 2.5;
-const SHORTEST_SLIDE_S = 40;
+const SHORTEST_SLIDE_S = 20;
 const MOST_LOST_S = 1.2;
 const LEFT_AT_S = 404;
+const SLOW_PAGE_MS = 6000;
 const Transcodes = z.object({ sessions: z.array(LiveTranscode) });
 const Place = z.object({ positionMs: z.number() });
 
@@ -85,10 +87,21 @@ function slide(viewer: Viewer, [from, to]: readonly [number, number]): Move {
   return { name: `Seek bar to ${to} s`, press: () => viewer.slide(way) };
 }
 
-async function make({ strip }: Going, { name, press, by }: Move): Promise<Step> {
+// On a slow device the film goes on while the button is looked for, by as much as a press moves it.
+async function jump({ viewer, strip }: Going, press: () => Promise<void>): Promise<Landing> {
+  if (viewer.app.isSlow !== true) {
+    return strip.jump(press);
+  }
+  await viewer.control(/^Pause$/);
+  const landing = await strip.jumpPaused(press);
+  await strip.open(() => viewer.control(/^Play$/));
+  return landing;
+}
+
+async function make(going: Going, { name, press, by }: Move): Promise<Step> {
   try {
     let asked: number | undefined;
-    const landing = await strip.jump(async () => {
+    const landing = await jump(going, async () => {
       asked = await press();
     });
     const { from = 0 } = landing;
@@ -104,6 +117,7 @@ async function open({ viewer, strip }: Going): Promise<Step> {
   await openTitle(viewer, filmOf(viewer));
   const place = await house.owner.ask(`/progress/${id}`, Place.nullable());
   const name = place === null ? 'Opened' : 'Resumed';
+  await setTimeout(viewer.app.isSlow === true ? SLOW_PAGE_MS : 0);
   try {
     const landing = await strip.open(() => viewer.choose(PLAY));
     return stepOf(name, landing, (place?.positionMs ?? 0) / 1000);
@@ -128,7 +142,9 @@ async function askForPicture(viewer: Viewer): Promise<void> {
 // second language of the film, or once its volume is evened out, which a television offers with KV1.
 async function askForSound(viewer: Viewer, engine: Engine): Promise<void> {
   await play(viewer, filmOf(viewer));
-  await viewer.control(/^Pause$/);
+  if (viewer.app.isSlow === true) {
+    await viewer.control(/^Pause$/);
+  }
   await viewer.track('sound', /^French/);
   if (engine === 'kv1') {
     await viewer.set(/^Audio filters/, /^Night mode/);

@@ -47,6 +47,16 @@ it('follows a film sent on twice to the last place', async () => {
   expect(landing.at).toBeGreaterThan(40);
 });
 
+it('says where a paused film was moved to, and how long its picture took', async () => {
+  const strip = stripOf((ms) => (ms < 900 ? 40 : 30));
+
+  const landing = await strip.jumpPaused(nothing);
+
+  strip.close();
+  expect(landing).toMatchObject({ from: 40, at: 30, lost: 0 });
+  expect(landing.after).toBeLessThan(1.3);
+});
+
 it('waits for the picture of a film just opened', async () => {
   const strip = stripOf((ms) => (ms < 2000 ? undefined : 30 + (ms - 2000) / 1000));
 
@@ -58,8 +68,7 @@ it('waits for the picture of a film just opened', async () => {
 });
 
 it('counts a film that came back from its first picture, though a card then covers it', async () => {
-  const isCovered = (ms: number) => ms > 700 && ms < 5000;
-  const strip = stripOf((ms) => (ms < 300 || isCovered(ms) ? undefined : 20 + ms / 1000));
+  const strip = stripOf((ms) => (Math.abs(ms - 2850) < 2150 ? undefined : 20 + ms / 1000));
 
   const landing = await strip.open(nothing);
 

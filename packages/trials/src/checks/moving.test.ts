@@ -19,11 +19,17 @@ class Film {
   readonly chosen: string[] = [];
   private from = 0;
   private since = Date.now();
+  private isPaused = false;
 
   constructor(private readonly per = 10) {}
 
   at(): number {
-    return this.from + (Date.now() - this.since) / 1000;
+    return this.isPaused ? this.from : this.from + (Date.now() - this.since) / 1000;
+  }
+
+  open(second: number): void {
+    this.isPaused = false;
+    this.goTo(second);
   }
 
   goTo(second: number): void {
@@ -32,6 +38,12 @@ class Film {
   }
 
   press(name: RegExp, times = 1): void {
+    if (/Pause|Play/.test(name.source)) {
+      this.goTo(this.at());
+      this.isPaused = name.test('Pause');
+      this.chosen.push(name.source);
+      return;
+    }
     const way = name.test('Back 10 s') ? -1 : 1;
     this.goTo(this.at() + way * times * this.per);
   }
@@ -61,7 +73,7 @@ function watching(film: Film, device: Partial<TrialApp> = {}): Viewer {
     open: async () => undefined,
     see: async () => '',
     watching: async () => true,
-    choose: async () => film.goTo(LEFT_AT_S),
+    choose: async () => film.open(LEFT_AT_S),
     control: async (name: RegExp, times: number) => film.press(name, times),
     track: async (kind: string) => void film.chosen.push(kind),
     set: async (row: RegExp) => void film.chosen.push(row.source),
@@ -98,6 +110,21 @@ it('asks for a smaller picture alone on a computer', async () => {
   await moves(watching(film, { isComputer: true }));
 
   expect(new Set(film.chosen)).toEqual(new Set(['^Quality']));
+});
+
+it('holds the film of a slow device still at each press', async () => {
+  const film = new Film();
+
+  const told = await moves(watching(film, { isSlow: true }));
+
+  expect(film.chosen.slice(0, 5)).toEqual([
+    '^Pause$',
+    'sound',
+    '^Audio filters',
+    '^Pause$',
+    '^Play$',
+  ]);
+  expect(told).toMatch(/Back 10 s: \d\.\d s, from (\d+)\.\d to \d+\.\d for \d+\.\d\./);
 });
 
 it('fails on a press that goes too far, and says by how much', async () => {

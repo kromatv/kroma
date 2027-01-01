@@ -20,6 +20,7 @@ const CRASHED = /panicked|init failed|unhandled|uncaught|TypeError|ReferenceErro
 export class WindowsApp extends InstalledApp implements Television {
   readonly name = 'Windows app';
   readonly isComputer = true;
+  readonly isSlow = true;
   private hands: WindowsHands | undefined;
 
   constructor(
