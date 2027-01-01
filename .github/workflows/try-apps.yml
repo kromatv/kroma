@@ -202,6 +202,8 @@ jobs:
       - name: What the device itself said
         if: ${{ !cancelled() && (matrix.phone || matrix.simulated) }}
         run: |
+          timeout 60 adb logcat -b crash -d | tail -n 60 || true
+          timeout 60 adb logcat -d | grep -E "tv.kroma|ReactNative|AndroidRuntime|Killing|died" | tail -n 80 || true
           tail -n 60 "$RUNNER_TEMP/android/emulator.log" "${TMPDIR:-/tmp}"/kroma-trials-driver-*.log 2>/dev/null || true
           pgrep -af 'qemu|Simulator' || echo 'no device any more'
           free -m 2>/dev/null || vm_stat
