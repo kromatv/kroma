@@ -8,8 +8,8 @@ permissions:
   contents: read
   actions: read
 env:
-  BUILD_RUN: '53052389419'
-  SERVER_RUN: '53048517656'
+  BUILD_RUN: '53069508593'
+  SERVER_RUN: '53069508623'
   SIMULATOR_RUN: '53034299840'
   PHONE_RUN: '53034299840'
   MAC_SERVER_RUN: '53040472408'
@@ -63,7 +63,7 @@ jobs:
     needs: library
     if: fromJSON(needs.library.outputs.apps).include[0] != null
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 75
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.library.outputs.apps) }}
@@ -156,8 +156,13 @@ jobs:
           bun install --frozen-lockfile
           bun run build:web
           echo "KROMA_TRIALS_WEB=$PWD/clients/web/dist/client" >> "$GITHUB_ENV"
+<<<<<<< HEAD
       - name: The slideshow before and after
         timeout-minutes: 60
+=======
+      - name: Go through the list
+        timeout-minutes: 90
+>>>>>>> origin/test/try-every-app
         env:
           APP: ${{ matrix.app }}
           ONLY: ${{ needs.library.outputs.only }}

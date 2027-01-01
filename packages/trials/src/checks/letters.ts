@@ -66,6 +66,10 @@ export const LETTERS: Check = {
     await sofa.more.type('oats');
     await untilItSays(viewer.app, /\bpaper boats\b/);
     await openFound(viewer, sofa);
+    await viewer.back();
+    await viewer.see(FILM);
+    await sofa.more.type('map');
+    await untilItSays(viewer.app, /map\b/);
     return undefined;
   },
 };
