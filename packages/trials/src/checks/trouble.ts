@@ -7,12 +7,12 @@ import { until } from '../viewers/patience';
 import type { Viewer } from '../viewers/viewer';
 import type { Check } from './check';
 import { outOfPlace } from './places';
-import { switchTo } from './switches';
+import { NEW_HOME, switchTo } from './switches';
+import { SWIPES } from './swipes';
 import { AT_HOME, openTitle, play } from './titles';
 
 const UPDATED_MS = 90_000;
 const SETTLES_MS = 1500;
-const NEW_HOME = 'newLayouts';
 const PAUSES = /^(Pause|Resume) the slideshow$/;
 
 async function hasPause(viewer: Viewer): Promise<true | undefined> {
@@ -50,6 +50,7 @@ export const TROUBLE: readonly Check[] = [
       return undefined;
     },
   },
+  SWIPES,
   {
     id: 'every-switch',
     run: async (viewer) => {

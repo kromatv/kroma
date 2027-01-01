@@ -2,7 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import { AppleApp, type AppleKit } from './apple-app';
 import { thingsSeen } from './apple-driver';
 import type { AppleDevice } from './apple-simulator';
-import { middleOf, type Phone, type Place, type Thing } from './phone';
+import { middleOf, type Phone, type Place, type Point, type Thing } from './phone';
 
 /** The iPhone and the iPad the list is tried on, the iPad lying on its side. */
 export const HANDHELDS = {
@@ -20,8 +20,6 @@ const QUESTIONS = [
   { asks: /^Save Password\?$/, answer: 'Not Now', isAlert: false },
 ];
 const NO_SCREEN: Place = { x: 0, y: 0, width: 400, height: 800 };
-
-type Point = Pick<Place, 'x' | 'y'>;
 
 /** The phone app, on a simulated iPhone or iPad. */
 export class AppleHandheld extends AppleApp implements Phone {
@@ -109,7 +107,7 @@ export class AppleHandheld extends AppleApp implements Phone {
     await this.held().driver.tell(path, body);
   }
 
-  private drag(from: Point, to: Point): Promise<void> {
+  drag(from: Point, to: Point): Promise<void> {
     const way = { fromX: from.x, fromY: from.y, toX: to.x, toY: to.y };
     return this.tell('/wda/dragfromtoforduration', { ...way, duration: QUICK_S });
   }

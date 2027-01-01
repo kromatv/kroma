@@ -1,5 +1,5 @@
 import type { MoreHands, TrialApp } from '../apps/app';
-import type { Place, Thing } from '../apps/phone';
+import type { Phone, Place, Thing } from '../apps/phone';
 import type { Owner } from '../server/owner';
 import type { TrialServer } from '../server/server';
 import type { Remote } from './remote';
@@ -74,6 +74,9 @@ export interface Viewer {
   track(kind: 'sound' | 'subtitles', name: RegExp): Promise<void>;
   /** What is on screen with its place, and the screen itself. Absent on a television. */
   layout?(): Promise<Layout>;
+  /** What draws a finger across the screen and says where things are. Absent where nothing is
+   * touched. */
+  readonly finger?: Pick<Phone, 'drag' | 'things'>;
   /** Absent where the app has no administration. */
   readonly administration?: Administration;
   /** Opens the page of the films kept on the device. Absent where none can be. */
