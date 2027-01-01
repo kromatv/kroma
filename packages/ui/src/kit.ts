@@ -129,6 +129,7 @@ export {
   useLineKeys,
 } from './lib/language/direction';
 export { useFocusNav } from './lib/focus/focus-nav.hook';
+export { useFocusArrival } from './lib/focus/focus-arrival.hook';
 export type { FocusDirection, FocusOwner } from './lib/focus/focus-platform';
 export { usePlatformFocus } from './lib/focus/focus-platform';
 export { useHardwareKeys } from './lib/focus/focus-remote.hook';

@@ -2,7 +2,7 @@
 // and a keyboard drawn here would lose the only voice input there is.
 
 import type { SearchShell, SearchShellProps } from '@kromatv/tv';
-import { type FocusDirection, useFocusServices, usePlatformFocus } from '@kromatv/ui/kit';
+import { type FocusDirection, useFocusArrival, usePlatformFocus } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { type NativeSearchFocus, NativeSearchView } from '../../modules/native-search';
@@ -14,7 +14,7 @@ interface Area {
 }
 
 function PlatformSearch({ value, onChange, placeholder, children }: Readonly<SearchShellProps>) {
-  const { remote } = useFocusServices();
+  const arrive = useFocusArrival();
   const [area, setArea] = useState<Area>({ width: 0, height: 0 });
   const [owner, setOwner] = useState<NativeSearchFocus>('platform');
 
@@ -37,7 +37,7 @@ function PlatformSearch({ value, onChange, placeholder, children }: Readonly<Sea
   }) => {
     setOwner(nativeEvent.owner);
     if (nativeEvent.owner === 'app' && isDirection(nativeEvent.heading)) {
-      remote.postRemoteDirection(nativeEvent.heading);
+      arrive(nativeEvent.heading);
     }
   };
 
