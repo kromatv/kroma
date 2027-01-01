@@ -36,4 +36,5 @@ export const IconAmbient = glyph('bulb', 22, 1.8);
 export const IconAppearance = glyph('typography', 22, 1.8);
 export const IconSpeed = glyph('gauge', 22, 1.8);
 export const IconChapters = glyph('list-details', 22, 1.8);
+export const IconOnScreen = glyph('users', 22, 1.8);
 export const IconReport = glyph('flag', 22, 1.8);

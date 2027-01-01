@@ -106,7 +106,10 @@ function PlayerShortcuts({
 }
 
 export type ControlsLayerProps = Readonly<
-  Pick<ControlsFrameProps, 'insets' | 'poke' | 'hold' | 'onBack' | 'tileFor' | 'onBarLayout'> &
+  Pick<
+    ControlsFrameProps,
+    'insets' | 'poke' | 'hold' | 'onBack' | 'tileFor' | 'onBarLayout' | 'scene'
+  > &
     PlayedFilm & {
       shortcuts: FilmShortcuts;
       casting?: boolean;

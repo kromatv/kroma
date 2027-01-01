@@ -21,6 +21,8 @@ export const panel = styles({
 
   loose: { px: ROW_INSET },
 
+  part: { mt: 14, mb: 8 },
+
   selectRow: { ...ROW_BASE, gap: 16 },
 
   menuRow: { ...ROW_BASE, gap: 18 },

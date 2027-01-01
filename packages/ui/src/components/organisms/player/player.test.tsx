@@ -23,6 +23,7 @@ describe('<Player> as a compound', () => {
       'Credits',
       'Elsewhere',
       'Media',
+      'OnScreen',
       'Panel',
       'PostPlay',
       'Report',

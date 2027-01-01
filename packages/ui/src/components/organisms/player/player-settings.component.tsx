@@ -2,6 +2,7 @@
 // (DESIGN.md §3, T5).
 
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
+import type { OnScreenData, PersonSeen } from './lib/on-screen';
 import type { SubtitleAppearance } from './lib/subtitle-appearance';
 import type { PlayerMarker, PlayerReportCategory } from './media-types';
 import type { CreditsCardItem } from './parts/credits-card';
@@ -114,6 +115,21 @@ function Subtitles(_props: Readonly<PlayerSubtitlesProps>) {
   return null;
 }
 
+interface PlayerOnScreenProps {
+  /** Who is on screen and what is heard, all along the film. With nothing in it, or
+   *  until it is there, the player says nothing of it. */
+  data?: OnScreenData;
+  /** Opens the page of somebody of the cast. Without it nobody has one. */
+  onPerson?: (person: PersonSeen) => void;
+}
+
+/** The line under the title that says who is on screen and which song plays, and the
+ *  list it opens. */
+function OnScreen(_props: Readonly<PlayerOnScreenProps>) {
+  useSlot('OnScreen');
+  return null;
+}
+
 interface PlayerReportProps {
   onReport: (category: PlayerReportCategory) => Promise<void>;
 }
@@ -127,6 +143,7 @@ function Report(_props: Readonly<PlayerReportProps>) {
 
 export type {
   PlayerCreditsProps,
+  PlayerOnScreenProps,
   PlayerPostPlayProps,
   PlayerReportProps,
   PlayerResumeProps,
@@ -135,4 +152,4 @@ export type {
   PlayerTransportProps,
   PlayerUpNextProps,
 };
-export { Credits, PostPlay, Report, Resume, SkipIntro, Subtitles, Transport, UpNext };
+export { Credits, OnScreen, PostPlay, Report, Resume, SkipIntro, Subtitles, Transport, UpNext };

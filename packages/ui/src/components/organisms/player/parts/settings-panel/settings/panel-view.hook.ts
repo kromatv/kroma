@@ -9,11 +9,17 @@ interface PanelViewOptions {
 }
 
 /** Which view the panel is on. Back steps up one at a time: inside the sub-view
- * first (`subRef`), then to the menu, then out. */
+ * first (`subRef`), then to the menu, then out. `stepBack` is the same step for a
+ * press on the title's own back. */
 export function usePanelView({ initialView, onClose, ref }: PanelViewOptions) {
   const [view, setView] = useState(initialView);
   const subRef = useRef<PanelHandle>(null);
   const backToMenu = useCallback(() => setView('menu'), []);
+  const stepBack = useCallback(() => {
+    if (!subRef.current?.onKey('Back')) {
+      backToMenu();
+    }
+  }, [backToMenu]);
 
   useImperativeHandle(
     ref,
@@ -22,19 +28,16 @@ export function usePanelView({ initialView, onClose, ref }: PanelViewOptions) {
         if (key !== 'Back') {
           return false;
         }
-        if (subRef.current?.onKey(key)) {
-          return true;
-        }
         if (view === 'menu') {
           onClose();
         } else {
-          backToMenu();
+          stepBack();
         }
         return true;
       },
     }),
-    [view, onClose, backToMenu],
+    [view, onClose, stepBack],
   );
 
-  return { view, open: setView, backToMenu, subRef };
+  return { view, open: setView, backToMenu, stepBack, subRef };
 }

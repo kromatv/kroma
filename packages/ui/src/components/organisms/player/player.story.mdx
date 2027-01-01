@@ -4,6 +4,7 @@ import { IconButton } from '#ui/components/atoms/icon-button';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { stillArt } from '#ui/lib/image/sample-art';
+import { ON_SCREEN } from './lib/on-screen.fixture';
 import { Player } from './player.component';
 import { CHAPTERS, fakeController } from './player.fixture';
 import { WEB, TV, NO_GEN, UP_NEXT, ASPECTS, CUE_ON, LiveAppearance, Surface } from './player.fixtures';
@@ -24,9 +25,10 @@ export const story = defineStory({
     stopped: false,
     cue: false,
     elsewhere: false,
+    onScreen: false,
   },
   controls: { format: Object.keys(ASPECTS) },
-  render: ({ playing, format, warn, tv, intro, actions, stopped, cue, elsewhere }) => (
+  render: ({ playing, format, warn, tv, intro, actions, stopped, cue, elsewhere, onScreen }) => (
     <LiveAppearance>
       {(appearance, onAppearanceChange) => (
         <Box flex bg="#000000" overflow="hidden">
@@ -46,6 +48,7 @@ export const story = defineStory({
               gen={NO_GEN}
             />
             <Player.UpNext data={UP_NEXT} />
+            {onScreen ? <Player.OnScreen data={ON_SCREEN} /> : null}
             {intro ? <Player.SkipIntro active={intro} onSkip={() => {}} /> : null}
             <Player.Media>
               <Surface />
@@ -94,7 +97,7 @@ export const story = defineStory({
 
 The whole chrome, assembled. `Player.Root` owns no playback of its own: it is handed a **`PlayerController`** and a `<Player.Media>`, and everything it draws (the top bar, the chapter bar, the transport, the panels, the up-next sheet) reads from that one object. That is what lets the same component draw over four different decoders (an in-page `<video>` on the web; AVPlay, mpv or ExoPlayer rendering to a native plane *behind* a transparent page on the televisions). `flags` is the other half: a TV has no volume slider, no PiP and no fullscreen, so those controls are absent rather than disabled.
 
-The chrome is composed, not configured. A part is a direct child, and there are two kinds. A **face** draws its children where the Root puts them: `Media`, `Title`, `Subtitle`, `Warning`, `Actions`, `Panel`, `Elsewhere`. A **setting** draws nothing and carries what a region of the Root's own furniture needs: `Transport`, `UpNext`, `Credits`, `PostPlay`, `SkipIntro`, `Subtitles`, `Report`. Write a setting and that region appears; leave it out and it does not. The transport row is the Root's rather than a slot a caller fills, because a row anyone could rearrange would break D-pad traversal.
+The chrome is composed, not configured. A part is a direct child, and there are two kinds. A **face** draws its children where the Root puts them: `Media`, `Title`, `Subtitle`, `Warning`, `Actions`, `Panel`, `Elsewhere`. A **setting** draws nothing and carries what a region of the Root's own furniture needs: `Transport`, `UpNext`, `Credits`, `PostPlay`, `SkipIntro`, `OnScreen`, `Subtitles`, `Report`. Write a setting and that region appears; leave it out and it does not. The transport row is the Root's rather than a slot a caller fills, because a row anyone could rearrange would break D-pad traversal.
 
 `title` stays on the Root and draws nothing: it names what is playing for assistive tech and for the end card, and `<Player.Title>` is what puts it on screen.
 
@@ -129,6 +132,10 @@ The chrome is composed, not configured. A part is a direct child, and there are 
 
 <Scene name="Skip intro" args={{ intro: true }}>
   The pill sits on top of the transport, measured against it, including the 150px the up-next peek lifts the whole bottom chrome by. Narrow the frame and it stays clear of the seek bar at every width.
+</Scene>
+
+<Scene name="Who is on screen" args={{ onScreen: true }}>
+  `<Player.OnScreen data>` hangs a line under the title: who is in the scene and the song playing. A press opens the whole list, where a scene or a song takes the film to it.
 </Scene>
 
 <Scene name="Subtitle above the controls" args={{ cue: true }}>

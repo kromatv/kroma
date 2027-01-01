@@ -1,6 +1,7 @@
 import type { Ref } from 'react';
 import type { AmbientLight } from '#ui/components/organisms/player/lib/ambient-light';
 import type { ControlId, PanelHandle } from '#ui/components/organisms/player/lib/nav';
+import type { OnScreenData, PersonSeen } from '#ui/components/organisms/player/lib/on-screen';
 import type { SubtitleAppearance } from '#ui/components/organisms/player/lib/subtitle-appearance';
 import type { PlayerReportCategory } from '#ui/components/organisms/player/media-types';
 import type { Chapter, PlayerController } from '#ui/components/organisms/player/types';
@@ -15,6 +16,10 @@ export interface PanelSettings {
   chapters?: readonly Chapter[];
   /** The storyboard frame at a second, for each chapter's picture. */
   tileAt?: (sec: number) => StoryboardTile | null;
+  /** Who is on screen and what is heard. With anything in it, a row lists it. */
+  onScreen?: OnScreenData;
+  /** Opens the page of somebody listed there. */
+  onPerson?: (person: PersonSeen) => void;
   /** Controls the transport row had no room for (see ../lib/metrics). The panel
    *  grows a row for each, so a narrow window moves them here instead of losing
    *  them. Empty on any stage wide enough for the whole row. */

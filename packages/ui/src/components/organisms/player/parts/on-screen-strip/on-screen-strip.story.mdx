@@ -1,0 +1,52 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { Ground } from '#ui/components/atoms/ground';
+import { ON_SCREEN } from '#ui/components/organisms/player/lib/on-screen.fixture';
+import { OnScreenStrip } from './on-screen-strip.component';
+
+export const story = defineStory({
+  group: 'Player',
+  width: { min: 320, max: 1000 },
+  args: { cur: 164, scale: 1 },
+  controls: {
+    cur: { min: 0, max: 1200, step: 10 },
+    scale: { min: 0.7, max: 1.6, step: 0.1 },
+  },
+  render: ({ cur, scale }) => (
+    <Ground tone="dark">
+      <Box p={24}>
+        <OnScreenStrip data={ON_SCREEN} cur={cur} scale={scale} onPress={() => {}} />
+      </Box>
+    </Ground>
+  ),
+});
+
+One line over the film: the faces and names of who is in the scene, and the song playing under them. A press opens `OnScreenPanel`, which has the whole film.
+
+It reads `data` at `cur`, and it stays there for the whole film once the film has anything to say. A line that came and went with each scene would take the remote's ring away from under the thumb, so a moment with nobody known shows its name alone.
+
+```tsx
+<OnScreenStrip
+  data={onScreen}
+  cur={Math.floor(controller.cur)}
+  scale={metrics.scale}
+  onPress={() => openPanel('onScreen')}
+/>
+```
+
+<Scene name="A song over nobody" args={{ cur: 960 }}>
+  The song takes the line of the names.
+</Scene>
+
+<Scene name="Nobody known" args={{ cur: 1190 }}>
+  The line keeps its place and opens the list all the same.
+</Scene>
+
+<Do>
+- Round `cur` down to the second. The line is memoised, and a position with decimals draws it again at every tick.
+- Leave it out when `saysOnScreen(data)` is false: a film nobody has read yet has no line at all.
+</Do>
+
+<Dont>
+- Put it in the transport row. It belongs to the scene, so it hangs under the title, away from what the thumb looks for.
+</Dont>

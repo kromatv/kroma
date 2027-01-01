@@ -10,13 +10,13 @@ import type { RemoteKey } from '#ui/lib/keys/remote-keys';
  */
 export type { RemoteKey } from '#ui/lib/keys/remote-keys';
 
-/** Where in the chrome the navigator's focus is: the top bar's Back button, the
- * seek bar, the skip-intro pill, or one of the row's controls. The bottom
+/** Where in the chrome the navigator's focus is: the top bar's Back button, the line
+ * that says who is on screen, the seek bar, the skip-intro pill, or one of the row's controls. The bottom
  * "À suivre" sheet is the {@link Overlay} `sheet`, opened by ▼ from the row. */
-export type Spot = 'back' | 'progress' | 'skip' | ControlId;
+export type Spot = 'back' | 'onScreen' | 'progress' | 'skip' | ControlId;
 
 /** An open panel that captures navigation until dismissed. */
-export type Overlay = 'settings' | 'audio' | 'subtitles' | 'chapters' | 'sheet' | null;
+export type Overlay = 'settings' | 'audio' | 'subtitles' | 'chapters' | 'onScreen' | 'sheet' | null;
 
 /**
  * Every focusable control in the middle row, in visual order. The cluster stops

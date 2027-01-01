@@ -6,6 +6,7 @@ import { AudioFilterPanel } from './audio-filter-panel.component';
 import { AudioPanel } from './audio-panel.component';
 import { ChaptersPanel } from './chapters-panel.component';
 import type { SubViewId } from './entries';
+import { OnScreenPanel } from './on-screen-panel.component';
 import { QualityPanel } from './quality-panel.component';
 import { ReportPanel } from './report-panel.component';
 import { SpeedPanel } from './speed-panel.component';
@@ -22,6 +23,20 @@ interface SubViewProps extends PanelSettings {
 const NO_TILE = () => null;
 
 const PANELS: Record<SubViewId, (props: Readonly<SubViewProps>) => ReactNode> = {
+  onScreen: ({ onScreen, controller, tileAt = NO_TILE, onPerson, onClose, ref }) =>
+    onScreen ? (
+      <OnScreenPanel
+        ref={ref}
+        data={onScreen}
+        cur={controller.cur}
+        tileAt={tileAt}
+        onPerson={onPerson}
+        onSeek={(sec) => {
+          controller.seekTo(sec);
+          onClose();
+        }}
+      />
+    ) : null,
   chapters: ({ controller, chapters = [], tileAt = NO_TILE, onClose }) => (
     <ChaptersPanel
       chapters={chapters}

@@ -10,6 +10,7 @@ import {
 import { Root } from './player-root.component';
 import {
   Credits,
+  OnScreen,
   PostPlay,
   Report,
   Resume,
@@ -36,6 +37,7 @@ const Player = {
   Resume,
   Subtitles,
   Report,
+  OnScreen,
 };
 
 export { Player };

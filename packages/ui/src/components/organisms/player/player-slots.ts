@@ -11,7 +11,9 @@ import {
 } from './player-faces.component';
 import {
   Credits,
+  OnScreen,
   type PlayerCreditsProps,
+  type PlayerOnScreenProps,
   type PlayerPostPlayProps,
   type PlayerReportProps,
   type PlayerResumeProps,
@@ -36,6 +38,7 @@ interface SlotSettings {
   credits: PlayerCreditsProps;
   postPlay: PlayerPostPlayProps;
   subtitles: PlayerSubtitlesProps;
+  onScreen: PlayerOnScreenProps;
   skipIntro?: PlayerSkipIntroProps;
   resume?: PlayerResumeProps;
   report?: PlayerReportProps;
@@ -64,6 +67,7 @@ const SETTINGS = new Map<unknown, keyof SlotSettings>([
   [Resume, 'resume'],
   [Subtitles, 'subtitles'],
   [Report, 'report'],
+  [OnScreen, 'onScreen'],
 ]);
 
 const nothing = () => undefined;
@@ -80,6 +84,7 @@ const EMPTY: Omit<PlayerSlots, 'rest'> = {
   upNext: { data: { nextEpisodes: [], recommendations: [] } },
   credits: {},
   postPlay: { item: null },
+  onScreen: {},
   subtitles: {
     appearance: DEFAULT_SUB_APPEARANCE,
     onAppearanceChange: nothing,

@@ -1,4 +1,5 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { onScreen } from '@kromatv/ui/testing';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   EPISODE,
@@ -12,6 +13,7 @@ import {
 } from './player-body.fixture';
 
 const FILE = 'file:///heat.mp4';
+const ADA = { id: '7', name: 'Ada Moreau', seen: [] };
 
 beforeEach(resetStage);
 
@@ -250,6 +252,15 @@ describe('leaving the player', () => {
     expect(trail).toEqual(['shutdown', 'dismiss to /person/7']);
   });
 
+  it('closes on the page of somebody on screen', () => {
+    stage.onScreen = { data: { cast: [ADA], songs: [] }, onPerson: () => undefined };
+    openPlayer();
+
+    act(() => part('scenes').onPerson?.(ADA));
+
+    expect(trail).toEqual(['shutdown', 'dismiss to /person/Ada%20Moreau']);
+  });
+
   it('closes once a television took the title', () => {
     openPlayer();
 
@@ -316,6 +327,21 @@ describe('the panels over the player', () => {
     part('transport').onPip?.();
 
     expect(trail).toContain('pip');
+  });
+
+  it('opens who is on screen from the line under the title, and closes it', () => {
+    stage.onScreen = { data: { cast: [ADA], songs: [] } };
+    openPlayer();
+    render(onScreen(part('details').scene));
+    const before = part('scenes').visible;
+
+    fireEvent.click(screen.getByRole('button', { name: /^On screen/ }));
+    const opened = { ...part('scenes') };
+    act(() => part('scenes').onClose());
+
+    expect(before).toBe(false);
+    expect(opened).toMatchObject({ visible: true, cur: 60, onPerson: undefined });
+    expect(part('scenes').visible).toBe(false);
   });
 
   it('opens the settings from the header, and closes them', () => {

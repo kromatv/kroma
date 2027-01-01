@@ -75,6 +75,7 @@ export { TitleStory } from './features/catalog/title/title-story.component';
 export type { ServerPage } from './features/catalog/share/shareable-link';
 export { shareableLink } from './features/catalog/share/shareable-link';
 export { AirPlayStage } from './features/playback/airplay-stage.component';
+export { usePlayerOnScreen } from './features/playback/player-on-screen.hook';
 export { usePositionsRefresh } from './features/playback/positions-refresh.hook';
 export { useAccountStream } from './shared/events/account-stream.hook';
 export { watchEvents } from './shared/events/watch-events';

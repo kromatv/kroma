@@ -1,4 +1,11 @@
-import { RoomBanner, RoomBar, RoomReactionFloat, RoomStage, RoomTiles } from '@kromatv/app';
+import {
+  RoomBanner,
+  RoomBar,
+  RoomReactionFloat,
+  RoomStage,
+  RoomTiles,
+  usePlayerOnScreen,
+} from '@kromatv/app';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
 import type { Room } from '@kromatv/client/together';
 import { playerSubtitle } from '@kromatv/core';
@@ -53,6 +60,7 @@ export function Player(props: Readonly<PlayerProps>) {
   const tileAt = (sec: number) => storyboard.tile(sec, PREVIEW_W);
   const upNext = useUpNext(client, t, item, following);
   const chapters = useChapters(client, item.id);
+  const onScreen = usePlayerOnScreen(item.id, { inRoom: room !== null });
   const { airplay, flags, castHere } = usePlayerCast({ ...viewing, itemId: item.id, onClose });
   const { getPosition } = pb;
   const resumeAt = useResumeProgress({ videoRef, mounted: surfaceKey, item, getPosition });
@@ -85,6 +93,7 @@ export function Player(props: Readonly<PlayerProps>) {
           <RoomBar session={session} kids={kids} headphones />
         </UnifiedPlayer.Actions>
         <UnifiedPlayer.Transport chapters={chapters} tileAt={tileAt} />
+        <UnifiedPlayer.OnScreen {...onScreen} />
         <UnifiedPlayer.Subtitles
           appearance={appearance}
           onAppearanceChange={setAppearance}

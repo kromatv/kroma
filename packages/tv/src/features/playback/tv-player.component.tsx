@@ -28,6 +28,7 @@ import { useCastInRoom } from '#tv/features/playback/room/use-cast-in-room.hook'
 import { useControllerInRoom } from '#tv/features/playback/room/use-controller-in-room.hook';
 import { useRoomNotices } from '#tv/features/playback/room/use-room-notices.hook';
 import { useDockedPlayer } from '#tv/features/playback/use-docked-player.hook';
+import { usePlayerOnScreen } from '#tv/features/playback/use-player-on-screen.hook';
 import { stillOf, usePlayerNext } from '#tv/features/playback/use-player-next.hook';
 import { useTvPip } from '#tv/features/playback/use-tv-pip.hook';
 
@@ -113,6 +114,7 @@ function PlayerScreen() {
   const [appearance, setAppearance] = useSubtitleAppearance();
   const tileAt = useTileAt(client, item);
   const chapters = useChapters(client, item.id);
+  const onScreen = usePlayerOnScreen(slot);
   const goOn = usePlayerNext(item, moves);
   const onReport = useReport(client, item);
   const subtitle = playerSubtitle(t, item);
@@ -148,6 +150,7 @@ function PlayerScreen() {
         <RoomWatchers />
       </Player.Actions>
       <Player.Transport chapters={chapters} tileAt={tileAt} />
+      <Player.OnScreen {...onScreen} />
       <Player.Subtitles
         appearance={appearance}
         onAppearanceChange={setAppearance}

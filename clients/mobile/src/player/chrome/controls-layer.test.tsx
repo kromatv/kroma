@@ -35,6 +35,19 @@ describe('the title bar', () => {
   });
 });
 
+describe('who is on screen', () => {
+  it('hangs under the title and leaves with the controls', () => {
+    openChrome({ scene: <span>Ada Moreau</span> });
+    const shown = screen.queryByText('Ada Moreau');
+
+    almostGone();
+    almostGone();
+
+    expect(shown).not.toBeNull();
+    expect(screen.queryByText('Ada Moreau')).toBeNull();
+  });
+});
+
 describe('the shortcuts to the settings', () => {
   it.each([
     ['player.audioTracks', 'audio'],

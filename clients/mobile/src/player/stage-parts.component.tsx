@@ -1,4 +1,9 @@
-import type { Chapter, StoryboardTile } from '@kromatv/ui';
+import {
+  type Chapter,
+  type PlayerOnScreenProps,
+  saysOnScreen,
+  type StoryboardTile,
+} from '@kromatv/ui';
 import type { Ref } from 'react';
 import { CastPanel } from '#mobile/components/cast/cast-panel.component';
 import { useT } from '#mobile/lib/i18n';
@@ -10,6 +15,8 @@ import { PortraitHeader } from './portrait-header.component';
 import { PortraitPlaybackStrip } from './portrait-playback-strip.component';
 import { RoomActions } from './room/room-chrome.component';
 import { useResumedAt } from './room/use-room-engine.hook';
+import { SceneLine } from './scene-line.component';
+import { SceneSheet } from './scene-sheet.component';
 import { audioOptions, subtitleLabel } from './track-options';
 import { TrackSheet } from './track-sheet.component';
 import type { Playback, PlayedSource } from './use-playback.hook';
@@ -29,11 +36,18 @@ export interface Stage {
   exits: PlayerExits;
   panels: PlayerPanels;
   casting: boolean;
+  onScreen: PlayerOnScreenProps;
   chapters: Chapter[];
   tileFor: (absSec: number) => StoryboardTile | null;
 }
 
 type StagePart = Readonly<{ stage: Stage }>;
+
+const personPage = ({ name }: { name: string }) => `/person/${encodeURIComponent(name)}` as const;
+
+const sceneLine = ({ onScreen, playback: { engine }, panels }: Stage) => (
+  <SceneLine data={onScreen.data} cur={engine.cur} onPress={panels.openScene} />
+);
 
 export function StageHeader({ stage: { exits, panels, casting } }: StagePart) {
   return (
@@ -72,6 +86,7 @@ export function StageDetails({ stage }: StagePart) {
   return (
     <PlayerDetails
       item={source.item}
+      scene={sceneLine(stage)}
       audio={audio?.brief ?? t('player.noAudioTracks')}
       subtitle={subtitleLabel(subs, t)}
       rate={engine.rate}
@@ -85,9 +100,16 @@ export function StageDetails({ stage }: StagePart) {
   );
 }
 
-const onScreen = (subs: Playback['subs'], sec: number) => ({
+const subtitleAt = (subs: Playback['subs'], sec: number) => ({
   cue: subs.cueAt(sec),
   pictures: subs.pictures,
+});
+
+const pictureOf = ({ statsOn, toggleStats, fill, setFill }: PlayerPanels) => ({
+  statsOn,
+  onToggleStats: toggleStats,
+  fill,
+  onZoom: setFill,
 });
 
 export function StageVideo({ stage, ref }: StagePart & Readonly<{ ref: Ref<PlayerVideoHandle> }>) {
@@ -99,12 +121,10 @@ export function StageVideo({ stage, ref }: StagePart & Readonly<{ ref: Ref<Playe
       ref={ref}
       engine={engine}
       item={item}
-      {...onScreen(subs, engine.cur)}
+      {...subtitleAt(subs, engine.cur)}
+      scene={sceneLine(stage)}
       appearance={panels.appearance}
-      statsOn={panels.statsOn}
-      onToggleStats={panels.toggleStats}
-      fill={panels.fill}
-      onZoom={panels.setFill}
+      {...pictureOf(panels)}
       notice={useSubtitleNotice(subs)}
       resumedAt={useResumedAt(source.startSec)}
       onBack={presentation.fullscreen ? presentation.collapse : exits.exit}
@@ -121,6 +141,22 @@ export function StageVideo({ stage, ref }: StagePart & Readonly<{ ref: Ref<Playe
   );
 }
 
+function StageScenes({ stage }: StagePart) {
+  const { data, onPerson } = stage.onScreen;
+  const { playback, panels, exits } = stage;
+  return saysOnScreen(data) ? (
+    <SceneSheet
+      visible={panels.sceneOpen}
+      data={data}
+      cur={playback.engine.cur}
+      tileFor={stage.tileFor}
+      onSeek={(sec) => playback.engine.seekTo(sec)}
+      onPerson={onPerson && ((person) => exits.leaveFor(personPage(person)))}
+      onClose={panels.closeScene}
+    />
+  ) : null;
+}
+
 export function StagePanels({ stage }: StagePart) {
   const { source, playback, exits, panels, casting } = stage;
   const { engine, subs } = playback;
@@ -134,6 +170,7 @@ export function StagePanels({ stage }: StagePart) {
         airPlay={casting}
         onHanded={exits.exit}
       />
+      <StageScenes stage={stage} />
       <TrackSheet
         visible={panels.sheet !== null}
         initialView={panels.sheet ?? 'menu'}

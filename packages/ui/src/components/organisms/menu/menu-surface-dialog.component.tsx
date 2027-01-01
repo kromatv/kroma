@@ -1,20 +1,14 @@
-import { type ReactNode, useState } from 'react';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { Dialog } from '#ui/components/organisms/dialog';
-import { createFocusEntry, FocusEntryProvider } from '#ui/lib/focus/focus-entry';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
+import { FreshFocus } from '#ui/lib/focus/fresh-focus.component';
 import { usePointerDriving } from '#ui/lib/input/input-source';
 import { useTDefault } from '#ui/services/i18n';
 import { MenuEntries, type MenuSurfaceProps } from './menu-entries.component';
 import { useMenuLevels } from './menu-levels.hook';
 import { menuItemVariants, ROW_GLYPH, useDialogRowSize } from './menu-row.component';
-
-function LevelEntry({ children }: Readonly<{ children: ReactNode }>) {
-  const [entry] = useState(createFocusEntry);
-  return <FocusEntryProvider value={entry}>{children}</FocusEntryProvider>;
-}
 
 function BackRow({ onPress }: Readonly<{ onPress: () => void }>) {
   const t = useTDefault();
@@ -52,12 +46,12 @@ export function MenuSurfaceDialog(surface: Readonly<MenuSurfaceProps>) {
   };
   return (
     <Dialog.Root open={open} title={level.label} width={tv ? 'md' : 'sm'} onClose={close}>
-      <LevelEntry key={visit}>
+      <FreshFocus key={visit}>
         <FocusColumn>
           {deep ? <BackRow onPress={pop} /> : null}
           <MenuEntries entries={level.entries} rowAt={rowAt} />
         </FocusColumn>
-      </LevelEntry>
+      </FreshFocus>
     </Dialog.Root>
   );
 }

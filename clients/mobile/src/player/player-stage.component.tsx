@@ -1,5 +1,7 @@
+import { usePlayerOnScreen } from '@kromatv/app';
 import { useRef } from 'react';
 import { PlayerLayout } from './player-layout.component';
+import { useInRoom } from './room/player-room';
 import { OfferRoom } from './room/room-offer.component';
 import {
   type Stage,
@@ -30,11 +32,13 @@ type PlayerStageProps = Readonly<{
 function useStage(props: PlayerStageProps): Stage {
   const { item, localUri } = props.source;
   const { engine } = props.playback;
+  const inRoom = useInRoom();
   return {
     ...props,
     panels: usePlayerPanels(),
     casting: useExternalPlayback(engine.player),
     tileFor: useScrubTiles(props.source),
+    onScreen: usePlayerOnScreen(item.id, { online: !localUri, inRoom }),
     chapters: usePlayerChapters(item, { durSec: engine.dur, online: !localUri }),
   };
 }

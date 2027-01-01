@@ -35,7 +35,7 @@ export interface PlayerRootProps {
   /** The parts. A `<Player.Media>`, then any of the faces (`Title`, `Subtitle`,
    *  `Warning`, `Actions`, `Panel`, `Elsewhere`) and the settings (`Transport`,
    *  `UpNext`, `Credits`, `PostPlay`, `SkipIntro`, `Resume`, `Subtitles`,
-   *  `Report`). Only a DIRECT child takes its slot; anything else is drawn over
+   *  `Report`, `OnScreen`). Only a DIRECT child takes its slot; anything else is drawn over
    *  the chrome, in the order it was written. */
   children?: ReactNode;
 }

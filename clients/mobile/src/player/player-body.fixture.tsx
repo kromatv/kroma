@@ -1,4 +1,5 @@
 import { MediaItem } from '@kromatv/client/media';
+import type { PlayerOnScreenProps } from '@kromatv/ui';
 import { QueryClient } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
@@ -10,6 +11,7 @@ import type { PlayerDetails } from './player-details.component';
 import type { PlayerVideo } from './player-video.component';
 import type { PortraitHeader } from './portrait-header.component';
 import type { PortraitPlaybackStrip } from './portrait-playback-strip.component';
+import type { SceneSheet } from './scene-sheet.component';
 import type { TrackSheet } from './track-sheet.component';
 import type { Heartbeat } from './use-heartbeat.hook';
 import type { useSubtitles } from './use-subtitles.hook';
@@ -79,6 +81,7 @@ interface Surroundings {
   asked: Partial<EngineRequest>;
   opensOn: Pick<Parameters<typeof useSubtitles>[0], 'chosen' | 'preferredLanguage'>;
   queries: Record<string, boolean>;
+  onScreen: PlayerOnScreenProps;
   phone: QueryClient;
   leave: () => void;
   reachable: boolean;
@@ -103,6 +106,7 @@ const opening = (): Surroundings => ({
   asked: {},
   opensOn: {},
   queries: {},
+  onScreen: {},
   phone: new QueryClient(),
   leave: quiet,
   reachable: true,
@@ -117,6 +121,7 @@ interface Drawn {
   header: ComponentProps<typeof PortraitHeader>;
   transport: ComponentProps<typeof PortraitPlaybackStrip>;
   sheet: ComponentProps<typeof TrackSheet>;
+  scenes: ComponentProps<typeof SceneSheet>;
   cast: { visible: boolean; onClose: () => void; onHanded: () => void; positionMs: () => number };
   beat: { snapshot: () => HeartbeatSnapshot; terminate: (message: string) => void };
 }
@@ -157,6 +162,10 @@ vi.doMock('expo-router', () => ({
   },
 }));
 vi.doMock('#mobile/lib/i18n', () => ({ useT: () => translate }));
+vi.doMock('@kromatv/app', async (load) => ({
+  ...(await load<object>()),
+  usePlayerOnScreen: () => stage.onScreen,
+}));
 vi.doMock('#mobile/lib/offline/offline', () => ({
   useServerReachable: () => stage.reachable,
   useRecheckServer: () => note('recheck'),
@@ -208,6 +217,7 @@ vi.doMock('#mobile/player/use-sub-appearance.hook', () => ({
 }));
 vi.doMock('#mobile/components/cast/cast-panel.component', () => ({ CastPanel: face('cast') }));
 vi.doMock('#mobile/player/track-sheet.component', () => ({ TrackSheet: face('sheet') }));
+vi.doMock('#mobile/player/scene-sheet.component', () => ({ SceneSheet: face('scenes') }));
 vi.doMock('#mobile/player/player-details.component', () => ({ PlayerDetails: face('details') }));
 vi.doMock('#mobile/player/player-video.component', () => ({ PlayerVideo: face('video') }));
 vi.doMock('#mobile/player/portrait-header.component', () => ({ PortraitHeader: face('header') }));

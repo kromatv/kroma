@@ -8,7 +8,7 @@ const SKIP_REST = 56;
 
 const PICTURE_ROOM = 120;
 
-const QUICK_VIEWS = ['audio', 'subtitles', 'chapters'] as const;
+const QUICK_VIEWS = ['audio', 'subtitles', 'chapters', 'onScreen'] as const;
 
 interface ChromeNow {
   nav: Pick<PlayerNav, 'revealed' | 'overlay'>;

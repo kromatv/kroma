@@ -1,6 +1,7 @@
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { formatTimecode } from '#ui/lib/language/intl';
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
+import { tileAcross } from '#ui/services/storyboard-tile';
 import { currentChapterIndex } from '../../../lib/chapters';
 import type { Chapter } from '../../../types';
 import { StoryboardThumb } from '../../storyboard-thumb';
@@ -17,21 +18,6 @@ interface ChaptersPanelProps {
   onSelect: (chapter: Chapter) => void;
 }
 
-function resized(tile: StoryboardTile | null): StoryboardTile | null {
-  if (!tile || tile.width <= 0) {
-    return null;
-  }
-  const k = THUMB_W / tile.width;
-  return {
-    ...tile,
-    width: THUMB_W,
-    height: Math.round(tile.height * k),
-    offsetX: tile.offsetX * k,
-    offsetY: tile.offsetY * k,
-    scale: tile.scale * k,
-  };
-}
-
 function thumbSec(chapter: Chapter): number {
   const lead = Math.min(THUMB_LEAD_SEC, (chapter.endMs - chapter.startMs) / 4000);
   return chapter.startMs / 1000 + Math.max(0, lead);
@@ -45,7 +31,7 @@ export function ChaptersPanel({ chapters, cur, tileAt, onSelect }: Readonly<Chap
   return (
     <FocusColumn style={panel.panelList}>
       {chapters.map((chapter, at) => {
-        const tile = resized(tileAt(thumbSec(chapter)));
+        const tile = tileAcross(tileAt(thumbSec(chapter)), THUMB_W);
         return (
           <SelectRow
             key={chapter.startMs}

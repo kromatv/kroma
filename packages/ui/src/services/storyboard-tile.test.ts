@@ -1,6 +1,6 @@
 import type { StoryboardManifest } from '@kromatv/client/media';
 import { describe, expect, it } from 'vitest';
-import { storyboardTile, tileOrigin } from './storyboard-tile';
+import { storyboardTile, tileAcross, tileOrigin } from './storyboard-tile';
 
 const manifest: StoryboardManifest = {
   url: '/art/sheet.jpg',
@@ -45,5 +45,18 @@ describe('storyboardTile', () => {
       offsetY: -45,
       scale: 0.5,
     });
+  });
+});
+
+describe('tileAcross', () => {
+  const tile = storyboardTile({ manifest, url: 'sheet.jpg' }, 60, 160);
+
+  it('draws the same frame at another width', () => {
+    expect(tileAcross(tile, 80)).toEqual(storyboardTile({ manifest, url: 'sheet.jpg' }, 60, 80));
+  });
+
+  it('has nothing for no frame, or one of no width', () => {
+    expect(tileAcross(null, 80)).toBeNull();
+    expect(tileAcross({ ...tile, width: 0 }, 80)).toBeNull();
   });
 });

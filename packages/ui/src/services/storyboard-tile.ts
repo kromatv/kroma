@@ -58,3 +58,19 @@ export function storyboardTile(
     scale,
   };
 }
+
+/** `tile` drawn `width` wide instead. Null for none, or one of no width. */
+export function tileAcross(tile: StoryboardTile | null, width: number): StoryboardTile | null {
+  if (!tile || tile.width <= 0) {
+    return null;
+  }
+  const k = width / tile.width;
+  return {
+    ...tile,
+    width,
+    height: Math.round(tile.height * k),
+    offsetX: tile.offsetX * k,
+    offsetY: tile.offsetY * k,
+    scale: tile.scale * k,
+  };
+}

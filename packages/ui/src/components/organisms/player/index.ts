@@ -8,6 +8,18 @@ export { currentChapter, currentChapterIndex, normalizeChapters } from './lib/ch
 export { endsAtClock, pct } from './lib/fmt';
 export { buildLeanStats, type LeanStatsInput, type LeanStatsVideoHandle } from './lib/lean-stats';
 export { type SeekBarPaint, seekBar } from './lib/style';
+export {
+  type OnScreenData,
+  type OnScreenNow,
+  lengthOf as sceneLength,
+  middleOf as sceneMiddle,
+  onScreenAt,
+  type OnScreenPart,
+  onScreenParts,
+  type PersonSeen,
+  saysAnything as saysOnScreen,
+  songFacts,
+} from './lib/on-screen';
 export { migrateAppearance } from './lib/stored-appearance';
 export {
   DEFAULT_SUB_APPEARANCE,
@@ -35,6 +47,7 @@ export type { CreditsCardItem } from './parts/credits-card';
 export { SKIP_BACK_ICON, SKIP_FORWARD_ICON } from './parts/icons.component';
 export { SeekBar, type SeekBarProps } from './parts/seek-bar';
 export { type SeekNudge, type SeekTarget, useSeekNudge } from './hooks/use-seek-nudge.hook';
+export { OnScreenStrip, type OnScreenStripProps } from './parts/on-screen-strip';
 export { POST_PLAY_ART_W, type PostPlayItem } from './parts/post-play';
 export { ResumePrompt, type ResumePromptProps } from './parts/resume-prompt';
 export type { SubtitleGenBundle, SubtitleGenRequest } from './parts/settings-panel/settings/gen';
@@ -63,6 +76,7 @@ export type {
   PlayerMediaProps,
   PlayerPanelProps,
 } from './player-faces.component';
+export type { PlayerOnScreenProps } from './player-settings.component';
 export type {
   AudioFilterMode,
   Chapter,

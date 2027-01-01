@@ -48,6 +48,8 @@ function Settings({ player }: Readonly<PlayerSheetsProps>) {
       controller={c}
       chapters={chapterTrack.listed}
       tileAt={slots.transport.tileAt}
+      onScreen={slots.onScreen.data}
+      onPerson={slots.onScreen.onPerson}
       appearance={slots.subtitles.appearance}
       onAppearanceChange={slots.subtitles.onAppearanceChange}
       statsOn={statsOn}

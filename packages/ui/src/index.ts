@@ -53,6 +53,7 @@ export { LocaleProvider } from './services/locale.component';
 export type { PlaybackHeartbeatParams } from './services/playback.hook';
 export { usePlaybackHeartbeat } from './services/playback.hook';
 export type { Storyboard, StoryboardTile } from './services/storyboard.hook';
+export { tileAcross } from './services/storyboard-tile';
 export { useStoryboard } from './services/storyboard.hook';
 export type {
   SubtitleGenerationsOptions,
@@ -63,4 +64,5 @@ export { TimeFormatProvider, type TimeFormatProviderProps } from './services/tim
 export type { ThemeAudio } from './services/theme-audio.hook';
 export { useThemeAudio } from './services/theme-audio.hook';
 export { useChapters } from './services/chapters.hook';
+export { useOnScreen } from './services/on-screen.hook';
 export { type UpNext, useUpNext } from './services/up-next.hook';

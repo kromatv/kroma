@@ -2,6 +2,7 @@ import { defineStory } from '@kromatv/workbench/story';
 import { Box } from '#ui/components/atoms/box';
 import { Ground } from '#ui/components/atoms/ground';
 import { DEFAULT_SUB_APPEARANCE } from '#ui/components/organisms/player/lib/subtitle-appearance';
+import { ON_SCREEN } from '#ui/components/organisms/player/lib/on-screen.fixture';
 import { CHAPTERS, fakeController } from '#ui/components/organisms/player/player.fixture';
 import { SettingsPanel } from './settings-panel.component';
 import { CHAPTER_TILES, NO_GEN, NARROW_OVERFLOW } from './settings-panel.fixtures';
@@ -17,8 +18,8 @@ export const story = defineStory({
   // canvas, so the story opens in the TV frame, seen whole like the player's
   // other overlays, and `Fit` remains one press away.
   viewport: 'tv',
-  args: { statsOn: false, canReport: true, narrow: false, chapters: false, view: 'menu' },
-  render: ({ statsOn, canReport, narrow, chapters, view }) => (
+  args: { statsOn: false, canReport: true, narrow: false, chapters: false, onScreen: false, view: 'menu' },
+  render: ({ statsOn, canReport, narrow, chapters, onScreen, view }) => (
     // The drawer is inset to the full height of the surface it slides over, so
     // the frame is the picture's shape with a floor under it: a menu shown 300pt
     // tall would be scrolling for a reason no surface has.
@@ -28,8 +29,9 @@ export const story = defineStory({
           key={String(view)}
           controller={fakeController()}
           chapters={chapters ? CHAPTERS : undefined}
+          onScreen={onScreen ? ON_SCREEN : undefined}
           tileAt={CHAPTER_TILES}
-          initialView={view === 'chapters' ? 'chapters' : 'menu'}
+          initialView={view === 'chapters' || view === 'onScreen' ? view : 'menu'}
           appearance={DEFAULT_SUB_APPEARANCE}
           onAppearanceChange={() => {}}
           statsOn={statsOn}
@@ -78,6 +80,10 @@ Everything you can change without leaving the film: audio track, subtitles and t
 
 <Scene name="The chapter list" args={{ chapters: true, view: 'chapters' }}>
   Every chapter with the frame it opens on and the time it starts at. The one playing is marked, and picking one goes there and closes the panel.
+</Scene>
+
+<Scene name="Who is on screen" args={{ onScreen: true, view: 'onScreen' }}>
+  The people and the song of this moment, then the rest of the film. Somebody opens their scenes, and Back returns to them in the list.
 </Scene>
 
 <Do>

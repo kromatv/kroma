@@ -19,7 +19,7 @@ export function SettingsPanel(props: Readonly<SettingsPanelProps>) {
   const { onClose } = settings;
   const t = useT();
   const px = scaler(scale);
-  const { view, open, backToMenu, subRef } = usePanelView({ initialView, onClose, ref });
+  const { view, open, backToMenu, stepBack, subRef } = usePanelView({ initialView, onClose, ref });
   const entries = menuEntries(settings, t, open);
 
   return (
@@ -28,7 +28,7 @@ export function SettingsPanel(props: Readonly<SettingsPanelProps>) {
       shown={shown}
       entryKey={view}
       title={panelTitle(view, entries, t)}
-      back={view === 'menu' ? undefined : backToMenu}
+      back={view === 'menu' ? undefined : stepBack}
       close={covers ? onClose : undefined}
       px={px}
       onClose={onClose}

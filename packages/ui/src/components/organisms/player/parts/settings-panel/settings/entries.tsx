@@ -4,6 +4,7 @@ import { ambientLabel } from '#ui/components/organisms/player/lib/ambient-light'
 import { audioFilterLabels } from '#ui/components/organisms/player/lib/audio-filter';
 import { currentChapter } from '#ui/components/organisms/player/lib/chapters';
 import type { ControlId } from '#ui/components/organisms/player/lib/nav';
+import { saysAnything } from '#ui/components/organisms/player/lib/on-screen';
 import { subtitleName } from '#ui/components/organisms/player/lib/subtitle-name';
 import {
   IconAmbient,
@@ -12,6 +13,7 @@ import {
   IconAudioTrack,
   IconChapters,
   IconGear,
+  IconOnScreen,
   IconQuality,
   IconReport,
   IconSpeed,
@@ -26,6 +28,7 @@ import { speedLabel } from './speed-label';
  *  (statistics) act in place and never become a view. */
 export type View =
   | 'menu'
+  | 'onScreen'
   | 'chapters'
   | 'quality'
   | 'engine'
@@ -59,6 +62,12 @@ interface Setting {
 }
 
 const SETTINGS: readonly Setting[] = [
+  {
+    id: 'onScreen',
+    icon: <IconOnScreen />,
+    label: 'player.onScreen',
+    offered: ({ onScreen }) => saysAnything(onScreen),
+  },
   {
     id: 'chapters',
     icon: <IconChapters />,

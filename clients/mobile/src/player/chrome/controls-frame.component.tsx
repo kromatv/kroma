@@ -53,11 +53,15 @@ function BottomBar({ insets, onBarLayout, start, end, ...scrub }: BottomBarProps
 
 export type ControlsFrameProps = Readonly<
   Omit<BottomBarProps, 'onInteract'> &
-    Omit<ComponentProps<typeof TitleBar>, 'children'> & { poke: () => void; actions?: ReactNode }
+    Omit<ComponentProps<typeof TitleBar>, 'children'> & {
+      poke: () => void;
+      actions?: ReactNode;
+      scene?: ReactNode;
+    }
 >;
 
 /** The full-screen controls every phone player shares. `actions` sit at the
- * end of the title bar; `start` and `end` are the two groups of shortcuts under
+ * end of the title bar and `scene` hangs under it; `start` and `end` are the two groups of shortcuts under
  * the scrub bar. Every press pokes the timer that hides them, and a finger that
  * rests on them holds it off. */
 export function ControlsFrame({
@@ -65,6 +69,7 @@ export function ControlsFrame({
   subtitle,
   onBack,
   actions,
+  scene,
   poke,
   ...bar
 }: ControlsFrameProps) {
@@ -83,9 +88,17 @@ export function ControlsFrame({
       onTouchCancel={touch.give}
     >
       <Scrims />
-      <TitleBar title={title} subtitle={subtitle} insets={bar.insets} onBack={onBack}>
-        {actions}
-      </TitleBar>
+      <Box style={s.top} pointerEvents="box-none">
+        <TitleBar title={title} subtitle={subtitle} insets={bar.insets} onBack={onBack}>
+          {actions}
+        </TitleBar>
+        <Box
+          style={[s.scene, { start: Math.max(bar.insets.left, spacing.md) }]}
+          pointerEvents="box-none"
+        >
+          {scene}
+        </Box>
+      </Box>
       <TransportControls engine={bar.engine} poke={poke} compact={false} />
       <BottomBar {...bar} onInteract={poke} />
     </View>
@@ -96,6 +109,8 @@ const s = styles({
   scrim: { fill: true, bg: 'bg/22' },
   scrimTop: { absolute: true, top: 0, end: 0, start: 0, h: 120 },
   scrimBottom: { absolute: true, end: 0, bottom: 0, start: 0, h: 160 },
+  top: { z: 1 },
+  scene: { absolute: true, top: '100%', end: spacing.md, pt: spacing.sm },
   bottomBar: { px: spacing.md },
   actionsRow: { row: true, between: true, align: 'center', mt: 10 },
   actionsGroup: { row: true, align: 'center', gap: 12 },
