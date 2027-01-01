@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { FocusCard, HAS_FOCUS_CARD } from './focus-card.component';
+import { useUnderPlatformChrome } from './focus-platform';
 import { NATIVE_FOCUS, useNativeFocus } from './native-focus';
 
 const OVERLAY = StyleSheet.absoluteFill;
@@ -29,17 +30,20 @@ export function radiusOf(style: StyleProp<ViewStyle>): number {
  * The one focus rule, for every control in the app however its focus is
  * decided (the navigator, or the player's own keys): the control shown as
  * focused is the view tvOS focuses, and on Apple TV it wears the focus card.
+ * Under a platform chrome it wears the card alone: tvOS refuses a view its
+ * chrome covers, and would take the focus back to the chrome's keyboard.
  * Everywhere else it changes nothing.
  */
 export function useFocusTarget(focused: boolean, radius: number, face: FocusFace): FocusTarget {
   const native = useNativeFocus(focused);
+  const asks = !useUnderPlatformChrome() && native;
   if (!NATIVE_FOCUS) {
     return { hostProps: null, overlay: null, remoteSelects: false };
   }
   return {
     hostProps: {
-      isTVSelectable: native,
-      hasTVPreferredFocus: native,
+      isTVSelectable: asks,
+      hasTVPreferredFocus: asks,
       tvParallaxProperties: HAS_FOCUS_CARD ? NO_PARALLAX : PARALLAX,
     },
     overlay: HAS_FOCUS_CARD ? (
