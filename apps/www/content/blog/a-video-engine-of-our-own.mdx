@@ -55,8 +55,8 @@ The sound is harder. Someone has to decode the Dolby track and make something
 the browser can play, and that is most of the work left.
 
 We wrote our own decoders for Dolby Digital, Dolby Digital Plus, DTS, TrueHD, FLAC,
-Opus and the common kind of AAC, and our own coders for AAC and for Dolby Digital in
-six channels. They hold to one idea, which is to do each thing once.
+Opus and AAC, and our own coders for AAC and for Dolby Digital in six channels. They
+hold to one idea, which is to do each thing once.
 
 A film in 5.1 has six channels of sound. The simple way to give it to a laptop is
 to decode six channels and mix them down to two. But inside a Dolby file, sound
@@ -114,16 +114,20 @@ bytes here, half the file there, thousands of times, because the files people
 own are not all in good health.
 
 And when KV1 meets a file it does not know, it says so before the film starts,
-and ffmpeg plays it as it always has. We are not replacing ffmpeg. We are taking
-the easy films off its hands, and it turns out that nearly all films are easy.
+and ffmpeg plays it as it always has. So far we have taken the easy films off its
+hands, and it turns out that nearly all films are easy.
 
 ## What it does not do yet
 
-KV1 does not make pictures smaller. When you ask for a 4K film in 720p on a hotel
-connection, that is still ffmpeg, with the help of your graphics card. It is the
-next thing we want to work on. Our first trials reuse what the original encoder
-already knew about the film, and they give files 40 % smaller for a third less
-work. They are trials, on a few minutes of film.
+KV1 does not make the picture smaller while you watch. When you ask for a 4K film in
+720p on a hotel connection, that is still ffmpeg, with the help of your graphics
+card. Our first trials reuse what the original encoder already knew about the film,
+and they give files 40 % smaller for a third less work. They are trials, on a few
+minutes of film.
+
+For a download it has begun. With light downloads turned on, KV1 rounds off the
+numbers a film is made of without drawing a single picture, and a small Synology
+took two and a half minutes to bring a film of 113 minutes from 4.2 to 3.4 GB.
 
 A few films have no index. KV1 makes one for them, but it has to go through the film
 first, so ffmpeg still plays such a film the first time. And the oldest formats,
@@ -139,7 +143,7 @@ yourself or for everyone. If something plays badly, turn it off and ffmpeg takes
 over again.
 
 The code is in [the KROMA repository](https://github.com/kromatv/kroma/tree/main/server/crates/kv1),
-as three Rust libraries with their tests, and a command that measures all of this
+as four Rust libraries with their tests, and a command that measures all of this
 on your own machine. If it is slower than we say on yours,
 [tell us](https://github.com/kromatv/kroma/issues).
 

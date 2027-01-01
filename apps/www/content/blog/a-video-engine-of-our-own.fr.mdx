@@ -55,9 +55,9 @@ Le son est plus difficile. Il faut décoder la piste Dolby et en faire quelque
 chose que le navigateur sait lire, et c'est là que reste presque tout le travail.
 
 On a écrit nos propres décodeurs pour le Dolby Digital, le Dolby Digital Plus, le
-DTS, le TrueHD, le FLAC, l'Opus et l'AAC le plus courant, et nos propres codeurs
-pour l'AAC et pour le Dolby Digital à six canaux. Une idée les guide tous : ne faire
-chaque chose qu'une fois.
+DTS, le TrueHD, le FLAC, l'Opus et l'AAC, et nos propres codeurs pour l'AAC et pour
+le Dolby Digital à six canaux. Une idée les guide tous : ne faire chaque chose
+qu'une fois.
 
 Un film en 5.1 a six canaux de son. Le plus simple, pour un ordinateur portable,
 est de décoder les six puis de les mélanger pour en faire deux. Sauf que dans un
@@ -116,17 +116,21 @@ abîment, quelques octets par-ci, la moitié du fichier par-là, des milliers de
 fois, parce que les fichiers des gens ne sont pas tous en bonne santé.
 
 Et quand KV1 tombe sur un fichier qu'il ne connaît pas, il le dit avant que le
-film commence, et ffmpeg le lit comme avant. On ne remplace pas ffmpeg. On lui
-prend les films faciles, et il se trouve que presque tous les films le sont.
+film commence, et ffmpeg le lit comme avant. Pour l'instant, on lui a pris les films
+faciles, et il se trouve que presque tous les films le sont.
 
 ## Ce qu'il ne fait pas encore
 
-KV1 ne rend pas les images plus petites. Un film 4K demandé en 720p depuis la
-connexion d'un hôtel, c'est toujours ffmpeg, avec l'aide de votre carte
-graphique. C'est notre prochain chantier. Nos premiers essais réutilisent ce que
-l'encodeur d'origine savait déjà du film, et donnent des fichiers 40 % plus
-petits pour un tiers de travail en moins. Ce sont des essais, sur quelques
-minutes de film.
+KV1 ne réduit pas l'image pendant que vous regardez. Un film 4K demandé en 720p
+depuis la connexion d'un hôtel, c'est toujours ffmpeg, avec l'aide de votre carte
+graphique. Nos premiers essais réutilisent ce que l'encodeur d'origine savait déjà
+du film, et donnent des fichiers 40 % plus petits pour un tiers de travail en moins.
+Ce sont des essais, sur quelques minutes de film.
+
+Pour les téléchargements, c'est commencé. Quand les téléchargements allégés sont
+activés, KV1 arrondit les nombres dont le film est fait sans dessiner une seule
+image, et un petit Synology a mis deux minutes et demie pour ramener un film de
+113 minutes de 4,2 à 3,4 Go.
 
 Quelques films n'ont pas d'index. KV1 leur en fait un, mais il doit d'abord
 parcourir le film. La première fois, c'est donc encore ffmpeg qui le lit. Et les
@@ -144,7 +148,7 @@ désactivez-le et ffmpeg reprend la main.
 
 Le code est dans
 [le dépôt de KROMA](https://github.com/kromatv/kroma/tree/main/server/crates/kv1) :
-trois bibliothèques Rust avec leurs tests, et une commande qui mesure tout ça sur
+quatre bibliothèques Rust avec leurs tests, et une commande qui mesure tout ça sur
 votre machine. Si c'est plus lent chez vous que ce qu'on annonce,
 [dites-le-nous](https://github.com/kromatv/kroma/issues).
 
