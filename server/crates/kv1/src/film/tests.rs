@@ -3,13 +3,13 @@ use kroma_testing::{TempDir, temp_dir};
 use super::*;
 use crate::matroska::testing::{block, cluster, element, value};
 
-const PICTURES: u8 = 1;
+pub(super) const PICTURES: u8 = 1;
 const HEADERS_LEFT_OUT: u64 = 3;
-const SOUNDS: u8 = 2;
-const SETS_THEN_KEY: [u8; 12] = [0, 0, 0, 2, 0x67, 0, 0, 0, 0, 2, 0x65, 0];
-const KEY_ALONE: [u8; 6] = [0, 0, 0, 2, 0x65, 0];
+pub(super) const SOUNDS: u8 = 2;
+pub(super) const SETS_THEN_KEY: [u8; 12] = [0, 0, 0, 2, 0x67, 0, 0, 0, 0, 2, 0x65, 0];
+pub(super) const KEY_ALONE: [u8; 6] = [0, 0, 0, 2, 0x65, 0];
 
-fn track(number: u8, (kind, codec): (u64, &[u8]), config: &[u8]) -> Vec<u8> {
+pub(super) fn track(number: u8, (kind, codec): (u64, &[u8]), config: &[u8]) -> Vec<u8> {
     let entry = [
         value(0xD7, number.into()),
         value(0x83, kind),
@@ -41,19 +41,29 @@ fn film_without(held: &[u8]) -> Arc<Film> {
 }
 
 fn film_of(tracks: &[Vec<u8>]) -> (TempDir, Result<Arc<Film>, Unread>) {
+    let held = [&SETS_THEN_KEY[..], &KEY_ALONE, &KEY_ALONE];
+    let clusters = held.iter().zip([0, 2000, 4000]);
+    let clusters = clusters.map(|(held, time)| (time, vec![block((PICTURES, 0), true, held)]));
+    film_cut(tracks, &clusters.collect::<Vec<_>>())
+}
+
+// A film of `tracks` with a key picture in each of its clusters, which hold the blocks
+// said at the time said.
+pub(super) fn film_cut(
+    tracks: &[Vec<u8>],
+    clusters: &[(u64, Vec<Vec<u8>>)],
+) -> (TempDir, Result<Arc<Film>, Unread>) {
     let tracks = element(0x1654_AE6B, &[&tracks.concat()]);
     let info = element(
         0x1549_A966,
         &[&element(0x4489, &[&6000.0_f64.to_be_bytes()])],
     );
-    let clusters = [&SETS_THEN_KEY[..], &KEY_ALONE, &KEY_ALONE]
-        .iter()
-        .zip([0, 2000, 4000])
-        .map(|(held, time)| cluster(time, &[block((PICTURES, 0), true, held)]))
-        .collect::<Vec<_>>();
+    let times = clusters.iter().map(|(time, _)| *time);
+    let clusters = clusters.iter().map(|(time, blocks)| cluster(*time, blocks));
+    let clusters = clusters.collect::<Vec<_>>();
     let index = |begins: usize| {
         let mut place = begins;
-        let points = clusters.iter().zip([0, 2000, 4000]).map(|(cluster, time)| {
+        let points = clusters.iter().zip(times.clone()).map(|(cluster, time)| {
             let named = [value(0xF7, PICTURES.into()), value(0xF1, place as u64)].concat();
             place += cluster.len();
             element(0xBB, &[&value(0xB3, time), &element(0xB7, &[&named])])

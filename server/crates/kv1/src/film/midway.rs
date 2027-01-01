@@ -2,11 +2,10 @@ use std::io;
 use std::sync::Arc;
 
 use super::Film;
-use super::first::since;
 use crate::bytes::rescaled;
 use crate::showing::Showing;
 use crate::source::Chosen;
-use crate::track::{Key, PICTURE};
+use crate::track::Key;
 use crate::wanted::Sound;
 
 const LOOK_BACK: usize = 16;
@@ -44,16 +43,18 @@ impl Film {
             picture: self.picture(),
             sounds: self.sounds().iter().map(Sound::track).collect(),
         };
+        let scale = self.picture().scale;
         let decoded = self.shown(key) - self.leading(key)? - self.wait();
         let heard = self.source.heard_from(key, &chosen)?;
-        let heard = (PICTURE + 1..).zip(self.sounds()).zip(heard);
-        let heard = heard.filter_map(|((of, sound), time)| {
-            let from = sound.place(time? - since(self.begins, of, &chosen))?;
-            Some(rescaled(
-                from as i64,
-                (sound.track().rate, self.picture().scale),
-            ))
+        let heard = self.sounds().iter().zip(heard).filter_map(|(sound, time)| {
+            let track = sound.track();
+            let begins = rescaled(self.begins, (scale, track.scale));
+            let from = sound.place(time? - begins)?;
+            Some(rescaled(from as i64, (track.rate, scale)))
         });
         Ok(heard.fold(decoded, i64::min).max(0))
     }
 }
+
+#[cfg(test)]
+mod tests;
