@@ -87,7 +87,9 @@ jobs:
           if [[ -n "$SIMULATED" ]]; then
             case "$SIMULATED" in
               simulator-iphone) bring "$PHONE_RUN" "$SIMULATED" ;;
-              *) bring 53071745487 "$SIMULATED" ;;
+              *)
+                bring "$SIMULATOR_RUN" "$SIMULATED"
+                gh run download 53071745487 -n "$SIMULATED" -D "after/$SIMULATED" ;;
             esac
             bring "$SIMULATOR_RUN" simulator-driver
           fi
@@ -159,9 +161,14 @@ jobs:
         env:
           APP: ${{ matrix.app }}
           ONLY: ${{ needs.library.outputs.only }}
-        run: >-
-          bun packages/trials/src/cli.ts "${APP%%+*}" --packages packages-under-trial
-          --released released --library library --out trials --port 4040 ${ONLY:+--only "$ONLY"}
+        run: |
+          for way in before after; do
+            mkdir -p "trials/$way"
+            [[ "$way" = before ]] || cp -r after/simulator-appletv/. packages-under-trial/simulator-appletv/
+            PROBE_OUT="$PWD/trials/$way" bun packages/trials/src/cli.ts "${APP%%+*}" \
+              --packages packages-under-trial --released released --library library \
+              --out "trials/$way" --port 4040 --only "$ONLY" || true
+          done
       - name: What the device itself said
         if: ${{ !cancelled() && (matrix.phone || matrix.simulated) }}
         run: |
