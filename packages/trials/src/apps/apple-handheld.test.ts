@@ -92,7 +92,7 @@ it('says yes when the system asks before it opens a link', async () => {
   await pad.follow('kroma://settings');
   await pad.close();
 
-  expect(told.at(-2)).toBe('/wda/tap {"x":250,"y":20}');
+  expect(told.at(-2)).toBe('/alert/accept {"name":"Open"}');
 });
 
 it('keeps no password when the system offers to', async () => {

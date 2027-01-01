@@ -28,7 +28,7 @@ export function fakePictures(says: () => string): (file: string) => Promise<void
   const row = '5\\t1\\t1\\t1\\t1\\t1\\t0\\t0\\t10\\t10\\t95\\t%s\\n';
   fakePrograms({
     tesseract: `echo level; for word in $(cat "$1"); do printf '${row}' "$word"; done`,
-    convert: 'cp "$1" "$7"',
+    convert: 'for last; do :; done; cp "$1" "$last"',
   });
   return async (file) => writeFileSync(file, says());
 }

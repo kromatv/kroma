@@ -2,11 +2,12 @@ import { setTimeout } from 'node:timers/promises';
 import type { Television } from '../apps/app';
 import type { Owner } from '../server/owner';
 import { addressKeys, connectKeys } from './address-keys';
-import { read, readLarge, readSmall, untilItSays } from './eyes';
+import { read, readCode, readLarge, readSmall, untilItSays } from './eyes';
 import { tryUpTo, until } from './patience';
 import type { House } from './viewer';
 
 const CODE = /\b\d{4}\b(?= (?:\S+ )?Waiting)/;
+const FOUR_DIGITS = /^\d{4}$/;
 const CODE_MS = 30_000;
 const TYPED_MS = 800;
 const WRITTEN_MS = 20_000;
@@ -49,8 +50,12 @@ async function typeAddress(tv: Television, address: string): Promise<void> {
 }
 
 async function codesOf(tv: Television): Promise<string[]> {
+  const alone = await readCode(tv);
   const said = [await readLarge(tv), await read(tv)];
-  return said.flatMap((words) => CODE.exec(words)?.[0] ?? []);
+  return [
+    ...(FOUR_DIGITS.test(alone) ? [alone] : []),
+    ...said.flatMap((words) => CODE.exec(words)?.[0] ?? []),
+  ];
 }
 
 async function approve(tv: Television, owner: Owner): Promise<void> {
@@ -64,7 +69,7 @@ async function approve(tv: Television, owner: Owner): Promise<void> {
       await owner.tell('/auth/quickconnect/authorize', { body: { code } });
       return true;
     } catch (error) {
-      refused.set(code, String(error));
+      refused.set(code, `${code}: ${String(error)}`);
       return undefined;
     }
   };

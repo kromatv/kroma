@@ -8,6 +8,7 @@ export class FakePhone implements Phone {
   readonly computer = 'localhost';
   readonly done: string[] = [];
   below: string[] = [];
+  letters = (typed: string): string => typed;
 
   constructor(
     public shown: string[],
@@ -31,10 +32,12 @@ export class FakePhone implements Phone {
 
   async type(text: string): Promise<void> {
     this.done.push(`type ${text}`);
+    this.shown = [...this.shown, this.letters(text)];
   }
 
   async erase(letters: number): Promise<void> {
     this.done.push(`erase ${letters}`);
+    this.letters = (typed) => typed;
   }
 
   async enter(): Promise<void> {
