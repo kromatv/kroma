@@ -332,6 +332,81 @@ describe('MpvEngine seek + play/pause', () => {
   });
 });
 
+const LINUX = 'Mozilla/5.0 (X11; Linux x86_64)';
+const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X)';
+const again = (at: number) => ({ url: `master:v9:false:${at}:0`, start: 0 });
+
+async function holding(userAgent: string, from: number, until: number) {
+  vi.stubGlobal('navigator', { userAgent });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({
+      headers: { get: (k: string) => (k === 'X-Hls-Whole' ? '1' : null) },
+    })),
+  );
+  const playing = started({ direct: false, startSec: 0 });
+  await tick();
+  playing.t.emit('mpv://file-loaded', {});
+  playing.t.emit('mpv://property', props('time-pos', from));
+  playing.t.emit('mpv://property', props('demuxer-cache-time', until));
+  return playing;
+}
+
+describe('MpvEngine seek in a whole master', () => {
+  it('stays in the master for a place the mpv of a Linux computer holds', async () => {
+    const { e, t } = await holding(LINUX, 100, 400);
+
+    e.seekTo(400);
+    e.seekTo(380);
+
+    expect(t.cmds()).toContainEqual(['seek', 400, 'absolute']);
+    expect(t.cmds()).toContainEqual(['seek', 380, 'absolute']);
+    expect(t.loads()).toHaveLength(1);
+  });
+
+  it.each([401, 79])('opens the master again at %i, which that mpv does not hold', async (at) => {
+    const { e, t } = await holding(LINUX, 100, 400);
+
+    e.seekTo(at);
+    await tick();
+
+    expect(t.loads()).toContainEqual(again(at));
+    expect(t.cmds()).not.toContainEqual(['seek', at, 'absolute']);
+  });
+
+  it('counts on nothing that mpv held of the master before', async () => {
+    const { e, t } = await holding(LINUX, 100, 400);
+
+    e.seekTo(500);
+    await tick();
+    e.seekTo(510);
+    await tick();
+
+    expect(t.loads().slice(1)).toEqual([again(500), again(510)]);
+  });
+
+  it('counts what that mpv holds from the anchor of the master', async () => {
+    const { e, t } = await holding(LINUX, 100, 400);
+    e.seekTo(500);
+    await tick();
+    t.emit('mpv://property', props('demuxer-cache-time', 30));
+
+    e.seekTo(520);
+
+    expect(t.cmds()).toContainEqual(['seek', 20, 'absolute']);
+    expect(t.loads()).toHaveLength(2);
+  });
+
+  it('seeks anywhere with the mpv that comes with the app', async () => {
+    const { e, t } = await holding(MAC, 100, 400);
+
+    e.seekTo(900);
+
+    expect(t.cmds()).toContainEqual(['seek', 900, 'absolute']);
+    expect(t.loads()).toHaveLength(1);
+  });
+});
+
 describe('MpvEngine end-of-file + destroy', () => {
   it('eof reports ended', () => {
     const { t, listeners } = started();
