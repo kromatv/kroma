@@ -48,6 +48,8 @@ it('asks for a code once, and says why it was refused', async () => {
 
   const signedIn = signInOnTv(tv, { ...house, owner: { ...house.owner, tell } });
 
-  await expect(signedIn).rejects.toThrow('a code the server knows, after 30 seconds. Error: no');
+  await expect(signedIn).rejects.toThrow(
+    'a code the server knows, after 30 seconds. 4821: Error: no',
+  );
   expect(tell).toHaveBeenCalledTimes(1);
 });
