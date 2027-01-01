@@ -1,0 +1,76 @@
+"""Turns the posters of "Pour vous" under a finger on a simulated iPhone, and films it."""
+import json, os, signal, subprocess, sys, time, urllib.request
+
+udid, out = sys.argv[1], sys.argv[2]
+DRIVER = 'http://127.0.0.1:8100'
+
+
+def ask(method, path, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(DRIVER + path, method=method, data=data, headers={'content-type': 'application/json'})
+    with urllib.request.urlopen(request, timeout=120) as answer:
+        return json.loads(answer.read())
+
+
+for _ in range(120):
+    try:
+        ask('GET', '/status')
+        break
+    except Exception:
+        time.sleep(2)
+session = ask('POST', '/session', {'capabilities': {'alwaysMatch': {}}})
+base = '/session/' + (session.get('sessionId') or session['value']['sessionId'])
+ask('POST', base + '/appium/settings', {'settings': {'waitForIdleTimeout': 0, 'animationCoolOffTimeout': 0, 'snapshotMaxDepth': 100}})
+
+
+def finger(points):
+    steps = [{'type': 'pointerMove', 'duration': 0, 'x': points[0][0], 'y': points[0][1]}, {'type': 'pointerDown', 'button': 0}]
+    for x, y, ms in points[1:]:
+        steps.append({'type': 'pointerMove', 'duration': ms, 'x': x, 'y': y})
+    steps.append({'type': 'pointerUp', 'button': 0})
+    ask('POST', base + '/actions', {'actions': [{'type': 'pointer', 'id': 'finger', 'parameters': {'pointerType': 'touch'}, 'actions': steps}]})
+
+
+def smooth(x0, x1, y, ms):
+    count = max(2, ms // 16)
+    return [(round(x0 + (x1 - x0) * i / count, 1), y, 16) for i in range(1, count + 1)]
+
+
+def places(node, name):
+    found = [node['rect']] if name in (node.get('label'), node.get('name')) else []
+    return found + [place for child in node.get('children') or [] for place in places(child, name)]
+
+
+def heading():
+    seen = places(ask('GET', base + '/source?format=json')['value'], 'Pour vous')
+    return seen[0]['y'] if seen else None
+
+
+def up(by):
+    finger([(200, 640, 0)] + [(200, 640 - by * i / 30, 16) for i in range(1, 31)] + [(200, 640 - by, 300)])
+    time.sleep(1)
+
+
+subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', out + '-home.png'])
+for _ in range(8):
+    at = heading()
+    print('heading at', at, flush=True)
+    if at is not None and at < 200:
+        break
+    up(min(420, max(60, (at or 640) - 130)))
+subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', out + '-row.png'])
+film = subprocess.Popen(['xcrun', 'simctl', 'io', udid, 'recordVideo', '--codec', 'h264', '--force', out + '.mov'])
+time.sleep(3)
+Y = (heading() or 130) + 220
+finger([(320, Y, 0)] + smooth(320, 180, Y, 1100) + [(180, Y, 300)] + smooth(180, 318, Y, 900) + [(318, Y, 120)])
+time.sleep(1.2)
+for _ in range(3):
+    finger([(320, Y, 0)] + smooth(320, 150, Y, 220))
+    time.sleep(1.1)
+finger([(320, Y, 0)] + smooth(320, 130, Y, 1200))
+time.sleep(1.2)
+for _ in range(2):
+    finger([(90, Y, 0)] + smooth(90, 260, Y, 220))
+    time.sleep(1.1)
+film.send_signal(signal.SIGINT)
+film.wait(timeout=60)

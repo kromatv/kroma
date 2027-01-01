@@ -1,0 +1,105 @@
+name: Film the home's posters
+on:
+  push:
+    branches: [test/film-for-you]
+permissions:
+  contents: read
+  actions: read
+env:
+  SIMULATOR_RUN: '53034299840'
+  MAC_SERVER_RUN: '53040472408'
+jobs:
+  film:
+    name: Before and after, on a simulated iPhone
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Select Xcode
+        run: |
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+      - run: bun install --frozen-lockfile
+      - name: Bring the app, its driver and the server
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$SIMULATOR_RUN" -n simulator-iphone -D /tmp/app
+          gh run download "$SIMULATOR_RUN" -n simulator-driver -D /tmp/driver
+          gh run download "$MAC_SERVER_RUN" -n server-mac -D /tmp/server
+          chmod +x /tmp/server/kroma-server
+          tar -xzf /tmp/app/KROMA.app.tgz -C /tmp/app
+          tar -xzf /tmp/driver/driver-ios.tgz -C /tmp/driver
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet ffmpeg
+      - name: Start a server with a few films
+        run: |
+          python3 film/setup.py /tmp/films "$PWD" media
+          KROMA_PORT=4140 KROMA_DATA_DIR=/tmp/films/data KROMA_MEDIA_DIRS=/tmp/films/media/shows:/tmp/films/media/movies \
+            nohup /tmp/server/kroma-server > /tmp/server.log 2>&1 &
+          nohup bun film/front.ts > /tmp/front.log 2>&1 &
+          for _ in $(seq 60); do curl -sf http://127.0.0.1:4144/api/health > /dev/null && break; sleep 1; done
+          python3 film/setup.py /tmp/films "$PWD" account
+      - name: Write the app's program, after and before
+        run: |
+          write() {
+            mkdir -p "/tmp/$1"
+            (cd clients/mobile && CI=1 npx expo export:embed --entry-file src/main.ts --platform ios --dev false --bytecode \
+              --bundle-output "/tmp/$1/main.jsbundle" --assets-dest "/tmp/$1" > "/tmp/$1.log" 2>&1) || { tail -40 "/tmp/$1.log"; exit 1; }
+            ls -la "/tmp/$1"
+          }
+          write after
+          git checkout origin/main -- packages/ui packages/app
+          git diff --stat HEAD -- packages | tail -3
+          write before
+      - name: Start the iPhone
+        run: |
+          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and (.name | startswith("iOS")))] | last')
+          kind=$(jq -r '[.supportedDeviceTypes[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .identifier' <<< "$runtime")
+          id=$(xcrun simctl create film "$kind" "$(jq -r .identifier <<< "$runtime")")
+          echo "$kind $id"
+          echo "PHONE=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+          plan=$(find /tmp/driver/Products -maxdepth 1 -name '*.xctestrun' | head -1)
+          nohup xcodebuild test-without-building -xctestrun "$plan" -destination "id=$id" > /tmp/driver.log 2>&1 &
+          for _ in $(seq 120); do curl -sf http://127.0.0.1:8100/status > /dev/null && break; sleep 2; done
+      - name: Film
+        run: |
+          mkdir -p films
+          put() {
+            rm -rf "/tmp/put" && cp -R /tmp/app/KROMA.app /tmp/put
+            cp -R "/tmp/$1/." /tmp/put/
+            codesign --force --sign - --preserve-metadata=entitlements /tmp/put
+            xcrun simctl terminate "$PHONE" tv.kroma.app || true
+            xcrun simctl uninstall "$PHONE" tv.kroma.app || true
+            mv /tmp/put /tmp/KROMA.app
+            xcrun simctl install "$PHONE" /tmp/KROMA.app && rm -rf /tmp/KROMA.app
+            xcrun simctl launch "$PHONE" tv.kroma.app
+            sleep 25
+          }
+          put before && python3 film/film.py "$PHONE" films/before
+          put after && python3 film/film.py "$PHONE" films/after
+          xcrun simctl spawn "$PHONE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+          put after && python3 film/film.py "$PHONE" films/still
+      - name: What they said
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p films && cp /tmp/server.log /tmp/front.log /tmp/after.log /tmp/before.log films/ || true
+          tail -30 /tmp/driver.log > films/driver.log || true
+          xcrun simctl io "$PHONE" screenshot films/last.png || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: films
+          path: films
+          retention-days: 5
