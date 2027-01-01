@@ -162,7 +162,7 @@ fn opened(bits: &mut Bits<'_>, line: i32) -> i32 {
     if line.unsigned_abs() < MOST {
         return line;
     }
-    let wider = (0..WIDER).find(|_| !bits.flag()).unwrap_or(WIDER);
+    let wider = (0..=WIDER).find(|_| !bits.flag()).unwrap_or(WIDER);
     let width = LEAST + wider;
     line.signum() * (1 << width | bits.take(width) as i32)
 }
