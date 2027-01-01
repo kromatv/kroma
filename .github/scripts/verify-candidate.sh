@@ -86,6 +86,15 @@ if [[ "${PRERELEASE:-false}" != "true" ]]; then
   done
 fi
 
+# A stable promotion reaches everyone, so each of its apps went through the list
+# of packages/trials first. A run of a part of the list carries another title.
+if [[ "${PRERELEASE:-false}" != "true" ]]; then
+  listed="$(gh api "repos/$GH_REPO/actions/workflows/release-list.yml/runs?status=success&per_page=100" \
+    --jq "[.workflow_runs[] | select(.display_title == \"Release list of build $RUN_ID\")] | length")"
+  [[ "$listed" -gt 0 ]] \
+    || { echo "::error::No Release list of build $RUN_ID passed. Start it with: gh workflow run release-list.yml -f build_run=$RUN_ID"; exit 1; }
+fi
+
 # A stable promotion goes on to the public stores that are open, and each one
 # shows people what is new.
 if [[ "${PRERELEASE:-false}" != "true" \

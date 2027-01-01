@@ -5,7 +5,7 @@ opening it, signing in, looking around, watching, and what happens when the serv
 check leaves a mark and a picture. The list itself is [`src/list.ts`](src/list.ts).
 
 ```bash
-bun packages/trials/src/cli.ts samsung --packages packages --released released
+bun run try:app samsung --packages packages --released released
 bun packages/trials/src/report.ts trials --title 'KROMA 0.1.41' --build 79e611047
 ```
 
@@ -24,5 +24,6 @@ trials: their picture carries a clock, so a check reads where a film is off the 
 | `iphone`, `ipad`, `apple-tv` | the app built for Apple's simulators, on a Mac |
 | `chrome`, `safari`, `firefox`, `chrome-phone` | the web app of the server in that browser |
 
-`--only plays,resumes` goes through a part of the list. `.github/workflows/try-apps.yml` runs the
-apps named in the message of a commit.
+`--only plays,resumes` goes through a part of the list. A release needs a run of
+[`release-list.yml`](../../docs/ci.md#release-listyml-every-app-tried-before-a-release) that passed on
+every app.

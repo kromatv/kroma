@@ -846,6 +846,26 @@ runs the pull request's own scripts and the signing secrets are out of its
 reach (see [Secrets](#secrets-only-protected-branches-can-read-them)); a fork's run also
 gets no comment. It reads the release build's Rust cache and never writes one.
 
+## release-list.yml: every app tried before a release
+
+The list in [`packages/trials`](../packages/trials/README.md) is what a person does with KROMA:
+opening the app, signing in, looking around, watching, and what happens when the server goes away.
+`release-list.yml` goes through it on every app, with the packages of one Build & Release run and the
+server of the Synology run of the same commit:
+
+```bash
+gh workflow run release-list.yml -f build_run=<id>
+```
+
+Apple's simulators can't open the package of a store, so the run builds the iPhone and Apple TV apps
+for them from the same commit. It ends with `release-list`, one page with a mark and a picture for
+each app.
+
+`verify-candidate.sh` refuses a release whose build has no such run that passed. A prerelease needs
+none. `-f apps=` and `-f checks=` go through a part of the list, which is for finding a fault and
+does not count: the title of such a run says what it tried. GitHub sometimes loses a Mac in the
+middle of a run: start its failed jobs again, the run keeps the marks of the others.
+
 ## The modules release from their own repository
 
 The official modules are built, signed and published by

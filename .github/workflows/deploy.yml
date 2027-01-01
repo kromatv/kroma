@@ -27,7 +27,8 @@ name: Deploy
 # `build_run_id` is a "Build & Release" run whose Candidate gate passed - that
 # gate only exists when every platform built, so a run with a failed .ipa cannot
 # be promoted. The Synology .spk comes from the synology.yml run for the SAME
-# commit, resolved automatically.
+# commit, resolved automatically. A release, not a prerelease, also needs a
+# release-list.yml run of that build that passed on every app.
 
 on:
   workflow_dispatch:

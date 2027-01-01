@@ -1,5 +1,6 @@
 name: Release list
-run-name: Release list of build ${{ inputs.build_run }}
+run-name: >-
+  Release list of build ${{ inputs.build_run }}${{ inputs.apps && format(', only on {0}', inputs.apps) }}${{ inputs.checks && format(', only {0}', inputs.checks) }}
 
 # Goes through the list of packages/trials on every app of a Build & Release run: the real packages,
 # and for Apple's simulators the same commit built for them. A release asks for a run of it that
