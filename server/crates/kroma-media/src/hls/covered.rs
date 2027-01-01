@@ -108,7 +108,7 @@ impl Sessions {
 
 fn covered(answer: Answer, session: Arc<Session>, cut: Cut) -> Covered {
     Covered {
-        start: session.start.secs() + answer.shift.seconds(),
+        start: session.start.clock() + answer.shift.seconds(),
         answer,
         session,
         playlist: cut.playlist,

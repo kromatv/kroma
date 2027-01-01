@@ -367,3 +367,19 @@ fn a_track_the_film_does_not_have_has_no_samples() {
     assert!(film.wanted((1, &other), 0..3).is_empty());
     assert_eq!(film.heard(&other, 0..9000), 0..0);
 }
+
+#[test]
+fn the_sound_given_with_a_picture_is_the_first_heard_from_then_on() {
+    let film = film(AAC);
+    let [picture, sound] = film.tracks() else {
+        panic!("two tracks")
+    };
+    let chosen = Chosen {
+        picture,
+        sounds: vec![sound],
+    };
+
+    let heard = [0, 1, 4, 5].map(|time| film.heard_from(Key { time, place: 0 }, &chosen));
+
+    assert_eq!(heard.concat(), [Some(0), Some(1024), Some(2048), None]);
+}

@@ -171,6 +171,17 @@ impl Mp4 {
         leading.min().map_or(0, |first| key.time - first)
     }
 
+    /// When the first sample of each track of sound from `key` on is heard.
+    pub(crate) fn heard_from(&self, key: Key, chosen: &Chosen<'_>) -> Vec<Option<i64>> {
+        let first = |sound: &&Track| {
+            let time = rescaled(key.time, (chosen.picture.scale, sound.scale));
+            let index = self.heard(sound, time..i64::MAX).start;
+            let table = self.tables.get(sound.number as usize)?;
+            table.times.get(index).copied()
+        };
+        chosen.sounds.iter().map(first).collect()
+    }
+
     // The samples of a track of sound that begin within `times`.
     fn heard(&self, sound: &Track, times: Range<i64>) -> Range<usize> {
         let table = self.tables.get(sound.number as usize);

@@ -7,6 +7,8 @@ use super::session::testing::{registry, LIVE, PLAYLIST};
 use super::*;
 use crate::{VideoEngine, input};
 
+mod midway;
+
 const COPY: StreamMode = StreamMode::new(VideoMode::Copy, AudioMode::Copy);
 
 fn engine(root: &Path) -> HlsEngine {
