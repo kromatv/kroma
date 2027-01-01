@@ -8,6 +8,8 @@ export interface Check {
   readonly needed?: boolean;
   /** A second try would hide what the first one found. */
   readonly once?: boolean;
+  /** How long it may take, when that is more than four minutes. */
+  readonly longestMs?: number;
   /** Whether the line means something on this app. Always, when absent. */
   readonly suits?: (viewer: Viewer) => boolean;
   /** Throws when the line is not true. May answer with a detail worth keeping, such as how long

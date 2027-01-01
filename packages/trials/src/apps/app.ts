@@ -9,6 +9,9 @@ export interface TrialApp {
   /** Starts the released version on a new device, has `goAround` go around in it, then puts the version
    * under trial over it and starts that one. Absent when the released one cannot be opened. */
   update?(goAround: () => Promise<void>): Promise<void>;
+  /** Makes its window smaller and moves it, or gives it the whole screen again. Absent where an app
+   * has the whole screen always. */
+  shape?(window: WindowShape): Promise<void>;
   /** Saves what is on screen as a PNG. */
   picture(file: string): Promise<void>;
   /** Why the picture of a film stays black on this computer though the app is well, when it does. */
@@ -17,6 +20,9 @@ export interface TrialApp {
   trouble(): Promise<string[]>;
   close(): Promise<void>;
 }
+
+/** How large the window of an app is. */
+export type WindowShape = 'smaller' | 'whole';
 
 /** The package of an app under trial, and the one people have today. */
 export interface Versions {
@@ -29,6 +35,9 @@ export type RemoteKey = 'Up' | 'Down' | 'Left' | 'Right' | 'Enter' | 'Back' | 'P
 /** An app moved around with a remote, or with the arrows of a keyboard. */
 export interface Television extends TrialApp {
   press(...keys: readonly RemoteKey[]): Promise<void>;
+  /** Says yes to what the television itself asks over the app, which waits meanwhile. Absent where it
+   * asks nothing. */
+  agree?(): Promise<void>;
   /** Types on a real keyboard. Absent on a television, which draws its own, and on a version whose
    * own keyboard is the only one that works. */
   type?(text: string): Promise<void>;

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { run } from '../run';
 import { until } from '../viewers/patience';
-import type { RemoteKey, Television } from './app';
+import type { RemoteKey, Television, WindowShape } from './app';
 import { crashReports } from './crash-reports';
 import { InstalledApp } from './installed-app';
 
@@ -65,6 +65,12 @@ function sizeOfScreen(): string {
     .join(', ');
 }
 
+function give(window: WindowShape): void {
+  const [place, size] = window === 'whole' ? ['0, 0', sizeOfScreen()] : ['100, 80', '1000, 640'];
+  script(`set position of window 1 of process "${PROGRAM}" to {${place}}`);
+  script(`set size of window 1 of process "${PROGRAM}" to {${size}}`);
+}
+
 async function start(): Promise<void> {
   run('open', ['--stderr', SAID, '-a', APP]);
   await until('the window of the app', OPENS_MS, async () => {
@@ -75,8 +81,7 @@ async function start(): Promise<void> {
     }
   });
   script(`set frontmost of process "${PROGRAM}" to true`);
-  script(`set position of window 1 of process "${PROGRAM}" to {0, 0}`);
-  script(`set size of window 1 of process "${PROGRAM}" to {${sizeOfScreen()}}`);
+  give('whole');
 }
 
 async function quitAndWait(): Promise<void> {
@@ -97,6 +102,10 @@ export class MacApp extends InstalledApp implements Television {
     for (const key of keys) {
       script(`key code ${KEYS[key]}`);
     }
+  }
+
+  async shape(window: WindowShape): Promise<void> {
+    give(window);
   }
 
   async picture(file: string): Promise<void> {

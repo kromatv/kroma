@@ -96,6 +96,21 @@ export const WATCHING: readonly Check[] = [
     },
   },
   {
+    id: 'window',
+    suits: ({ app }) => app.shape !== undefined,
+    run: async (viewer) => {
+      const { app } = viewer;
+      await inFilm(viewer);
+      await app.shape?.('smaller');
+      const small = await untilFilmIsAt(viewer, 0);
+      await untilFilmIsAt(viewer, small + 3);
+      await app.shape?.('whole');
+      const whole = await untilFilmIsAt(viewer, small + 3);
+      await untilFilmIsAt(viewer, whole + 3);
+      return undefined;
+    },
+  },
+  {
     id: 'resumes',
     run: async (viewer) => {
       const from = await inFilm(viewer);

@@ -46,6 +46,15 @@ it('presses the keys of a keyboard', async () => {
   expect(asked()).toEqual(['press 13', 'press 27']);
 });
 
+it('makes its window smaller, then large again', async () => {
+  windowsAnswering('');
+
+  await app.shape('smaller');
+  await app.shape('whole');
+
+  expect(asked()).toEqual(['shape smaller', 'shape whole']);
+});
+
 it('takes a picture out of Windows', async () => {
   windowsAnswering('');
   writeFileSync(join(shared, 'screen.png'), 'picture');

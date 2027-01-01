@@ -90,6 +90,7 @@ export class Remote {
   }
 
   private async screen(): Promise<Screen> {
+    await this.tv.agree?.();
     const mine = await until('the app in the list of screens', LOOK_MS, async () =>
       (await screens(this.owner)).at(0),
     );

@@ -4,11 +4,14 @@ import { AT_HOME } from './titles';
 const OPENING_MS = 90_000;
 const REFUSED = /invalid|incorrect|wrong/i;
 
+const LONGEST_START_MS = 600_000;
+
 /** Opening, signing in, and finding everything again. */
 export const ENTERING: readonly Check[] = [
   {
     id: 'opens',
     needed: true,
+    longestMs: LONGEST_START_MS,
     run: async (viewer) => {
       const asked = Date.now();
       await viewer.app.open();
@@ -30,6 +33,7 @@ export const ENTERING: readonly Check[] = [
   {
     id: 'signs-in',
     needed: true,
+    longestMs: LONGEST_START_MS,
     run: async (viewer) => {
       await viewer.signIn();
       await viewer.see(AT_HOME, OPENING_MS);

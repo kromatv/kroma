@@ -1,10 +1,12 @@
 $ErrorActionPreference = 'Stop'
 $app = 'kroma-desktop'
+$welcome = 'wslsettings'
 $program = Join-Path $env:LOCALAPPDATA "KROMA\$app.exe"
 $errors = Join-Path $PSScriptRoot 'app.log'
 $extended = 1
 $released = 2
 $maximized = 3
+$restored = 9
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type @'
@@ -14,6 +16,7 @@ public static class Desk {
   [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
+  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr window, int x, int y, int width, int height, bool draw);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 }
 '@
@@ -23,12 +26,34 @@ function Find-Window {
   Get-Process $app -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
 }
 
-function Open-App {
-  Start-Process $program -RedirectStandardError $errors
-  for ($look = 0; $look -lt 120 -and -not (Find-Window); $look++) { Start-Sleep -Milliseconds 500 }
+function Clear-Desk {
+  Get-Process $welcome -ErrorAction SilentlyContinue | Stop-Process -Force
+}
+
+function Show-Whole {
   $window = (Find-Window).MainWindowHandle
   [void][Desk]::ShowWindow($window, $maximized)
   [void][Desk]::SetForegroundWindow($window)
+}
+
+function Open-App {
+  Clear-Desk
+  Start-Process $program -RedirectStandardError $errors
+  for ($look = 0; $look -lt 120 -and -not (Find-Window); $look++) { Start-Sleep -Milliseconds 500 }
+  Show-Whole
+  Start-Sleep -Seconds 3
+  Show-Whole
+}
+
+function Set-Shape([string] $shape) {
+  $window = (Find-Window).MainWindowHandle
+  if ($shape -eq 'whole') {
+    [void][Desk]::ShowWindow($window, $maximized)
+  } else {
+    [void][Desk]::ShowWindow($window, $restored)
+    [void][Desk]::MoveWindow($window, 200, 120, 1280, 800, $true)
+  }
+  Start-Sleep -Milliseconds 700
 }
 
 function Close-App {
@@ -56,6 +81,7 @@ function Press-Key([byte] $key) {
 }
 
 function Save-Screen([string] $file) {
+  Clear-Desk
   $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Size
   $picture = New-Object System.Drawing.Bitmap $size.Width, $size.Height
   $canvas = [System.Drawing.Graphics]::FromImage($picture)
@@ -80,6 +106,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       'close' { Close-App }
       'install' { Install-App $rest }
       'forget' { Clear-App }
+      'shape' { Set-Shape $rest }
       'press' { Press-Key ([byte] $rest) }
       'type' { [System.Windows.Forms.SendKeys]::SendWait($rest) }
       'picture' { Save-Screen $rest }

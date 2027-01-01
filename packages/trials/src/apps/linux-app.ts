@@ -1,10 +1,11 @@
 import { chmodSync } from 'node:fs';
 import { setTimeout } from 'node:timers/promises';
 import { until } from '../viewers/patience';
-import type { RemoteKey, Television, Versions } from './app';
+import type { RemoteKey, Television, Versions, WindowShape } from './app';
 import { InstalledApp } from './installed-app';
 import { DESK, LinuxDesk } from './linux-desk';
 import { opened } from './opened';
+import type { Place } from './phone';
 
 const OPENS_MS = 60_000;
 const SETTLES_MS = 700;
@@ -16,6 +17,11 @@ const KEYS: Record<RemoteKey, string> = {
   Enter: 'Return',
   Back: 'Escape',
   PlayPause: 'space',
+};
+
+const SHAPES: Record<WindowShape, Place> = {
+  smaller: { x: 200, y: 120, width: 1280, height: 800 },
+  whole: { x: 0, y: 0, ...DESK },
 };
 
 /** The app of the Linux package, on a screen of its own that nobody sees. */
@@ -46,6 +52,14 @@ export class LinuxApp extends InstalledApp implements Television {
     for (const key of keys) {
       this.at().hand('key', KEYS[key]);
     }
+  }
+
+  async shape(window: WindowShape): Promise<void> {
+    const { x, y, width, height } = SHAPES[window];
+    const id = opened('its window', this.window());
+    this.at().hand('windowsize', id, String(width), String(height));
+    this.at().hand('windowmove', id, String(x), String(y));
+    await setTimeout(SETTLES_MS);
   }
 
   async picture(file: string): Promise<void> {

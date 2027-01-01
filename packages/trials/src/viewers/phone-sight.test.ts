@@ -6,6 +6,11 @@ import { PhoneSight } from './phone-sight';
 
 quickTime();
 
+const standing = (name: string, y: number, height: number) => ({
+  name,
+  place: { x: 0, y, width: 60, height },
+});
+
 it('presses what is in front when two things have the same name', async () => {
   const phone = new FakePhone(['Play', 'More', 'Play']);
 
@@ -54,6 +59,22 @@ it('scrolls a title out from under the bar of pages before it presses it', async
   await new PhoneSight(phone).choose(/^Account$/);
 
   expect(pressed.map(({ y }) => y)).toEqual([350, 700]);
+});
+
+it('presses the name of a title that is above the bar of pages, not the one under it', async () => {
+  const phone = new FakePhone([]);
+  phone.things = async () => [
+    standing('Night Harbour, 2020', 400, 260),
+    standing('Night Harbour', 720, 40),
+    standing('Home', 700, 80),
+    standing('Account', 700, 80),
+  ];
+  const pressed: Place[] = [];
+  phone.tap = async (place) => void pressed.push(place);
+
+  await new PhoneSight(phone).choose(/^Night Harbour\b/);
+
+  expect(pressed.map(({ y }) => y)).toEqual([400]);
 });
 
 it('says what it never saw', async () => {
