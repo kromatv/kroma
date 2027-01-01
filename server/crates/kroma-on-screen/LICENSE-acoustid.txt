@@ -1,0 +1,11 @@
+AcoustID database, https://acoustid.org/database
+
+Copyright (c) Lukas Lalinsky and the contributors of AcoustID.
+
+Licensed under the Creative Commons Attribution-ShareAlike 3.0 Unported License:
+https://creativecommons.org/licenses/by-sa/3.0/
+
+The fingerprints of the songs in the file soundtracks.db, which a KROMA server
+downloads to name the songs of a film, come from this database. They were changed:
+only the songs of film and series soundtracks are kept, with one item in four of each
+fingerprint. The file soundtracks.db is offered under the same license.

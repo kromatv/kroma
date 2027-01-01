@@ -24,8 +24,7 @@ interface PlayerTransportProps {
  *  chapters; the row itself is the Root's, which sheds controls a narrow stage
  *  has no room for and keeps the D-pad order honest. */
 function Transport(_props: Readonly<PlayerTransportProps>) {
-  useSlot('Transport');
-  return null;
+  return useSlot('Transport');
 }
 
 interface PlayerUpNextProps {
@@ -35,8 +34,7 @@ interface PlayerUpNextProps {
 
 /** The peeking sheet of what to watch next. */
 function UpNext(_props: Readonly<PlayerUpNextProps>) {
-  useSlot('UpNext');
-  return null;
+  return useSlot('UpNext');
 }
 
 interface PlayerCreditsProps {
@@ -55,8 +53,7 @@ interface PlayerCreditsProps {
 
 /** The card that offers the next episode over the closing credits. */
 function Credits(_props: Readonly<PlayerCreditsProps>) {
-  useSlot('Credits');
-  return null;
+  return useSlot('Credits');
 }
 
 interface PlayerPostPlayProps {
@@ -69,8 +66,7 @@ interface PlayerPostPlayProps {
 
 /** The full-screen offer at the end of the film. */
 function PostPlay(_props: Readonly<PlayerPostPlayProps>) {
-  useSlot('PostPlay');
-  return null;
+  return useSlot('PostPlay');
 }
 
 interface PlayerSkipIntroProps {
@@ -82,8 +78,7 @@ interface PlayerSkipIntroProps {
 
 /** The skip pill, over the bottom right of the stage. */
 function SkipIntro(_props: Readonly<PlayerSkipIntroProps>) {
-  useSlot('SkipIntro');
-  return null;
+  return useSlot('SkipIntro');
 }
 
 interface PlayerResumeProps {
@@ -97,8 +92,7 @@ interface PlayerResumeProps {
 /** The prompt that says a film opened where it was left, and offers the way back
  *  to the beginning. It leaves on its own. */
 function Resume(_props: Readonly<PlayerResumeProps>) {
-  useSlot('Resume');
-  return null;
+  return useSlot('Resume');
 }
 
 interface PlayerSubtitlesProps {
@@ -111,8 +105,7 @@ interface PlayerSubtitlesProps {
 /** The subtitles half of the settings panel: the picked track, how it looks, and
  *  generating a new one. */
 function Subtitles(_props: Readonly<PlayerSubtitlesProps>) {
-  useSlot('Subtitles');
-  return null;
+  return useSlot('Subtitles');
 }
 
 interface PlayerOnScreenProps {
@@ -126,8 +119,7 @@ interface PlayerOnScreenProps {
 /** The line under the title that says who is on screen and which song plays, and the
  *  list it opens. */
 function OnScreen(_props: Readonly<PlayerOnScreenProps>) {
-  useSlot('OnScreen');
-  return null;
+  return useSlot('OnScreen');
 }
 
 interface PlayerReportProps {
@@ -137,8 +129,7 @@ interface PlayerReportProps {
 /** Reporting a problem with what is playing. The settings menu grows the row
  *  only when this is written, so a surface with its own flow is unaffected. */
 function Report(_props: Readonly<PlayerReportProps>) {
-  useSlot('Report');
-  return null;
+  return useSlot('Report');
 }
 
 export type {

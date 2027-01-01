@@ -42,12 +42,20 @@ fn a_film_of_the_demo_has_no_sound_to_listen_to() {
 
 #[test]
 fn a_film_waits_to_be_heard_again_once_its_file_or_its_soundtrack_changes() {
-    let first = signature("10:20".into(), "7");
+    let state = test_state();
+    seed_movie(&state, "m");
+    let signed = |list: &str| {
+        let sigs = FileSigs::recorded(&state).unwrap();
+        signature(&sigs, "/media/m.mkv", list)
+    };
+    state.sql("UPDATE files SET size = 20, mtime = 10");
+    let (first, same, longer) = (signed("7"), signed("7"), signed("7,9"));
 
-    assert_eq!(first, signature("10:20".into(), "7"));
-    assert_ne!(first, signature("11:20".into(), "7"));
-    assert_ne!(first, signature("10:20".into(), "7,9"));
-    assert_eq!(signature(UNREADABLE_SIG.into(), "7"), UNREADABLE_SIG);
+    state.sql("UPDATE files SET mtime = 11");
+
+    assert_eq!(first, same);
+    assert_ne!(first, longer);
+    assert_ne!(first, signed("7"));
 }
 
 #[test]

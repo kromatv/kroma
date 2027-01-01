@@ -35,10 +35,7 @@ impl Drawing {
     }
 
     fn extension(self) -> &'static str {
-        match self {
-            Self::Tile => "png",
-            Self::Whole | Self::WholeInSdr => "jpg",
-        }
+        if self == Self::Tile { "png" } else { "jpg" }
     }
 
     pub(super) fn args(self) -> Vec<String> {

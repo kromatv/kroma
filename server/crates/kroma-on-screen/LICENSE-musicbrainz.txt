@@ -1,0 +1,10 @@
+MusicBrainz core data, https://musicbrainz.org/doc/MusicBrainz_Database
+
+Released by the MetaBrainz Foundation into the public domain under the Creative
+Commons CC0 1.0 Universal dedication:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The titles and artists of the songs in the file soundtracks.db, and the films and
+series they belong to, come from this data. So do the links between its recordings and
+the AcoustID database. Some of those films and series were found by their title in
+Wikidata, https://www.wikidata.org, whose data is under the same dedication.

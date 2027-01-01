@@ -30,6 +30,7 @@ mod downloaded_subs;
 mod downloads;
 mod file_chapters;
 mod file_cast;
+mod file_list;
 mod file_songs;
 mod hydrate;
 mod ingest;

@@ -5,10 +5,8 @@ use std::collections::HashMap;
 
 use anyhow::{anyhow, bail, Result};
 use kroma_module_host::service;
-use kroma_primitives::short_hash;
 
 use crate::db::localize::cast_of;
-use crate::db::pipeline::UNREADABLE_SIG;
 use crate::model::flags::Flag;
 use crate::model::{CastMember, MediaItem};
 use crate::services::flags::is_offered;
@@ -53,8 +51,8 @@ pub(in crate::services::pipeline) fn subjects(
             continue;
         };
         if let Some(cast) = casts.of(state, &item)? {
-            let signature = signature(sigs.of(path), &cast, &model.name);
-            subjects.push((item.id, signature));
+            let rest = format!("{cast}|{}|{}", model.name, cast::EDITION);
+            subjects.push((item.id, sigs.with(path, &rest)));
         }
     }
     Ok(subjects)
@@ -80,13 +78,6 @@ impl Casts {
 fn with_a_face(mut cast: Vec<CastMember>) -> Vec<CastMember> {
     cast.retain(|member| cast::portrait_name(member).is_some());
     cast
-}
-
-fn signature(file: String, cast: &str, model: &str) -> String {
-    if file == UNREADABLE_SIG {
-        return file;
-    }
-    short_hash(&format!("{file}|{cast}|{model}|{}", cast::EDITION))
 }
 
 fn process(ctx: &JobContext, item_id: &str) -> Result<()> {

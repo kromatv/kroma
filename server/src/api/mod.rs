@@ -39,7 +39,7 @@ mod modules;
 mod monitoring;
 mod notifications;
 mod on_screen;
-mod online_subs;
+pub mod online_subs;
 mod opening;
 mod origin;
 mod passkeys;
@@ -118,10 +118,6 @@ mod it_host_identity;
 mod it_host_settings;
 #[cfg(test)]
 mod it_images;
-#[cfg(test)]
-mod it_importer_calls;
-#[cfg(test)]
-mod it_importer_unlock;
 #[cfg(test)]
 mod it_importers;
 #[cfg(test)]

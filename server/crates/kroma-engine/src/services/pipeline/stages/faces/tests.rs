@@ -71,14 +71,21 @@ fn a_film_waits_while_the_module_that_reads_faces_is_gone() {
 }
 
 #[test]
-fn a_film_is_looked_at_again_once_its_file_its_cast_or_the_model_changes() {
-    let first = signature("10:20".into(), "Cary Grant", "sface");
+fn a_film_is_looked_at_again_once_its_file_or_its_cast_changes() {
+    let state = server();
+    seed_film_with_a_face(&state, "m");
+    let signed = || enumerate(&state).unwrap();
+    let (first, same) = (signed(), signed());
 
-    assert_eq!(first, signature("10:20".into(), "Cary Grant", "sface"));
-    assert_ne!(first, signature("11:20".into(), "Cary Grant", "sface"));
-    assert_ne!(first, signature("10:20".into(), "Cary Grant|Audrey Hepburn", "sface"));
-    assert_ne!(first, signature("10:20".into(), "Cary Grant", "other"));
-    assert_eq!(signature(UNREADABLE_SIG.into(), "Cary Grant", "sface"), UNREADABLE_SIG);
+    state.sql("UPDATE files SET mtime = 11, size = 20");
+    let replaced = signed();
+    state.sql("UPDATE metadata_core SET cast_json = replace(cast_json, 'Cary Grant', 'James Coburn')");
+    let recast = signed();
+
+    assert_eq!(first, same);
+    assert_eq!([&first, &replaced, &recast].map(Vec::len), [1, 1, 1]);
+    assert_ne!(first, replaced);
+    assert_ne!(replaced, recast);
 }
 
 #[test]

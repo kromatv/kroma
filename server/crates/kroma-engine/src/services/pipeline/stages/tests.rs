@@ -1,4 +1,5 @@
 use super::{stat_sig, FileSigs};
+use crate::db::pipeline::UNREADABLE_SIG;
 use crate::services::scan::{rescan_sync, uninterrupted, WalkTurn};
 use crate::services::settings::{set_library_defs, LibraryDef};
 use crate::test_support::{seed_movie, test_state};
@@ -36,7 +37,19 @@ fn a_file_the_scan_has_not_recorded_is_looked_up_on_the_disk() {
 
     assert_eq!(sigs.of(&abs), stat_sig(&abs));
     assert!(sigs.of(&abs).ends_with(":5"));
-    assert_eq!(sigs.of("/no/such/kroma/file.mkv"), crate::db::pipeline::UNREADABLE_SIG);
+    assert_eq!(sigs.of("/no/such/kroma/file.mkv"), UNREADABLE_SIG);
+}
+
+#[test]
+fn what_else_an_answer_hangs_on_changes_its_signature_unless_the_file_is_out_of_reach() {
+    let sigs = FileSigs([("/m.mkv", "10:20"), ("/n.mkv", "11:20")].map(|(path, sig)| (path.into(), sig.into())).into());
+
+    let first = sigs.with("/m.mkv", "7");
+
+    assert_eq!(first, sigs.with("/m.mkv", "7"));
+    assert_ne!(first, sigs.with("/m.mkv", "7,9"));
+    assert_ne!(first, sigs.with("/n.mkv", "7"));
+    assert_eq!(sigs.with("/no/such/kroma/file.mkv", "7"), UNREADABLE_SIG);
 }
 
 #[test]

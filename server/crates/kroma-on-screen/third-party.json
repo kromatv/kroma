@@ -1,0 +1,16 @@
+[
+  {
+    "name": "AcoustID database",
+    "version": "daily files",
+    "license": "CC-BY-SA-3.0",
+    "source": "https://acoustid.org/database",
+    "notice": "LICENSE-acoustid.txt"
+  },
+  {
+    "name": "MusicBrainz core data",
+    "version": "full export",
+    "license": "CC0-1.0",
+    "source": "https://musicbrainz.org/doc/MusicBrainz_Database",
+    "notice": "LICENSE-musicbrainz.txt"
+  }
+]

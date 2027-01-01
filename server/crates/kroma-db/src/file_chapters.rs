@@ -2,27 +2,22 @@
 
 use kroma_domain::Chapter;
 
+use crate::file_list::FileList;
 use crate::text_pairs::text_pairs;
-use crate::{Pool, Result, params};
+use crate::{Pool, Result};
+
+const CHAPTERS: FileList = FileList { table: "file_chapters", column: "chapters" };
 
 /// Replaces the chapters kept for `file_id`. An empty list is kept too: it says
 /// the file was probed and names none.
 pub fn set_file_chapters(pool: &Pool, file_id: &str, chapters: &[Chapter]) -> Result<()> {
-    let json = serde_json::to_string(chapters)?;
-    pool.write(
-        "INSERT OR REPLACE INTO file_chapters (file_id, chapters) VALUES (?1, ?2)",
-        params![file_id, json],
-    )
+    CHAPTERS.set(pool, file_id, chapters)
 }
 
 /// The chapters kept for `file_id`, or `None` when it was probed before chapters
 /// were kept. A row that no longer parses reads as `None` too.
 pub fn file_chapters(pool: &Pool, file_id: &str) -> Result<Option<Vec<Chapter>>> {
-    let json: Option<String> = pool.optional_value(
-        "SELECT chapters FROM file_chapters WHERE file_id = ?1",
-        params![file_id],
-    )?;
-    Ok(json.and_then(|json| serde_json::from_str(&json).ok()))
+    CHAPTERS.of(pool, file_id)
 }
 
 /// Every probed file with no chapters kept, as `(file_id, abs_path)`: the files

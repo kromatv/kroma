@@ -13,11 +13,12 @@ function PlayerScope({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-function useSlot(part: string): void {
+function useSlot(part: string): null {
   const inRoot = useContext(PlayerSlotContext);
   if (!inRoot) {
     throw new Error(`<Player.${part}> must be a direct child of <Player.Root>`);
   }
+  return null;
 }
 
 export { PlayerScope, useSlot };

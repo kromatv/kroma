@@ -1,6 +1,6 @@
 //! What is on screen while a title plays.
 
-use axum::extract::{Path, State};
+use axum::extract::{FromRequestParts, Path, State};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
@@ -11,6 +11,15 @@ use crate::i18n::ContentLocale;
 use crate::services::on_screen;
 use crate::state::SharedState;
 
+/// What is asked about which title, by whom, and in which language.
+#[derive(FromRequestParts)]
+#[from_request(state(SharedState))]
+pub struct Asked {
+    viewer: AuthViewer,
+    locale: ContentLocale,
+    id: Path<String>,
+}
+
 pub fn routes() -> Router<SharedState> {
     Router::new().route("/items/{id}/on-screen", get(of_item))
 }
@@ -20,11 +29,10 @@ pub fn routes() -> Router<SharedState> {
 /// has looked for it.
 pub async fn of_item(
     State(state): State<SharedState>,
-    AuthViewer(viewer): AuthViewer,
-    ContentLocale(locale): ContentLocale,
-    Path(id): Path<String>,
+    Asked { viewer, locale, id }: Asked,
 ) -> Result<Response, Response> {
-    visibility::gate(&state, &viewer, Title::Item(&id)).await?;
+    let (ContentLocale(locale), Path(id)) = (locale, id);
+    visibility::gate(&state, &viewer.0, Title::Item(&id)).await?;
     let pool = state.db.clone();
     let found = blocking(move || on_screen::for_item(&pool, &id, locale))
         .await?

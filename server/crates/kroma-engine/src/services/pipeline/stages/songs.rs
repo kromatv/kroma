@@ -1,20 +1,21 @@
 //! Pipeline stage `songs`: which songs of its soundtrack a film or an episode plays,
 //! and when. Wraps [`crate::services::on_screen::songs`].
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::{anyhow, bail, Result};
-use kroma_primitives::short_hash;
 
-use crate::db::pipeline::UNREADABLE_SIG;
-use crate::db::soundtracks::film_number;
+use crate::db::soundtracks::{film_number, SoundtrackSong};
 use crate::model::flags::Flag;
+use crate::model::MediaItem;
 use crate::services::flags::is_offered;
 use crate::services::jobs::{JobContext, JobKey, Trigger};
 use crate::services::on_screen::{songs, soundtracks};
 use crate::state::SharedState;
 
 use super::common::stage;
+use super::FileSigs;
 
 // One film at a time, like `loudness`: each is read from end to end.
 stage! {
@@ -44,24 +45,38 @@ pub(in crate::services::pipeline) fn subjects(
     let Some(file) = soundtracks::open(state)? else {
         return Ok(Vec::new());
     };
-    let (lists, numbers) = (file.lists()?, crate::db::imdb_numbers(&state.db)?);
-    let sigs = super::FileSigs::recorded(state)?;
+    let lists = Lists {
+        songs: file.lists()?,
+        numbers: crate::db::imdb_numbers(&state.db)?,
+    };
+    let sigs = FileSigs::recorded(state)?;
     let items = crate::db::list_items(&state.db, None)?.into_iter();
     Ok(items
         .filter_map(|item| {
-            let path = item.abs_path.as_deref().filter(|path| !path.starts_with("demo://"))?;
-            let list = lists.get(&film_number(numbers.get(&item.id)?)?)?;
-            let signature = signature(sigs.of(path), list);
+            let signature = signature(&sigs, on_disk(&item)?, lists.of(&item.id)?);
             Some((item.id, signature))
         })
         .collect())
 }
 
-fn signature(file: String, list: &str) -> String {
-    if file == UNREADABLE_SIG {
-        return file;
+struct Lists {
+    songs: HashMap<u32, String>,
+    numbers: HashMap<String, String>,
+}
+
+impl Lists {
+    fn of(&self, item_id: &str) -> Option<&str> {
+        let film = film_number(self.numbers.get(item_id)?)?;
+        self.songs.get(&film).map(String::as_str)
     }
-    short_hash(&format!("{file}|{list}|{}", songs::EDITION))
+}
+
+fn on_disk(item: &MediaItem) -> Option<&str> {
+    item.abs_path.as_deref().filter(|path| !path.starts_with("demo://"))
+}
+
+fn signature(sigs: &FileSigs, path: &str, list: &str) -> String {
+    sigs.with(path, &format!("{list}|{}", songs::EDITION))
 }
 
 fn process(ctx: &JobContext, item_id: &str) -> Result<()> {
@@ -74,15 +89,19 @@ fn process(ctx: &JobContext, item_id: &str) -> Result<()> {
         .ok_or_else(|| anyhow!("item {item_id} no longer exists"))?;
     let file = item.default_file_id.as_deref().zip(item.abs_path.as_deref());
     let (file_id, path) = file.ok_or_else(|| anyhow!("no media file"))?;
-    let number = crate::db::imdb_number(&state.db, item_id)?.unwrap_or_default();
-    let list = match soundtracks::open(state)? {
-        Some(file) => file.of(&number)?,
-        None => Vec::new(),
-    };
+    let list = soundtrack_of(state, item_id)?;
     let known = list.len();
     let heard = songs::heard(ctx, (&item, Path::new(path)), list)?;
     ctx.info(format!("songs {path}: {} heard, {known} known", heard.len()));
     crate::db::set_file_songs(&state.db, file_id, &heard)
+}
+
+fn soundtrack_of(state: &SharedState, item_id: &str) -> Result<Vec<SoundtrackSong>> {
+    let Some(file) = soundtracks::open(state)? else {
+        return Ok(Vec::new());
+    };
+    let number = crate::db::imdb_number(&state.db, item_id)?;
+    number.map_or_else(|| Ok(Vec::new()), |number| file.of(&number))
 }
 
 #[cfg(test)]

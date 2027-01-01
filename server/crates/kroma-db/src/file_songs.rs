@@ -4,27 +4,22 @@ use std::collections::HashMap;
 
 use kroma_domain::SongHeard;
 
+use crate::file_list::FileList;
 use crate::text_pairs::text_pairs;
 use crate::{Pool, Result, params};
+
+const SONGS: FileList = FileList { table: "file_songs", column: "songs" };
 
 /// Keeps `songs` as the ones heard in `file_id`, in place of those kept before.
 /// An empty list is kept too: it says the file was listened to.
 pub fn set_file_songs(pool: &Pool, file_id: &str, songs: &[SongHeard]) -> Result<()> {
-    let json = serde_json::to_string(songs)?;
-    pool.write(
-        "INSERT OR REPLACE INTO file_songs (file_id, songs) VALUES (?1, ?2)",
-        params![file_id, json],
-    )
+    SONGS.set(pool, file_id, songs)
 }
 
 /// The songs heard in `file_id`, or `None` when it was not listened to. A row
 /// that no longer parses reads as `None` too.
 pub fn file_songs(pool: &Pool, file_id: &str) -> Result<Option<Vec<SongHeard>>> {
-    let json: Option<String> = pool.optional_value(
-        "SELECT songs FROM file_songs WHERE file_id = ?1",
-        params![file_id],
-    )?;
-    Ok(json.and_then(|json| serde_json::from_str(&json).ok()))
+    SONGS.of(pool, file_id)
 }
 
 const NUMBERED: &str = "SELECT i.id, c.imdb_id FROM items i \
@@ -40,8 +35,7 @@ pub fn imdb_numbers(pool: &Pool) -> Result<HashMap<String, String>> {
 
 /// The IMDb number of the film `item_id`, or of its series for an episode.
 pub fn imdb_number(pool: &Pool, item_id: &str) -> Result<Option<String>> {
-    let sql = format!("{NUMBERED} AND i.id = ?1");
-    pool.query_optional(&sql, params![item_id], |row| row.get(1))
+    pool.query_optional(&format!("{NUMBERED} AND i.id = ?1"), params![item_id], |row| row.get(1))
 }
 
 #[cfg(test)]

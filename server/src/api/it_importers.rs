@@ -6,6 +6,9 @@ use crate::api::test_support::{
     IMPORTER, importer_answering, installed_module, point_store_at, registry_serving, test_app,
 };
 
+mod calls;
+mod unlock;
+
 const NOWHERE: &str = "http://127.0.0.1:1/registry.json";
 const FORM: &str = r#", "contributes": [{
     "point": "importer",

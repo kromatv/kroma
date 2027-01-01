@@ -2,26 +2,21 @@
 
 use kroma_domain::PersonSeen;
 
-use crate::{Pool, Result, params};
+use crate::file_list::FileList;
+use crate::{Pool, Result};
+
+const PEOPLE: FileList = FileList { table: "file_cast", column: "people" };
 
 /// Keeps `people` as the ones seen in `file_id`, in place of those kept before. An
 /// empty list is kept too: it says the pictures of the file were looked at.
 pub fn set_file_cast(pool: &Pool, file_id: &str, people: &[PersonSeen]) -> Result<()> {
-    let json = serde_json::to_string(people)?;
-    pool.write(
-        "INSERT OR REPLACE INTO file_cast (file_id, people) VALUES (?1, ?2)",
-        params![file_id, json],
-    )
+    PEOPLE.set(pool, file_id, people)
 }
 
 /// The ones seen in `file_id`, or `None` when nobody looked at its pictures. A row
 /// that no longer parses reads as `None` too.
 pub fn file_cast(pool: &Pool, file_id: &str) -> Result<Option<Vec<PersonSeen>>> {
-    let json: Option<String> = pool.optional_value(
-        "SELECT people FROM file_cast WHERE file_id = ?1",
-        params![file_id],
-    )?;
-    Ok(json.and_then(|json| serde_json::from_str(&json).ok()))
+    PEOPLE.of(pool, file_id)
 }
 
 #[cfg(test)]
