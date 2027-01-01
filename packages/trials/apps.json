@@ -119,6 +119,12 @@
     "server": "server-mac"
   },
   {
+    "app": "ipad-13",
+    "runner": "xcode-27",
+    "simulated": "simulator-iphone",
+    "server": "server-mac"
+  },
+  {
     "app": "apple-tv",
     "runner": "xcode-27",
     "simulated": "simulator-appletv",

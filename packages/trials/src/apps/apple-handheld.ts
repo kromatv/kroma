@@ -4,10 +4,16 @@ import { thingsSeen } from './apple-driver';
 import type { AppleDevice } from './apple-simulator';
 import { middleOf, type Phone, type Place, type Point, type Thing } from './phone';
 
-/** The iPhone and the iPad the list is tried on, the iPad lying on its side. */
+/** The iPhone and the iPads the list is tried on, the iPads lying on their side. The large one is
+ * about as wide as the window of the app on a Mac. */
 export const HANDHELDS = {
   iphone: { name: 'iPhone', device: { system: 'iOS', model: /^iPhone \d+ Pro$/ }, turned: false },
   ipad: { name: 'iPad', device: { system: 'iOS', model: /^iPad Pro 11/ }, turned: true },
+  'ipad-13': {
+    name: 'iPad, 13 inches',
+    device: { system: 'iOS', model: /^iPad Pro 13/ },
+    turned: true,
+  },
 } as const satisfies Record<string, { name: string; device: AppleDevice; turned: boolean }>;
 
 const SCROLLS_TO = { standing: 0.3, lying: 0.55 };

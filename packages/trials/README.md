@@ -23,7 +23,7 @@ trials: their picture carries a clock, so a check reads where a film is off the 
 | `android`, `android-tv` | the APK on an emulator (`scripts/start-android.sh`) |
 | `android-7`, `android-11`, `android-tablet` | the same on the oldest Android the app installs on, on one in between, and on a tablet |
 | `android-tv-7`, `android-tv-7-1`, `android-tv-8`, `android-tv-8-1`, `android-tv-9` | the same on older televisions, each a plain image told that it is a television |
-| `iphone`, `ipad`, `apple-tv` | the app built for Apple's simulators, on a Mac |
+| `iphone`, `ipad`, `ipad-13`, `apple-tv` | the app built for Apple's simulators, on a Mac |
 | `chrome`, `safari`, `firefox`, `chrome-phone` | the web app of the server in that browser |
 
 `--only plays,resumes` goes through a part of the list. `.github/workflows/try-apps.yml` runs the

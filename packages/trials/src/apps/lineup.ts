@@ -97,6 +97,7 @@ export const LINEUP: ReadonlyMap<string, Opening> = new Map([
   ['android-tablet', android('Android tablet')],
   ['iphone', handheld('iphone')],
   ['ipad', handheld('ipad')],
+  ['ipad-13', handheld('ipad-13')],
   ['apple-tv', tv((all) => new AppleTv(apple(all, 'simulator-appletv', 'driver-tvos.tgz')))],
   ['chrome', web({ name: 'Web, Chrome', browser: chromium, window: COMPUTER })],
   ['safari', web({ name: 'Web, Safari', browser: webkit, window: WITHOUT_WORKER })],
