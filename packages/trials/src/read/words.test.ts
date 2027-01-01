@@ -28,7 +28,7 @@ it('reads large letters at half their size', () => {
   readLargeWords('screen.png');
 
   expect(asked()).toEqual([
-    'convert screen.png -colorspace Gray -negate -resize 50% screen.png.changed.png',
+    'convert screen.png -alpha off -colorspace Gray -negate -resize 50% screen.png.changed.png',
     'tesseract screen.png.changed.png - --psm 11 tsv',
   ]);
 });
@@ -49,7 +49,7 @@ it('reads the largest number again, alone', () => {
 
   expect(readNumber('screen.png')).toBe('5816');
   expect(asked()[1]).toBe(
-    'convert screen.png -crop 30x20+95+35 +repage -colorspace Gray -negate screen.png.changed.png',
+    'convert screen.png -alpha off -crop 30x20+95+35 +repage -colorspace Gray -negate screen.png.changed.png',
   );
 });
 
@@ -65,17 +65,19 @@ it('reads the foot of a picture on its own', () => {
   readFootWords('screen.png');
 
   expect(asked()[0]).toBe(
-    'convert screen.png -gravity south -crop 100%x45%+0+0 +repage screen.png.changed.png',
+    'convert screen.png -alpha off -gravity south -crop 100%x45%+0+0 +repage screen.png.changed.png',
   );
 });
 
-it('reads the top of a picture on its own', () => {
-  const asked = fakePrograms({ convert: ':', tesseract: ':' });
+it('reads the top of a picture on its own, and is less sure of it', () => {
+  const asked = fakePrograms({
+    convert: ':',
+    tesseract: `printf 'level\\n${row(29, 'paper')}\\n'`,
+  });
 
-  readTopWords('screen.png');
-
+  expect(readTopWords('screen.png').map(({ text }) => text)).toEqual(['paper']);
   expect(asked()[0]).toBe(
-    'convert screen.png -gravity north -crop 100%x12%+0+0 +repage screen.png.changed.png',
+    'convert screen.png -alpha off -gravity north -crop 100%x12%+0+0 +repage screen.png.changed.png',
   );
 });
 
