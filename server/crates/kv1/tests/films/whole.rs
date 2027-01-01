@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::sync::Arc;
 
-use crate::support::{Made, PICTURE, film, is_the_same, packets};
+use crate::support::{Made, PICTURE, SOUND, film, film_in_he_aac, is_the_same, packets};
 use kv1::{Film, Form, Line, Part, Text, Wanted, Whole};
 
 const TWO_SOUNDS: [&str; 10] = [
@@ -46,6 +46,16 @@ fn written(made: &Made, bytes: &[u8]) -> std::path::PathBuf {
     let at = made.dir.path().join("kept.mp4");
     std::fs::write(&at, bytes).expect("write it");
     at
+}
+
+#[test]
+fn he_aac_of_a_file_lasts_as_long_as_in_the_film() {
+    let made = film_in_he_aac("film.mp4");
+    let whole = whole(&made, &[(0, Wanted::Kept)]);
+
+    let kept = written(&made, &bytes_from(&whole, 0));
+
+    is_the_same(&packets(&kept, SOUND), &packets(&made.at, SOUND));
 }
 
 #[test]

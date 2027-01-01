@@ -269,9 +269,8 @@ fn later(opening: i64, step: i64) -> i64 {
 }
 
 fn step(track: &Track, stream: Option<&Stream>) -> Option<u32> {
-    const AAC: u32 = 1024;
     match track.codec {
-        Codec::Aac => (!track.config.is_empty()).then_some(AAC),
+        Codec::Aac => (!track.config.is_empty()).then(|| aac::lasting(&track.config, track.rate)),
         _ => stream.map(Stream::lasting).filter(|lasting| *lasting > 0),
     }
 }
