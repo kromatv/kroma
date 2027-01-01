@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { fakePrograms } from '../programs.fixture';
-import { readLargeWords, readLines, readSmallWords, readWords } from './words';
+import { readFootWords, readLargeWords, readLines, readSmallWords, readWords } from './words';
 
 function row(sure: number, text: string): string {
   return ['5', 1, 1, 1, 1, 1, 100, 40, 20, 10, sure, text].join('\\t');
@@ -20,8 +20,8 @@ it('reads large letters at half their size', () => {
   readLargeWords('screen.png');
 
   expect(asked()).toEqual([
-    'convert screen.png -colorspace Gray -negate -resize 50% screen.png.resized.png',
-    'tesseract screen.png.resized.png - --psm 11 tsv',
+    'convert screen.png -colorspace Gray -negate -resize 50% screen.png.changed.png',
+    'tesseract screen.png.changed.png - --psm 11 tsv',
   ]);
 });
 
@@ -31,6 +31,16 @@ it('reads small letters at twice their size', () => {
   readSmallWords('screen.png');
 
   expect(asked()[0]).toContain('-resize 200%');
+});
+
+it('reads the foot of a picture on its own', () => {
+  const asked = fakePrograms({ convert: ':', tesseract: ':' });
+
+  readFootWords('screen.png');
+
+  expect(asked()[0]).toBe(
+    'convert screen.png -gravity south -crop 100%x45%+0+0 +repage screen.png.changed.png',
+  );
 });
 
 it('puts the words of a line together, and measures it', () => {
