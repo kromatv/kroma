@@ -36,7 +36,13 @@ it('redraws the same pictures as it is dragged, so none goes blank between two',
   drag(parts().canvas, [30, -20]);
 
   const after = pictures();
-  expect(after.map(({ style }) => style.width)).toEqual(['100%', '48px', '32px', '24px', '16px']);
+  expect(after).toMatchObject([
+    { draggable: false, style: { width: '100%' } },
+    ...[48, 32, 24, 16].map((side) => ({
+      draggable: false,
+      style: { width: `${side}px`, borderRadius: `${side / 4}px` },
+    })),
+  ]);
   expect(after.every((picture, at) => picture === before[at])).toBe(true);
   expect(after.some(({ src }, at) => src === drawn[at])).toBe(false);
 });
