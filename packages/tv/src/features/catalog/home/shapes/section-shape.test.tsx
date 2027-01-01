@@ -160,6 +160,13 @@ describe('a section of the home on a television', () => {
     expect(screen.getAllByText('Thief')).toHaveLength(1);
   });
 
+  it('says why the open title of a folded row is there', () => {
+    draw({ layout: 'shelf', notes: { m1: 'Because you like heists', m2: 'Ninety car chases' } });
+
+    expect(screen.getByText('Because you like heists')).toBeTruthy();
+    expect(screen.getByLabelText(/Because you like heists$/)).toBeTruthy();
+  });
+
   it('has the titles beside the open one ready, and no other', () => {
     draw({ layout: 'shelf', items: [HEAT, RONIN, SILO, film('m3', 'Thief')] });
 

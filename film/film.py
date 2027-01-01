@@ -75,5 +75,25 @@ time.sleep(1.2)
 for _ in range(2):
     finger([(90, Y, 0)] + smooth(90, 260, Y, 220))
     time.sleep(1.1)
+
+
+def line(x0, y0, x1, y1, ms):
+    count = max(2, ms // 16)
+    return [(round(x0 + (x1 - x0) * i / count, 1), round(y0 + (y1 - y0) * i / count, 1), 16) for i in range(1, count + 1)]
+
+
+def say(what):
+    time.sleep(1.5)
+    print(what, 'heading at', heading(), flush=True)
+    subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', out + '-' + what.replace(' ', '-') + '.png'])
+
+
+say('before the slow swipe')
+finger([(200, Y, 0)] + smooth(200, 60, Y, 1400))
+say('after a slow swipe from the middle poster')
+finger([(200, Y + 60, 0)] + line(200, Y + 60, 150, Y - 180, 450))
+say('after a slanted finger up')
+finger([(150, Y - 120, 0)] + line(150, Y - 120, 200, Y + 120, 450))
+say('after a slanted finger down')
 film.send_signal(signal.SIGINT)
 film.wait(timeout=60)
