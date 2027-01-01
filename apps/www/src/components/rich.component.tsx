@@ -36,16 +36,31 @@ function Way({ to, children }: Readonly<{ to: string; children: string }>) {
   );
 }
 
+const OPTION = /(--\S+)/;
+
+function Code({ children }: Readonly<{ children: string }>) {
+  return (
+    <bdi dir="ltr" className={CLASS.code}>
+      {children.split(OPTION).map((part, index) =>
+        OPTION.test(part) ? (
+          // oxlint-disable-next-line react/no-array-index-key -- parts are positional within one immutable string
+          <span key={index} className="whitespace-nowrap">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </bdi>
+  );
+}
+
 function Run({ token, to }: Readonly<{ token: RichToken; to?: string }>) {
   if (token.kind === 'link' && to) {
     return <Way to={to}>{token.value}</Way>;
   }
   if (token.kind === 'code') {
-    return (
-      <bdi dir="ltr" className={CLASS.code}>
-        {token.value}
-      </bdi>
-    );
+    return <Code>{token.value}</Code>;
   }
   if (token.kind === 'bright') {
     return <span className={CLASS[token.kind]}>{token.value}</span>;

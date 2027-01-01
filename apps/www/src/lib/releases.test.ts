@@ -252,15 +252,32 @@ describe('missingTargets', () => {
 });
 
 describe('withoutWithdrawn', () => {
-  it('leaves out the phone app that closes as it opens, and keeps the rest', () => {
+  it('leaves out the apps that do not open, and keeps the rest', () => {
     const feed = Feed.parse([
-      release('v0.1.40', 'KROMA-mobile-0.1.40.apk', 'KROMA-androidtv-0.1.40.apk'),
+      release(
+        'v0.1.40',
+        'KROMA-mobile-0.1.40.apk',
+        'KROMA-androidtv-0.1.40.apk',
+        'KROMA-tizen-0.1.40.tpk',
+        'KROMA-tizen-0.1.40.wgt',
+        'KROMA-webos-0.1.40.ipk',
+      ),
     ]);
 
     const names = toSiteReleases(feed)
       .map(withoutWithdrawn)
       .flatMap(({ downloads }) => downloads.map(({ name }) => name));
 
-    expect(names).toEqual(['KROMA-androidtv-0.1.40.apk']);
+    expect(names).toEqual(['KROMA-androidtv-0.1.40.apk', 'KROMA-tizen-0.1.40.wgt']);
+  });
+
+  it('keeps the same apps of the next release', () => {
+    const next = ['KROMA-mobile-0.1.41.apk', 'KROMA-tizen-0.1.41.tpk', 'KROMA-webos-0.1.41.ipk'];
+
+    const names = toSiteReleases(Feed.parse([release('v0.1.41', ...next)]))
+      .map(withoutWithdrawn)
+      .flatMap(({ downloads }) => downloads.map(({ name }) => name));
+
+    expect(names).toEqual(next);
   });
 });

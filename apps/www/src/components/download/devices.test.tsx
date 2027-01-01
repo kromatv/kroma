@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DownloadChannel } from '#site/lib/download-channel';
 import type { DeviceId } from '#site/lib/download-devices';
 import { leftToRight } from '#site/lib/left-to-right';
-import { TARGET_IDS, type TargetId } from '#site/lib/release-targets';
+import { TARGET_IDS, TARGETS, type TargetId } from '#site/lib/release-targets';
 import type { SiteRelease } from '#site/lib/releases';
 import { join } from '#site/lib/store-links';
 import { m } from '#site/paraglide/messages';
@@ -55,6 +55,12 @@ const links = () => screen.queryAllByRole('link').map((link) => link.getAttribut
 
 const lineOf = (target: TargetId) =>
   document.querySelector(`a[href="${files(target)[0]}"]`)?.parentElement?.textContent;
+
+const CANARY_COMMAND = 'npx @kromatv/installer --source canary';
+const BACK_TO_STABLE = 'npx @kromatv/installer update --source stable';
+
+const commands = () =>
+  document.body.textContent.match(/npx @kromatv\/installer(?: update)?(?: --source [a-z]+)?/g);
 
 const images = () => document.body.textContent.match(/kroma:(?:latest|[\d.]+)/g);
 
@@ -115,7 +121,31 @@ describe('a television without a store to install from', () => {
   it.each<DeviceId>(['samsung', 'lg'])('starts with the command that installs it: %s', (device) => {
     show(device);
 
-    expect(document.body.textContent).toContain('npx @kromatv/installer');
+    expect(commands()).toEqual(['npx @kromatv/installer', 'npx @kromatv/installer']);
+  });
+
+  it.each<DeviceId>(['samsung', 'lg'])('installs the canary once it is chosen: %s', (device) => {
+    Object.assign(page, { channel: 'canary', canary: carrying(...TARGET_IDS) });
+
+    show(device);
+
+    expect(commands()).toEqual([CANARY_COMMAND, BACK_TO_STABLE, CANARY_COMMAND]);
+  });
+
+  it.each<[DeviceId, TargetId, string[]]>([
+    ['samsung', 'tizen', files('tizen', 'tizen-web')],
+    ['lg', 'webos', files('webos')],
+  ])('takes the canary while the release has no app for it: %s', (device, target, offered) => {
+    page.stable = carrying(...TARGET_IDS.filter((id) => id !== target));
+    page.canary = carrying(target);
+
+    show(device);
+
+    expect(commands()).toEqual([CANARY_COMMAND, BACK_TO_STABLE, CANARY_COMMAND]);
+    expect(links()).toEqual([NODE, ...offered, `/docs/${device}-tv`]);
+    expect(lineOf(target)).toBe(
+      `${m.download_ui_download()} ${leftToRight(TARGETS[target].ext)}Canary · 0.0 MB`,
+    );
   });
 
   it.each<[DownloadChannel, string]>([
