@@ -60,10 +60,40 @@ def heading():
 TARGET = 135
 
 
-def drag(x, y, by, ms):
-    count = ms // 16
-    finger([(x, y, 0)] + [(x, round(y - by * (1 - (1 - i / count) ** 3), 1), 16) for i in range(1, count + 1)])
+def glided(x, y, by):
+    ask('POST', base + '/wda/pressAndDragWithVelocity', {'fromX': x, 'fromY': y, 'toX': x, 'toY': y - by, 'pressDuration': 0, 'velocity': 400, 'holdDuration': 0.4})
+
+
+def dragged(x, y, by):
+    ask('POST', base + '/wda/dragfromtoforduration', {'fromX': x, 'fromY': y, 'toX': x, 'toY': y - by, 'duration': 0.05})
+
+
+def stepped(x, y, by):
+    finger([(x, y, 0)] + [(x, round(y - by * i / 30, 1), 16) for i in range(1, 31)] + [(x, y - by, 300)])
+
+
+def eased(x, y, by):
+    finger([(x, y, 0)] + [(x, round(y - by * (1 - (1 - i / 50) ** 3), 1), 16) for i in range(1, 51)])
+
+
+def wide(x, y, by):
+    finger([(x, y, 0)] + [(x, round(y - by * i / 8, 1), 60) for i in range(1, 9)] + [(x, y - by, 300)])
+
+
+def move(way, x, y, by):
+    started = time.time()
+    try:
+        way(x, y, by)
+    except Exception as error:
+        print(way.__name__, 'refused:', error, flush=True)
+    took = time.time() - started
     time.sleep(1.5)
+    return took
+
+
+def opened():
+    subprocess.run(['xcrun', 'simctl', 'launch', '--terminate-running-process', udid, 'tv.kroma.app', '-AppleLanguages', '(fr-FR)', '-AppleLocale', 'fr_FR'])
+    time.sleep(15)
 
 
 def picture(name):
@@ -74,32 +104,33 @@ ready = [place for place in places_of('Lecture') if 300 < place['y'] < 760]
 play = ready[0] if ready else {'x': 16, 'y': 600, 'width': 238, 'height': 56}
 print('the play buttons in view are at', ready, flush=True)
 on = round(play['y'] + play['height'] / 2)
-STARTS = [
-    ('the play button', 60, on, 800),
-    ('the play button, quick', 100, on, 250),
-    ('the bars', 200, on + 65, 800),
-    ('the picture', 330, on - 110, 800),
-    ('the picture, quick', 330, on - 110, 250),
-]
 picture('home')
 at = heading()
 print('heading at', at, flush=True)
-for tried in range(30):
+works = None
+if out.endswith('before'):
+    for way in (glided, stepped, wide, dragged, eased):
+        for name, x, y in (('the bars', 200, on + 65), ('the play button', 130, on), ('the picture', 330, on - 110)):
+            took = move(way, x, y, 200)
+            now = heading()
+            print(f'{way.__name__} from {name}: heading {at} to {now}, {took:.1f} s', flush=True)
+            if now != at:
+                works = works or way
+                opened()
+                at = heading()
+works = works or glided
+print('the page is moved with', works.__name__, flush=True)
+for _ in range(20):
     if at is None:
-        picture(f'lost-{tried}')
-        subprocess.run(['xcrun', 'simctl', 'launch', '--terminate-running-process', udid, 'tv.kroma.app', '-AppleLanguages', '(fr-FR)', '-AppleLocale', 'fr_FR'])
-        time.sleep(15)
+        opened()
         at = heading()
-        print('opened again, heading at', at, flush=True)
         continue
     if abs(at - TARGET) <= 25:
         break
-    name, x, y, ms = STARTS[tried % len(STARTS)]
     far = at - TARGET
-    drag(x, y if far > 0 else 300, max(-200, min(200, far)), ms)
-    now = heading()
-    print('from', name, ': heading', at, 'to', now, flush=True)
-    at = now
+    move(works, 200, on + 65 if far > 0 else 300, max(-200, min(200, far)))
+    at = heading()
+    print('heading at', at, flush=True)
 else:
     picture('row')
     sys.exit('the row never came to its place')
@@ -110,12 +141,12 @@ Y = at + 200
 finger([(320, Y, 0)] + smooth(320, 180, Y, 1100) + [(180, Y, 300)] + smooth(180, 318, Y, 900) + [(318, Y, 120)])
 time.sleep(1.2)
 for _ in range(3):
-    finger([(320, Y, 0)] + smooth(320, 150, Y, 220))
+    finger([(320, Y, 0)] + smooth(320, 150, Y, 220) + [(150, Y, 120)])
     time.sleep(1.1)
-finger([(320, Y, 0)] + smooth(320, 130, Y, 1200))
+finger([(320, Y, 0)] + smooth(320, 130, Y, 1200) + [(130, Y, 200)])
 time.sleep(1.2)
 for _ in range(2):
-    finger([(90, Y, 0)] + smooth(90, 260, Y, 220))
+    finger([(90, Y, 0)] + smooth(90, 260, Y, 220) + [(260, Y, 120)])
     time.sleep(1.1)
 
 
@@ -131,11 +162,11 @@ def say(what):
 
 
 say('before the slow swipe')
-finger([(200, Y, 0)] + smooth(200, 60, Y, 1400))
+finger([(200, Y, 0)] + smooth(200, 60, Y, 1400) + [(60, Y, 200)])
 say('after a slow swipe from the middle poster')
-finger([(200, Y + 60, 0)] + line(200, Y + 60, 150, Y - 180, 450))
+finger([(200, Y + 60, 0)] + line(200, Y + 60, 150, Y - 180, 450) + [(150, Y - 180, 200)])
 say('after a slanted finger up')
-finger([(150, Y - 120, 0)] + line(150, Y - 120, 200, Y + 120, 450))
+finger([(150, Y - 120, 0)] + line(150, Y - 120, 200, Y + 120, 450) + [(200, Y + 120, 200)])
 say('after a slanted finger down')
 film.send_signal(signal.SIGINT)
 film.wait(timeout=60)
