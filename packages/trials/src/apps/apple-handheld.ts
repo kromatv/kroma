@@ -10,6 +10,8 @@ export const HANDHELDS = {
   ipad: { name: 'iPad', device: { system: 'iOS', model: /^iPad Pro 11/ }, turned: true },
 } as const satisfies Record<string, { name: string; device: AppleDevice; turned: boolean }>;
 
+const SCROLLS_TO = { standing: 0.3, lying: 0.55 };
+const FOOT = 24;
 const QUICK_S = 0.05;
 const LETTERS_A_SECOND = 8;
 const ASKS_MS = 1500;
@@ -58,7 +60,8 @@ export class AppleHandheld extends AppleApp implements Phone {
 
   async scroll(): Promise<void> {
     const { width, height } = await this.screen();
-    await this.drag({ x: width / 2, y: height * 0.75 }, { x: width / 2, y: height * 0.3 });
+    const to = this.turned ? SCROLLS_TO.lying : SCROLLS_TO.standing;
+    await this.drag({ x: width / 2, y: height * 0.75 }, { x: width / 2, y: height * to });
   }
 
   type(text: string): Promise<void> {
@@ -97,7 +100,9 @@ export class AppleHandheld extends AppleApp implements Phone {
   }
 
   private async look(): Promise<Thing[]> {
-    return thingsSeen(await this.held().driver.ask('/source?format=json'));
+    const things = thingsSeen(await this.held().driver.ask('/source?format=json'));
+    const foot = (things[0]?.place.height ?? 0) - FOOT;
+    return this.turned ? things.filter(({ place }) => middleOf(place).y < foot) : things;
   }
 
   private async tell(path: string, body: object): Promise<void> {

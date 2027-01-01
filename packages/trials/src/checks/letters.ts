@@ -23,6 +23,7 @@ import { play } from './titles';
 const OPENS_MS = 1000;
 const KEEPS_MS = 10_000;
 const ROWS_TO_FILMS = 2;
+const FOUND_MS = 2000;
 const AFTER_SEARCH_MS = 600_000;
 
 const WAYS_OUT = {
@@ -38,26 +39,35 @@ async function findFilm(viewer: Viewer, { more }: Sofa): Promise<void> {
   await viewer.see(FILM);
 }
 
-/** Goes down from the letters to the film found, past the searches made before. */
-async function toFilms({ remote }: Sofa): Promise<void> {
+/** Goes down from the letters to the film found, past the searches made before, and says how many
+ * rows that took. */
+async function toFilms(viewer: Viewer, { remote }: Sofa): Promise<number> {
+  await viewer.see(FILM);
+  await setTimeout(FOUND_MS);
+  let rows = 0;
   const isReached = await tryUpTo(ROWS_TO_FILMS, async () => {
     await remote.press('Down');
+    rows += 1;
     return FILM.test((await frame(remote)).label);
   });
   if (!isReached) {
     throw new Error(`down from the letters, the frame is on ${(await frame(remote)).label}`);
   }
+  return rows;
 }
 
 async function openFound(viewer: Viewer, sofa: Sofa): Promise<void> {
-  await toFilms(sofa);
+  await toFilms(viewer, sofa);
   await sofa.remote.press('Enter');
   await viewer.see(FILM_PAGE);
 }
 
-/** Goes up from the films and presses OK, which writes the letter it lands on. */
-async function toLetters(viewer: Viewer, { remote, more }: Sofa): Promise<void> {
-  await remote.press('Up');
+/** Goes down to the films and as many rows up again, and presses OK, which writes the letter it
+ * lands on. */
+async function backToLetters(viewer: Viewer, sofa: Sofa): Promise<void> {
+  const { remote, more } = sofa;
+  const rows = await toFilms(viewer, sofa);
+  await inTurn(Array.from({ length: rows }), () => remote.press('Up'));
   await remote.press('Enter');
   await untilTopSays(viewer.app, /\bpaper ?b[a-z]\b/);
   await more.type('\b');
@@ -92,12 +102,10 @@ export const LETTERS: Check = {
     await setTimeout(OPENS_MS);
     await sofa.more.type('papx\ber b');
     await untilTopSays(viewer.app, /\bpaper ?b\b/);
-    await viewer.see(FILM);
-    await toFilms(sofa);
-    await toLetters(viewer, sofa);
+    await backToLetters(viewer, sofa);
     await sofa.more.type('oats');
     await untilTopSays(viewer.app, /\bpaper ?boats\b/);
-    await toFilms(sofa);
+    await toFilms(viewer, sofa);
     await keepFromMenu(viewer, sofa);
     await holdHere(viewer, sofa);
     await sofa.remote.press('Enter');

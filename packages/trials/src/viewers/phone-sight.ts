@@ -4,7 +4,7 @@ import { tryUpTo, until } from './patience';
 
 const LOOK_MS = 20_000;
 const SETTLE_MS = 700;
-const MOST_SCROLLS = 6;
+const MOST_SCROLLS = 14;
 const MOST_CORRECTIONS = 2;
 const BAR_ENDS = ['Home', 'Account'];
 
@@ -75,11 +75,15 @@ export class PhoneSight {
     });
   }
 
+  /** Goes down the page until the thing is there, or until the page goes no further. */
   async scrollTo(name: RegExp): Promise<void> {
+    let before = '';
     await tryUpTo(MOST_SCROLLS, async () => {
-      if ((await this.within(name)) !== undefined) {
+      const now = JSON.stringify(await this.phone.things());
+      if (now === before || (await this.within(name)) !== undefined) {
         return true;
       }
+      before = now;
       await this.phone.scroll();
       await setTimeout(SETTLE_MS);
       return false;

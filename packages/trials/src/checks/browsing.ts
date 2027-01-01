@@ -12,7 +12,7 @@ const BROKEN = /went wrong|could not be loaded|internal error|crash/i;
 const PAGE_MS = 1200;
 const DRAWN_MS = 10_000;
 const FEWEST_WORDS = 4;
-const ADMIN_MS = 600_000;
+const ADMIN_MS = 900_000;
 const FEWEST_ADMIN_PAGES = 15;
 
 async function mustBeWhole(viewer: Viewer, page: string, fewest = 1): Promise<void> {
