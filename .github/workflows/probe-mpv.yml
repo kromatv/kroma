@@ -10,7 +10,7 @@ env:
 jobs:
   try:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
@@ -30,7 +30,7 @@ jobs:
           powershell -Command 'Set-DisplayResolution -Width 1920 -Height 1080 -Force'
           mkdir -p pictures
           film=$(find library -name 'Paper Boats*' -type f \( -name '*.mkv' -o -name '*.mp4' \) | head -1)
-          python probe/films.py "$(cygpath -w "$(find player -name libmpv-2.dll | head -1)")" "$(cygpath -w "$film")" pictures 8 | tee pictures/said.txt
+          python probe/films.py "$(cygpath -w "$(find player -name libmpv-2.dll | head -1)")" "$(cygpath -w "$film")" pictures 40 | tee pictures/said.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

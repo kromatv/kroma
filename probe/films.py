@@ -18,10 +18,8 @@ for name, args in {
 APP = {'vo': 'gpu', 'hwdec': 'auto-safe', 'hr-seek': 'yes', 'cache': 'yes', 'sub-auto': 'no', 'sid': 'no', 'ao': 'null'}
 WAYS = {
     'app': {},
-    'bilinear': {'scale': 'bilinear', 'cscale': 'bilinear', 'dscale': 'bilinear'},
-    'fast': {'profile': 'fast'},
     'next': {'vo': 'gpu-next'},
-    'software-decoding': {'hwdec': 'no'},
+    'bilinear': {'scale': 'bilinear', 'cscale': 'bilinear', 'dscale': 'bilinear'},
 }
 
 root = tkinter.Tk()
@@ -58,7 +56,7 @@ def show(way, options, tag, loads):
     frame = tkinter.Frame(root, width=1920, height=1080, bg='black')
     frame.pack()
     root.update()
-    settings = {**APP, **options, 'wid': str(frame.winfo_id()), 'log-file': f'{out}/{tag}-{way}.log'}
+    settings = {**APP, **options, 'wid': str(frame.winfo_id()), 'msg-level': 'all=v', 'log-file': f'{out}/{tag}-{way}.log'}
     for key, value in settings.items():
         code = mpv.mpv_set_option_string(player, key.encode(), value.encode())
         if code < 0:
@@ -67,26 +65,24 @@ def show(way, options, tag, loads):
     found = []
     for turn in range(loads):
         command(player, 'loadfile', film, 'replace')
-        wait(2)
-        command(player, 'seek', str(20 + turn * 30), 'absolute')
         wait(2.5)
         picture = ImageGrab.grab().convert('RGB')
         cols, rows = lines(picture)
         found.append(f'{cols}x{rows}')
-        if cols or rows or turn == 0:
+        if (cols or rows) and len(found) < 30 or turn == 0:
             picture.save(f'{out}/{tag}-{way}-{turn}.png')
         command(player, 'stop')
         wait(0.5)
     mpv.mpv_terminate_destroy(player)
     frame.destroy()
-    print(tag, way, 'black columns x rows at each load:', ' '.join(found), flush=True)
+    print(tag, way, sum(f != '0x0' for f in found), 'of', len(found), 'black columns x rows at each load:', ' '.join(found), flush=True)
 
 
 loads = int(sys.argv[4])
-for tag in ('calm', 'busy'):
+for tag in ('busy', 'again'):
     others = []
-    if tag == 'busy':
-        others = [subprocess.Popen([sys.executable, '-c', 'while True: pass']) for _ in range(4)]
+    if tag:
+        others = [subprocess.Popen([sys.executable, '-c', 'while True: pass']) for _ in range(6)]
     for way, options in WAYS.items():
         show(way, options, tag, loads)
     for other in others:
