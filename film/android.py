@@ -1,9 +1,10 @@
 """Turns the posters of "Pour vous" under a finger on a simulated Android phone, and films it."""
-import os, subprocess, sys, time
+import os, socket, subprocess, sys, time
 
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
-WIDE, HIGH = 720, 1600
+WIDE, HIGH = 540, 1200
+PACE = 0.008
 
 
 def adb(*words):
@@ -12,6 +13,40 @@ def adb(*words):
 
 def shell(words):
     return adb('shell', words).decode(errors='replace')
+
+
+console = socket.create_connection(('127.0.0.1', 5554))
+
+
+def tell(words):
+    console.sendall((words + '\n').encode())
+    said = b''
+    while not (said.endswith(b'OK\r\n') or b'KO' in said):
+        said += console.recv(4096)
+    if b'KO' in said:
+        sys.exit(f'{words}: {said}')
+
+
+console.recv(4096)
+time.sleep(0.5)
+console.setblocking(False)
+try:
+    console.recv(4096)
+except BlockingIOError:
+    pass
+console.setblocking(True)
+tell('auth ' + open(os.path.expanduser('~/.emulator_console_auth_token')).read().strip())
+
+
+def finger(x0, y0, x1, y1, seconds):
+    since = time.monotonic()
+    tell(f'event mouse {x0} {y0} 0 1')
+    steps = max(3, round(seconds / PACE))
+    for step in range(1, steps + 1):
+        time.sleep(max(0, since + step * seconds / steps - time.monotonic()))
+        tell(f'event mouse {round(x0 + (x1 - x0) * step / steps)} {round(y0 + (y1 - y0) * step / steps)} 0 1')
+    tell(f'event mouse {x1} {y1} 0 0')
+    return round((time.monotonic() - since) * 1000)
 
 
 def shot(name):
@@ -28,50 +63,67 @@ def heading():
     return None
 
 
-def film(name, gestures):
-    watch = subprocess.Popen(['adb', 'shell', f'screenrecord --bit-rate 16000000 /sdcard/{name}.mp4'])
+def film(name, *gestures):
+    watch = subprocess.Popen(['adb', 'shell', f'screenrecord --bit-rate 12000000 /sdcard/{name}.mp4'])
     time.sleep(1.5)
-    shell(gestures)
+    took = [time.sleep(one) if isinstance(one, float) else finger(*one) for one in gestures]
     time.sleep(2)
     shell('pkill -INT screenrecord')
     watch.wait(timeout=30)
     time.sleep(0.5)
     adb('pull', f'/sdcard/{name}.mp4', f'{out}/{name}.mp4')
-    print(name, gestures, flush=True)
+    print(name, gestures, 'ms', took, flush=True)
+
+
+def home():
+    """Back to the row, when a gesture left it."""
+    if heading() is None:
+        print('the home was left', flush=True)
+        shot(f'left-{time.time():.0f}')
+        shell('input keyevent KEYCODE_BACK')
+        time.sleep(2)
 
 
 for _ in range(12):
     at = heading()
     print('the row stands at', at, flush=True)
-    if at is not None and at < 420:
+    if at is not None and at < 340:
         break
-    far = 300 if at is None else min(700, at - 300)
-    shell(f'input swipe 20 {1200} 20 {1200 - far} 900')
+    far = 220 if at is None else max(60, min(500, at - 260))
+    finger(60, 900, 60, 900 - far, 0.9)
     time.sleep(1.5)
 else:
     shot('lost')
     sys.exit('the row was not found')
 time.sleep(2)
 shot('row')
-y = at + 420
-left, right = f'input swipe 480 {y} 250 {y}', f'input swipe 240 {y} 470 {y}'
-for turn in range(1, 5):
-    film(f'quick-{turn}', f'{left} 90')
-film('quick-back', f'{right} 90')
-film('slow', f'{left} 1200')
-film('beside', f'input swipe 680 {y} 450 {y} 120')
-for wait in ('0', '0.06', '0.12', '0.2', '0.3'):
-    film(f'again-{wait}', f'{left} 90; sleep {wait}; input swipe 300 {y} 420 {y} 1400')
-    film(f'twice-{wait}', f'{left} 90; sleep {wait}; {left} 90')
+y = at + 315
+left, right = (360, y, 190, y, 0.09), (180, y, 350, y, 0.09)
+for turn in range(1, 6):
+    film(f'quick-{turn}', left)
+    home()
+film('quick-back', right)
+home()
+film('slow', (360, y, 190, y, 1.2))
+home()
+film('beside', (510, y, 340, y, 0.12))
+home()
+for wait in (0.02, 0.1, 0.2, 0.3):
+    film(f'again-{wait}', left, wait, (225, y, 315, y, 1.4))
+    home()
+    film(f'twice-{wait}', left, wait, left)
+    home()
+    film(f'back-{wait}', right, wait, right)
+    home()
 shot('before-a-slanted-finger')
-film('slanted', f'input swipe 430 {y} 330 {y - 260} 350')
+film('slanted', (320, y, 250, y - 195, 0.35))
 shot('after-a-slanted-finger')
 for _ in range(4):
-    shell('input swipe 20 500 20 1200 300')
+    finger(60, 400, 60, 900, 0.3)
     time.sleep(0.5)
 time.sleep(2)
 shot('top')
-film('top-quick', 'input swipe 560 700 250 700 90')
-film('top-again', 'input swipe 560 700 250 700 90; sleep 0.1; input swipe 300 700 460 700 1400')
-film('top-slow', 'input swipe 560 700 200 700 1200')
+film('top-quick', (420, 520, 190, 520, 0.09))
+film('top-again', (420, 520, 190, 520, 0.09), 0.1, (225, 520, 345, 520, 1.4))
+film('top-slow', (420, 520, 150, 520, 1.2))
 shot('end')

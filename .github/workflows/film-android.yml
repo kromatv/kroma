@@ -72,11 +72,17 @@ jobs:
         run: |
           git fetch origin test/try-every-app
           git show FETCH_HEAD:packages/trials/scripts/start-android.sh > /tmp/start-android.sh
+          cat > /tmp/screen.sh <<'END'
+          sed -i '/^skin/d; /^showDeviceFrame/d; /^hw.lcd/d' "$ANDROID_AVD_HOME/$KIND.avd/config.ini"
+          printf 'hw.lcd.width=540\nhw.lcd.height=1200\nhw.lcd.density=220\n' >> "$ANDROID_AVD_HOME/$KIND.avd/config.ini"
+          END
+          sed -i '/^echo no | avdmanager/r /tmp/screen.sh' /tmp/start-android.sh
+          grep -A2 'avdmanager create' /tmp/start-android.sh
           bash /tmp/start-android.sh phone
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Film
         run: |
-          adb shell wm size 720x1600 && adb shell wm density 280
+          adb shell wm size && adb shell wm density 210
           adb shell settings put system show_touches 1
           adb shell cmd uimode night yes
           adb reverse tcp:4144 tcp:4144
