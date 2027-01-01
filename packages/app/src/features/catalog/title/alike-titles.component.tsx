@@ -20,7 +20,6 @@ const s = styles({
   narrow: { h: 600 },
   wide: { h: 680 },
   heading: { absolute: true, start: 0, end: 0, top: 0 },
-  actions: { w: '100%', maxW: 440 },
 });
 
 const headRamp = themeRamp((bg) => [
@@ -61,12 +60,7 @@ function Foot({ rows, page, size, onSelect }: Readonly<FootProps>) {
   return (
     <>
       {shown ? (
-        <OpeningActions
-          entry={shown.entry}
-          progress={null}
-          variant="glass"
-          style={size === 'narrow' ? s.actions : null}
-        />
+        <OpeningActions entry={shown.entry} progress={null} variant="glass" size={size} />
       ) : null}
       {rows.length > 1 ? (
         <OpeningStops entries={rows} page={page} turning={false} size={size} onSelect={onSelect} />
