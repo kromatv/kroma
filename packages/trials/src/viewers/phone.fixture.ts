@@ -30,6 +30,10 @@ export class FakePhone implements Phone {
     this.shown = [...this.shown, ...this.below.splice(0, 1)];
   }
 
+  async drag(): Promise<void> {
+    this.done.push('drag');
+  }
+
   async type(text: string): Promise<void> {
     this.done.push(`type ${text}`);
     this.shown = [...this.shown, this.letters(text)];

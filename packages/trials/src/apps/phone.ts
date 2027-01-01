@@ -14,6 +14,9 @@ export interface Thing {
   readonly place: Place;
 }
 
+/** A point of the screen, in the units a finger is put down in. */
+export type Point = Pick<Place, 'x' | 'y'>;
+
 /** An app used with a finger, on a phone or a tablet. */
 export interface Phone extends TrialApp {
   /** The host the phone reaches this computer at. */
@@ -21,6 +24,8 @@ export interface Phone extends TrialApp {
   /** Everything on screen, what is in front last. */
   things(): Promise<Thing[]>;
   tap(place: Place): Promise<void>;
+  /** Draws a finger across the screen, quickly. */
+  drag(from: Point, to: Point): Promise<void>;
   /** Draws the page up by most of the screen. */
   scroll(): Promise<void>;
   /** Types in the field that is open. */
@@ -35,6 +40,6 @@ export interface Phone extends TrialApp {
 }
 
 /** Where a finger goes to press what is at a place. */
-export function middleOf({ x, y, width, height }: Place): Pick<Place, 'x' | 'y'> {
+export function middleOf({ x, y, width, height }: Place): Point {
   return { x: x + width / 2, y: y + height / 2 };
 }
