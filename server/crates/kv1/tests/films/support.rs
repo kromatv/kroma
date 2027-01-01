@@ -37,14 +37,39 @@ pub fn film(name: &str, sound: &[&str]) -> Made {
     card(name, (12, &[&CODED[..], sound].concat()))
 }
 
+const TONES: &[u8] = include_bytes!("he-aac.aac");
+
 /// The same with HE-AAC that says so only in its samples.
 pub fn film_in_he_aac(name: &str) -> Made {
-    const TONES: &[u8] = include_bytes!("he-aac.aac");
+    film_of_tones(name, &TONES.repeat(13))
+}
+
+/// The same where it takes more than a second to say so.
+pub fn film_in_late_he_aac(name: &str) -> Made {
+    const UNTOLD: [usize; 13] = [2, 3, 5, 7, 9, 11, 13, 14, 15, 17, 18, 19, 21];
+    let samples = samples(TONES);
+    let untold: Vec<_> = UNTOLD.iter().flat_map(|at| samples[*at]).copied().collect();
+    film_of_tones(name, &[untold.repeat(3), TONES.repeat(12)].concat())
+}
+
+fn samples(mut tones: &[u8]) -> Vec<&[u8]> {
+    let mut samples = Vec::new();
+    while let [_, _, _, high, middle, low, ..] = tones {
+        let high = usize::from(high & 3) << 11;
+        let len = high | usize::from(*middle) << 3 | usize::from(low >> 5);
+        let (sample, rest) = tones.split_at(len);
+        samples.push(sample);
+        tones = rest;
+    }
+    samples
+}
+
+fn film_of_tones(name: &str, tones: &[u8]) -> Made {
     const TAKEN: [&str; 8] = ["-map", "0:v", "-map", "2:a", "-c:a", "copy", "-t", "12"];
     const CODED: [&str; 4] = ["-c:v", "libx264", "-g", "60"];
     let dir = temp_dir("tones");
     let at = dir.path().join("tones.aac");
-    std::fs::write(&at, TONES.repeat(13)).expect("write the tones");
+    std::fs::write(&at, tones).expect("write the tones");
     let tones = ["-i", at.to_str().expect("a path")];
     card(name, (12, &[&tones[..], &TAKEN, &CODED].concat()))
 }

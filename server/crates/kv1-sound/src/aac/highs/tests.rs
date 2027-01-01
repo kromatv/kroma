@@ -105,6 +105,34 @@ fn a_track_is_read_once_its_first_samples_say_how_its_high_notes_are_told() {
 }
 
 #[test]
+fn high_notes_told_late_are_heard_from_the_first_sample_on() {
+    const LATE: usize = 20;
+    let blocks = EVERY.blocks();
+    let untold = blocks[1..3].repeat(LATE / 2);
+    let read = |few: &[&[u8]]| Stream::of(&TWO)?.told_by(few.iter());
+
+    let known = read(&[&untold[..], &blocks[3..]].concat());
+
+    assert_eq!(read(&untold), None);
+    assert!(known.is_some());
+    assert_eq!(known, read(&blocks[3..4]));
+}
+
+#[test]
+fn a_track_is_not_read_by_what_does_not_read_all_that_came_before() {
+    const TOO_SHORT: [(u32, u32); 4] = [(6, 3), (1, 4), (13, 4), (0, 4)];
+    const END: (u32, u32) = (7, 3);
+    let telling = ALONE.blocks()[0];
+    let with = |fill: &[(u32, u32)]| {
+        let before = written(&[&hisses(40)[..], fill, &[END]].concat());
+        Stream::of(&ONE)?.told_by([&before[..], telling].iter())
+    };
+
+    assert!(with(&[]).is_some());
+    assert_eq!(with(&TOO_SHORT), None);
+}
+
+#[test]
 fn what_follows_a_damaged_sample_is_heard_as_if_it_came_first() {
     let blocks = blocks(&EVERY);
     let half = blocks[3][..blocks[3].len() / 2].to_vec();

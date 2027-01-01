@@ -117,12 +117,16 @@ impl Source {
         }
     }
 
-    /// The opening of the film, enough of it to hold some of each track unless one
-    /// begins late.
-    pub(crate) fn opening(&self, chosen: &Chosen<'_>, buf: &mut Vec<u8>) -> io::Result<Opening> {
+    /// The opening of the film, enough of it to hold `least` samples of each track of
+    /// sound unless one begins late.
+    pub(crate) fn opening(
+        &self,
+        chosen: &Chosen<'_>,
+        (least, buf): (usize, &mut Vec<u8>),
+    ) -> io::Result<Opening> {
         match self {
-            Self::Matroska(film) => film.opening(chosen, buf),
-            Self::Mp4(film) => film.opening(chosen, buf),
+            Self::Matroska(film) => film.opening(chosen, (least, buf)),
+            Self::Mp4(film) => film.opening(chosen, (least, buf)),
         }
     }
 

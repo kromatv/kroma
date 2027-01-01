@@ -1,7 +1,8 @@
 //! Films whose AAC tells its high notes apart, which a file may count or not.
 
 use crate::support::{
-    Made, SOUND, film_in_he_aac, heard_by_ffmpeg, is_the_same, packets, showing, written,
+    Made, SOUND, film_in_he_aac, film_in_late_he_aac, heard_by_ffmpeg, is_the_same, packets,
+    showing, written,
 };
 use kv1::{Form, Showing, Wanted};
 
@@ -48,20 +49,35 @@ fn from_the_end(made: &Made, showing: &Showing) -> std::path::PathBuf {
     at
 }
 
+// Made anew, the sound is heard when it was, and at least so alike from its sample `first` on.
+fn is_heard_as_it_was(made: &Made, (first, least): (usize, f64)) {
+    let theirs = heard_by_ffmpeg(&made.at);
+    let showing = showing(made, (Form::Stereo.into(), 0.0));
+
+    let once = heard_by_ffmpeg(&written(made, &showing));
+    let again = heard_by_ffmpeg(&from_the_end(made, &showing));
+
+    for ours in [once, again] {
+        let alike = alike(&ours[2 * first..], &theirs[2 * first..]);
+        let of = made.at.display();
+        assert!(ours.len().abs_diff(theirs.len()) <= 4 * 1024, "{of}");
+        assert!(alike.iter().all(|alike| *alike > least), "{of} {alike:?}");
+    }
+}
+
 #[test]
 fn sound_that_is_made_anew_is_heard_when_it_was() {
     for name in FILMS {
-        let made = film_in_he_aac(name);
-        let theirs = heard_by_ffmpeg(&made.at);
-        let showing = showing(&made, (Form::Stereo.into(), 0.0));
+        is_heard_as_it_was(&film_in_he_aac(name), (0, 0.99));
+    }
+}
 
-        let once = heard_by_ffmpeg(&written(&made, &showing));
-        let again = heard_by_ffmpeg(&from_the_end(&made, &showing));
-
-        for ours in [once, again] {
-            let alike = alike(&ours, &theirs);
-            assert!(ours.len().abs_diff(theirs.len()) <= 4 * 1024, "{name}");
-            assert!(alike.iter().all(|alike| *alike > 0.99), "{name} {alike:?}");
-        }
+#[test]
+fn sound_that_tells_its_high_notes_late_is_made_anew_all_the_same() {
+    const UNTOLD: usize = 39 * 2048;
+    /// A tone may turn the other way after a jump.
+    const LEAST: f64 = 0.98;
+    for name in FILMS {
+        is_heard_as_it_was(&film_in_late_he_aac(name), (UNTOLD, LEAST));
     }
 }
