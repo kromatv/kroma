@@ -22,6 +22,9 @@ elif [[ "$KIND" == tv ]]; then
   told=(-writable-system)
 fi
 readonly IMAGE="system-images;android-$LEVEL;$flavor;x86_64"
+# The system of Android 7 never starts with more.
+memory=4096
+[[ "$LEVEL" -gt 25 ]] || memory=2048
 LOG="${RUNNER_TEMP:-/tmp}/android"; mkdir -p "$LOG"
 
 export ANDROID_AVD_HOME="${RUNNER_TEMP:-/tmp}/avd"
@@ -39,7 +42,7 @@ mkdir -p ~/.android
 [[ -f ~/.android/adbkey ]] || adb keygen ~/.android/adbkey
 echo no | avdmanager create avd --name "$KIND" --package "$IMAGE" --device "$DEVICE"
 emulator -avd "$KIND" "${told[@]}" -no-window -no-snapshot -no-audio -no-boot-anim \
-  -gpu "${GPU:-swangle_indirect}" -memory 4096 >"$LOG/emulator.log" 2>&1 &
+  -gpu "${GPU:-swangle_indirect}" -memory "$memory" >"$LOG/emulator.log" 2>&1 &
 answers() {
   for _ in $(seq 40); do
     is_up && return 0
