@@ -51,6 +51,14 @@ it('starts the driver again once Android stopped it', async () => {
   expect(asked().filter((line) => line === 'adb install -r -g server.apk')).toHaveLength(2);
 });
 
+it('draws the page up by the size of the screen', async () => {
+  const all = fakePrograms({ adb: 'echo "Physical size: 2560x1600"' });
+
+  await phone.scroll();
+
+  expect(all().at(-1)).toBe('adb shell input swipe 1280 1136 1280 464 400');
+});
+
 it('types again when the phone lost letters', async () => {
   const held = ['oats', 'boats'];
   const field = 'class="android.widget.EditText" focused="true"';

@@ -58,15 +58,22 @@ function handheld(kind: keyof typeof HANDHELDS): Opening {
   };
 }
 
-function android(packages: Packages, house: House): Viewer {
-  const hands = {
-    server: packages.file('android-driver', 'server.apk'),
-    runner: packages.file('android-driver', 'runner.apk'),
-    port: house.server.port,
+function android(name?: string): Opening {
+  return (packages, house) => {
+    const hands = {
+      server: packages.file('android-driver', 'server.apk'),
+      runner: packages.file('android-driver', 'runner.apk'),
+      port: house.server.port,
+    };
+    const apks = versions(packages, 'kroma-mobile-apk', '.apk');
+    return new PhoneViewer(new AndroidPhone(apks, hands, name), house);
   };
-  return new PhoneViewer(
-    new AndroidPhone(versions(packages, 'kroma-mobile-apk', '.apk'), hands),
-    house,
+}
+
+function androidTv(name?: string): Opening {
+  return tv(
+    (all, { server }) =>
+      new AndroidTv(versions(all, 'kroma-androidtv-apk', '.apk'), server.port, name),
   );
 }
 
@@ -77,13 +84,13 @@ export const LINEUP: ReadonlyMap<string, Opening> = new Map([
   ['linux', tv((all) => new LinuxApp(versions(all, 'kroma-desktop-linux', '.AppImage')))],
   ['windows', tv((all) => new WindowsApp(versions(all, 'kroma-desktop-windows', '-setup.exe')))],
   ['mac', tv((all) => new MacApp(versions(all, 'kroma-desktop-macos', '.dmg')))],
-  [
-    'android-tv',
-    tv(
-      (all, { server }) => new AndroidTv(versions(all, 'kroma-androidtv-apk', '.apk'), server.port),
-    ),
-  ],
-  ['android', android],
+  ['android-tv', androidTv()],
+  ['android-tv-7', androidTv('Android TV, Android 7')],
+  ['android-tv-9', androidTv('Android TV, Android 9')],
+  ['android', android()],
+  ['android-7', android('Phone, Android 7')],
+  ['android-11', android('Phone, Android 11')],
+  ['android-tablet', android('Android tablet')],
   ['iphone', handheld('iphone')],
   ['ipad', handheld('ipad')],
   ['apple-tv', tv((all) => new AppleTv(apple(all, 'simulator-appletv', 'driver-tvos.tgz')))],

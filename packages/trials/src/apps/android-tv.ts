@@ -22,7 +22,6 @@ const BACK_MS = 2000;
 
 /** The Android TV app, on the device plugged in, for a server on `port` of this computer. */
 export class AndroidTv extends AndroidApp implements Television {
-  readonly name = 'Android TV';
   readonly more: MoreHands = {
     hold: (key, ms) => this.hold(key, ms),
     leaveAndReturn: () => this.leaveAndReturn(),
@@ -32,7 +31,11 @@ export class AndroidTv extends AndroidApp implements Television {
   private readonly newest: string;
   private isOlder = false;
 
-  constructor(versions: Versions, port: number) {
+  constructor(
+    versions: Versions,
+    port: number,
+    readonly name = 'Android TV',
+  ) {
     super(versions, 'LEANBACK_LAUNCHER');
     this.port = port;
     this.newest = versions.now;

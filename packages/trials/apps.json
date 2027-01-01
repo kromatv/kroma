@@ -30,6 +30,41 @@
     "phone": "tv"
   },
   {
+    "app": "android-7",
+    "runner": "ubuntu-24.04",
+    "package": "kroma-mobile-apk",
+    "phone": "phone",
+    "system": "24"
+  },
+  {
+    "app": "android-11",
+    "runner": "ubuntu-24.04",
+    "package": "kroma-mobile-apk",
+    "phone": "phone",
+    "system": "30"
+  },
+  {
+    "app": "android-tablet",
+    "runner": "ubuntu-24.04",
+    "package": "kroma-mobile-apk",
+    "phone": "tablet",
+    "system": "36"
+  },
+  {
+    "app": "android-tv-7",
+    "runner": "ubuntu-24.04",
+    "package": "kroma-androidtv-apk",
+    "phone": "tv",
+    "system": "24"
+  },
+  {
+    "app": "android-tv-9",
+    "runner": "ubuntu-24.04",
+    "package": "kroma-androidtv-apk",
+    "phone": "tv",
+    "system": "28"
+  },
+  {
     "app": "chrome",
     "runner": "ubuntu-24.04",
     "browser": "chromium"

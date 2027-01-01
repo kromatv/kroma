@@ -16,12 +16,15 @@ const ICON = /^\S{1,2} /;
 
 /** The Android app, on the device plugged in, with the hands that read and press. */
 export class AndroidPhone extends AndroidApp implements Phone {
-  readonly name = 'Android phone';
   readonly computer = 'localhost';
   private readonly driver: AndroidDriver;
   private isStuck = false;
 
-  constructor(versions: Versions, hands: AndroidHands) {
+  constructor(
+    versions: Versions,
+    hands: AndroidHands,
+    readonly name = 'Android phone',
+  ) {
     super(versions, 'LAUNCHER');
     this.driver = new AndroidDriver(hands);
   }
@@ -37,7 +40,11 @@ export class AndroidPhone extends AndroidApp implements Phone {
   }
 
   async scroll(): Promise<void> {
-    this.device.shell('input', 'swipe', '540', '1700', '540', '700', '400');
+    const [across, high] = this.device.size();
+    const [middle, low, top] = [across / 2, high * 0.71, high * 0.29].map(
+      (at) => `${Math.round(at)}`,
+    );
+    this.device.shell('input', 'swipe', `${middle} ${low} ${middle} ${top} 400`);
   }
 
   async erase(letters: number): Promise<void> {

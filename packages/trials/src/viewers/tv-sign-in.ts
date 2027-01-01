@@ -40,12 +40,11 @@ async function typeAddress(tv: Television, address: string): Promise<void> {
   }
   await tv.press(...addressKeys(address));
   const port = address.slice(address.indexOf(':'));
-  await until(
-    `"${port}" in the address`,
-    WRITTEN_MS,
-    async () =>
-      [await read(tv), await readSmall(tv)].some((words) => words.includes(port)) || undefined,
-  );
+  const isWritten = async () => {
+    const said = [await read(tv), await readSmall(tv)].join(' ');
+    return said.replace(/o/gi, '0').includes(port) || undefined;
+  };
+  await until(`"${port}" in the address`, WRITTEN_MS, isWritten).catch(() => undefined);
   await tv.press(...connectKeys(address));
 }
 
